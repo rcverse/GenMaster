@@ -222,3 +222,13 @@ each step.
   2387 passed, 1 skipped. Open in step 5: A6 residue in `docs/cli-reference.md` (historical
   contract notes, retired values, "older than 0.3.2"), and trimming the README. Open in step 4:
   creating the repository and pushing for a CI run (owner).
+- 2026-12-13 (night): Step 4 done: `rcverse/GenMaster` created private and pushed; CI run
+  49003586795 green on every job after `41f4838` gave the human plan test a fixed-width
+  console (Linux Python 3.14 rendered it at 80 columns). The archive's 31 commits are pushed to
+  `rcverse/GenMaster-archive`. Step 5: `2df47df` drops pre-release history from the CLI
+  reference (A6); open: trimming the README (337 lines), after the owner reads it. Step 6
+  started: `docs/dev/reviews/2026-12-13-release-verification.md` records the suites, the
+  release review of `maintenance-concerns.md` (all owned values match), the distribution
+  checks (twine, secret and path scan, clean install) and Google's model status; the live-run
+  kit is at `~/Dev/genmaster-live-check`. Open for the owner: the live runs (paid), the skill
+  evaluation, then step 7 (make the repository public, publish to PyPI).
