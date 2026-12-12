@@ -181,3 +181,16 @@ each step.
   extras ownership rule assume otherwise), `requires_continuation` has no outcome mapping, and
   file parts gain a native `resolution` field. The SDK-retry tests pass, so `attempts=0` still
   yields no SDK retries locally. Owner to decide the pin.
+- 2026-12-12 (steps 4 and 5, partial): `0880a79` the loopback stubs skip `HTTPServer`'s
+  reverse-DNS lookup (on Homebrew Python 3.15 on macOS `socket.getfqdn("127.0.0.1")` took 35 s
+  and failed four stub-starting tests); full parallel suite green on 3.12, 3.13 and 3.14 with
+  the lock and on 3.15 with a refreshed lock (2383 passed, 56 skipped each); with the current
+  lock, 3.15 builds pydantic-core, jiter and rpds-py from source, while a fresh install of the
+  wheel on 3.15 resolves wheels only. `4b36843` licence expression MIT, classifiers for 3.12-3.15,
+  summary from the positioning; the wheel's metadata carries them. `94dd192` CI workflow (lint;
+  suite on 3.12-3.15; fresh resolution), not yet run because it needs a push. Open in step 4:
+  the LICENSE file and `license-files` (copyright holder's name), `[project.urls]` (public
+  repository name), a green run on a branch. Step 5: `ecfa3c9` A8 and `2c972e6` B8 skill
+  sentences; the README rewrite and A1-A7, B2-B4 wait for the owner's answer on whether the
+  agent route leads. PyPI's JSON API returned 404 for `genmaster` and `gen-master` on
+  2026-12-12, so no project holds the name.
