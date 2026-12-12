@@ -164,3 +164,20 @@ each step.
   passed, 56 skipped). The two-process walk test has no timing assumption beyond a 30-second
   budget and did not fail in nine loaded runs. Next: step 2, which needs the owner's approval
   for the dependency change.
+- 2026-12-12 (step 2 evidence, no dependency changed): in a throwaway copy, `uv lock
+  --upgrade` within the ranges plus `typer>=0.29,<0.30` (resolves 0.29.3; openai 3.68.0,
+  rich 15.0.0, pydantic 2.14.4, loguru 0.8.0, ruff 0.17.7, pyright 1.1.414) passed ruff,
+  pyright and the full parallel suite except the test that asserts the exact `typer==0.27.2`
+  pin; no help-output test changed. `google-genai` is at 3.9.0 (2026-12-09). Its changelog's
+  3.0.0 breaking changes: Gemini Developer API default `v1` (was `v1beta`; some models and
+  aliases exist only on `v1beta`; `GOOGLE_GENAI_API_VERSION` selects the version unless
+  `HttpOptions(api_version=...)` is set) and `httpx2` as the transport with `httpx` no longer
+  installed and the OS trust store replacing certifi; also "interactions: Retries = attempts -
+  1" (3.0.0), HTTP 529 retried by default (3.8.0) and a `requires_continuation` interaction
+  status (2.34.0). On 3.9.0 unchanged, 78 Gemini tests fail (requests go to `/v1/...`).
+  Pinning `api_version="v1beta"` in the adapter's `HttpOptions` and importing `httpx2` in four
+  test modules leaves 4 failures, all SDK-contract pins flagging real changes: `temperature`
+  is a native `GenerationConfig` field the serializer keeps (the body-merge workaround and
+  extras ownership rule assume otherwise), `requires_continuation` has no outcome mapping, and
+  file parts gain a native `resolution` field. The SDK-retry tests pass, so `attempts=0` still
+  yields no SDK retries locally. Owner to decide the pin.
