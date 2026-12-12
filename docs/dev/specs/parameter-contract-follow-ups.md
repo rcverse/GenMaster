@@ -19,8 +19,12 @@ the provider-surface slices and left outside those slices' fixes:
 
 - Starting the same production recipe twice within one timestamp second can collide on
   its generated run name. The existing refusal preserves the first run.
-- The process stop/drain test family has shown timing-sensitive failures under concurrent
-  verification load. Isolated runs have passed; locking/stop timing is not certified stable.
+- The process stop/drain test family is timing-sensitive.
+  `tests/e2e/test_phase8_processes.py::test_run_stop_drains_the_lock_owner_and_waits_for_release`
+  failed four or five of its five cases in every full `pytest -n auto` run on 2026-12-12, on
+  both locked and fresh dependency versions, and failed two of five once when run alone; its
+  other runs alone passed. Locking/stop timing is not certified stable; the first-release plan's
+  step 3 diagnoses whether the cause is test timing or a race in `run stop`.
 
 The release verification record is
 [2026-10-19-provider-surface-live-gate.md](../reviews/2026-10-19-provider-surface-live-gate.md).
