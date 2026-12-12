@@ -28,5 +28,4 @@ packaged protocol without installation.
 
 ## Optional
 
-- [docs/maintenance.md](docs/maintenance.md): converting an older workspace's storage; grants no spending approval.
 - [docs/dev/maintenance-concerns.md](docs/dev/maintenance-concerns.md): review triggers for SDK, provider and model upgrades.

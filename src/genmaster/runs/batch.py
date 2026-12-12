@@ -151,11 +151,10 @@ COLLECTION_ABANDON_ATTESTATION = (
 def legacy_uncertain_message(manifest: BatchManifest) -> str | None:
     if not manifest.submission_id and manifest.state in {"submitting", "submission_unknown"}:
         return (
-            f"Run {manifest.run_name!r} has legacy uncertain batch state {manifest.state!r}. "
-            "Resolve its recorded provider candidates with GenMaster at commit 8038f5a, "
-            "the last commit before legacy adoption removal, or use the existing "
-            "zero-match attestation if no batch is live. "
-            "This version never binds a legacy candidate."
+            f"Run {manifest.run_name!r} has legacy uncertain batch state {manifest.state!r}: "
+            "a pre-release GenMaster submitted it without recording a submission ID. "
+            "This version never binds a legacy candidate. If the provider console shows "
+            "no live batch for this run, use the existing zero-match attestation."
         )
     return None
 

@@ -124,7 +124,7 @@ def test_legacy_uncertain_collection_refuses_before_setup(prepared, monkeypatch,
     assert result.exit_code == 1
     assert state in result.stdout
     assert "legacy" in result.stdout
-    assert "8038f5a" in result.stdout
+    assert "pre-release GenMaster" in result.stdout
     assert events_path.read_bytes() == before
     assert calls == []
 

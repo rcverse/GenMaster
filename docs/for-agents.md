@@ -58,9 +58,7 @@ Contract: [agent skill](cli-reference.md#agent-skill).
 
 The skill relies on these contracts: [saved previews](cli-reference.md#saved-previews-and-plan-application),
 [operating runs](cli-reference.md#operating-runs), [run evidence](cli-reference.md#run-evidence)
-and [exit status](cli-reference.md#exit-status). Follow [repository maintenance](maintenance.md)
-for storage conversion only when the user authorises that maintenance; conversion grants no
-spending approval.
+and [exit status](cli-reference.md#exit-status).
 
 ## Changing GenMaster itself
 

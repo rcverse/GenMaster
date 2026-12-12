@@ -315,8 +315,6 @@ work and has no plan replay protection. Terminal approval of direct execution re
 preview remain local and write no recovery. Plan IDs do not authenticate human consent.
 Attachment bytes remain live; preview binding covers their CSV path references.
 
-For existing workspace conversion, use [Repository maintenance](maintenance.md).
-
 ### Operating runs
 
 `run status` exposes `summary.execution_mode` (`sync` or `batch`) and `summary.liveness`.
@@ -465,8 +463,8 @@ partial skill where an agent would load it. A write failure is an error naming t
 
 ## Run evidence
 
-New runs use this log layout. Directory-format runs require the repository
-converter before current commands can use them. `attempt_path` names the shared
+New runs use this log layout. Directory-format runs from pre-release versions are refused
+with a message naming the run. `attempt_path` names the shared
 `events.jsonl` evidence file; job and
 attempt IDs identify the records. GenMaster acts on an event only after its line is
 synced, so a final line without its newline was never acknowledged. Reads
@@ -1172,8 +1170,8 @@ create call. Its display name is `genmaster:RUN:SUBMISSION_ID`; SDK create retri
 A lost reply is reconciled by exact display-name listing. A unique match auto-adopts only for
 a submission with this recorded identity. Zero matches prove nothing; multiple matches stay
 uncertain. A legacy batch without a submission ID in `submitting` or `submission_unknown`
-is refused, without binding any provider candidate. The message names its run, state, and
-commit `8038f5a`, the last commit before removal, where candidates must be resolved. Existing
+is refused, without binding any provider candidate. The message names its run and state and
+says a pre-release GenMaster submitted it. Existing
 zero-match abandonment remains available after the user's console check and approved attestation.
 Known provider batches still collect, including under historical parameter contracts.
 

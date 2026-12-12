@@ -4,9 +4,8 @@ Run manifests are stamped with the current parameter contract version (v3), and
 dispatch consults one gate: a run whose manifest predates the current version refuses
 dispatch before any provider call with a create-a-new-run remedy — a frozen run is
 never reinterpreted under newer rules. Reading is never gated: pre-v2 runs stay
-inspectable and exportable, and an already-submitted batch still reconciles. Conversion
-turns the historical singular attachment key into the current plural recipe field while
-retaining unknown and demoted generation keys in immutable frozen evidence.
+inspectable and exportable, and an already-submitted batch still reconciles. Unknown and
+demoted generation keys stay in immutable frozen evidence.
 """
 
 from __future__ import annotations
@@ -22,14 +21,14 @@ def _write_text(path: Path, text: str) -> Path:
     return path
 
 
-def _legacy_project_and_run(tmp_path: Path) -> tuple[Path, Path]:
-    """Create and convert a genuine directory-format run from archived code."""
+def _project_and_run(tmp_path: Path) -> tuple[Path, Path]:
+    """Create a project and a run whose frozen config carries pre-contract generation keys."""
 
     from genmaster.project.paths import atomic_write_yaml, read_yaml_file
     from genmaster.project.service import RecipeUpsertRequest
-    from genmaster.runs.service import RunCreateRequest
+    from genmaster.runs.service import RunCreateRequest, create_run
+    from genmaster.runs.storage import RunPaths
     from tests._projects import create_project_with_recipe
-    from tests.legacy_runtime import convert_legacy_run, create_legacy_run
 
     attachment = _write_text(tmp_path / "external/a.pdf", "%PDF-1.4 alpha")
     source_csv = _write_text(
@@ -52,7 +51,7 @@ def _legacy_project_and_run(tmp_path: Path) -> tuple[Path, Path]:
             attachment_path_fields=["attachment"],
         ),
     )
-    run_root = create_legacy_run(
+    run_root = create_run(
         RunCreateRequest(
             project_root=project_root,
             recipe_name="summary",
@@ -62,12 +61,11 @@ def _legacy_project_and_run(tmp_path: Path) -> tuple[Path, Path]:
         )
     )
 
-    # Rewind the frozen config to a pre-contract shape: the legacy singular attachment
-    # key, a minimal generation section with omitted fields, the demoted seed/cache
-    # keys (legal in a frozen v1 config), and a key no GenMaster version ever knew.
-    config_file = run_root / "config.yaml"
+    # Rewind the frozen generation section to a pre-contract shape: omitted fields, the
+    # demoted seed/cache keys (legal in a frozen v1 config), and a key no GenMaster
+    # version ever knew.
+    config_file = RunPaths.for_root(run_root).config_file
     config = read_yaml_file(config_file)
-    config["input"] = {"selected_fields": [], "attachment_path_field": "attachment"}
     config["generation"] = {
         "api_format": "gemini",
         "model": "gemini-2.5-flash",
@@ -77,7 +75,6 @@ def _legacy_project_and_run(tmp_path: Path) -> tuple[Path, Path]:
         "future_knob": True,
     }
     atomic_write_yaml(config_file, config)
-    convert_legacy_run(run_root)
     return project_root, run_root
 
 
@@ -159,9 +156,8 @@ def test_create_run_stamps_the_current_contract_version(tmp_path: Path) -> None:
     from genmaster.project.paths import read_json_file
     from genmaster.runs.service import CURRENT_PARAMETER_CONTRACT_VERSION
 
-    _project_root, run_root = _legacy_project_and_run(tmp_path)
+    _project_root, run_root = _project_and_run(tmp_path)
 
-    # The rewound fixture predates the marker; a freshly created run carries it.
     from genmaster.runs.service import RunCreateRequest, create_run
 
     fresh_root = create_run(
@@ -234,7 +230,7 @@ def test_a_frozen_pre_contract_run_reads_and_exports_but_never_dispatches(
     from genmaster.runs.state import load_run_recipe_configs
     from genmaster.runs.storage import RunPaths
 
-    project_root, run_root = _legacy_project_and_run(tmp_path)
+    project_root, run_root = _project_and_run(tmp_path)
     workspace = project_root.parent.parent
 
     # The run executed under the current contract, then the world moved on: rewind the
@@ -248,7 +244,7 @@ def test_a_frozen_pre_contract_run_reads_and_exports_but_never_dispatches(
     configs = load_run_recipe_configs(RunPaths.for_root(run_root))
     generation = configs["summary"].generation
     # The historical reader tolerates the unknown key and keeps v1 defaults for omitted
-    # fields; the legacy singular key resolves to the plural list. The demoted seed and
+    # fields. The demoted seed and
     # cache keys are no longer model fields at all: the lenient reader drops them
     # (pydantic extra="ignore") instead of rejecting a frozen v1 config that carries
     # them — a characterization pin for that tolerance.
@@ -302,7 +298,7 @@ def test_a_pre_v2_run_with_formerly_omitted_compatible_settings_refuses_dispatch
     from genmaster.runs.service import CURRENT_PARAMETER_CONTRACT_VERSION
     from genmaster.runs.storage import RunPaths
 
-    project_root, run_root = _legacy_project_and_run(tmp_path)
+    project_root, run_root = _project_and_run(tmp_path)
     workspace = project_root.parent.parent
 
     config_file = RunPaths.for_root(run_root).config_file
@@ -351,7 +347,7 @@ def test_a_pre_v2_gemini_strict_schema_run_refuses_dispatch(tmp_path: Path) -> N
     from genmaster.runs.service import CURRENT_PARAMETER_CONTRACT_VERSION
     from genmaster.runs.storage import RunPaths
 
-    project_root, run_root = _legacy_project_and_run(tmp_path)
+    project_root, run_root = _project_and_run(tmp_path)
     workspace = project_root.parent.parent
 
     config_file = RunPaths.for_root(run_root).config_file
@@ -390,7 +386,7 @@ def test_a_pre_v2_gemini_strict_schema_run_refuses_dispatch(tmp_path: Path) -> N
 def test_a_stale_contract_version_refuses_batch_submission(tmp_path: Path) -> None:
     from genmaster.runs.batch import submit_batch_run
 
-    _project_root, run_root = _legacy_project_and_run(tmp_path)
+    _project_root, run_root = _project_and_run(tmp_path)
     _stamp_contract_version(run_root, 1)
 
     class _BatchConnector:
@@ -407,7 +403,7 @@ def test_stale_resume_dry_run_fails_before_consent_without_writing(tmp_path, mon
     from genmaster.app import runs
     from genmaster.cli.app import app
 
-    project, root = _legacy_project_and_run(tmp_path)
+    project, root = _project_and_run(tmp_path)
     _stamp_contract_version(root, 1)
     before = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
@@ -428,7 +424,7 @@ def test_stale_resume_dry_run_fails_before_consent_without_writing(tmp_path, mon
 def test_historical_job_inspection_does_not_inherit_resume_contract_gate(tmp_path):
     from genmaster.app.runs import InspectRunRequest, JobInspectionView, inspect_run
 
-    project, root = _legacy_project_and_run(tmp_path)
+    project, root = _project_and_run(tmp_path)
     _stamp_contract_version(root, 1)
     result = inspect_run(InspectRunRequest(project.parent.parent, "demo", root.name, "0001"))
     assert isinstance(result.inspection, JobInspectionView)

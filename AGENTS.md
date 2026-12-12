@@ -23,9 +23,8 @@ owners and the CLI reference.
 ## Document Lifecycle
 
 - **Current:** `README.md`, `AGENTS.md`, `llms.txt`, `docs/cli-reference.md`,
-  `docs/for-agents.md`, `docs/maintenance.md`, `docs/dev/maintenance-concerns.md` and the
-  packaged skill. Edit them in the same
-  change as the behaviour they describe. Write them as the contract as it stands; what changed
+  `docs/for-agents.md`, `docs/dev/maintenance-concerns.md` and the packaged skill. Edit them
+  in the same change as the behaviour they describe. Write them as the contract as it stands; what changed
   and why belongs in the commit message.
 - **Direction:** `docs/dev/specs/` holds specs, plans, memos and deferred notes for work not yet
   done.

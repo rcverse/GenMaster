@@ -76,7 +76,7 @@ def test_operator_protocol_requires_data_sending_consent():
 def test_phase7_adjudication_documents_legacy_adoption_and_reconciliation(document):
     text = re.sub(r"\s+", " ", (ROOT / document).read_text())
     assert "Legacy" in text
-    assert "8038f5a" in text
+    assert "pre-release GenMaster" in text
     assert "SDK create retries are disabled" in text
     assert "at least one reconciliation pass completed successfully" in text
     assert "not proof of a provider network read" in text
@@ -110,17 +110,6 @@ def test_stop_docs_describe_a_request_that_needs_no_process_inspection(document)
     assert "liveness does not depend on it" in text
     # The signal-based caveat no longer describes how stop works.
     assert "between the final check and the signal" not in text
-
-
-def test_conversion_instructions_have_one_canonical_home():
-    maintenance = (ROOT / "docs/maintenance.md").read_text()
-    for phrase in ["legacy-9.6/", "legacy-9.7/", "d811865", "run-local", "binding",
-                   "Stop all GenMaster commands", "--apply", "nothing to do"]:
-        assert phrase in maintenance
-    for document in ["README.md", "docs/cli-reference.md", "docs/for-agents.md"]:
-        text = (ROOT / document).read_text()
-        assert "maintenance.md" in text
-        assert "scripts/legacy_conversion.py" not in text
 
 
 def test_per_row_recipe_column_is_documented():

@@ -27,7 +27,7 @@ def files(root):
 
 @pytest.mark.parametrize("output", ["human", "jsonl"])
 @pytest.mark.parametrize("job", [False, True])
-def test_stale_legacy_batch_inspection_names_pre_removal_recovery(
+def test_stale_legacy_batch_inspection_names_its_legacy_state(
     prepared, monkeypatch, output, job
 ):
     workspace, project, _, _, calls = prepared
@@ -60,7 +60,7 @@ def test_stale_legacy_batch_inspection_names_pre_removal_recovery(
         steps = " ".join(inspection["next_steps"])
     else:
         steps = " ".join(result.stdout.split())
-    assert "8038f5a" in steps
+    assert "pre-release GenMaster" in steps
     assert "legacy" in steps
     assert "--adopt-batch" not in steps
     assert "batch-collect demo historical" not in steps

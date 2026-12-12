@@ -83,8 +83,8 @@ def published_run_roots(project_root: Path) -> list[Path]:
             continue
         if not is_published(root) and (root / "run_manifest.json").is_file():
             raise ValueError(
-                f"Unconverted directory run at {root}; "
-                "use scripts/legacy_conversion.py before applying work."
+                f"Unconverted directory run at {root}: a pre-release GenMaster wrote it, "
+                "and this version cannot read it."
             )
         if is_published(root):
             roots.append(root)
@@ -422,8 +422,8 @@ class RunStorage:
 def read_run_record(root: Path) -> dict[str, Any]:
     if not is_published(root):
         raise ValueError(
-            f"Missing published run.json at {root}; convert directory runs with "
-            "scripts/legacy_conversion.py or inspect incomplete publication."
+            f"Missing published run.json at {root}; inspect incomplete publication. "
+            "A directory run written by a pre-release GenMaster cannot be read."
         )
     return RunStorage(root).snapshot().run.model_dump(mode="json")
 

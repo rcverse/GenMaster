@@ -209,40 +209,6 @@ def test_subprocess_death_after_response_preserves_raw_evidence_and_fails_closed
     assert RunStorage(run_root).snapshot().jobs[0].status == "failed_request"
 
 
-def test_historical_unmarked_attempt_converts_to_explicit_uncertainty(tmp_path: Path) -> None:
-    from genmaster.runs.service import RunCreateRequest
-    from genmaster.runs.storage import RunStorage
-    from tests.legacy_runtime import convert_legacy_run, create_legacy_run
-
-    current_root = _create_run(tmp_path)
-    project_root = current_root.parents[1]
-    root = create_legacy_run(
-        RunCreateRequest(
-            project_root=project_root,
-            recipe_name="summary",
-            run_type="production",
-            run_name="summary-production-20260319-143001",
-            sample_set_name=None,
-        )
-    )
-    old_attempt = root / "jobs" / "0001" / "attempts" / "attempt_001"
-    old_attempt.mkdir(parents=True)
-    request = old_attempt / "request.txt"
-    request.write_text("historical prepared request")
-
-    convert_legacy_run(root)
-    snapshot = RunStorage(root).snapshot()
-    evidence = snapshot.attempts[("0001", "attempt_001")]
-
-    assert evidence.report is None
-    assert evidence.projected_report()["stage"] == "dispatch"
-    assert snapshot.jobs[0].status == "failed_request"
-    legacy_request = (
-        root / "legacy" / "jobs" / "0001" / "attempts" / "attempt_001" / "request.txt"
-    )
-    assert legacy_request.read_text() == "historical prepared request"
-
-
 @pytest.mark.parametrize(
     "report",
     [

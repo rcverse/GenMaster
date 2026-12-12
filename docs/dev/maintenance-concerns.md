@@ -5,8 +5,7 @@ that code before changing a value or asserting it is current. The entries are no
 certification of provider compatibility: where an assumption has not been checked upstream or
 live, its row says so.
 
-This file owns the ongoing review concerns. Operational conversion instructions live in
-`docs/maintenance.md`; this inventory is not a converter runbook or spending authorization.
+This file owns the ongoing review concerns; it grants no spending approval.
 
 ## Recommendation
 
@@ -81,7 +80,7 @@ persisted data and public contracts. They do not need routine provider-policy au
 | Paths and discovery | `project/paths.py`, workspace resolution: upward discovery, default `genmaster`, fixed project paths; `runs/storage.py` owns run layout | Correct documentation with layout changes. `--workspace` names the workspace itself. Avoid spreading path literals into workflow callers. |
 | Version markers | Parameter contract 4; storage format 1; saved-plan format 1; JSONL `genmaster/v3` | Markers have different purposes. A change requires an explicit compatibility decision, docs, and appropriate reading/dispatch/replay tests. No routine bump solely because a refactor occurred. |
 | Saved-plan routes and result shapes | `app/plans.py`: start, one-shot, resume, sample; underlying result shapes retained | Keep actual route declarations aligned. Verify all four routes and read state/counts/next action together. Replay must not generate replacement work. |
-| Historical conversion | Retained storage tooling uses baseline `d811865`; legacy uncertainty guidance references `8038f5a`. Both commits are held only in the private archive repository | Recovery work must establish which artifact shapes the tooling handles. Historical prompt names, readers and migrations have no compatibility guarantee. The archive-based tests skip where those commits are absent, so they run only in the private archive. |
+| Pre-release storage | `runs/storage.py` and `runs/batch.py` refuse directory runs and legacy uncertain batch states (no submission ID) written by pre-release GenMaster versions; the conversion tooling and its tests live only in the private archive repository | Refusals name what they found and stop. Historical prompt names, readers and migrations have no compatibility guarantee. |
 | Resolution reads | `app/resolution.py`, `runs/inspect.py`: one projection per read operation; summaries omit full attempt detail | Keep read scopes within an operation and reload after mutations. Verify categories, actions, evidence, ordering, and export readiness at different run sizes. No cache may span a mutation. |
 | Event vocabulary and recovery | `runs/models.py`, `state.py`, `storage.py`: immutable attempts, tail repair, recognized historical events, dispatch barriers | Keep event order and folded/live state equivalent. An event not currently written may still be supported historical data. New cut events keep the backup path and byte count; preserve cut bytes and supported historical metadata. |
 | Batch collection materialization | `runs/batch.py`: direct binding/completion events, set membership, final request ordering | Preserve binding before allocation, immutable received evidence, terminal evidence before collected state, ownership until completion, and interrupted re-entry. Whole-manifest work may remain for bounded real transitions. |

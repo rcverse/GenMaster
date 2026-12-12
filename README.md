@@ -306,7 +306,7 @@ never contact a provider. `run batch-collect` is the command that refreshes a pr
 The [CLI reference](docs/cli-reference.md) holds the command tree, the
 [saved-preview contract](docs/cli-reference.md#saved-previews-and-plan-application),
 [operating runs](docs/cli-reference.md#operating-runs), the JSONL output protocol, and exit
-statuses. Every command has a complete `--help` with examples. Storage conversion tools are documented in the [maintenance runbook](docs/maintenance.md).
+statuses. Every command has a complete `--help` with examples.
 The supported prompt configuration uses `default` or `customized`; historical prompt names
 and approvals have no compatibility guarantee.
 
@@ -661,7 +661,7 @@ paths.
 If a crash leaves a damaged final line in the log, status and inspection warn, and the next
 locked command repairs it and keeps the cut bytes. Damage anywhere else refuses spending and
 export. The [run evidence contract](docs/cli-reference.md#run-evidence) describes every artifact
-and field; [repository maintenance](docs/maintenance.md) covers conversion and backups.
+and field.
 
 ## Development
 
