@@ -143,3 +143,24 @@ each step.
   because recovery hard-codes `credential_configured=False` (`app/runs.py:3580`, `:3648`);
   W2, a zero-row source saves a zero-job preview without warning and is refused only at
   apply. Next: step 1, unchanged.
+- 2026-12-12 (later, private archive): W1 and W2 fixed in the private repository as `9c5b62f`
+  (applied-plan recovery reports `credential_checked: false` and the card says the key was not
+  checked) and `caa2977` (a source with no rows refuses at the dry run). Owner then moved the
+  work to this repository: a fresh history from that tree, version 0.1.0, noreply author and
+  committer, the step 1 retire list left out, the private repository kept as the archive. The
+  owner swaps the folder names (`GenMaster-public` to `GenMaster`) outside a session.
+- 2026-12-12 (this repository, `1ac3017`..): `1ac3017` first commit (secret and personal-data
+  scan clean: no credentials; personal email and home paths left behind); `5bb7586` retired-
+  document hashes point at the private archive (part of step 7); step 1: `fece2b8` skill item 3,
+  `76bdc45` skill item 4, `6a23ffb` deferred-work (C3, C4, C5, A7 marker, A5 refresh, current
+  evaluation limits), `7aec54a` stop/drain evidence, `73cd955` maintenance-concerns rewritten
+  as current. Step 1 criterion: no link to a retired file and no broken relative link. Open in
+  step 1: the runbook move, held for the owner's decision on the legacy conversion tooling
+  (its scripts and 55 tests rebuild GenMaster from commits `d811865` and `8038f5a`, which only
+  the private archive holds; the tests skip here). Step 3 done, `aa3377a` and `241175c`: both
+  process-test failures were test timing (the stop/drain test released the provider before the
+  run acknowledged the stop; the watch test interrupted the CLI during imports); the tests wait
+  for observable readiness, and the full parallel suite passed three runs in a row (2383
+  passed, 56 skipped). The two-process walk test has no timing assumption beyond a 30-second
+  budget and did not fail in nine loaded runs. Next: step 2, which needs the owner's approval
+  for the dependency change.
