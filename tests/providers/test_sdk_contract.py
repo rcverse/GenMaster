@@ -182,10 +182,9 @@ def test_gemini_media_resolution_surface() -> None:
     )
 
     # Sync path: generate() sets resolution per input part via _interaction_input(),
-    # on image and video parts only. Document parts also declare the field; GenMaster
-    # does not send it there. Audio parts lack it and are extra="allow", so a stray key
-    # would be forwarded to the provider rather than dropped — the client-side filter
-    # is the only guard.
+    # on image, video and PDF document parts. Audio parts lack it and are
+    # extra="allow", so a stray key would be forwarded to the provider rather than
+    # dropped — the client-side filter is the only guard.
     for cls in (ImageContent, VideoContent, DocumentContent):
         assert "resolution" in cls.model_fields
     assert "resolution" not in AudioContent.model_fields

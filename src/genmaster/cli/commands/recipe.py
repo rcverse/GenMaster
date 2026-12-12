@@ -266,7 +266,7 @@ def update(
         "--media-resolution",
         metavar="LEVEL",
         help=(
-            "Set the Gemini image/video attachment resolution (e.g. low, medium, high, "
+            "Set the Gemini image, video and PDF attachment resolution (e.g. low, medium, high, "
             "ultra_high)."
         ),
     ),

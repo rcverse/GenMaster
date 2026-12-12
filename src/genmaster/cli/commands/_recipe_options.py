@@ -138,7 +138,7 @@ MEDIA_RESOLUTION = typer.Option(
         "--media-resolution",
         metavar="LEVEL",
         help=(
-            "Resolution for Gemini image/video attachments (e.g. low, medium, high, "
+            "Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, "
             "ultra_high). Omit to use the model default."
         ),
     )

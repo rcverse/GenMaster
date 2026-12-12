@@ -250,7 +250,7 @@ CONTRACT = FormatContract(
         "media_resolution": ControlDisposition(
             handled=False,
             remedy=(
-                "media_resolution applies to Gemini image/video parts only; the "
+                "media_resolution applies to Gemini image, video and PDF parts only; the "
                 "openai-chat API format has no such request field, and no "
                 "extra_body route reaches one. Remove media_resolution from the recipe."
             ),

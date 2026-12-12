@@ -218,7 +218,7 @@ def test_gemini_part_lines_classify_media_and_mark_resolution_where_applied() ->
         prepared, api_format="gemini", schema_filename=None
     ) == [
         "store=false",
-        "document (doc.pdf, application/pdf)",
+        "document (doc.pdf, application/pdf, media_resolution=low)",
         "image (photo.png, image/png, media_resolution=low)",
         "audio (clip.mp3, audio/mpeg)",
         "video (movie.mp4, video/mp4, media_resolution=low)",

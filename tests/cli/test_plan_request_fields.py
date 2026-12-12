@@ -327,7 +327,7 @@ def test_gemini_dry_run_fields_cover_a_fourth_filename_type(tmp_path, monkeypatc
             "generation_config.thinking_level=low",
             "response_format=json (schema: schema.json)",
             "store=false",
-            "document (report.pdf, application/pdf)",
+            "document (report.pdf, application/pdf, media_resolution=medium)",
             "audio (clip.mp3, audio/mpeg)",
         ]
         # The old three-example forecast is not the type source: mp3 is its fourth name.

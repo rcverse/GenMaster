@@ -399,19 +399,22 @@ def test_gemini_prepare_plans_media_resolution_per_part(tmp_path: Path) -> None:
     image = _part(tmp_path, "chart.png", "image/png")
     video = _part(tmp_path, "clip.mp4", "video/mp4")
     document = _part(tmp_path, "report.pdf", "application/pdf")
+    table = _part(tmp_path, "notes.csv", "text/csv")
     audio = _part(tmp_path, "recording.mp3", "audio/mpeg")
 
     prepared = registry.prepare_request(
-        _request(file_parts=(image, video, document, audio)),
+        _request(file_parts=(image, video, document, table, audio)),
         _generation("gemini", media_resolution="ultra_high"),
     )
 
-    # Only image and video parts carry a resolution; the plan says where it applied.
+    # Image, video and PDF parts carry a resolution; other documents and audio do not.
+    # The plan says where it applied.
     assert [
         (attachment.wire_type, attachment.resolution) for attachment in prepared.attachments
     ] == [
         ("image", "ultra_high"),
         ("video", "ultra_high"),
+        ("document", "ultra_high"),
         ("document", None),
         ("audio", None),
     ]

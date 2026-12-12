@@ -346,7 +346,8 @@ def test_gemini_connector_sends_thinking_level() -> None:
         ("payload.bin", "application/x-custom", "document", None),
         ("scan.jpeg", "image/jpeg", "image", "ultra_high"),
         ("clip-hd.mp4", "video/mp4", "video", "ultra_high"),
-        ("report-hd.pdf", "application/pdf", "document", "ultra_high"),
+        ("report-hd.pdf", "application/pdf", "document", "medium"),
+        ("notes-hd.csv", "text/csv", "document", "medium"),
         ("recording-hd.mp3", "audio/mpeg", "audio", "ultra_high"),
     ],
 )
@@ -374,14 +375,16 @@ def test_gemini_attachment_becomes_typed_interaction_media(
         )
     )
 
-    # media_resolution=None must produce a request dict identical to before the
-    # setting existed; only image and video parts may carry the resolution key.
+    # media_resolution=None must produce a request dict without the key; only image,
+    # video and PDF parts carry it.
     media_item: dict[str, object] = {
         "type": media_type,
         "uri": "https://files.example/uploaded-1",
         "mime_type": mime_type,
     }
-    if media_resolution is not None and media_type in ("image", "video"):
+    if media_resolution is not None and (
+        media_type in ("image", "video") or mime_type == "application/pdf"
+    ):
         media_item["resolution"] = media_resolution
     assert response.text == "generated text"
     assert files.uploads == [{"file": str(path), "config": {"display_name": name}}]

@@ -393,13 +393,14 @@ def _plan_attachment(
     part: GenerationFilePart, media_resolution: str | None
 ) -> PreparedAttachment:
     wire_type = _interaction_media_type(part.mime_type)
-    # Resolution is planned for image and video parts. DocumentContent also declares
-    # the field, unverified live for documents, so GenMaster does not send it there.
-    # AudioContent lacks it and is extra="allow", so a stray key would be forwarded
+    # Resolution is planned for image, video and PDF parts, the media Gemini documents
+    # it for. Other document parts (text, CSV, unknown types) and audio parts never
+    # carry it; AudioContent is extra="allow", so a stray key would be forwarded
     # rather than dropped.
     resolution = (
         media_resolution
-        if media_resolution is not None and wire_type in ("image", "video")
+        if media_resolution is not None
+        and (wire_type in ("image", "video") or part.mime_type == "application/pdf")
         else None
     )
     return PreparedAttachment(part=part, wire_type=wire_type, resolution=resolution)

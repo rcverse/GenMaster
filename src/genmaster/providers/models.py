@@ -46,7 +46,7 @@ class PreparedAttachment:
     ``wire_type`` is the format's content classification of the part: ``"image"`` or
     ``"file"`` for the OpenAI formats, ``"image"``/``"audio"``/``"video"``/
     ``"document"`` for Gemini. ``resolution`` is the media_resolution applied to this
-    part (Gemini image/video parts only), else None. The part keeps its
+    part (Gemini image, video and PDF parts only), else None. The part keeps its
     preparation-time sha256; uploaded URIs are transport details and stay with the
     connector.
     """

@@ -660,7 +660,7 @@ does not mean the provider uses or enforces it:
 | --- | --- | --- | --- |
 | `max_output_tokens` | sent natively | sent natively | mapped to `max_tokens` |
 | `thinking_level` | sent natively | mapped to `reasoning.effort` | mapped to `reasoning_effort` |
-| `media_resolution` | image/video parts only | refused | refused |
+| `media_resolution` | image, video and PDF parts only | refused | refused |
 | `strict_schema` | refused | sent as a strict request | sent as a strict request |
 
 On `openai-chat`, the curated budget is written to `max_tokens`. If a Chat endpoint rejects
