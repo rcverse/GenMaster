@@ -70,7 +70,7 @@ def test_typer_is_pinned_without_a_direct_click_dependency() -> None:
         (Path(__file__).parents[2] / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]
 
-    assert "typer==0.27.2" in project["dependencies"]
+    assert "typer==0.29.3" in project["dependencies"]
     assert not any(dependency.lower().startswith("click") for dependency in project["dependencies"])
 
 
