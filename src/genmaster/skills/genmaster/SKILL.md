@@ -156,11 +156,12 @@ the same decisions with `run status`, `run inspect --job`, a resume preview, `ru
 
 ## Read a result by its state and counts, not its exit code
 
-Exit 0 means the command ran, not that the work is done: a dry run, a cancelled run, a timed-out
-wait and a failed batch submission all exit 0. `run_state: complete` means the requests
+Exit 0 means the command ran, not that the work is done: a dry run, a run drained by its first
+interrupt, a timed-out wait and a failed batch submission all exit 0. `run_state: complete` means the requests
 finished, not that the user's task is done. Report partial work as partial, give counts by
 state, and name the next decision that belongs to the user.
 
 In JSONL output a preview arrives as a `plan` event carrying `plan_id`. A run's state, counts
 and next action sit under `data` for `run start` and `run resume`, under `data.run` for
-`run one-shot`, and under `data.summary` for `run status`.
+`run one-shot`, and under `data.summary` for `run status`. `run apply` returns the shape of the
+command it applies, and for a sample run each recipe's run sits in `data.runs[]`.
