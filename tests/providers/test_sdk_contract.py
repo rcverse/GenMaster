@@ -1,6 +1,6 @@
 """Pin the provider SDK surface GenMaster depends on.
 
-``pyproject.toml`` pins ``google-genai==2.25.0`` and leaves ``openai>=3.19.2``
+``pyproject.toml`` pins ``google-genai==3.9.0`` and leaves ``openai>=3.19.2``
 open-ended upward, so a silent OpenAI SDK upgrade can rename methods or drop
 model fields without any unit test noticing. These tests introspect the installed
 packages only — no network, no credentials — so CI fails loudly here instead of
@@ -132,10 +132,10 @@ def test_gemini_extra_body_rule_keys_match_the_installed_interactions_types() ->
     assert {"type", "mime_type", "schema_"} == set(text_fields)
     assert text_fields["schema_"].alias == "schema"
 
-    # Temperature is pass-through, not a declared native child in google-genai 2.25.0.
-    # The SDK model permits extras but its native serializer drops undeclared children;
-    # the transport tests pin the body-merge route that preserves a composed container.
-    assert "temperature" not in generation_fields
+    # Temperature is a declared native child from google-genai 3.x, and GenMaster keeps
+    # it as a pass-through extra rather than a curated control. The transport tests pin
+    # the body-merge route that carries a composed generation_config container.
+    assert "temperature" in generation_fields
     assert GenerationConfig.model_config.get("extra") == "allow"
 
 
@@ -181,15 +181,15 @@ def test_gemini_media_resolution_surface() -> None:
         VideoContent,
     )
 
-    # Sync path: generate() sets resolution per input part via _interaction_input().
-    # Only image and video parts have the field; document and audio parts are
-    # extra="allow", so a stray key would be forwarded to the provider rather
-    # than dropped — the client-side filter is the only guard.
-    for cls in (ImageContent, VideoContent):
+    # Sync path: generate() sets resolution per input part via _interaction_input(),
+    # on image and video parts only. Document parts also declare the field; GenMaster
+    # does not send it there. Audio parts lack it and are extra="allow", so a stray key
+    # would be forwarded to the provider rather than dropped — the client-side filter
+    # is the only guard.
+    for cls in (ImageContent, VideoContent, DocumentContent):
         assert "resolution" in cls.model_fields
-    for cls in (DocumentContent, AudioContent):
-        assert "resolution" not in cls.model_fields
-        assert cls.model_config.get("extra") == "allow"
+    assert "resolution" not in AudioContent.model_fields
+    assert AudioContent.model_config.get("extra") == "allow"
 
     # Batch path: Part.media_resolution is a different wire shape whose level
     # enum cannot express ultra_high — this is what ensure_batch_supported()

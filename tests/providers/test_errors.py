@@ -147,9 +147,9 @@ def test_contextualized_provider_error_redacts_explicit_secret() -> None:
 
 
 def _httpx_error(cls_name: str) -> Exception:
-    import httpx
+    import httpx2
 
-    cls = getattr(httpx, cls_name)
+    cls = getattr(httpx2, cls_name)
     if cls_name.endswith("Timeout"):
         return cls("timed out")
     return cls("failed")

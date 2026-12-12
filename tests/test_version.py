@@ -14,4 +14,4 @@ def test_package_versions_match_pyproject() -> None:
     assert __version__ == "0.1.0"
     assert project["version"] == "0.1.0"
     assert project["requires-python"] == ">=3.12"
-    assert "google-genai==2.25.0" in project["dependencies"]
+    assert "google-genai==3.9.0" in project["dependencies"]

@@ -16,8 +16,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import httpx
 import httpx2
+import pytest
 
 from genmaster.project.models import RecipeGenerationConfig
 from genmaster.providers.models import (
@@ -39,7 +39,9 @@ def test_openai_client_disables_sdk_retries_and_takes_a_finite_timeout() -> None
     assert client.timeout == 30.0
 
 
-def test_gemini_http_options_disable_sdk_retries_and_take_a_finite_timeout() -> None:
+def test_gemini_http_options_disable_sdk_retries_and_take_a_finite_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from genmaster.project.models import RecipeGenerationConfig
     from genmaster.providers.gemini import GeminiConnector
 
@@ -51,6 +53,7 @@ def test_gemini_http_options_disable_sdk_retries_and_take_a_finite_timeout() -> 
         ),
         api_key="key",
     )
+    monkeypatch.setenv("GOOGLE_GENAI_API_VERSION", "v1")
     client = connector.client
     http_options = client._api_client._http_options
     interactions_retry = client.interactions.sdk_configuration.retry_config
@@ -58,6 +61,7 @@ def test_gemini_http_options_disable_sdk_retries_and_take_a_finite_timeout() -> 
     assert http_options.retry_options.attempts == 0
     assert interactions_retry.max_retries == 0
     assert http_options.timeout == GeminiConnector.SDK_TIMEOUT_MILLISECONDS
+    assert http_options.api_version == "v1beta"
 
 
 def test_gemini_client_is_never_visible_before_sdk_retries_are_disabled() -> None:
@@ -370,9 +374,9 @@ def test_gemini_interactions_body_carries_exactly_the_prepared_parameters() -> N
 
     captured: list = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured.append(request)
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "int-1",
@@ -390,7 +394,7 @@ def test_gemini_interactions_body_carries_exactly_the_prepared_parameters() -> N
         api_key="key",
         http_options=types.HttpOptions(
             base_url="https://example.test",
-            client_args={"transport": httpx.MockTransport(handler)},
+            client_args={"transport": httpx2.MockTransport(handler)},
         ),
     )
     generation = RecipeGenerationConfig(
@@ -427,9 +431,9 @@ def test_gemini_interactions_body_composes_extras_without_container_replacement(
 
     captured: list = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured.append(request)
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "int-1",
@@ -447,7 +451,7 @@ def test_gemini_interactions_body_composes_extras_without_container_replacement(
         api_key="key",
         http_options=types.HttpOptions(
             base_url="https://example.test",
-            client_args={"transport": httpx.MockTransport(handler)},
+            client_args={"transport": httpx2.MockTransport(handler)},
         ),
     )
     operator_extras = {
@@ -497,9 +501,9 @@ def test_gemini_prompt_mode_json_response_format_body_is_exact() -> None:
 
     captured: list = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured.append(request)
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "int-1",
@@ -517,7 +521,7 @@ def test_gemini_prompt_mode_json_response_format_body_is_exact() -> None:
         api_key="key",
         http_options=types.HttpOptions(
             base_url="https://example.test",
-            client_args={"transport": httpx.MockTransport(handler)},
+            client_args={"transport": httpx2.MockTransport(handler)},
         ),
     )
     response_format = [{"type": "text", "mime_type": "application/json"}]
@@ -545,17 +549,17 @@ def test_gemini_prompt_mode_json_response_format_body_is_exact() -> None:
             assert body[key] == value
 
 
-def test_gemini_body_merge_preserves_children_the_native_serializer_drops() -> None:
-    """google-genai 2.25.0 replaces whole extra_body containers and drops unknown
-    children from a native generation_config; GenMaster must compose before that."""
+def test_gemini_body_merge_carries_a_composed_generation_config() -> None:
+    """GenMaster composes curated and extras children into one generation_config and
+    sends it through extra_body; the wire carries every child, known or not."""
 
     from google.genai import Client, types
 
     captured: list = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured.append(json.loads(request.content.decode()))
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "int-1",
@@ -573,26 +577,23 @@ def test_gemini_body_merge_preserves_children_the_native_serializer_drops() -> N
         api_key="key",
         http_options=types.HttpOptions(
             base_url="https://example.test",
-            client_args={"transport": httpx.MockTransport(handler)},
+            client_args={"transport": httpx2.MockTransport(handler)},
         ),
     )
     common = {"model": "gemini-2.5-flash", "input": "row text", "store": False}
-    client.interactions.create(
-        **common,
-        generation_config={"thinking_level": "low", "temperature": 0.2},
-    )
     client.interactions.create(
         **common,
         extra_body={
             "generation_config": {
                 "thinking_level": "low",
                 "temperature": 0.2,
+                "future_knob": 1,
             }
         },
     )
 
-    assert captured[0]["generation_config"] == {"thinking_level": "low"}
-    assert captured[1]["generation_config"] == {
+    assert captured[0]["generation_config"] == {
         "thinking_level": "low",
         "temperature": 0.2,
+        "future_knob": 1,
     }

@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from genmaster.errors import (
@@ -669,12 +669,12 @@ def test_connector_does_not_import_unused_private_error_namespace(monkeypatch) -
 def test_gemini_connector_classifies_nextgen_compat_errors() -> None:
     from google.genai._gaos.lib import compat_errors
 
-    request = httpx.Request("POST", "https://generativelanguage.googleapis.com")
+    request = httpx2.Request("POST", "https://generativelanguage.googleapis.com")
     cases = [
         (
             compat_errors.BadRequestError(
                 "bad request",
-                response=httpx.Response(400, request=request),
+                response=httpx2.Response(400, request=request),
                 body={"error": "bad request"},
             ),
             ProviderPermanentError,
@@ -682,7 +682,7 @@ def test_gemini_connector_classifies_nextgen_compat_errors() -> None:
         (
             compat_errors.InternalServerError(
                 "unavailable",
-                response=httpx.Response(503, request=request),
+                response=httpx2.Response(503, request=request),
                 body={"error": "unavailable"},
             ),
             ProviderAmbiguousError,
@@ -700,12 +700,12 @@ def test_gemini_connector_classifies_nextgen_compat_errors() -> None:
 
 
 def test_gemini_connector_classifies_connect_stage_failure_as_resend_safe() -> None:
-    interactions = _Interactions(error=httpx.ConnectError("connection refused"))
+    interactions = _Interactions(error=httpx2.ConnectError("connection refused"))
 
     with pytest.raises(ProviderTransientError, match="connection refused") as exc_info:
         _generate(_connector(interactions=interactions), _request())
 
-    assert isinstance(exc_info.value.__cause__, httpx.ConnectError)
+    assert isinstance(exc_info.value.__cause__, httpx2.ConnectError)
 
 
 def test_gemini_connector_does_not_classify_wrapped_connect_failure_by_wrapper_name() -> None:
@@ -713,9 +713,9 @@ def test_gemini_connector_does_not_classify_wrapped_connect_failure_by_wrapper_n
     # the same wrapper shape around a read timeout would be ambiguous.
     from google.genai._gaos.lib import compat_errors
 
-    request = httpx.Request("POST", "https://generativelanguage.googleapis.com")
+    request = httpx2.Request("POST", "https://generativelanguage.googleapis.com")
     wrapper = compat_errors.APIConnectionError(message="connection failed", request=request)
-    wrapper.__cause__ = httpx.ConnectError("connection refused")
+    wrapper.__cause__ = httpx2.ConnectError("connection refused")
 
     with pytest.raises(ProviderTransientError, match="connection failed"):
         _generate(_connector(interactions=_Interactions(error=wrapper)), _request())
@@ -729,7 +729,7 @@ def test_gemini_connector_does_not_classify_ambiguous_transport_as_retryable() -
 
 
 def test_gemini_post_connect_timeout_remains_ambiguous() -> None:
-    interactions = _Interactions(error=httpx.ReadTimeout("response timed out"))
+    interactions = _Interactions(error=httpx2.ReadTimeout("response timed out"))
 
     with pytest.raises(ProviderAmbiguousError, match="response timed out"):
         _generate(_connector(interactions=interactions), _request())
@@ -880,7 +880,9 @@ def test_gemini_connector_returns_an_incomplete_outcome_even_without_usable_text
 def test_incomplete_status_name_is_pinned_to_the_installed_sdk() -> None:
     # The cut-off status spelling is pinned against the installed google-genai
     # Interactions status literal; the P0 review checked the same name against
-    # the official Interactions reference on 2026-10-15.
+    # the official Interactions reference on 2026-10-15. Every status other than
+    # completed and incomplete fails the row with its name in the error; a new
+    # status in the SDK fails this pin so that rule is reviewed for it.
     import typing
 
     from google.genai._gaos.types.interactions.interaction import InteractionStatus
@@ -898,6 +900,8 @@ def test_incomplete_status_name_is_pinned_to_the_installed_sdk() -> None:
         "cancelled",
         "incomplete",
         "budget_exceeded",
+        "requires_continuation",
+        "idle",
     }
 
 

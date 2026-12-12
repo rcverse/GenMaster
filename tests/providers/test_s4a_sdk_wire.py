@@ -2,7 +2,7 @@
 
 import json
 
-import httpx
+import httpx2
 import pytest
 
 from genmaster.project.models import RecipeGenerationConfig
@@ -47,7 +47,7 @@ def test_sdk_schema_mode_body(api_format, mode):
 
         def handler(request):
             captured.append(request)
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "id": "i",
@@ -62,7 +62,7 @@ def test_sdk_schema_mode_body(api_format, mode):
             api_key="dummy",
             http_options=types.HttpOptions(
                 base_url="https://example.test",
-                client_args={"transport": httpx.MockTransport(handler)},
+                client_args={"transport": httpx2.MockTransport(handler)},
             ),
         )
         connector = GeminiConnector(generation=generation, api_key="dummy", client=client)

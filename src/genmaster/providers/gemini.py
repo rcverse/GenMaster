@@ -66,6 +66,9 @@ _FILE_ACTIVE_TIMEOUT_SECONDS = 120.0
 # Passed explicitly, with vertexai=False, so the SDK never follows GOOGLE_GEMINI_BASE_URL
 # or GOOGLE_GENAI_USE_VERTEXAI: a recipe reaches the endpoint its run records.
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/"
+# Pinned for the same reason: google-genai otherwise defaults to `v1` and follows
+# GOOGLE_GENAI_API_VERSION, while the Interactions surface GenMaster sends is `v1beta`.
+API_VERSION = "v1beta"
 
 SUGGESTED_THINKING_LEVELS = ("minimal", "low", "medium", "high")
 SUGGESTED_MEDIA_RESOLUTIONS = ("low", "medium", "high", "ultra_high")
@@ -303,10 +306,9 @@ def prepare_request(
             generation_config["max_output_tokens"] = generation.max_output_tokens
         if generation.thinking_level is not None:
             generation_config["thinking_level"] = generation.thinking_level
-        # google-genai drops undeclared children from a native generation_config and
-        # replaces a whole extra_body container. The complete fresh container must
-        # travel through its body-merge route to preserve both curated and extras
-        # children.
+        # google-genai replaces a whole extra_body container, so curated and extras
+        # children are composed into one fresh container that travels through the
+        # body-merge route.
         residual["generation_config"] = generation_config
     else:
         native_generation_config: dict[str, Any] = {}
@@ -391,9 +393,10 @@ def _plan_attachment(
     part: GenerationFilePart, media_resolution: str | None
 ) -> PreparedAttachment:
     wire_type = _interaction_media_type(part.mime_type)
-    # Only ImageContent and VideoContent have a resolution field. DocumentContent and
-    # AudioContent are extra="allow", so a stray key would be forwarded rather than
-    # dropped — the plan applies resolution only where the wire shape has it.
+    # Resolution is planned for image and video parts. DocumentContent also declares
+    # the field, unverified live for documents, so GenMaster does not send it there.
+    # AudioContent lacks it and is extra="allow", so a stray key would be forwarded
+    # rather than dropped.
     resolution = (
         media_resolution
         if media_resolution is not None and wire_type in ("image", "video")
@@ -523,6 +526,7 @@ class GeminiConnector:
             timeout=self.SDK_TIMEOUT_MILLISECONDS,
             retry_options=retry_options,
             base_url=self.generation.base_url or DEFAULT_BASE_URL,
+            api_version=API_VERSION,
         )
         client = genai.Client(vertexai=False, api_key=self.api_key, http_options=http_options)
         # google-genai's Interactions bridge translates this setting separately
