@@ -2,6 +2,9 @@
 
 import json
 import os
+import pty
+import re
+import select
 import signal
 import subprocess
 import sys
@@ -17,6 +20,25 @@ from tests._projects import create_project_with_recipe
 from tests.e2e import fake_provider
 
 EXECUTABLE = Path(sys.executable).parent / "genmaster"
+
+
+def _read_terminal(fd, until=None, timeout=8):
+    """Read a pseudo-terminal's output, without escape codes, until a text or end of output."""
+    raw, deadline = b"", time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not select.select([fd], [], [], 0.1)[0]:
+            continue
+        try:
+            chunk = os.read(fd, 65536)
+        except OSError:  # the child closed its side
+            break
+        if not chunk:
+            break
+        raw += chunk
+        text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", raw.decode(errors="replace"))
+        if until is not None and until in text:
+            return text
+    return re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", raw.decode(errors="replace"))
 
 
 def wait_until(check, timeout=8):
@@ -182,6 +204,18 @@ def test_run_stop_drains_the_lock_owner_and_waits_for_release(running):
     assert owner["lock_held"] is True
     assert owner["running"] is True
     assert owner["pid"] == process.pid
+    # The run writes run_stopping straight to stdout when it acknowledges the stop request.
+    # Release the parked call only after that: before it, the contract allows more dispatch.
+    lines, acknowledged = [], threading.Event()
+
+    def read_run_output():
+        for line in process.stdout:
+            lines.append(line)
+            if '"kind": "run_stopping"' in line:
+                acknowledged.set()
+
+    reader = threading.Thread(target=read_run_output, daemon=True)
+    reader.start()
     stopper = subprocess.Popen(
         [
             str(EXECUTABLE),
@@ -201,14 +235,16 @@ def test_run_stop_drains_the_lock_owner_and_waits_for_release(running):
         text=True,
     )
     try:
-        time.sleep(0.5)
+        assert acknowledged.wait(8), "the run did not acknowledge the stop request"
         assert stopper.poll() is None
         assert process.poll() is None
         release.set()
         output, errors = stopper.communicate(timeout=8)
         assert stopper.returncode == 0, errors + output
         assert json.loads(output.splitlines()[-1])["data"]["stopped"] is True
-        output, errors = process.communicate(timeout=8)
+        process.wait(timeout=8)
+        reader.join(8)
+        output, errors = "".join(lines), process.stderr.read()
         assert process.returncode == 0, errors
         assert len(calls) == 1
         assert run_liveness(root)["lock_held"] is False
@@ -260,6 +296,9 @@ def test_watch_stays_open_after_completion_and_quit_does_not_mutate(running):
     release.set()
     process.communicate(timeout=8)
     before = {str(file): file.read_bytes() for file in root.rglob("*") if file.is_file()}
+    # The watch draws in a terminal; a pipe would hold every frame until exit, leaving no
+    # sign that startup finished and Ctrl-C is the watch's own quit rather than an interrupt.
+    terminal, child_side = pty.openpty()
     watcher = subprocess.Popen(
         [
             str(EXECUTABLE),
@@ -271,18 +310,22 @@ def test_watch_stays_open_after_completion_and_quit_does_not_mutate(running):
             root.name,
             "--watch",
         ],
-        env=env,
-        stdout=subprocess.PIPE,
+        env={**env, "TERM": "xterm"},  # Rich draws live frames only on a capable terminal
+        stdin=child_side,
+        stdout=child_side,
         stderr=subprocess.PIPE,
         text=True,
     )
+    os.close(child_side)
     try:
+        output = _read_terminal(terminal, until="Run Status")
+        assert "Run Status" in output, "the watch drew no status"
         time.sleep(1.2)
         assert watcher.poll() is None
         watcher.send_signal(signal.SIGINT)
-        output, errors = watcher.communicate(timeout=5)
+        output += _read_terminal(terminal)
+        errors = watcher.communicate(timeout=5)[1]
         assert watcher.returncode == 0, errors
-        assert "Run Status" in output
         assert "complete" in output
         assert "export" in output
         assert before == {
@@ -293,6 +336,7 @@ def test_watch_stays_open_after_completion_and_quit_does_not_mutate(running):
         if watcher.poll() is None:
             watcher.kill()
         watcher.communicate(timeout=5)
+        os.close(terminal)
 
 
 def test_stop_refuses_an_unrelated_process_even_while_lock_is_held(running):
