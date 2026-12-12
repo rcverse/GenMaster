@@ -194,3 +194,19 @@ each step.
   sentences; the README rewrite and A1-A7, B2-B4 wait for the owner's answer on whether the
   agent route leads. PyPI's JSON API returned 404 for `genmaster` and `gen-master` on
   2026-12-12, so no project holds the name.
+- 2026-12-13: Owner rulings: drop the legacy conversion tooling; approve the lock refresh and
+  typer; move google-genai to the current release; copyright holder `rcverse`. Step 1 done:
+  `df18fb8` removes the converter, its runbook (`docs/maintenance.md`, retired rather than
+  moved) and archive-only tests; pre-release runs and legacy batch states still refuse, with
+  messages that name no script or archive commit; the contract-gate tests build current runs and
+  run instead of skipping. `ccb49af` fixes a product race found under parallel load: the Gemini
+  client was visible to other workers before SDK retries were set to 0, and the SDK fixes the
+  Interactions retry count on first access, so a provider 500 could be sent twice (a regression
+  test reads the retry count at publication). Step 2 done: `1e4cd58` lock refresh and typer
+  0.29.3; `f492d9d` google-genai 3.9.0 with `api_version="v1beta"` pinned, httpx2 in tests, SDK
+  pins updated with no wire change. Full parallel suite on 3.12, 3.14 and 3.15: 2386 passed,
+  1 skipped. Step 4: `e81cf43` LICENSE and `[project.urls]` for `github.com/rcverse/GenMaster`;
+  the wheel carries both. Open in step 4: renaming the private `rcverse/GenMaster` so the public
+  repository can take the name, then a push and a green CI run (owner). Open for the owner:
+  whether to send `media_resolution` on document parts, which google-genai 3.9.0 declares
+  (step 6 live run would verify); whether the agent route leads the README (step 5).
