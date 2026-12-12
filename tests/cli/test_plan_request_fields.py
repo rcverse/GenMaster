@@ -716,8 +716,17 @@ def test_plan_json_carries_no_prompt_or_schema_content(loopback) -> None:
     assert "dummy-loopback-only" not in rendered
 
 
-def test_human_plan_shows_the_request_fields_row(loopback) -> None:
+def test_human_plan_shows_the_request_fields_row(loopback, monkeypatch) -> None:
+    from rich.console import Console
+
+    from genmaster.cli import present
+
     tmp_path, url = loopback
+    # The card wraps at the console width; a fixed-width console keeps each request field
+    # on one line instead of depending on how rich detects the runner's terminal.
+    monkeypatch.setattr(
+        present, "_CONSOLE", Console(width=200, color_system=None, theme=present.CLI_THEME)
+    )
     source = _write(tmp_path / "external/source.csv", "title\nt1\n")
     workspace = tmp_path / "workspace"
     create_project_with_recipe(
@@ -731,7 +740,6 @@ def test_human_plan_shows_the_request_fields_row(loopback) -> None:
         app,
         ["--workspace", str(workspace), "run", "start", "demo", "--recipe", "summary",
          "--dry-run"],
-        env={"COLUMNS": "200", "TERM": "dumb"},
     )
 
     assert result.exit_code == 0, result.stdout
