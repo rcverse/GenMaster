@@ -43,8 +43,9 @@ recipe names its key variable explicitly, so no ambient default can flow to any 
 
 ## Evaluation limits to carry into the next evaluation
 
-From the same closeout: the 0.3.24 rerun showed short source lines for host-required skill
-quotations, inconsistent stage headings after setup, a live opening that used "wheel", and a
-separate host prompt for permission to write the skill. The 0.3.23 difference in aggregate
-allowed-label checks remains open. The 0.3.24 rerun used simulated replies and did not
-exercise a live provider.
+From the same closeout: the pre-release 0.3.24 rerun showed inconsistent stage headings after
+setup, a live opening that used "wheel", and a separate host prompt for permission to write
+the skill. Its short source lines for host-required skill quotations closed as working: the
+agent followed `references/conversation.md`'s one-short-source-line rule, and its excerpts
+were accurate. The 0.3.23 difference in aggregate allowed-label checks remains open. The
+0.3.24 rerun used simulated replies and did not exercise a live provider.
