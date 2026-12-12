@@ -524,17 +524,18 @@ class GeminiConnector:
             retry_options=retry_options,
             base_url=self.generation.base_url or DEFAULT_BASE_URL,
         )
-        self._client = genai.Client(
-            vertexai=False, api_key=self.api_key, http_options=http_options
-        )
+        client = genai.Client(vertexai=False, api_key=self.api_key, http_options=http_options)
         # google-genai's Interactions bridge translates this setting separately
         # from the legacy HTTP transport. The client normalizes attempts=0 to 1
         # while building its legacy retryer; restore the documented no-retry
-        # value before the bridge is first accessed.
-        api_client = getattr(self._client, "_api_client", None)
+        # value before the bridge is first accessed. Concurrent workers share this
+        # connector, and the bridge fixes its retry count on first access, so the
+        # client is published only once it is fully configured.
+        api_client = getattr(client, "_api_client", None)
         if api_client is not None:
             api_client._http_options.retry_options.attempts = 0
-        return self._client
+        self._client = client
+        return client
 
     def generate(self, prepared: PreparedRequest) -> ProviderResponse:
         """Send the prepared request: upload attachments, then send prepared values.

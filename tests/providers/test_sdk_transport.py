@@ -60,6 +60,35 @@ def test_gemini_http_options_disable_sdk_retries_and_take_a_finite_timeout() -> 
     assert http_options.timeout == GeminiConnector.SDK_TIMEOUT_MILLISECONDS
 
 
+def test_gemini_client_is_never_visible_before_sdk_retries_are_disabled() -> None:
+    """Concurrent workers share one connector, and the SDK fixes the Interactions retry
+    count on first access. A worker that sees the client at any moment must find no
+    SDK retries, or a provider 500 is sent twice."""
+
+    from genmaster.providers.gemini import GeminiConnector
+
+    seen: list[int] = []
+
+    class Observed(GeminiConnector):
+        def __setattr__(self, name: str, value: Any) -> None:
+            super().__setattr__(name, value)
+            if name == "_client" and value is not None:
+                # What a concurrent worker can do the moment the client is visible.
+                seen.append(value.interactions.sdk_configuration.retry_config.max_retries)
+
+    connector = Observed(
+        generation=RecipeGenerationConfig(
+            api_key_env="GEMINI_API_KEY",
+            model="gemini-2.5-flash",
+            base_url="http://127.0.0.1:8765",
+        ),
+        api_key="key",
+    )
+    connector.client
+
+    assert seen == [0]
+
+
 # --- Serialized bodies: the SDK receives exactly the prepared values -------------
 
 
