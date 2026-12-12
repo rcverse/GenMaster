@@ -5,8 +5,7 @@ Date: 2026-10-12
 Status: direction approved by the user on 2026-10-12; not started. This memo is the input to
 that skill's design discussion. It replaces phase-10 slice 4b (a research reference inside the
 `genmaster` skill and a README research section); see
-phase-10 spec section 6.4 (retired to git history: `git show
-fb83c16:docs/specs/2026-10-09-phase-10-spec.md`).
+phase-10 spec section 6.4 (retired: `fb83c16:docs/specs/2026-10-09-phase-10-spec.md` in the private archive).
 
 ## Decision
 

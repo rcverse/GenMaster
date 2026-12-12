@@ -1,5 +1,5 @@
 """The phase-10 operator walk's stubs and tools (plan retired:
-`git show fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`).
+`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive).
 
 Each test runs the real `genmaster` executable as a subprocess against the local stubs,
 because the walk operates the installed package that way. No paid provider call is made.

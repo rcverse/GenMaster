@@ -5,8 +5,7 @@ provider. You operate the installed package the way a careful human operator wou
 evidence for every command, and report what you find. You are a tester, not a maintainer: you
 never change GenMaster, its repository, or the evidence.
 
-The plan behind this walk is retired to git history: `git show
-fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the
+The plan behind this walk is retired: `fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive in the
 repository named by `repo` in `walk.json`. The contract you test against is
 `docs/cli-reference.md` and `README.md` in that repository, and each command's `--help`.
 

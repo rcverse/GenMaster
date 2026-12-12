@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fixtures and grading for the phase-10 fresh-agent evaluation (plan retired:
-`git show fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`).
+`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive).
 
 Not collected by pytest. Three subcommands, all local and free:
 

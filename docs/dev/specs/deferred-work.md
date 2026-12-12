@@ -1,13 +1,13 @@
 # Deferred work and open product questions
 
-Status: living backlog. Each entry names its source; retired sources are read from git
-history (`git show fb83c16:<path>`). Nothing here is scheduled; each item needs its own
+Status: living backlog. Each entry names its source; retired sources are in the private
+archive repository (`fb83c16:<path>`). Nothing here is scheduled; each item needs its own
 approval before work starts.
 
 ## Deferred engineering
 
 **F11 — module decomposition of `app/runs.py`** (from the 2026-10-11 maintainability and
-usability review, `git show fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md`).
+usability review, `fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md` in the private archive).
 `app/runs.py` combines many workflows; the single-job executor nests preparation, retries,
 finalization, and interruption handling. The review round deliberately deferred this: no
 wholesale decomposition, and the existing app layer and execution/storage ownership remain
@@ -17,7 +17,7 @@ state and event-folded state equivalent. Moving functions alone is insufficient.
 
 ## Open product questions
 
-From the phase-10 skill review (`git show fb83c16:docs/specs/agent-surface-hardening-plan.md`,
+From the phase-10 skill review (`fb83c16:docs/specs/agent-surface-hardening-plan.md` in the private archive,
 recorded as out-of-scope findings, not fixed):
 
 1. **A supported reader for one-recipe sample runs.** Sample runs compare two or more
@@ -30,8 +30,8 @@ recorded as out-of-scope findings, not fixed):
    unreachable because it resolves production runs only.
 
 From the operator workflow closeout, 2026-11-06
-(`git show fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`; Q5 is detailed
-in `git show fb83c16:docs/reviews/2026-10-13-phase-10-agent-evaluation.md`):
+(`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive; Q5 is detailed
+in `fb83c16:docs/reviews/2026-10-13-phase-10-agent-evaluation.md` in the private archive):
 
 3. **Q5 — wheel-only discovery.** The documented wheel entry asks the agent to read the
    skill first. Autonomous wheel-only discovery and controls before the skill loads remain

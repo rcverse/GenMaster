@@ -9,8 +9,7 @@ of provider compatibility.
 Read the owning code before changing a value or asserting it is current.
 
 This memo owns the ongoing review concerns. The associated 2026-10-11 maintainability and
-usability review's fixes landed; its memo is retired to git history (`git show
-fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md`).
+usability review's fixes landed; its memo is retired (`fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md` in the private archive).
 Operational conversion instructions live in `docs/maintenance.md`; this inventory is not a converter
 runbook or spending authorization.
 
@@ -108,8 +107,7 @@ The inventory was checked against local source and existing project decisions.
 No provider calls, real credential access, test execution, or current upstream
 compatibility verification occurred in this memo-writing turn. Model availability,
 retention, grandfathering claims, and live batch-list visibility remain unverified.
-The execution memo (retired to git history: `git show
-fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md`) proposed bounded fixes and separately staged performance
+The execution memo (retired: `fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md` in the private archive) proposed bounded fixes and separately staged performance
 work; it did not mark them implemented.
 
 ### 2026-10-11 authoring default resolution
@@ -157,8 +155,7 @@ recovery, historical-collection, and ownership tests. Deterministic measurements
 2/12 jobs showed resolution reconstruction counts of 1/1 and batch manifest dumps
 of 8/8 with zero full copies or repeated prefix sorts. These are operation counts,
 not elapsed-time or live-provider claims. The
-implementation closure (retired to git history: `git show
-fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md`, section "Implementation
+implementation closure (retired: `fb83c16:docs/specs/2026-10-11-maintainability-and-usability-memo.md` in the private archive, section "Implementation
 closure, 2026-10-11")
 records the consolidated scope, retained routing, deferred decomposition, and
 integrated verification.
@@ -186,8 +183,7 @@ editing. Custom Gemini endpoints and frozen runs retain their existing contracts
 credential lookup precedence and SDK dependencies did not change. Local client
 construction is verified with dummy credentials and a stubbed client, not live
 provider requests. The
-adjudication (retired to git history: `git show
-fb83c16:docs/reviews/2026-10-11-maintainability-usability-adjudication.md`)
+adjudication (retired: `fb83c16:docs/reviews/2026-10-11-maintainability-usability-adjudication.md` in the private archive)
 records the finding, bounded change, and verification.
 
 Verification for this follow-up passed 1,709 tests with one live-gated skip and the
@@ -400,7 +396,7 @@ Temporary key entries were removed. The final integrated gate passed; the owner 
 and its two internal code-quality refactors on 2026-10-20. The completed provider-surface
 working documents were retired after approval. Earlier entries' references to the plan are
 historical; recover its slice evidence with
-`git show 5deb971:docs/specs/2026-10-15-provider-surface-plan.md`.
+`5deb971:docs/specs/2026-10-15-provider-surface-plan.md` in the private archive.
 
 ### 2026-11-07 — Gemini package dependency
 

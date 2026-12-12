@@ -182,7 +182,7 @@ S5b, S8, S4a, S4b, S6, S7, S3 and R all passed their owner gates.
 
 The completed plan, parameter review brief/report, P0 review and local R review were retired
 on 2026-10-20 after carrying their deferred items into the follow-up document above. They
-remain available in Git history at `5deb971`; for example:
+remain available in the private archive at `5deb971`; for example:
 
 ```bash
 git show 5deb971:docs/specs/2026-10-15-provider-surface-plan.md

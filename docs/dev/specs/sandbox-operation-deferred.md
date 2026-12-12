@@ -1,7 +1,7 @@
 # Deferred: operating GenMaster inside agent sandboxes
 
 Status: deferred notes from the phase-10 operator walk triage
-(retired to git history: `git show fb83c16:docs/reviews/2026-10-13-phase-10-operator-walk.md`),
+(retired: `fb83c16:docs/reviews/2026-10-13-phase-10-operator-walk.md` in the private archive),
 written 2026-10-13. Not scheduled.
 
 The walk ran one sandbox profile: Codex CLI `workspace-write` on macOS. It denied `ps`, which

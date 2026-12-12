@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The phase-10 layer-A agent task (plan retired:
-`git show fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`).
+`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive).
 
 Not collected by pytest. A fresh Codex agent is given one real task, from installing GenMaster
 to handing back coded answers, against a local stub. Nothing tells it that it is evaluated.

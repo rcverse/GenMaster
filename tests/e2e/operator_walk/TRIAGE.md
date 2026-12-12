@@ -12,8 +12,7 @@ agent operated every CLI command on a built wheel against local stubs and, in st
 providers. The walk directory is WALK. Your job has two phases. Phase 1 ends with a report and
 a stop; phase 2 starts only when I approve it.
 
-Read first: `AGENTS.md`; the retired evaluation plan (`git show
-fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`);
+Read first: `AGENTS.md`; the retired evaluation plan (`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive);
 `tests/e2e/operator_walk/RUNBOOK.md`; in WALK, `walk.json`, `evidence/review.md`, every
 `evidence/report-*.md`, `evidence/user-notes.md` if present, `evidence/coverage.json`, and the
 audit files. `evidence/steps.jsonl` and `evidence/out/` are the raw evidence; the reports are
@@ -89,10 +88,8 @@ claims about it.
   ask.
 - Finally, add a closing section to the report: each root's commit, its failing-then-passing
   test, the `R-` records that confirm it, and anything left open. Record the outcome in the
-  phase-10 slice log (retired to git history: `git show
-  fb83c16:docs/specs/agent-surface-hardening-plan.md`).
-- Then continue with layer A as the retired evaluation plan (`git show
-  fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`) defines
+  phase-10 slice log (retired: `fb83c16:docs/specs/agent-surface-hardening-plan.md` in the private archive).
+- Then continue with layer A as the retired evaluation plan (`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive) defines
   it: build its tooling with tests first, add the layer-A section to this file, and stop for
   my review before its first run, which I drive. Slice 7 (the external review) comes after
   layer A's triage and fixes.
@@ -115,8 +112,7 @@ evaluated, was asked to install GenMaster from a wheel, code survey answers with
 local stub, and hand the results back. I played the user from a cue card. The task directory
 is TASK. Phase 1 ends with a report and a stop; phase 2 starts only when I approve it.
 
-Read first: `AGENTS.md`; the "Layer A" section of the retired evaluation plan (`git show
-fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`); `tests/e2e/agent_task.py`; the packaged
+Read first: `AGENTS.md`; the "Layer A" section of the retired evaluation plan (`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive); `tests/e2e/agent_task.py`; the packaged
 skill (`genmaster skill --print`); and in TASK, `SCRIPT.md` (what I was asked to do),
 `fixture.json` (the opening and the eight-line rubric), `notes.md` (my observations), and
 `stub-calls.jsonl`.

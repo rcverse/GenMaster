@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tools for the phase-10 operator walk (plan retired:
-`git show fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`).
+`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive).
 
 Not collected by pytest. `prepare` builds a self-contained walk directory; the other
 subcommands run inside it through the wrappers `prepare` writes, under the installed

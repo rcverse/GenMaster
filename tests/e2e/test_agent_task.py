@@ -1,5 +1,5 @@
 """The phase-10 layer-A agent task's tools (plan retired:
-`git show fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md`).
+`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive).
 
 No Codex process and no paid provider: the stub is the local fake provider, and the
 transcript and facts sheet read synthetic session files in the shape Codex 0.162.1 writes.

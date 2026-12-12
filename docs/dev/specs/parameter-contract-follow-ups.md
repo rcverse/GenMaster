@@ -2,7 +2,7 @@
 
 Status: deferred, not scheduled. This direction was explicitly parked when the parameter
 contract shipped (contract v2, 2026-10-03). The full design record is
-`git show 4a2f5ea:docs/archive/specs/adapter-parameter-contract-plan.md`.
+`4a2f5ea:docs/archive/specs/adapter-parameter-contract-plan.md` in the private archive.
 
 - **Temperature as a curated control.** The designated next curation candidate. Curating it
   means a per-format disposition and wire tests on all three formats. Until then it is
