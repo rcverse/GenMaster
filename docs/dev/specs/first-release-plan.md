@@ -210,3 +210,15 @@ each step.
   repository can take the name, then a push and a green CI run (owner). Open for the owner:
   whether to send `media_resolution` on document parts, which google-genai 3.9.0 declares
   (step 6 live run would verify); whether the agent route leads the README (step 5).
+- 2026-12-13 (later): `gh repo rename` moved the private repository to
+  `rcverse/GenMaster-archive` (the archive's `origin` follows; 31 local commits are not on
+  GitHub), freeing `rcverse/GenMaster` for the public repository. Owner rulings: the terminal
+  route leads the README; send `media_resolution` on PDF parts (`3df2431`; Google's
+  media-resolution page lists PDFs, unverified live on Interactions document parts, so it joins
+  the step 6 live run). Step 5: `835e709` README rewrite (A1, A2, A4, A5, A6 in the README, A7,
+  B1-B4; 337 lines against the 200-280 target), `bda4778` PyPI as the default agent install
+  source (A3, B2), `7acf119` attachment destinations per format in the reference and a neutral
+  Send-card sentence (B3), and the source-copy sentence in intake (A5). Full parallel suite:
+  2387 passed, 1 skipped. Open in step 5: A6 residue in `docs/cli-reference.md` (historical
+  contract notes, retired values, "older than 0.3.2"), and trimming the README. Open in step 4:
+  creating the repository and pushing for a CI run (owner).
