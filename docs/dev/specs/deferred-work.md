@@ -41,11 +41,44 @@ Resolved on 2026-11-06: the ambient-default key question ("an ambient `OPENAI_AP
 sent to a configured custom endpoint") closed with the no-default rule in 0.3.26 — every
 recipe names its key variable explicitly, so no ambient default can flow to any endpoint.
 
+## Deferred from the 2026-12-06 release audit
+
+Finding IDs resolve in `docs/dev/reviews/2026-12-06-release-audit/04-adjudication.md` while
+that record exists; each entry below stands on its own.
+
+- **C3 — raw log lines in the human console.** During a run, loguru lines such as
+  `… | ERROR | run=… job=0003 attempt=attempt_001 | attempt_failed …` interleave with the
+  progress display, although the Attention block reports the same failure. Keep that sink out
+  of the human console, or show only the Attention block.
+- **C4 — remedies with placeholders.** Some remedies print `PROJECT RUN` where the names are
+  known (the partial-export refusal: `genmaster run export PROJECT RUN --allow-partial`), and
+  none carries the `--workspace` the user passed. Fill in known names and carry the option.
+- **C5 — yes/no facts shown as `On`/`Off`.** Workspace `Exists Off`, API key `Configured Off`
+  and export `Partial On` are facts, not switches; `yes`/`no` reads better.
+- **A7 — a partial export marks nothing.** A partial export writes only rows with an
+  exportable answer (6 rows gave 4), with no marker for the rest. An optional status column
+  would let a user who joins on their key see why a row is blank. The README's export and
+  join description belongs to the release documentation rewrite.
+- **A5 — no source refresh.** A project's source is copied to `inputs/source.csv` at
+  creation; `project update` and `project configure` have no source option, so corrected
+  data needs a new project. A refresh command is a separate product decision; the release
+  documentation states the copy and the new-project route.
+
 ## Evaluation limits to carry into the next evaluation
 
-From the same closeout: the pre-release 0.3.24 rerun showed inconsistent stage headings after
-setup, a live opening that used "wheel", and a separate host prompt for permission to write
-the skill (the save-the-skill step in `references/setup.md` covers that prompt). Its short source lines for host-required skill quotations closed as working: the
-agent followed `references/conversation.md`'s one-short-source-line rule, and its excerpts
-were accurate. The 0.3.23 difference in aggregate allowed-label checks remains open. The
-0.3.24 rerun used simulated replies and did not exercise a live provider.
+From the same closeout, the pre-release 0.3.24 rerun showed:
+
+- a live opening that used "wheel"; the release documentation makes PyPI the default install
+  source, and the next evaluation should observe the opening;
+- a separate host prompt for permission to write the skill, which the save-the-skill step in
+  `references/setup.md` covers;
+- inconsistent stage headings after setup, which led to fixed card headings in the pre-release
+  0.3.29; the next evaluation should observe them;
+- short source lines for host-required skill quotations, which closed as working: the agent
+  followed `references/conversation.md`'s one-short-source-line rule, and its excerpts were
+  accurate.
+
+The 0.3.23 difference in aggregate allowed-label checks is addressed in the skill text
+(`references/stages.md`: count answers outside a closed set before showing the card) and
+awaits behavioural observation. The 0.3.24 rerun used simulated replies and did not exercise a
+live provider.
