@@ -1,0 +1,107 @@
+"""Credential-free request fields and schema warnings for recipe previews."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any, TypedDict
+
+from genmaster.file_input import guess_mime_type
+from genmaster.project.models import RecipeConfig
+from genmaster.project.paths import ProjectPaths
+from genmaster.providers.models import GenerationFilePart, ProviderRequest
+from genmaster.providers.registry import prepare_batch_request, prepare_request
+from genmaster.providers.request_fields import project_request_fields
+from genmaster.runs.requests import load_run_output_schema
+from genmaster.runs.storage import RunPaths
+from genmaster.schema import load_and_validate_schema, openai_strict_schema_warnings
+
+
+class RecipeRequestPreview(TypedDict):
+    request_fields: list[str]
+    schema_warnings: list[str]
+
+
+def recipe_request_preview(
+    config: RecipeConfig,
+    schema: dict[str, Any] | None,
+    *,
+    rows: Iterable[Mapping[str, str]],
+    batch: bool,
+    schema_filename: str | None = None,
+) -> RecipeRequestPreview:
+    """Project one recipe through the same pure preparation used by dispatch.
+
+    Only path-cell names enter the representative request; no row content, file
+    bytes, credential or client is needed. One loaded schema supplies both the
+    request-field projection and strict-schema warnings. One-shot previews name
+    the authored schema; saved and frozen recipes name their copied schema asset.
+    """
+    generation = config.generation
+    request = ProviderRequest(
+        job_id="preview",
+        request_text="",
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+        schema=schema,
+        system_instruction=None,
+        file_parts=_representative_file_parts(rows, config.input.attachment_path_fields),
+        extra_body=dict(generation.extra_body),
+    )
+    if schema_filename is None and config.schema_config.schema_file:
+        schema_filename = Path(config.schema_config.schema_file).name
+    prepare = prepare_batch_request if batch else prepare_request
+    return RecipeRequestPreview(
+        request_fields=project_request_fields(
+            prepare(request, generation),
+            api_format=generation.api_format,
+            schema_filename=schema_filename,
+            provider_options_field=config.input.provider_options_field,
+            batch=batch,
+        ),
+        schema_warnings=(
+            openai_strict_schema_warnings(
+                schema, api_format=generation.api_format,
+                strict_schema=generation.strict_schema,
+            )
+            if schema is not None else []
+        ),
+    )
+
+
+def live_recipe_request_preview(
+    project_root: Path, config: RecipeConfig, *,
+    rows: Iterable[Mapping[str, str]], batch: bool,
+) -> RecipeRequestPreview:
+    schema = None
+    if config.schema_config.structured_output and config.schema_config.schema_file:
+        root = ProjectPaths.for_root(project_root).recipe_root(config.recipe.name)
+        schema = load_and_validate_schema(root / config.schema_config.schema_file)
+    return recipe_request_preview(config, schema, rows=rows, batch=batch)
+
+
+def frozen_recipe_request_preview(
+    run_root: Path, config: RecipeConfig, *,
+    rows: Iterable[Mapping[str, str]], batch: bool,
+) -> RecipeRequestPreview:
+    schema = load_run_output_schema(
+        RunPaths.for_root(run_root), config, recipe_name=config.recipe.name,
+    )
+    return recipe_request_preview(config, schema, rows=rows, batch=batch)
+
+
+def _representative_file_parts(
+    rows: Iterable[Mapping[str, str]], attachment_path_fields: Sequence[str],
+) -> tuple[GenerationFilePart, ...]:
+    """Cover every selected MIME type with its first filename, reading no bytes."""
+    examples: dict[str, Path] = {}
+    for row in rows:
+        for field_name in attachment_path_fields:
+            cell = row.get(field_name, "").strip()
+            if cell:
+                path = Path(cell)
+                examples.setdefault(guess_mime_type(path), path)
+    return tuple(
+        GenerationFilePart(path=path, mime_type=mime_type, display_name=path.name)
+        for mime_type, path in examples.items()
+    )

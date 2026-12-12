@@ -1,0 +1,491 @@
+"""Reusable project-scoped application workflows."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from enum import Enum, auto
+from pathlib import Path
+from shutil import copy2, rmtree
+
+from genmaster.app.errors import (
+    INVALID_REQUEST,
+    PROJECT_ALREADY_EXISTS,
+    PROJECT_NOT_FOUND,
+    RECIPE_NOT_FOUND,
+    AppError,
+)
+from genmaster.csv_input import load_source_rows, read_csv_headers
+from genmaster.file_input import ATTACHMENT_COLUMN, FOLDER_SOURCE_FIELDS, scan_folder_rows
+from genmaster.project.env_file import remove_project_env_key, write_project_env_key
+from genmaster.project.models import ProjectConfig, RecipeGenerationConfig
+from genmaster.project.paths import (
+    ProjectPaths,
+    normalize_workspace_name,
+)
+from genmaster.project.sample_sets import list_sample_sets
+from genmaster.project.service import (
+    ProjectScaffoldRequest,
+    list_recipes,
+    load_project_config,
+    load_recipe_config,
+    scaffold_project,
+    update_project_settings,
+)
+from genmaster.providers.keys import configured_api_key_env, describe_api_key_source
+from genmaster.runs.models import RunManifest
+from genmaster.runs.storage import RunPaths, read_run_record
+
+
+class _Unset(Enum):
+    VALUE = auto()
+
+
+UNSET = _Unset.VALUE
+
+
+@dataclass(frozen=True)
+class CreateProjectRequest:
+    """Inputs for creating a project and its source, without a recipe."""
+
+    workspace_root: Path
+    project_name: str
+    data_path: Path | None = None
+    columns: list[str] | None = None
+    empty_source: bool = False
+    recursive: bool = False
+
+
+@dataclass(frozen=True)
+class UpdateProjectRequest:
+    """Patchable project, export, and logging settings."""
+
+    workspace_root: Path
+    project_name: str
+    default_recipe: str | None | _Unset = UNSET
+    default_sample_set: str | None | _Unset = UNSET
+    recipe_field: str | None | _Unset = UNSET
+    source_columns: list[str] | _Unset = UNSET
+    generated_columns: list[str] | _Unset = UNSET
+    column_order: list[str] | _Unset = UNSET
+    display_names: dict[str, str] | _Unset = UNSET
+    console_level: str | _Unset = UNSET
+    file_level: str | _Unset = UNSET
+    file_path: str | _Unset = UNSET
+
+
+@dataclass(frozen=True)
+class ProjectSummary:
+    """Compact project listing entry."""
+
+    project_name: str
+    project_root: Path
+    default_recipe: str | None
+
+
+@dataclass(frozen=True)
+class ProjectResult:
+    """Result of a project create, reset, or remove operation."""
+
+    project_name: str
+    project_root: Path
+    source_file: Path | None = None
+    scanned_file_count: int | None = None
+
+
+@dataclass(frozen=True)
+class ApiKeyStatus:
+    """Credential availability without the credential value."""
+
+    variable: str
+    is_set: bool
+    source: str | None
+    suffix: str | None
+    env_path: Path
+
+
+@dataclass(frozen=True)
+class WorkspaceStatus:
+    """The resolved workspace root, its on-disk existence, and its project count."""
+
+    workspace_root: Path
+    exists: bool
+    project_count: int | None  # None when the workspace does not exist on disk
+
+
+@dataclass(frozen=True)
+class ProjectRunSummary:
+    """Small summary of one recent run."""
+
+    run_name: str
+    recipe_name: str
+    selected_row_count: int
+
+
+@dataclass(frozen=True)
+class ProjectView:
+    """Complete saved project configuration and related resource names."""
+
+    project_name: str
+    project_root: Path
+    config: ProjectConfig
+    recipes: list[str]
+    sample_sets: list[str]
+    recent_production_runs: list[ProjectRunSummary]
+    recent_sample_runs: list[ProjectRunSummary]
+
+
+def resolve_workspace(start: Path, override: Path | None) -> Path:
+    """Resolve the nearest GenMaster workspace using the fixed 0.2 rule."""
+
+    if override is not None:
+        return override.expanduser().resolve(strict=False)
+
+    current = start.expanduser().resolve(strict=False)
+    for candidate in (current, *current.parents):
+        if candidate.name == "genmaster" and (candidate / "projects").is_dir():
+            return candidate
+        child = candidate / "genmaster"
+        if child.is_dir():
+            return child
+    return current / "genmaster"
+
+
+def create_project(request: CreateProjectRequest) -> ProjectResult:
+    """Create one project source without creating a recipe."""
+
+    project_name = _normalize_name(request.project_name)
+    project_root = _project_root(request.workspace_root, project_name)
+    if (project_root / "project.yaml").exists():
+        raise AppError(
+            PROJECT_ALREADY_EXISTS,
+            f"Project {project_name!r} already exists.",
+            details={"project": project_name},
+        )
+
+    columns = list(request.columns or [])
+    source_modes = sum((request.data_path is not None, bool(columns), request.empty_source))
+    if source_modes != 1:
+        raise AppError(
+            INVALID_REQUEST,
+            "Exactly one project source is required: --data, --column, or --empty-source.",
+        )
+    if request.recursive and (
+        request.data_path is None or not request.data_path.expanduser().is_dir()
+    ):
+        raise AppError(INVALID_REQUEST, "--recursive is valid only with a directory source.")
+
+    scanned_file_count: int | None = None
+    copy_source: Path | None = None
+    if request.data_path is not None:
+        source = request.data_path.expanduser()
+        if source.is_dir():
+            rows = scan_folder_rows(source, recursive=request.recursive)
+            fieldnames = FOLDER_SOURCE_FIELDS
+            scanned_file_count = len(rows)
+        elif source.is_file() and source.suffix.lower() == ".csv":
+            fieldnames = read_csv_headers(source)
+            rows = load_source_rows(source)
+            copy_source = source
+        else:
+            raise AppError(
+                INVALID_REQUEST,
+                f"Project data must be an existing CSV file or directory: {source}.",
+                details={"path": str(source)},
+            )
+    else:
+        normalized_columns = [column.strip() for column in columns]
+        if any(not column for column in normalized_columns):
+            raise AppError(INVALID_REQUEST, "Source column names must not be blank.")
+        duplicates = sorted(
+            {column for column in normalized_columns if normalized_columns.count(column) > 1}
+        )
+        if duplicates:
+            raise AppError(
+                INVALID_REQUEST,
+                f"Source column names must be unique: {', '.join(duplicates)}.",
+                details={"columns": duplicates},
+            )
+        reserved = [
+            column for column in normalized_columns if column in {"id", ATTACHMENT_COLUMN}
+        ]
+        if reserved:
+            raise AppError(
+                INVALID_REQUEST,
+                "Named columns cannot use a reserved source column: "
+                f"{', '.join(reserved)}.",
+                details={"columns": reserved},
+            )
+        fieldnames = ["id", *normalized_columns, ATTACHMENT_COLUMN]
+        rows = []
+
+    try:
+        scaffold_project(
+            ProjectScaffoldRequest(
+                project_root=project_root,
+                project_name=project_name,
+                fieldnames=fieldnames,
+                rows=rows,
+            )
+        )
+        if copy_source is not None:
+            copy2(copy_source, ProjectPaths.for_root(project_root).source_csv)
+    except ValueError as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+    except Exception:
+        if project_root.exists():
+            rmtree(project_root)
+        raise
+
+    return ProjectResult(
+        project_name=project_name,
+        project_root=project_root,
+        source_file=ProjectPaths.for_root(project_root).source_csv,
+        scanned_file_count=scanned_file_count,
+    )
+
+
+def workspace_status(workspace_root: Path) -> WorkspaceStatus:
+    """Inspect the resolved workspace without creating or modifying anything."""
+
+    if not workspace_root.is_dir():
+        return WorkspaceStatus(workspace_root=workspace_root, exists=False, project_count=None)
+    return WorkspaceStatus(
+        workspace_root=workspace_root,
+        exists=True,
+        project_count=len(_workspace_project_names(workspace_root)),
+    )
+
+
+def list_projects(workspace_root: Path) -> list[ProjectSummary]:
+    """List projects in one resolved workspace."""
+
+    summaries: list[ProjectSummary] = []
+    for name in _workspace_project_names(workspace_root):
+        project_root = _project_root(workspace_root, name)
+        config = load_project_config(project_root)
+        summaries.append(
+            ProjectSummary(
+                project_name=name,
+                project_root=project_root,
+                default_recipe=config.project.default_recipe,
+            )
+        )
+    return summaries
+
+
+def show_project(workspace_root: Path, project: str) -> ProjectView:
+    """Load the complete project view needed by presenters."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project)
+    config = load_project_config(project_root)
+    return ProjectView(
+        project_name=config.project.name,
+        project_root=project_root,
+        config=config,
+        recipes=list_recipes(project_root),
+        sample_sets=list_sample_sets(project_root),
+        recent_production_runs=_recent_runs(project_root, run_type="production"),
+        recent_sample_runs=_recent_runs(project_root, run_type="sample"),
+    )
+
+
+def update_project(request: UpdateProjectRequest) -> ProjectView:
+    """Apply an explicit project settings patch and return the saved view."""
+
+    project_root = _existing_workspace_project_root(
+        request.workspace_root, request.project_name
+    )
+    kwargs: dict[str, object] = {}
+    for field_name in (
+        "default_recipe",
+        "default_sample_set",
+        "recipe_field",
+        "source_columns",
+        "generated_columns",
+        "column_order",
+        "display_names",
+        "console_level",
+        "file_level",
+        "file_path",
+    ):
+        value = getattr(request, field_name)
+        if value is not UNSET:
+            kwargs[field_name] = value
+    try:
+        update_project_settings(project_root, **kwargs)  # type: ignore[arg-type]
+    except ValueError as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+    return show_project(request.workspace_root, request.project_name)
+
+
+def reset_project(workspace_root: Path, project: str) -> ProjectResult:
+    """Remove transient run and comparison artifacts from a project."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project)
+    project_paths = ProjectPaths.for_root(project_root)
+    for path in (project_paths.runs_dir, project_paths.compare_dir):
+        if path.exists():
+            rmtree(path)
+    return ProjectResult(project_name=project_root.name, project_root=project_root)
+
+
+def remove_project(workspace_root: Path, project: str) -> ProjectResult:
+    """Remove one project and all of its artifacts."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project)
+    rmtree(project_root)
+    return ProjectResult(project_name=project_root.name, project_root=project_root)
+
+
+def is_credential_configured(
+    generation: RecipeGenerationConfig, *, env_path: Path | None
+) -> bool:
+    """Whether the recipe's provider credential is present, without building a client."""
+
+    return credential_source(generation, env_path=env_path) is not None
+
+
+def credential_source(
+    generation: RecipeGenerationConfig, *, env_path: Path | None
+) -> str | None:
+    """Where the recipe's key would come from: "project", "environment", or None."""
+
+    source, _suffix = describe_api_key_source(generation, env_path=env_path)
+    return _KEY_SOURCES[source] if source is not None else None
+
+
+_KEY_SOURCES = {"project .env": "project", "process environment": "environment"}
+
+
+def load_api_key_status(
+    workspace_root: Path, project: str, recipe: str
+) -> ApiKeyStatus:
+    """Describe the active key source for a saved recipe."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project)
+    recipe_file = ProjectPaths.for_root(project_root).recipe_config_file(recipe)
+    if not recipe_file.exists():
+        raise AppError(
+            RECIPE_NOT_FOUND,
+            f"Recipe {recipe!r} does not exist in project {project!r}.",
+            details={
+                "project": project,
+                "recipe": recipe,
+                "candidates": list_recipes(project_root),
+            },
+        )
+    generation = load_recipe_config(project_root, recipe).generation
+    variable = configured_api_key_env(generation)
+    source, suffix = describe_api_key_source(generation, env_path=project_root / ".env")
+    return ApiKeyStatus(
+        variable=variable,
+        is_set=source is not None,
+        source=_KEY_SOURCES[source] if source is not None else None,
+        suffix=suffix,
+        env_path=project_root / ".env",
+    )
+
+
+def store_project_api_key(
+    workspace_root: Path, project: str, variable: str, value: str
+) -> ApiKeyStatus:
+    """Store one project-scoped API key and return its safe status."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project)
+    normalized_variable = variable.strip()
+    if not normalized_variable:
+        raise AppError(INVALID_REQUEST, "API key environment variable is required.")
+    try:
+        write_project_env_key(project_root / ".env", var_name=normalized_variable, value=value)
+    except ValueError as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+    return ApiKeyStatus(
+        variable=normalized_variable,
+        is_set=True,
+        source="project",
+        suffix=value.strip()[-4:],
+        env_path=project_root / ".env",
+    )
+
+
+def remove_project_api_key(
+    workspace_root: Path, project: str, variable: str
+) -> ApiKeyStatus:
+    """Remove one stored project key and report any environment fallback."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project)
+    normalized_variable = variable.strip()
+    if not normalized_variable:
+        raise AppError(INVALID_REQUEST, "API key environment variable is required.")
+    remove_project_env_key(project_root / ".env", var_name=normalized_variable)
+    fallback = os.getenv(normalized_variable)
+    suffix = fallback.strip()[-4:] if fallback and fallback.strip() else None
+    return ApiKeyStatus(
+        variable=normalized_variable,
+        is_set=suffix is not None,
+        source="environment" if suffix is not None else None,
+        suffix=suffix,
+        env_path=project_root / ".env",
+    )
+
+
+def _normalize_name(name: str) -> str:
+    try:
+        return normalize_workspace_name(name, label="Project")
+    except ValueError as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+
+
+def _project_root(workspace_root: Path, project: str) -> Path:
+    return workspace_root / "projects" / _normalize_name(project)
+
+
+def _workspace_project_names(workspace_root: Path) -> list[str]:
+    projects_dir = workspace_root / "projects"
+    if not projects_dir.exists():
+        return []
+    return sorted(
+        path.name
+        for path in projects_dir.iterdir()
+        if path.is_dir() and (path / "project.yaml").exists()
+    )
+
+
+def _existing_workspace_project_root(workspace_root: Path, project: str) -> Path:
+    project_root = _project_root(workspace_root, project)
+    if (project_root / "project.yaml").exists():
+        return project_root
+    candidates = _workspace_project_names(workspace_root)
+    raise AppError(
+        PROJECT_NOT_FOUND,
+        f"Project {project!r} does not exist in workspace {workspace_root}.",
+        details={
+            "project": project,
+            "candidates": candidates,
+            "candidate_count": len(candidates),
+        },
+    )
+
+
+def _recent_runs(project_root: Path, *, run_type: str) -> list[ProjectRunSummary]:
+    runs_dir = ProjectPaths.for_root(project_root).runs_dir
+    if not runs_dir.exists():
+        return []
+
+    recent: list[ProjectRunSummary] = []
+    for run_root in sorted(path for path in runs_dir.iterdir() if path.is_dir()):
+        manifest_file = RunPaths.for_root(run_root).manifest_file
+        if not manifest_file.exists():
+            continue
+        manifest = RunManifest.model_validate(read_run_record(run_root))
+        if manifest.run_type != run_type:
+            continue
+        recent.append(
+            ProjectRunSummary(
+                run_name=manifest.run_name,
+                recipe_name=manifest.recipe_name,
+                selected_row_count=manifest.selected_row_count,
+            )
+        )
+    return recent[-5:]

@@ -1,0 +1,3696 @@
+"""Reusable run-scoped application workflows."""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import shutil
+import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import nullcontext
+from dataclasses import dataclass, field, replace
+from datetime import datetime
+from enum import Enum
+from os import PathLike
+from pathlib import Path
+from typing import Any, Literal, cast
+
+from genmaster.app import plans
+from genmaster.app.errors import (
+    ACTIVE_OR_UNCERTAIN_BATCH,
+    AMBIGUOUS_RUN,
+    INVALID_REQUEST,
+    MISSING_KEY,
+    PARTIAL_EXPORT_REQUIRED,
+    PROVIDER_FAILURE,
+    RUN_NOT_FOUND,
+    AppError,
+    ErrorDetail,
+)
+from genmaster.app.projects import (
+    CreateProjectRequest as CreateSourceProjectRequest,
+)
+from genmaster.app.projects import UpdateProjectRequest as UpdateSourceProjectRequest
+from genmaster.app.projects import (
+    _existing_workspace_project_root,
+    credential_source,
+    is_credential_configured,
+)
+from genmaster.app.projects import create_project as create_source_project
+from genmaster.app.projects import update_project as update_source_project
+from genmaster.app.recipes import (
+    CreateRecipeRequest,
+    RecipeDefinition,
+    admit_recipe,
+    create_recipe,
+    definition_prompt_roles,
+)
+from genmaster.app.request_preview import (
+    frozen_recipe_request_preview,
+    live_recipe_request_preview,
+    recipe_request_preview,
+)
+from genmaster.csv_input import count_csv_rows, load_source_rows, read_csv_headers
+from genmaster.errors import (
+    AmbiguousRunError,
+    BatchOwnershipError,
+    ContractVersionError,
+    GenerationConfigError,
+    MissingApiKeyError,
+    NoProductionRunsError,
+    PartialExportRequiredError,
+    ProviderAmbiguousError,
+    ProviderPermanentError,
+    ProviderResponseError,
+    ProviderTransientError,
+    RunTypeMismatchError,
+    UnknownRunError,
+)
+from genmaster.io import utc_now, utc_timestamp
+from genmaster.logs import configure_logging, console_logging
+from genmaster.operational import OperationalError, operational_error
+from genmaster.project.models import (
+    RecipeConfig,
+    RecipeGenerationConfig,
+)
+from genmaster.project.paths import (
+    ProjectPaths,
+    read_yaml_file,
+)
+from genmaster.project.sample_sets import load_sample_set
+from genmaster.project.service import (
+    load_project_config,
+    load_recipe_config,
+    recipe_prompt_fields,
+    recipe_prompt_roles,
+    resolve_recipe_selection,
+    validate_recipe_schema,
+)
+from genmaster.prompts import PromptRoles, analyze_prompt_roles
+from genmaster.providers.gemini import ensure_batch_extras_supported
+from genmaster.providers.models import (
+    BatchProviderConnector,
+    ProviderConnector,
+)
+from genmaster.providers.preflight import ensure_generation_preflight
+from genmaster.providers.provider_options import (
+    ensure_batch_provider_options_supported,
+    validate_recipe_provider_options,
+)
+from genmaster.providers.registry import (
+    build_provider_connector,
+    resolve_generation_endpoint,
+    validate_configuration,
+)
+from genmaster.runs import service as run_service
+from genmaster.runs.batch import (
+    COLLECTION_ABANDON_ATTESTATION,
+    SUBMISSION_ABANDON_ATTESTATION,
+    _abandon_batch_run,
+    _submit_batch_run,
+    legacy_uncertain_message,
+    load_batch_manifest,
+    reconcile_batch_run,
+    submit_batch_run,
+)
+from genmaster.runs.execute import (
+    ConnectorFor,
+    ProgressCallback,
+    ResumeExecution,
+    RunProgressEvent,
+    _resume_planned_run,
+    execute_run,
+    is_job_resume_eligible,
+    plan_resume_selection,
+    resume_planned_run,
+    select_run_attempt,
+    skip_run_job,
+)
+from genmaster.runs.export import load_export_status, write_export
+from genmaster.runs.inspect import (
+    load_job_inspection,
+    load_run_inspection,
+    provider_report_summary,
+    resolve_run_log_path,
+)
+from genmaster.runs.locking import (
+    HOLDING_COMMAND,
+    local_mutation_lock,
+    run_liveness,
+    run_mutation_lock,
+)
+from genmaster.runs.models import BatchManifest, JobManifest, RunManifest, batch_owns_jobs
+from genmaster.runs.requests import load_run_output_schema
+from genmaster.runs.state import (
+    is_job_exportable,
+    job_output_config,
+    job_recipe_name,
+    load_job_manifest,
+    load_job_manifests,
+    load_run_recipe_configs,
+    project_job_manifests,
+    selected_attempt_outcome,
+)
+from genmaster.runs.stopping import request_stop, stopping_scope
+from genmaster.runs.storage import (
+    RunPaths,
+    RunStorage,
+    default_log_path,
+    read_run_record,
+    snapshot_read_operation,
+    write_run_record,
+)
+from genmaster.schema import load_and_validate_schema
+from genmaster.types import (
+    PromptMode,
+    ResumeScope,
+    SchemaMode,
+)
+
+RunCreateRequest = run_service.RunCreateRequest
+create_run = run_service.create_run
+
+
+class _AmbiguousRunLabelError(AmbiguousRunError):
+    """Typed ambiguity that retains the label-specific operator message."""
+
+    def __init__(self, *, label: str, run_names: list[str], project_name: str) -> None:
+        super().__init__(run_names=run_names, project_name=project_name)
+        self.args = (
+            f"Run label {label!r} matches multiple production runs: {', '.join(run_names)}.",
+        )
+
+
+@dataclass(frozen=True)
+class RecipeRowBreakdown:
+    """One recipe's share of a planned run's rows, for the pre-spend forecast."""
+
+    recipe_name: str
+    total_rows: int
+    named_rows: int  # rows whose recipe cell names this recipe explicitly
+    is_known: bool  # False: the cell names a recipe that does not exist
+
+
+@dataclass(frozen=True)
+class ProductionRecipePlan:
+    """Every presenter-facing fact for one recipe used by a production plan."""
+
+    recipe_name: str
+    generation: RecipeGenerationConfig
+    structured_output: bool
+    schema_mode: SchemaMode = field(kw_only=True)
+    attachment_path_fields: list[str]
+    attachment_forecast: AttachmentForecast | None
+    provider_options_field: str | None = None
+    # Presence only, never the value: consent is not spent on a run that cannot execute.
+    credential_configured: bool = False
+    # Where the key was found ("project" or "environment"), so the user can check it.
+    credential_source: str | None = None
+    # False on applied-plan recovery, which sends nothing and never looks the key up.
+    credential_checked: bool = True
+    # What the recipe renders into each request, so data transfer is approved from the plan.
+    prompt_mode: str | None = None
+    selected_fields: list[str] = field(default_factory=list)
+    prompt_roles: PromptRoles | None = None
+    # The exact request fields this recipe sends: the wire-path projection of the
+    # representative prepared request, with row-options variation noted last.
+    request_fields: list[str] = field(default_factory=list)
+    # Sourced OpenAI strict-subset findings; these never block local schema admission.
+    schema_warnings: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ProductionRunPlan:
+    """Structured preview of a production run."""
+
+    project_root: Path
+    project_name: str
+    source_file: str
+    recipe_name: str
+    run_name: str
+    label: str | None
+    row_count: int
+    structured_output: bool
+    schema_mode: SchemaMode = field(kw_only=True)
+    artifact_destination: Path
+    resolution_message: str
+    recipe_field: str | None
+    job_limit: int | None
+    invocation_job_count: int
+    # Empty when the project has no recipe column; otherwise one entry per recipe
+    # the rows resolve to, with the default first and remaining names sorted.
+    recipe_breakdown: list[RecipeRowBreakdown]
+    recipes: list[ProductionRecipePlan] = field(default_factory=list)
+    generations: dict[str, RecipeGenerationConfig] = field(default_factory=dict)
+    attachment_forecasts: dict[str, AttachmentForecast | None] = field(default_factory=dict)
+    log_path: Path = Path("run.log")
+    batch_requested: bool = False
+    batch_eligible: bool = False
+    creation_intent_fingerprint: str | None = None
+    creation_invocation: dict[str, object] = field(default_factory=dict)
+    existing_run_root: Path | None = None
+    plan_id: str | None = None
+    plan_path: Path | None = None
+    execution_line: str | None = None
+    approval: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class WrapperRunPlan:
+    """Structured preview plus inputs for wrapper-mode production."""
+
+    project_root: Path
+    project_name: str
+    source_csv: Path
+    recipe_name: str
+    run_name: str
+    prompt_mode: PromptMode
+    prompt_paths: list[Path]
+    selected_fields: list[str]
+    structured_output: bool
+    schema_mode: SchemaMode = field(kw_only=True)
+    schema_path: Path | None
+    generation: RecipeGenerationConfig
+    row_count: int
+    artifact_destination: Path
+    definition: RecipeDefinition | None = None
+    limit: int | None = None
+    prompt_roles: PromptRoles | None = None
+    attachment_path_fields: list[str] = field(default_factory=list)
+    attachment_forecast: AttachmentForecast | None = None
+    provider_options_field: str | None = None
+    # The exact request fields this recipe sends (wire-path projection; see
+    # ProductionRecipePlan).
+    request_fields: list[str] = field(default_factory=list)
+    # Sourced OpenAI strict-subset findings; these never block local schema admission.
+    schema_warnings: list[str] = field(default_factory=list)
+    # Presence only, never the value.
+    credential_configured: bool = False
+    credential_source: str | None = None
+    # False on applied-plan recovery, which sends nothing and never looks the key up.
+    credential_checked: bool = True
+    log_path: Path = Path("run.log")
+    batch_requested: bool = False
+    batch_eligible: bool = False
+    creation_intent_fingerprint: str | None = None
+    creation_invocation: dict[str, object] = field(default_factory=dict)
+    existing_run_root: Path | None = None
+    plan_id: str | None = None
+    plan_path: Path | None = None
+    execution_line: str | None = None
+    approval: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class ExportReadiness:
+    """Typed export-readiness summary for app and CLI consumers."""
+
+    total_jobs: int
+    required_jobs: int
+    accepted_jobs: int
+    export_ready_jobs: int
+    partial: bool
+    pending_jobs: int
+    failed_jobs: int
+    skipped_jobs: int
+    # Dispatch-unknown jobs block a full export without being ordinary failures.
+
+    @classmethod
+    def from_mapping(cls, status: dict[str, int | bool]) -> ExportReadiness:
+        """Build a typed readiness view from the run export service summary."""
+
+        return cls(
+            total_jobs=int(status["total_jobs"]),
+            required_jobs=int(status["required_jobs"]),
+            accepted_jobs=int(status["accepted_jobs"]),
+            export_ready_jobs=int(status["export_ready_jobs"]),
+            partial=bool(status["partial"]),
+            pending_jobs=int(status["pending_jobs"]),
+            failed_jobs=int(status["failed_jobs"]),
+            skipped_jobs=int(status["skipped_jobs"]),
+
+        )
+
+
+def recommend_next_run_action(readiness: ExportReadiness) -> str:
+    """Choose the next operator action from export readiness."""
+
+    if (
+        not readiness.partial
+        and readiness.required_jobs > 0
+        and readiness.export_ready_jobs == readiness.required_jobs
+    ):
+        return "export"
+    return "resolve"
+
+
+def batch_next_action(batch: BatchManifest) -> str:
+    if legacy_uncertain_message(batch):
+        return "resolve"
+    return "resume" if batch.state in {"preparing", "prepared"} else "batch-collect"
+
+
+def batch_next_steps(project: str, batch: BatchManifest) -> list[str]:
+    resume = f"genmaster run resume {project} {batch.run_name}"
+    collect = f"genmaster run batch-collect {project} {batch.run_name}"
+    if message := legacy_uncertain_message(batch):
+        steps = [message]
+        if batch.state == "submission_unknown" and batch.recovery_match_count == 0:
+            steps.append(resume + " --abandon-batch --dry-run")
+        return steps
+    if batch.state in {"preparing", "prepared"}:
+        return [resume + " --dry-run"]
+    if batch.state == "collection_failed":
+        return [collect, resume + " --abandon-batch --dry-run"]
+    if batch.state == "submission_unknown" and batch.recovery_match_count == 0:
+        return [collect + " --wait", resume + " --abandon-batch --dry-run"]
+    return [collect + " --wait"]
+
+
+@dataclass(frozen=True)
+class NotableJobView:
+    """Compact non-happy-path job summary for run inspection."""
+
+    job_id: str
+    status: str
+    latest_attempt: str | None
+    selected_attempt: str | None
+    selected_outcome: str | None
+    override_active: bool
+    override_reason: str | None
+    last_error: str | None
+
+    operational_error: OperationalError | None = None
+
+
+@dataclass(frozen=True)
+class RunInspectionView:
+    """Typed run-level inspection view."""
+
+    run_name: str
+    label: str | None
+    run_type: str
+    recipe_name: str
+    source_file: str
+    sample_set_name: str | None
+    log_path: Path
+    job_counts: dict[str, int]
+    accepted_jobs: int
+    required_jobs: int
+    export_ready_jobs: int
+    partial: bool
+    pending_jobs: int
+    failed_jobs: int
+    skipped_jobs: int
+    notable_jobs: list[NotableJobView]
+    provider_owned: bool = False
+    batch_state: str | None = None
+    next_steps: list[str] = field(default_factory=list)
+    approval: dict[str, Any] | None = None
+    approval_history: list[dict[str, Any]] = field(default_factory=list)
+    execution_mode: str = "sync"
+    liveness: dict[str, Any] = field(default_factory=dict)
+    parameter_contract_version: int = 1
+    current_parameter_contract_version: int = run_service.CURRENT_PARAMETER_CONTRACT_VERSION
+    dispatch_contract_current: bool = True
+    dispatch_contract_reason: str | None = None
+    evidence_warning: str | None = None
+    provider_report_summary: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class AttachmentView:
+    """One recorded attachment on an attempt."""
+
+    source_path: str | None
+    display_name: str | None
+    sha256: str | None
+
+
+@dataclass(frozen=True)
+class JobAttemptView:
+    """Typed attempt row for job inspection."""
+
+    attempt_id: str
+    attempt_path: Path
+    outcome: str | None
+    is_latest: bool
+    is_selected: bool
+    has_raw_response: bool
+    has_parsed_output: bool
+    has_export_payload: bool
+    selectable: bool
+    validation_stage: str | None
+    validation_error: str | None
+    extraction: dict[str, Any] | None
+    attachments: list[AttachmentView]
+    possibly_billed: bool = False
+    recovery_projected: bool = False
+    dispatch_marker_present: bool = False
+    retry_safety: str = "unavailable"
+    provider_report: dict[str, Any] | None = None
+    provider_mismatches: list[str] = field(default_factory=list)
+
+    operational_error: OperationalError | None = None
+
+
+@dataclass(frozen=True)
+class AttachmentForecast:
+    """Preview of PDF attachments for an upcoming run."""
+
+    total_count: int
+    first_filenames: list[str]
+
+
+@dataclass(frozen=True)
+class JobInspectionView:
+    """Typed job-level inspection view."""
+
+    job_id: str
+    source_row_index: int
+    recipe_name: str
+    status: str
+    latest_attempt: str | None
+    selected_attempt: str | None
+    latest_outcome: str | None
+    selected_outcome: str | None
+    override_active: bool
+    override_reason: str | None
+    last_error: str | None
+    retryable: bool
+    exportable: bool
+    source_row_data: dict[str, str]
+    attempts: list[JobAttemptView]
+    provider_owned: bool = False
+    next_steps: list[str] = field(default_factory=list)
+
+    operational_error: OperationalError | None = None
+    parameter_contract_version: int = 1
+    current_parameter_contract_version: int = run_service.CURRENT_PARAMETER_CONTRACT_VERSION
+    dispatch_contract_current: bool = True
+    dispatch_contract_reason: str | None = None
+    evidence_warning: str | None = None
+    run_type: str = "production"
+
+
+@dataclass(frozen=True)
+class ResumeRunPlan:
+    """Structured resume preview plus the selected target jobs."""
+
+    run_root: Path
+    run_name: str
+    recipe_name: str
+    resolution_message: str
+    scope: ResumeScope
+    limit: int | None
+    target_job_ids: list[str]
+    generations: dict[str, RecipeGenerationConfig] = field(default_factory=dict)
+    structured_outputs: dict[str, bool] = field(default_factory=dict)
+    attachment_path_fields: dict[str, list[str]] = field(default_factory=dict)
+    # Presence only per recipe, never the value.
+    credential_configured: dict[str, bool] = field(default_factory=dict)
+    credential_source: dict[str, str | None] = field(default_factory=dict)
+    # False on applied-plan recovery, which sends nothing and never looks the key up.
+    credential_checked: bool = True
+    # What each frozen recipe renders into each request, so data transfer is approved from
+    # the plan, as on the other plans.
+    prompt_mode: dict[str, str] = field(default_factory=dict)
+    selected_fields: dict[str, list[str]] = field(default_factory=dict)
+    prompt_roles: dict[str, PromptRoles] = field(default_factory=dict)
+    provider_options_field: dict[str, str | None] = field(default_factory=dict)
+    # Per-recipe exact request fields, projected from the frozen configurations.
+    request_fields: dict[str, list[str]] = field(default_factory=dict)
+    schema_warnings: dict[str, list[str]] = field(default_factory=dict)
+    job_counts: dict[str, int] = field(default_factory=dict)
+    log_path: Path = Path("run.log")
+    rerun_resolved: bool = False
+    possibly_billed_count: int = 0
+    failure_reason_counts: dict[str, int] = field(default_factory=dict)
+    replay_counts: dict[str, int] = field(default_factory=dict)
+    empty_target_reason: str | None = None
+    batch_action: str | None = None
+    expected_batch_state: str | None = None
+    abandonment_attestation: str | None = None
+    plan_id: str | None = None
+    plan_path: Path | None = None
+    execution_line: str | None = None
+    approval: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class BatchRunSubmission:
+    """Persisted outcome of submitting one run as a provider batch."""
+
+    run_root: Path
+    run_name: str
+    manifest: BatchManifest
+    failed_request_job_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class BatchReconciliation:
+    """Reconciliation evidence: true means at least one pass completed successfully."""
+
+    manifest: BatchManifest | None
+    reconciled: bool
+    note: str | None
+    operational_error: OperationalError | None = None
+
+
+BATCH_WAIT_POLL_SECONDS = 30.0
+BATCH_WAIT_BACKOFF_MAX_SECONDS = 300.0
+_BATCH_WAIT_TRANSIENT_ERRORS = (
+    ProviderTransientError,
+    ProviderAmbiguousError,
+    ProviderResponseError,
+)
+_BATCH_WAIT_PERMANENT_ERRORS = (
+    ProviderPermanentError,
+    MissingApiKeyError,
+    GenerationConfigError,
+)
+_BATCH_WAIT_TERMINAL_FAILURE_STATES = frozenset(
+    {"collection_failed", "submission_failed", "failed", "cancelled", "expired"}
+)
+
+BatchWaitOutcome = Literal[
+    "no_batch",
+    "collected",
+    "terminal_failure",
+    "unresolved",
+    "timeout",
+    "permanent_failure",
+]
+
+
+@dataclass(frozen=True)
+class BatchWaitEvent:
+    """One polling observation, emitted after its state is durably persisted."""
+
+    manifest: BatchManifest
+    note: str | None
+
+    operational_error: OperationalError | None = None
+    observed_at: str = field(default_factory=utc_now)
+
+
+@dataclass(frozen=True)
+class BatchWaitResult:
+    """Terminal wait outcome, including whether any reconciliation pass succeeded."""
+
+    outcome: BatchWaitOutcome
+    manifest: BatchManifest | None
+    note: str | None
+
+    operational_error: OperationalError | None = None
+    reconciled: bool = False
+
+
+@dataclass(frozen=True)
+class RunLabelUpdate:
+    """Result of changing operator-facing run metadata."""
+
+    run_name: str
+    label: str | None
+
+
+@dataclass(frozen=True)
+class StartRunRequest:
+    workspace_root: Path
+    project_name: str
+    recipe_name: str | None = None
+    limit: int | None = None
+    batch: bool = False
+    plan_id: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class OneShotRunRequest:
+    workspace_root: Path
+    data_path: Path
+    recipe_name: str
+    definition: RecipeDefinition
+    limit: int | None = None
+    batch: bool = False
+    plan_id: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class RunRequest:
+    workspace_root: Path
+    project_name: str
+    run_selector: str
+
+
+@dataclass(frozen=True)
+class InspectRunRequest(RunRequest):
+    job_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ResumeRunRequest(RunRequest):
+    abandon_batch: bool = field(default=False, kw_only=True)
+    scope: ResumeScope = "unfinished"
+    limit: int | None = None
+    job_ids: list[str] | None = None
+    rerun_resolved: bool = False
+    plan_id: str | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True)
+class AcceptAttemptRequest(RunRequest):
+    job_id: str
+    attempt_id: str
+    reason: str | None
+
+
+@dataclass(frozen=True)
+class SkipJobRequest(RunRequest):
+    job_id: str
+    reason: str
+
+
+class ExportFormat(str, Enum):
+    XLSX = "xlsx"
+    CSV = "csv"
+    JSONL = "jsonl"
+
+
+@dataclass(frozen=True)
+class ExportRunRequest(RunRequest):
+    allow_partial: bool = False
+    source_columns: list[str] | None = None
+    generated_columns: list[str] | None = None
+    column_order: list[str] | None = None
+    display_names: dict[str, str] | None = None
+    save_override: bool = False
+    format: str = "xlsx"
+
+
+@dataclass(frozen=True)
+class LabelRunRequest(RunRequest):
+    label: str
+
+
+@dataclass(frozen=True)
+class ExecutionProgressEvent:
+    kind: str
+    run_root: Path
+    run_name: str
+    run_type: str
+    total_jobs: int
+    completed_jobs: int
+    job_id: str | None
+    failure_detail: str | None
+    log_path: Path
+    job_status: str | None = None
+
+    operational_error: OperationalError | None = None
+    observed_at: str | None = None
+    inflight_jobs: int | None = None
+
+
+ExecutionProgressCallback = Callable[[ExecutionProgressEvent], None]
+
+
+@dataclass(frozen=True)
+class ProductionRunResult:
+    project_name: str
+    run_name: str
+    run_path: Path
+    log_path: Path | None
+    job_counts: dict[str, int]
+    processed_job_ids: list[str]
+    run_state: str
+    next_action: str | None
+    batch_state: str | None
+    batch_uncertain: bool
+    batch: BatchResultView | None = None
+    request_reused: bool = False
+    execution_stop: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class BatchResultView:
+    state: str
+    provider_name: str | None
+    provider_state: str | None
+    model: str
+    submitted_job_count: int
+    failed_request_job_ids: list[str]
+    last_error: str | None
+    uncertain: bool
+
+    operational_error: OperationalError | None = None
+
+
+@dataclass(frozen=True)
+class WrapperRunResult:
+    project_name: str
+    project_root: Path
+    run: ProductionRunResult
+
+
+@dataclass(frozen=True)
+class RunSummary:
+    project_name: str
+    run_name: str
+    label: str | None
+    run_type: str
+    recipe_name: str
+    selected_row_count: int
+    job_counts: dict[str, int]
+    run_state: str
+    next_action: str | None
+    run_path: Path
+    log_path: Path
+    batch_state: str | None
+    execution_mode: str = "sync"
+    liveness: dict[str, Any] = field(default_factory=dict)
+    approval: dict[str, Any] | None = None
+    approval_history: list[dict[str, Any]] = field(default_factory=list)
+    evidence_warning: str | None = None
+    provider_report_summary: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RunStatusResult:
+    summary: RunSummary
+    export_status: ExportReadiness
+    resolution_message: str
+    reconciliation: BatchReconciliation
+    wait_result: BatchWaitResult | None = None
+
+
+@dataclass(frozen=True)
+class RunInspectionResult:
+    project_name: str
+    run_name: str
+    inspection: RunInspectionView | JobInspectionView
+    resolution_message: str
+    reconciliation: BatchReconciliation
+
+
+@dataclass(frozen=True)
+class ResumeRunResult:
+    project_name: str
+    run_name: str
+    processed_job_ids: list[str]
+    job_counts: dict[str, int]
+    run_state: str
+    next_action: str | None
+    run_path: Path
+    log_path: Path | None
+    empty_target_reason: str | None = None
+    executed: bool = True
+    batch_action: str | None = None
+
+    operational_error: OperationalError | None = None
+    request_reused: bool = False
+    execution_stop: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class AcceptAttemptResult:
+    project_name: str
+    run_name: str
+    job_id: str
+    attempt_id: str
+    reason: str | None
+    run_state: str
+    next_action: str | None
+
+
+@dataclass(frozen=True)
+class SkipJobResult:
+    project_name: str
+    run_name: str
+    job_id: str
+    reason: str
+    run_state: str
+    next_action: str | None
+
+
+@dataclass(frozen=True)
+class ExportResult:
+    project_name: str
+    run_name: str
+    export_path: Path
+    partial: bool
+    job_counts: dict[str, int]
+    run_state: str
+    next_action: str | None
+
+
+def summarize_project_attachments(
+    *,
+    project_root: Path,
+    recipe_name: str,
+    sample_set_name: str | None = None,
+) -> AttachmentForecast | None:
+    """Return attachment counts for a recipe's upcoming run.
+
+    Returns None when the recipe has no attachment_path_fields.
+    When sample_set_name is None, counts rows in project source.csv.
+    When sample_set_name is given, counts only the selected rows.
+    """
+
+    recipe_config = load_recipe_config(project_root, recipe_name)
+    attachment_path_fields = recipe_config.input.attachment_path_fields
+    if not attachment_path_fields:
+        return None
+
+    return _attachment_forecast(
+        _source_rows_for_plan(project_root, sample_set_name), attachment_path_fields
+    )
+
+
+def _attachment_forecast(
+    rows: Iterable[Mapping[str, str]], attachment_path_fields: Sequence[str],
+) -> AttachmentForecast | None:
+    if not attachment_path_fields:
+        return None
+    names = [Path(cell).name for row in rows for field in attachment_path_fields
+             if (cell := row.get(field, "").strip())]
+    return AttachmentForecast(total_count=len(names), first_filenames=names[:3])
+
+
+def _source_rows_for_plan(project_root: Path, sample_set_name: str | None) -> list[dict[str, str]]:
+    """Rows a plan's recipes draw on: the whole source, or a sample set's selection."""
+
+    project_paths = ProjectPaths.for_root(project_root)
+    rows = load_source_rows(project_paths.source_csv)
+    if sample_set_name is not None:
+        sample = load_sample_set(project_root, sample_set_name)
+        rows = [rows[index] for index in sample.selected_row_indices]
+    return rows
+
+
+def _frozen_rows_by_recipe(run_root: Path) -> dict[str, list[dict[str, str]]]:
+    """Frozen job rows grouped by their frozen recipe, for replay and resume plans."""
+
+    paths = RunPaths.for_root(run_root)
+    manifest = RunManifest.model_validate(read_run_record(run_root))
+    rows: dict[str, list[dict[str, str]]] = {}
+    for job in load_job_manifests(paths):
+        rows.setdefault(job_recipe_name(job, manifest), []).append(job.source_row_data)
+    return rows
+
+
+def verify_generation_preflight(
+    *,
+    generation: RecipeGenerationConfig,
+    env_path: Path | None,
+    operation: str,
+    project_name: str | None = None,
+) -> None:
+    """Validate generation prerequisites before execution."""
+
+    ensure_generation_preflight(
+        generation=generation,
+        env_path=env_path,
+        operation=operation,
+        project_name=project_name,
+    )
+
+
+def _preflight_previewed_keys(
+    generations: dict[str, RecipeGenerationConfig],
+    *,
+    project_root: Path,
+    operation: str,
+) -> None:
+    """Check every previewed recipe's key before its preview is used or a run is created."""
+
+    for generation in generations.values():
+        verify_generation_preflight(
+            generation=generation,
+            env_path=project_root / ".env",
+            operation=operation,
+            project_name=project_root.name,
+        )
+
+
+def ensure_batch_supported(
+    *,
+    generation: RecipeGenerationConfig,
+    remedy_command: str,
+) -> None:
+    """Reject an unsupported batch recipe before any run artifact exists."""
+
+    if generation.api_format != "gemini":
+        raise ValueError(
+            "Batch runs require the gemini API format, but this run uses "
+            f"{generation.api_format!r}. Run synchronously instead: {remedy_command}."
+        )
+    if generation.media_resolution is not None:
+        raise ValueError(
+            "Batch runs cannot carry media_resolution: the generateContent wire shape has no "
+            f"equivalent for {generation.media_resolution!r}. Clear it, or run synchronously "
+            f"instead: {remedy_command}."
+        )
+    ensure_batch_extras_supported(
+        generation.extra_body, remedy_command=remedy_command
+    )
+
+
+def ensure_batch_single_recipe(
+    *,
+    project_root: Path,
+    recipe_name: str,
+    remedy_command: str,
+) -> None:
+    """Refuse batch runs that resolve to more than one recipe.
+
+    BatchManifest carries one model and one api_format, which is why this is a
+    refusal rather than a fan-out. Per-group batches are a separate feature.
+    """
+
+    row_count = count_csv_rows(ProjectPaths.for_root(project_root).source_csv)
+    resolution = run_service.resolve_row_recipes(
+        project_root,
+        default_recipe=recipe_name,
+        selected_row_indices=list(range(row_count)),
+        run_type="production",
+    )
+    if resolution.recipe_field is None:
+        return
+    if len(resolution.known) <= 1 and not resolution.unknown:
+        return
+    used = sorted(set(resolution.known) | set(resolution.unknown))
+    raise ValueError(
+        f"Batch runs need one recipe; this run resolves to {len(used)} "
+        f"({', '.join(used)}). Run it synchronously instead: {remedy_command}. "
+        "Per-group batches are a separate feature."
+    )
+
+
+def _name_timestamp() -> str:
+    """Return a readable timestamp with microseconds for generated names."""
+
+    return datetime.fromisoformat(utc_now().replace("Z", "+00:00")).strftime("%Y%m%d-%H%M%S-%f")
+
+
+def _normalize_run_label(label: str | None) -> str | None:
+    if label is None:
+        return None
+    normalized = label.strip()
+    return normalized or None
+
+
+def _plan_existing_project_run(
+    project_root: Path,
+    *,
+    requested_recipe_name: str | None,
+    label: str | None,
+    job_limit: int | None,
+    batch_requested: bool,
+) -> ProductionRunPlan:
+    """Build a complete production plan from a resolved project root."""
+
+    if job_limit is not None and job_limit < 1:
+        raise ValueError("Job limit must be at least 1.")
+    project_config = load_project_config(project_root)
+    resolved_recipe, resolution_message = resolve_recipe_selection(
+        project_root,
+        requested_recipe_name=requested_recipe_name,
+    )
+    if batch_requested and job_limit is not None:
+        # One provider batch carries the whole run; a limit could not bind it.
+        raise ValueError(
+            "--limit cannot be combined with --batch: a batch run submits every row. "
+            "Preview a bounded synchronous run with genmaster run start "
+            f"{project_config.project.name} --recipe {resolved_recipe} --limit N --dry-run, "
+            "or drop --limit to batch the whole run."
+        )
+    recipe_config = load_recipe_config(project_root, resolved_recipe)
+    row_count = count_csv_rows(project_root / "inputs/source.csv")
+    run_service.ensure_source_has_rows(project_root / "inputs/source.csv", row_count)
+    recipe_breakdown = _recipe_row_breakdown(
+        project_root,
+        default_recipe=resolved_recipe,
+        row_count=row_count,
+        recipe_field=project_config.project.recipe_field,
+    )
+    resolved_names = [entry.recipe_name for entry in recipe_breakdown if entry.is_known]
+    if not resolved_names:
+        resolved_names = [resolved_recipe]
+    recipe_configs = {name: load_recipe_config(project_root, name) for name in resolved_names}
+    generations = {
+        name: resolve_generation_endpoint(config.generation)
+        for name, config in recipe_configs.items()
+    }
+    # A dry run still checks the configuration prerequisites of every recipe the rows can
+    # reach, so a missing column or an unsupported format surfaces before any spend. It
+    # does not parse individual row cells: a malformed cell stays an execution-time row
+    # error, and planning loads no credentials and builds no provider client.
+    planned_headers = read_csv_headers(project_root / "inputs/source.csv")
+    for name, config in recipe_configs.items():
+        validate_recipe_schema(project_root, config)
+        # The same credential-free validator save uses: a recipe that no longer
+        # parses as authorable (a hand edit, a format switch) fails the plan before
+        # any run exists.
+        validate_configuration(
+            config.generation,
+            structured_output=config.schema_config.structured_output,
+            schema_mode=config.schema_config.schema_mode,
+        )
+        validate_recipe_provider_options(
+            generation=config.generation,
+            structured_output=config.schema_config.structured_output,
+            schema_mode=config.schema_config.schema_mode,
+            provider_options_field=config.input.provider_options_field,
+            headers=planned_headers,
+            remedy=(
+                "Fix the recipe or the source CSV, then start a new run: "
+                f"genmaster run start {project_config.project.name} --recipe {name} --dry-run."
+                " Apply the saved preview with run apply --id ID after approval."
+            ),
+        )
+    attachment_forecasts = {
+        name: summarize_project_attachments(project_root=project_root, recipe_name=name)
+        for name in resolved_names
+    }
+    source_rows = _source_rows_for_plan(project_root, None)
+    rows_by_recipe = _production_rows_by_recipe(
+        project_root,
+        default_recipe=resolved_recipe,
+        recipe_field=project_config.project.recipe_field,
+        row_count=row_count,
+        source_rows=source_rows,
+    )
+    batch_eligible = (
+        len(recipe_breakdown) <= 1
+        and all(entry.is_known for entry in recipe_breakdown)
+        and recipe_config.generation.api_format == "gemini"
+        and recipe_config.generation.media_resolution is None
+    )
+    if batch_requested and not batch_eligible:
+        raise ValueError("Batch execution requires one Gemini recipe without media_resolution.")
+    if batch_requested:
+        sync_remedy = (
+            f"genmaster run start {project_config.project.name} --recipe {resolved_recipe} "
+            "--dry-run"
+        )
+        ensure_batch_extras_supported(
+            recipe_config.generation.extra_body, remedy_command=sync_remedy
+        )
+        ensure_batch_provider_options_supported(
+            provider_options_field=recipe_config.input.provider_options_field,
+            remedy_command=sync_remedy,
+        )
+    run_name = f"{resolved_recipe}-production-{utc_timestamp()}"
+    return ProductionRunPlan(
+        project_root=project_root,
+        project_name=project_config.project.name,
+        source_file=project_config.project.source_file,
+        recipe_name=resolved_recipe,
+        run_name=run_name,
+        label=_normalize_run_label(label),
+        row_count=row_count,
+        structured_output=recipe_config.schema_config.structured_output,
+        schema_mode=recipe_config.schema_config.schema_mode,
+        artifact_destination=project_root / "runs",
+        resolution_message=resolution_message,
+        recipe_field=project_config.project.recipe_field,
+        job_limit=job_limit,
+        invocation_job_count=min(row_count, job_limit) if job_limit is not None else row_count,
+        recipe_breakdown=recipe_breakdown,
+        recipes=[
+            ProductionRecipePlan(
+                recipe_name=name,
+                generation=generations[name],
+                structured_output=config.schema_config.structured_output,
+                schema_mode=config.schema_config.schema_mode,
+                attachment_path_fields=list(config.input.attachment_path_fields),
+                attachment_forecast=attachment_forecasts[name],
+                provider_options_field=config.input.provider_options_field,
+                credential_configured=is_credential_configured(
+                    config.generation, env_path=project_root / ".env"
+                ),
+                credential_source=credential_source(
+                    config.generation, env_path=project_root / ".env"
+                ),
+                prompt_mode=config.prompt.mode,
+                selected_fields=recipe_prompt_fields(project_root, config),
+                prompt_roles=recipe_prompt_roles(project_root, config),
+                **live_recipe_request_preview(
+                    project_root, config,
+                    rows=(source_rows if rows_by_recipe is None else rows_by_recipe.get(name, [])),
+                    batch=batch_requested,
+                ),
+            )
+            for name, config in recipe_configs.items()
+        ],
+        generations=generations,
+        attachment_forecasts=attachment_forecasts,
+        log_path=resolve_run_log_path(project_root / "runs" / run_name),
+        batch_requested=batch_requested,
+        batch_eligible=batch_eligible,
+    )
+
+
+def _recipe_row_breakdown(
+    project_root: Path,
+    *,
+    default_recipe: str,
+    row_count: int,
+    recipe_field: str | None,
+) -> list[RecipeRowBreakdown]:
+    """Attribute every row to a recipe before spend, separating named from blank."""
+
+    if recipe_field is None:
+        return []
+    resolution = run_service.resolve_row_recipes(
+        project_root,
+        default_recipe=default_recipe,
+        selected_row_indices=list(range(row_count)),
+        run_type="production",
+    )
+    named_counts: dict[str, int] = {}
+    blank_rows = 0
+    for cell in resolution.cells.values():
+        if cell is None:
+            blank_rows += 1
+        else:
+            named_counts[cell] = named_counts.get(cell, 0) + 1
+    names = sorted(named_counts)
+    if default_recipe in named_counts:
+        names.remove(default_recipe)
+        names.insert(0, default_recipe)
+    breakdown = []
+    for name in names:
+        count = named_counts[name]
+        # Blank cells resolve to the default recipe. Merge those rows with an
+        # explicitly named default instead of showing two entries for one
+        # resolved recipe.
+        total_rows = count + blank_rows if name == default_recipe else count
+        breakdown.append(
+            RecipeRowBreakdown(
+                recipe_name=name,
+                total_rows=total_rows,
+                named_rows=count,
+                is_known=name not in resolution.unknown,
+            )
+        )
+    if (blank_rows and default_recipe not in named_counts) or not breakdown:
+        breakdown.insert(
+            0,
+            RecipeRowBreakdown(
+                recipe_name=default_recipe,
+                total_rows=blank_rows,
+                named_rows=0,
+                is_known=True,
+            ),
+        )
+    return breakdown
+
+
+def _production_rows_by_recipe(
+    project_root: Path,
+    *,
+    default_recipe: str,
+    recipe_field: str | None,
+    row_count: int,
+    source_rows: list[dict[str, str]],
+) -> dict[str, list[dict[str, str]]] | None:
+    """Group source rows by the recipe they route to; None for a single-recipe run.
+
+    Blank cells resolve to the default recipe. Rows naming an unknown recipe route to
+    no previewed recipe: their failure is an execution-time row error, and no plan
+    recipe describes their requests.
+    """
+
+    if recipe_field is None:
+        return None
+    resolution = run_service.resolve_row_recipes(
+        project_root,
+        default_recipe=default_recipe,
+        selected_row_indices=list(range(row_count)),
+        run_type="production",
+    )
+    grouped: dict[str, list[dict[str, str]]] = {}
+    for index in range(row_count):
+        cell = resolution.cells.get(index)
+        name = default_recipe if cell is None else cell
+        if name in resolution.unknown:
+            continue
+        grouped.setdefault(name, []).append(source_rows[index])
+    return grouped
+
+
+def execute_project_run(
+    plan: ProductionRunPlan,
+    *,
+    progress_callback: ProgressCallback | None = None,
+    created_run_root: Path | None = None,
+) -> Path:
+    """Create and execute a production run for an existing project."""
+
+    _preflight_project_run_recipes(plan)
+    run_root = created_run_root or run_service.create_run(
+        run_service.RunCreateRequest(
+            project_root=plan.project_root,
+            recipe_name=plan.recipe_name,
+            run_type="production",
+            run_name=plan.run_name,
+            sample_set_name=None,
+            label=plan.label,
+            approval=plan.approval,
+            execution_mode="batch" if plan.batch_requested else "sync",
+        )
+    )
+    connector = _prepare_run_execution(
+        run_root,
+        env_path=plan.project_root / ".env",
+    )
+    if plan.job_limit is not None:
+        job_ids = [manifest.job_id for manifest in load_job_manifests(RunPaths.for_root(run_root))][
+            : plan.invocation_job_count
+        ]
+    else:
+        job_ids = None
+    if progress_callback is None:
+        if job_ids is None:
+            execute_run(run_root, connector)
+        else:
+            execute_run(run_root, connector, job_ids=job_ids)
+    else:
+        if job_ids is None:
+            execute_run(run_root, connector, progress_callback=progress_callback)
+        else:
+            execute_run(
+                run_root,
+                connector,
+                job_ids=job_ids,
+                progress_callback=progress_callback,
+            )
+    return run_root
+
+
+def _preflight_project_run_recipes(plan: ProductionRunPlan) -> None:
+    """Preflight every recipe the run's rows resolve to, before any spend."""
+
+    project_paths = ProjectPaths.for_root(plan.project_root)
+    row_count = count_csv_rows(project_paths.source_csv)
+    resolution = run_service.resolve_row_recipes(
+        plan.project_root,
+        default_recipe=plan.recipe_name,
+        selected_row_indices=list(range(row_count)),
+        run_type="production",
+    )
+    headers = read_csv_headers(project_paths.source_csv)
+    for recipe_name in resolution.known or [plan.recipe_name]:
+        recipe_config = load_recipe_config(plan.project_root, recipe_name)
+        # The input-field check is per recipe, so a multi-recipe run hears about every
+        # applicable recipe before the first one spends.
+        validate_recipe_provider_options(
+            generation=recipe_config.generation,
+            structured_output=recipe_config.schema_config.structured_output,
+            schema_mode=recipe_config.schema_config.schema_mode,
+            provider_options_field=recipe_config.input.provider_options_field,
+            headers=headers,
+            remedy=_new_run_remedy(plan, recipe_name),
+        )
+        verify_generation_preflight(
+            generation=recipe_config.generation,
+            env_path=plan.project_root / ".env",
+            operation="start a run",
+            project_name=plan.project_name,
+        )
+
+
+def _new_run_remedy(plan: ProductionRunPlan, recipe_name: str) -> str:
+    """A run-creating command the operator can actually run for this plan."""
+
+    recipe_flag = f" --recipe {recipe_name}" if recipe_name != plan.recipe_name else ""
+    return (
+        f"Fix the recipe or the source CSV, then start a new run: "
+        f"genmaster run start {plan.project_name}{recipe_flag} --dry-run."
+        " Apply the saved preview with run apply --id ID after approval."
+    )
+
+
+def execute_project_batch_run(
+    plan: ProductionRunPlan, *, created_run_root: Path | None = None
+) -> BatchRunSubmission:
+    """Create a production run and submit it as one provider batch."""
+
+    recipe_config = load_recipe_config(plan.project_root, plan.recipe_name)
+    ensure_batch_supported(
+        generation=recipe_config.generation,
+        remedy_command=(
+            f"genmaster run start {plan.project_name} --recipe {plan.recipe_name} --dry-run"
+        ),
+    )
+    ensure_batch_provider_options_supported(
+        provider_options_field=recipe_config.input.provider_options_field,
+        remedy_command=(
+            f"genmaster run start {plan.project_name} --recipe {plan.recipe_name} --dry-run"
+        ),
+    )
+    ensure_batch_single_recipe(
+        project_root=plan.project_root,
+        recipe_name=plan.recipe_name,
+        remedy_command=(
+            f"genmaster run start {plan.project_name} --recipe {plan.recipe_name} --dry-run"
+        ),
+    )
+    verify_generation_preflight(
+        generation=recipe_config.generation,
+        env_path=plan.project_root / ".env",
+        operation="start a batch run",
+        project_name=plan.project_name,
+    )
+    run_root = created_run_root or run_service.create_run(
+        run_service.RunCreateRequest(
+            project_root=plan.project_root,
+            recipe_name=plan.recipe_name,
+            run_type="production",
+            run_name=plan.run_name,
+            sample_set_name=None,
+            label=plan.label,
+            approval=plan.approval,
+            execution_mode="batch" if plan.batch_requested else "sync",
+        )
+    )
+    connector_factory = _prepare_run_execution(
+        run_root,
+        env_path=plan.project_root / ".env",
+    )
+    run_manifest = RunManifest.model_validate(read_run_record(run_root))
+    result = submit_batch_run(
+        run_root, _as_batch_connector(connector_factory(run_manifest.recipe_name))
+    )
+    return BatchRunSubmission(
+        run_root=run_root,
+        run_name=plan.run_name,
+        manifest=result.manifest,
+        failed_request_job_ids=result.failed_request_job_ids,
+    )
+
+
+def _as_batch_connector(connector: ProviderConnector) -> BatchProviderConnector:
+    # ensure_batch_supported has already pinned the frozen config to the gemini
+    # API format, whose connector implements the provider-neutral batch protocol.
+    return cast("BatchProviderConnector", connector)
+
+
+def reconcile_run_batch(run_root: Path, *, env_path: Path | None) -> BatchReconciliation:
+    """Reconcile a run's batch once, falling back to last-known local state.
+
+    Missing credentials and provider failures degrade to the persisted manifest so
+    one-shot commands stay useful offline; malformed local state and frozen-binding
+    violations still raise.
+    """
+
+    paths = RunPaths.for_root(run_root)
+    manifest = load_batch_manifest(paths)
+    if manifest is None:
+        return BatchReconciliation(manifest=None, reconciled=False, note=None)
+    if message := legacy_uncertain_message(manifest):
+        raise ValueError(message)
+    try:
+        config = RecipeConfig.model_validate(
+            read_yaml_file(RunPaths.for_root(run_root).config_file)
+        )
+        connector = _as_batch_connector(
+            build_provider_connector(config.generation, env_path=env_path)
+        )
+        reconciled = reconcile_batch_run(run_root, connector)
+    except (MissingApiKeyError, GenerationConfigError) as error:
+        return BatchReconciliation(
+            manifest=manifest,
+            reconciled=False,
+            note=str(error),
+            operational_error=operational_error(
+                error,
+                project=run_root.parents[1].name,
+                run=run_root.name,
+                operation="batch_reconcile",
+                batch_state=manifest.state,
+            ),
+        )
+    except (
+        ProviderTransientError,
+        ProviderAmbiguousError,
+        ProviderResponseError,
+        ProviderPermanentError,
+    ) as error:
+        return BatchReconciliation(
+            manifest=load_batch_manifest(paths) or manifest,
+            reconciled=False,
+            note=str(error),
+            operational_error=(
+                (load_batch_manifest(paths) or manifest).operational_error
+                or operational_error(
+                    error,
+                    project=run_root.parents[1].name,
+                    run=run_root.name,
+                    operation="batch_reconcile",
+                    batch_state=manifest.state,
+                )
+            ),
+        )
+    return BatchReconciliation(
+        manifest=reconciled if reconciled is not None else manifest,
+        reconciled=True,
+        note=None,
+    )
+
+
+def wait_for_batch_run(
+    run_root: Path,
+    *,
+    env_path: Path | None,
+    sleep: Callable[[float], None] | None = None,
+    on_event: Callable[[BatchWaitEvent], None] | None = None,
+    timeout_minutes: float | None = None,
+) -> BatchWaitResult:
+    """Poll and reconcile one batch run until a terminal state or interruption.
+
+    Waiting only ever reconciles: it never creates, resubmits, cancels, or
+    synchronously executes anything. KeyboardInterrupt propagates with every
+    observed transition already persisted.
+    """
+
+    if timeout_minutes is not None and (not math.isfinite(timeout_minutes) or timeout_minutes <= 0):
+        raise ValueError("--timeout-minutes must be a finite number greater than zero.")
+    deadline = time.monotonic() + timeout_minutes * 60 if timeout_minutes is not None else None
+    sleep_fn = time.sleep if sleep is None else sleep
+
+    def pause(seconds: float) -> None:
+        remaining = seconds if deadline is None else max(0.0, deadline - time.monotonic())
+        sleep_fn(min(seconds, remaining))
+
+    paths = RunPaths.for_root(run_root)
+    manifest = load_batch_manifest(paths)
+    if manifest is None:
+        return BatchWaitResult(outcome="no_batch", manifest=None, note=None)
+
+    config = RecipeConfig.model_validate(read_yaml_file(RunPaths.for_root(run_root).config_file))
+    try:
+        connector = _as_batch_connector(
+            build_provider_connector(config.generation, env_path=env_path)
+        )
+    except _BATCH_WAIT_PERMANENT_ERRORS as error:
+        return BatchWaitResult(
+            outcome="permanent_failure",
+            manifest=manifest,
+            note=str(error),
+            operational_error=operational_error(
+                error,
+                project=run_root.parents[1].name,
+                run=run_root.name,
+                operation="batch_reconcile",
+                batch_state=manifest.state,
+            ),
+        )
+
+    backoff = BATCH_WAIT_POLL_SECONDS
+    successful_pass = False
+    while True:
+        if deadline is not None and time.monotonic() >= deadline:
+            return BatchWaitResult(
+                outcome="timeout",
+                reconciled=successful_pass,
+                manifest=manifest,
+                note="Wait timed out; provider ownership and the last-known state are unchanged.",
+            )
+        try:
+            reconciled = reconcile_batch_run(run_root, connector)
+            successful_pass = True
+            backoff = BATCH_WAIT_POLL_SECONDS
+        except _BATCH_WAIT_TRANSIENT_ERRORS as error:
+            manifest = load_batch_manifest(paths) or manifest
+            note = f"Provider check failed; keeping the last-known state. {error}"
+            if on_event is not None and manifest is not None:
+                on_event(
+                    BatchWaitEvent(
+                        manifest=manifest,
+                        note=note,
+                        operational_error=manifest.operational_error
+                        or operational_error(
+                            error,
+                            project=run_root.parents[1].name,
+                            run=run_root.name,
+                            operation="batch_reconcile",
+                            batch_state=manifest.state,
+                        ),
+                    )
+                )
+            pause(backoff)
+            backoff = min(backoff * 2, BATCH_WAIT_BACKOFF_MAX_SECONDS)
+            continue
+        except _BATCH_WAIT_PERMANENT_ERRORS as error:
+            return BatchWaitResult(
+                outcome="permanent_failure",
+                reconciled=successful_pass,
+                manifest=load_batch_manifest(paths) or manifest,
+                note=str(error),
+                operational_error=operational_error(
+                    error,
+                    project=run_root.parents[1].name,
+                    run=run_root.name,
+                    operation="batch_reconcile",
+                    batch_state=manifest.state,
+                ),
+            )
+
+        if reconciled is None:
+            return BatchWaitResult(
+                outcome="no_batch", manifest=None, note=None, reconciled=successful_pass
+            )
+        manifest = reconciled
+        if on_event is not None:
+            on_event(BatchWaitEvent(manifest=manifest, note=None))
+
+        if manifest.state == "collected":
+            return BatchWaitResult(
+                outcome="collected", manifest=manifest, note=None, reconciled=successful_pass
+            )
+        if manifest.state in _BATCH_WAIT_TERMINAL_FAILURE_STATES:
+            return BatchWaitResult(
+                outcome="terminal_failure",
+                reconciled=successful_pass,
+                manifest=manifest,
+                note=manifest.last_error,
+                operational_error=manifest.operational_error,
+            )
+        if manifest.state == "abandoned":
+            return BatchWaitResult(
+                outcome="unresolved",
+                reconciled=successful_pass,
+                manifest=manifest,
+                note="Batch was abandoned; use run status to inspect the local job results.",
+            )
+        if manifest.state in {"preparing", "prepared"}:
+            return BatchWaitResult(
+                outcome="unresolved",
+                reconciled=successful_pass,
+                manifest=manifest,
+                note=(
+                    "Batch submission was interrupted before the provider accepted a "
+                    "batch, so waiting can never advance it."
+                ),
+            )
+        if manifest.state == "submission_unknown" and (manifest.recovery_match_count or 0) > 1:
+            return BatchWaitResult(
+                outcome="unresolved",
+                reconciled=successful_pass,
+                manifest=manifest,
+                note=manifest.last_error,
+                operational_error=manifest.operational_error,
+            )
+        # Live at the provider, or uncertain with zero matches: poll again.
+        pause(BATCH_WAIT_POLL_SECONDS)
+
+
+def list_production_run_roots(project_root: Path) -> list[Path]:
+    """List production-run roots in sorted order."""
+
+    return run_service.list_production_run_roots(project_root)
+
+
+def list_sample_run_roots(project_root: Path) -> list[Path]:
+    """List sample-run roots in sorted order."""
+
+    return run_service.list_sample_run_roots(project_root)
+
+
+def resolve_production_run_root(
+    project_root: Path,
+    *,
+    requested_run_name: str | None,
+) -> tuple[Path, str]:
+    """Resolve one production run root, raising when the choice is ambiguous."""
+
+    return run_service.resolve_production_run_root(
+        project_root,
+        requested_run_name=requested_run_name,
+    )
+
+
+def resolve_production_run_root_by_selector(
+    project_root: Path,
+    *,
+    run_selector: str | None,
+    allow_sample: bool = False,
+) -> tuple[Path, str]:
+    """Resolve a production run by stable run name or unique mutable label.
+
+    With allow_sample, a sample run named exactly also resolves; only reads pass it.
+    """
+
+    if run_selector is None:
+        return resolve_production_run_root(project_root, requested_run_name=None)
+
+    project_paths = ProjectPaths.for_root(project_root)
+    try:
+        direct_root = project_paths.run_root(run_selector)
+    except ValueError:
+        # A label is operator metadata and may contain punctuation that is not
+        # valid in an artifact selector. Try the label namespace separately;
+        # the final name resolution still rejects unsafe artifact selectors.
+        direct_root = None
+    if direct_root is not None and direct_root.exists():
+        if allow_sample and read_run_record(direct_root)["run_type"] == "sample":
+            return direct_root, f"Using requested sample run '{run_selector}'."
+        return resolve_production_run_root(
+            project_root,
+            requested_run_name=run_selector,
+        )
+
+    matches: list[Path] = []
+    for run_root in list_production_run_roots(project_root):
+        manifest = RunManifest.model_validate(read_run_record(run_root))
+        if manifest.label == run_selector:
+            matches.append(run_root)
+
+    if len(matches) == 1:
+        return matches[0], f"Using production run label '{run_selector}'."
+    if len(matches) > 1:
+        raise _AmbiguousRunLabelError(
+            label=run_selector,
+            run_names=[path.name for path in matches],
+            project_name=project_root.name,
+        )
+
+    return resolve_production_run_root(project_root, requested_run_name=run_selector)
+
+
+def update_run_label(project_root: Path, *, run_selector: str, label: str) -> RunLabelUpdate:
+    """Update a production run's human label without changing artifact identity."""
+
+    run_root, _ = resolve_production_run_root_by_selector(
+        project_root,
+        run_selector=run_selector,
+    )
+    with run_mutation_lock(run_root):
+        # Serialize the operator decision with execution and later approval events.
+        manifest = RunManifest.model_validate(read_run_record(run_root))
+        manifest.label = _normalize_run_label(label)
+        write_run_record(run_root, manifest.model_dump(mode="json"))
+    return RunLabelUpdate(run_name=manifest.run_name, label=manifest.label)
+
+
+def load_run_inspection_view(
+    project_root: Path,
+    *,
+    run_name: str | None,
+    job_id: str | None,
+    allow_sample: bool = False,
+) -> tuple[RunInspectionView | JobInspectionView, str]:
+    """Load inspection data for one run or one job."""
+
+    if allow_sample:
+        run_root, resolution_message = resolve_production_run_root_by_selector(
+            project_root, run_selector=run_name, allow_sample=True
+        )
+    else:
+        run_root, resolution_message = resolve_production_run_root(
+            project_root,
+            requested_run_name=run_name,
+        )
+    if job_id is None:
+        inspection = _build_run_inspection_view(load_run_inspection(run_root))
+    else:
+        inspection = _build_job_inspection_view(run_root, load_job_inspection(run_root, job_id))
+    batch = load_batch_manifest(RunPaths.for_root(run_root))
+    if batch_owns_jobs(batch):
+        assert batch is not None
+        inspection = replace(inspection, next_steps=batch_next_steps(project_root.name, batch))
+    elif isinstance(inspection, JobInspectionView) and inspection.status == "failed_request":
+        inspection = replace(
+            inspection,
+            next_steps=[
+                f"genmaster run resume {project_root.name} {run_root.name} "
+                f"--job {job_id} --dry-run",
+                f"genmaster run skip {project_root.name} {run_root.name} {job_id} --reason TEXT",
+            ],
+        )
+    manifest = RunManifest.model_validate(read_run_record(run_root))
+    current = manifest.parameter_contract_version == run_service.CURRENT_PARAMETER_CONTRACT_VERSION
+    reason = None
+    if not current:
+        reason = (
+            f"Frozen parameter contract v{manifest.parameter_contract_version} cannot dispatch "
+            f"under current contract v{run_service.CURRENT_PARAMETER_CONTRACT_VERSION}; "
+            "create a new run from the recipe. Recorded attempt retry evidence remains historical. "
+            "Inspection, export, and collection of existing paid work remain available."
+        )
+        steps = [
+            f"genmaster run start {project_root.name} --recipe {manifest.recipe_name} --dry-run"
+        ]
+        if batch_owns_jobs(batch):
+            # Retrieval remains valid; spending transitions do not.
+            assert batch is not None
+            legacy_message = legacy_uncertain_message(batch)
+            retrieval = (
+                [legacy_message]
+                if legacy_message
+                else [f"genmaster run batch-collect {project_root.name} {run_root.name}"]
+            )
+            steps = retrieval + steps
+        elif isinstance(inspection, JobInspectionView) and inspection.status == "failed_request":
+            steps.append(
+                f"genmaster run skip {project_root.name} {run_root.name} {job_id} --reason TEXT"
+            )
+        inspection = replace(inspection, next_steps=steps)
+    if manifest.run_type == "sample":
+        # No run command changes a sample run; a new sample is its only recovery.
+        unfinished = (
+            inspection.status != "completed"
+            if isinstance(inspection, JobInspectionView)
+            else set(inspection.job_counts) != {"completed"}
+        )
+        resample = (
+            f"genmaster sample run {project_root.name} --sample-set {manifest.sample_set_name} "
+            f"--recipe {manifest.recipe_name} --dry-run"
+        )
+        inspection = replace(inspection, next_steps=[resample] if unfinished else [])
+    inspection = replace(
+        inspection,
+        run_type=manifest.run_type,
+        parameter_contract_version=manifest.parameter_contract_version,
+        current_parameter_contract_version=run_service.CURRENT_PARAMETER_CONTRACT_VERSION,
+        dispatch_contract_current=current,
+        dispatch_contract_reason=reason,
+        evidence_warning=evidence_warning(run_root),
+    )
+    return inspection, resolution_message
+
+
+def _write_run_export(
+    project_root: Path,
+    *,
+    run_name: str | None,
+    allow_partial: bool,
+    source_columns: list[str] | None,
+    generated_columns: list[str] | None,
+    column_order: list[str] | None,
+    display_names: dict[str, str] | None,
+    save_override: bool,
+    format: str = "xlsx",
+) -> Path:
+    """Write one export workbook for a production run."""
+
+    run_root, _ = resolve_production_run_root(project_root, requested_run_name=run_name)
+    # Export never executes jobs, so no stderr sink: export diagnostics belong to
+    # the run-local log file, and loguru's default stderr handler must not leak
+    # them onto the console.
+    with console_logging(enabled=False):
+        configure_logging(run_root)
+        return write_export(
+            run_root,
+            allow_partial=allow_partial,
+            source_columns=source_columns,
+            generated_columns=generated_columns,
+            column_order=column_order,
+            display_names=display_names,
+            save_override=save_override,
+            format=format,
+        )
+
+
+def export_status(project_root: Path, *, run_name: str | None) -> ExportReadiness:
+    """Load export readiness for one production run."""
+
+    run_root, _ = resolve_production_run_root(project_root, requested_run_name=run_name)
+    return ExportReadiness.from_mapping(load_export_status(run_root))
+
+
+def _build_run_inspection_view(inspection: dict[str, object]) -> RunInspectionView:
+    return RunInspectionView(
+        run_name=str(inspection["run_name"]),
+        label=_optional_str(inspection.get("label")),
+        run_type=str(inspection["run_type"]),
+        recipe_name=str(inspection["recipe_name"]),
+        source_file=str(inspection["source_file"]),
+        sample_set_name=(
+            str(inspection["sample_set_name"])
+            if inspection["sample_set_name"] is not None
+            else None
+        ),
+        log_path=_typed_path(inspection["log_path"]),
+        job_counts=_typed_job_counts(inspection["job_counts"], field_name="job_counts"),
+        accepted_jobs=_typed_int(inspection["accepted_jobs"]),
+        required_jobs=_typed_int(inspection["required_jobs"]),
+        export_ready_jobs=_typed_int(inspection["export_ready_jobs"]),
+        partial=bool(inspection["partial"]),
+        pending_jobs=_typed_int(inspection["pending_jobs"]),
+        failed_jobs=_typed_int(inspection["failed_jobs"]),
+        skipped_jobs=_typed_int(inspection["skipped_jobs"]),
+        provider_owned=bool(inspection.get("provider_owned", False)),
+        batch_state=_optional_str(inspection.get("batch_state")),
+        approval=cast(dict[str, Any] | None, inspection.get("approval")),
+        approval_history=cast(list[dict[str, Any]], inspection.get("approval_history", [])),
+        execution_mode=str(inspection.get("execution_mode", "sync")),
+        liveness=cast(dict[str, Any], inspection.get("liveness", {})),
+        provider_report_summary=cast(
+            dict[str, Any], inspection.get("provider_report_summary", {})
+        ),
+        notable_jobs=[
+            _build_notable_job_view(item)
+            for item in _typed_object_list(
+                inspection["notable_jobs"],
+                field_name="notable_jobs",
+            )
+        ],
+    )
+
+
+def _build_notable_job_view(item: dict[str, object]) -> NotableJobView:
+    return NotableJobView(
+        job_id=str(item["job_id"]),
+        status=str(item["status"]),
+        latest_attempt=_optional_str(item["latest_attempt"]),
+        selected_attempt=_optional_str(item["selected_attempt"]),
+        selected_outcome=_optional_str(item["selected_outcome"]),
+        override_active=bool(item["override_active"]),
+        override_reason=_optional_str(item["override_reason"]),
+        operational_error=_operational_evidence(item.get("operational_error")),
+        last_error=_optional_str(item["last_error"]),
+    )
+
+
+def _build_job_inspection_view(run_root: Path, inspection: dict[str, object]) -> JobInspectionView:
+    paths = RunPaths.for_root(run_root)
+    run_manifest = RunManifest.model_validate(read_run_record(paths.root))
+    job_id = str(inspection["job_id"])
+    manifest = next(job for job in project_job_manifests(paths) if job.job_id == job_id)
+    config = job_output_config(load_run_recipe_configs(paths), run_manifest, manifest)
+    source_row_data = _typed_str_mapping(
+        inspection["source_row_data"], field_name="source_row_data"
+    )
+    attempts = [
+        _build_job_attempt_view(item, structured_output=config.schema_config.structured_output)
+        for item in _typed_object_list(inspection["attempts"], field_name="attempts")
+    ]
+    selected = next((attempt for attempt in attempts if attempt.is_selected), None)
+    return JobInspectionView(
+        job_id=job_id,
+        source_row_index=_typed_int(inspection["source_row_index"]),
+        recipe_name=job_recipe_name(manifest, run_manifest),
+        status=str(inspection["status"]),
+        latest_attempt=_optional_str(inspection["latest_attempt"]),
+        selected_attempt=_optional_str(inspection["selected_attempt"]),
+        latest_outcome=_optional_str(inspection["latest_outcome"]),
+        selected_outcome=_optional_str(inspection["selected_outcome"]),
+        override_active=bool(inspection["override_active"]),
+        override_reason=_optional_str(inspection["override_reason"]),
+        operational_error=_operational_evidence(inspection.get("operational_error")),
+        last_error=_optional_str(inspection["last_error"]),
+        retryable=(
+            run_manifest.parameter_contract_version
+            == run_service.CURRENT_PARAMETER_CONTRACT_VERSION
+            and not batch_owns_jobs(load_batch_manifest(paths))
+            and is_job_resume_eligible(paths, manifest, scope="unfinished")
+        ),
+        provider_owned=batch_owns_jobs(load_batch_manifest(paths)),
+        exportable=is_job_exportable(
+            manifest,
+            selected_attempt_outcome=selected_attempt_outcome(paths, manifest),
+            has_export_payload=selected.has_export_payload if selected is not None else False,
+        ),
+        source_row_data=source_row_data,
+        attempts=attempts,
+    )
+
+
+def _operational_evidence(value: object) -> OperationalError | None:
+    if not isinstance(value, dict):
+        return None
+    return OperationalError(**value)
+
+
+def _build_job_attempt_view(item: dict[str, object], *, structured_output: bool) -> JobAttemptView:
+    has_raw_response = bool(item["has_raw_response"])
+    has_parsed_output = bool(item["has_parsed_output"])
+    has_export_payload = has_parsed_output if structured_output else has_raw_response
+    outcome = _optional_str(item["outcome"])
+    return JobAttemptView(
+        attempt_id=str(item["attempt_id"]),
+        attempt_path=_typed_path(item["attempt_path"]),
+        outcome=outcome,
+        is_latest=bool(item["is_latest"]),
+        is_selected=bool(item["is_selected"]),
+        has_raw_response=has_raw_response,
+        has_parsed_output=has_parsed_output,
+        has_export_payload=has_export_payload,
+        selectable=outcome == "completed"
+        or (outcome == "failed_validation" and has_export_payload),
+        possibly_billed=bool(item.get("possibly_billed", False)),
+        recovery_projected=bool(item.get("recovery_projected", False)),
+        dispatch_marker_present=bool(item.get("dispatch_marker_present", False)),
+        retry_safety=str(item.get("retry_safety", "unavailable")),
+        operational_error=_operational_evidence(item.get("operational_error")),
+        validation_stage=_optional_str(item["validation_stage"]),
+        validation_error=_optional_str(item["validation_error"]),
+        extraction=cast(dict[str, Any] | None, item.get("extraction")),
+        provider_report=cast(dict[str, Any] | None, item.get("provider_report")),
+        provider_mismatches=[str(item) for item in cast(
+            list[Any], item.get("provider_mismatches", [])
+        )],
+        attachments=[
+            AttachmentView(
+                source_path=_optional_str(entry.get("source_path")),
+                display_name=_optional_str(entry.get("display_name")),
+                sha256=_optional_str(entry.get("sha256")),
+            )
+            for entry in _typed_object_list(
+                item.get("attachments") or [],
+                field_name="attachments",
+            )
+        ],
+    )
+
+
+def _typed_job_counts(value: object, *, field_name: str) -> dict[str, int]:
+    if not isinstance(value, dict):
+        raise TypeError(f"Expected {field_name} to be a mapping.")
+    return {str(status): _typed_int(count) for status, count in value.items()}
+
+
+def _typed_str_mapping(value: object, *, field_name: str) -> dict[str, str]:
+    if not isinstance(value, dict):
+        raise TypeError(f"Expected {field_name} to be a mapping.")
+    return {str(key): str(item) for key, item in value.items()}
+
+
+def _typed_object_list(value: object, *, field_name: str) -> list[dict[str, object]]:
+    if not isinstance(value, list):
+        raise TypeError(f"Expected {field_name} to be a list.")
+    items: list[dict[str, object]] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            raise TypeError(f"Expected {field_name}[{index}] to be a mapping.")
+        items.append(item)
+    return items
+
+
+def _optional_str(value: object) -> str | None:
+    if value is None:
+        return None
+    return str(value)
+
+
+def _typed_int(value: object) -> int:
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        return int(value)
+    raise TypeError(f"Expected an int-compatible value, got {type(value).__name__}.")
+
+
+def _typed_path(value: object) -> Path:
+    if isinstance(value, Path):
+        return value
+    if isinstance(value, str | PathLike):
+        return Path(value)
+    raise TypeError(f"Expected a path-compatible value, got {type(value).__name__}.")
+
+
+def plan_resume_run_jobs(
+    project_root: Path,
+    *,
+    run_name: str | None,
+    job_ids: Iterable[str] | None,
+    scope: ResumeScope = "unfinished",
+    limit: int | None = None,
+    rerun_resolved: bool = False,
+    abandon_batch: bool = False,
+) -> ResumeRunPlan:
+    """Build a resume forecast for one production run."""
+
+    run_root, resolution_message = resolve_production_run_root(
+        project_root,
+        requested_run_name=run_name,
+    )
+    run_manifest = RunManifest.model_validate(read_run_record(run_root))
+    paths = RunPaths.for_root(run_root)
+    projected = {job.job_id: job for job in project_job_manifests(paths)}
+
+    def projected_job(job_id: str) -> JobManifest:
+        return projected[job_id] if job_id in projected else load_job_manifest(paths, job_id)
+
+    batch = load_batch_manifest(paths)
+    batch_action = None
+    attestation = None
+    if abandon_batch or (batch is not None and batch.state in {"preparing", "prepared"}):
+        if (
+            job_ids is not None
+            or scope != "unfinished"
+            or limit is not None
+            or rerun_resolved
+        ):
+            raise ValueError(
+                "Batch advancement uses its recorded jobs; omit job selection and replay flags."
+            )
+        if batch is None:
+            raise ValueError("This run has no batch to abandon.")
+        from genmaster.runs.execute import ResumeSelection
+
+        if abandon_batch:
+            if batch.state == "submission_unknown" and batch.recovery_match_count == 0:
+                attestation = SUBMISSION_ABANDON_ATTESTATION
+            elif batch.state == "collection_failed":
+                attestation = COLLECTION_ABANDON_ATTESTATION
+            else:
+                raise ValueError(
+                    "--abandon-batch requires zero-match submission_unknown or collection_failed."
+                )
+            batch_action = "abandon"
+        else:
+            batch_action = "submit"
+        selection = ResumeSelection(
+            [
+                record.job_id
+                for record in batch.requests
+                if projected_job(record.job_id).status not in {"completed", "skipped"}
+            ]
+        )
+    else:
+        selection = plan_resume_selection(
+            run_root,
+            job_ids=job_ids,
+            scope=scope,
+            limit=limit,
+
+            rerun_resolved=rerun_resolved,
+        )
+    if batch_action in {"submit", "abandon"}:
+        run_service.ensure_current_contract_version(run_manifest, project_name=project_root.name)
+    target_job_ids = selection.job_ids
+    snapshot = RunStorage(run_root).snapshot()
+    from genmaster.runs.models import failure_reason
+
+    possibly_billed_jobs = {
+        evidence.job_id for evidence in snapshot.attempts.values()
+        if evidence.projected_report()["possibly_billed"]
+    }
+    possibly_billed_count = sum(job_id in possibly_billed_jobs for job_id in target_job_ids)
+    failure_reason_counts: dict[str, int] = {}
+    for job_id in target_job_ids:
+        job = projected_job(job_id)
+        if job.status not in {"failed_request", "failed_validation"}:
+            continue
+        evidence = snapshot.attempts.get((job_id, job.latest_attempt or ""))
+        reason = failure_reason(evidence.projected_report() if evidence else {})
+        failure_reason_counts[reason] = failure_reason_counts.get(reason, 0) + 1
+    replay_counts = {"completed": 0, "skipped": 0, "failed": 0}
+    for job_id in target_job_ids:
+        manifest = projected_job(job_id)
+        category = manifest.status if manifest.status in {"completed", "skipped"} else "failed"
+        if category != "failed" or manifest.status.startswith("failed"):
+            replay_counts[category] += 1
+    frozen_configs = load_run_recipe_configs(RunPaths.for_root(run_root))
+    if target_job_ids or batch_action:
+        for name, config in frozen_configs.items():
+            load_run_output_schema(paths, config, recipe_name=name)
+    rows_by_recipe: dict[str, list[dict[str, str]]] = {name: [] for name in frozen_configs}
+    for job_id in target_job_ids:
+        job_recipe = job_recipe_name(projected_job(job_id), run_manifest)
+        if job_recipe in rows_by_recipe:
+            rows_by_recipe[job_recipe].append(projected_job(job_id).source_row_data)
+    if batch_action == "submit":
+        batch_config = frozen_configs[run_manifest.recipe_name]
+        sync_remedy = (
+            f"genmaster run start {project_root.name} --recipe {run_manifest.recipe_name} "
+            "--dry-run"
+        )
+        ensure_batch_extras_supported(
+            batch_config.generation.extra_body, remedy_command=sync_remedy
+        )
+        ensure_batch_provider_options_supported(
+            provider_options_field=batch_config.input.provider_options_field,
+            remedy_command=sync_remedy,
+        )
+    batch_shape = run_manifest.execution_mode == "batch" and batch_action != "abandon"
+    previews = {
+        name: frozen_recipe_request_preview(
+            run_root, config, rows=rows_by_recipe[name], batch=batch_shape,
+        )
+        for name, config in frozen_configs.items()
+    }
+    return ResumeRunPlan(
+        run_root=run_root,
+        run_name=run_manifest.run_name,
+        recipe_name=run_manifest.recipe_name,
+        resolution_message=resolution_message,
+        scope=scope,
+        limit=limit,
+        target_job_ids=target_job_ids,
+        generations={name: config.generation for name, config in frozen_configs.items()},
+        structured_outputs={
+            name: config.schema_config.structured_output for name, config in frozen_configs.items()
+        },
+        attachment_path_fields={
+            name: list(config.input.attachment_path_fields)
+            for name, config in frozen_configs.items()
+        },
+        credential_configured={
+            name: is_credential_configured(config.generation, env_path=project_root / ".env")
+            for name, config in frozen_configs.items()
+        },
+        credential_source={
+            name: credential_source(config.generation, env_path=project_root / ".env")
+            for name, config in frozen_configs.items()
+        },
+        prompt_mode={name: config.prompt.mode for name, config in frozen_configs.items()},
+        prompt_roles={name: _frozen_prompt_roles(run_root, config)
+                      for name, config in frozen_configs.items()},
+        selected_fields={
+            name: _frozen_prompt_fields(run_root, config)
+            for name, config in frozen_configs.items()
+        },
+        provider_options_field={
+            name: config.input.provider_options_field for name, config in frozen_configs.items()
+        },
+        request_fields={name: preview["request_fields"] for name, preview in previews.items()},
+        schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
+        job_counts={
+            status: sum(job.status == status for job in projected.values())
+            for status in {job.status for job in projected.values()}
+        },
+        log_path=resolve_run_log_path(run_root),
+        rerun_resolved=rerun_resolved,
+        possibly_billed_count=possibly_billed_count,
+        failure_reason_counts=failure_reason_counts,
+        replay_counts=replay_counts,
+        empty_target_reason=selection.empty_target_reason,
+        batch_action=batch_action,
+        expected_batch_state=batch.state if batch_action and batch else None,
+        abandonment_attestation=attestation,
+
+    )
+
+
+def _execute_resume_jobs(
+    plan: ResumeRunPlan,
+    *,
+    progress_callback: ProgressCallback | None = None,
+    caller_locked: bool = False,
+) -> ResumeExecution:
+    def prepare_execution() -> ConnectorFor:
+        project_root = plan.run_root.parent.parent
+        for frozen_config in load_run_recipe_configs(RunPaths.for_root(plan.run_root)).values():
+            verify_generation_preflight(
+                generation=frozen_config.generation,
+                env_path=project_root / ".env",
+                operation="resume jobs",
+                project_name=project_root.name,
+            )
+        return _prepare_run_execution(plan.run_root, env_path=project_root / ".env")
+
+    if plan.batch_action in {"submit", "abandon"}:
+        with nullcontext() if caller_locked else run_mutation_lock(plan.run_root):
+            batch = load_batch_manifest(RunPaths.for_root(plan.run_root))
+            if batch is None or batch.state != plan.expected_batch_state:
+                raise ValueError("Batch state changed after planning; preview resume again.")
+            if plan.batch_action in {"submit", "abandon"}:
+                run_service.ensure_current_contract_version(
+                    RunManifest.model_validate(read_run_record(plan.run_root)),
+                    project_name=plan.run_root.parents[1].name,
+                )
+            config = RecipeConfig.model_validate(
+                read_yaml_file(RunPaths.for_root(plan.run_root).config_file)
+            )
+            if plan.batch_action == "submit":
+                sync_remedy = (
+                    f"genmaster run start {plan.run_root.parents[1].name} "
+                    f"--recipe {config.recipe.name} --dry-run"
+                )
+                ensure_batch_extras_supported(
+                    config.generation.extra_body, remedy_command=sync_remedy
+                )
+                ensure_batch_provider_options_supported(
+                    provider_options_field=config.input.provider_options_field,
+                    remedy_command=sync_remedy,
+                )
+            connector = _as_batch_connector(
+                build_provider_connector(
+                    config.generation, env_path=plan.run_root.parents[1] / ".env"
+                )
+            )
+            if plan.batch_action == "submit":
+                _submit_batch_run(plan.run_root, connector)
+            else:
+                assert plan.expected_batch_state is not None
+                _abandon_batch_run(
+                    plan.run_root, connector, expected_state=plan.expected_batch_state
+                )
+                manifest = RunManifest.model_validate(read_run_record(plan.run_root))
+                manifest.execution_mode = "sync"
+                write_run_record(plan.run_root, manifest.model_dump(mode="json"))
+                # Keep the attested release and its synchronous dispatch atomic:
+                # no competing mutation may create ownership under this old consent.
+                return _resume_planned_run(
+                    plan.run_root,
+                    prepare_execution,
+                    job_ids=plan.target_job_ids,
+                    scope=plan.scope,
+                    limit=plan.limit,
+
+                    rerun_resolved=plan.rerun_resolved,
+                    progress_callback=progress_callback,
+                )
+        return ResumeExecution([])
+    if not plan.target_job_ids:
+        return ResumeExecution([], plan.empty_target_reason)
+
+    resume = _resume_planned_run if caller_locked else resume_planned_run
+    return resume(
+        plan.run_root,
+        prepare_execution,
+        job_ids=plan.target_job_ids,
+        scope=plan.scope,
+        limit=plan.limit,
+
+        rerun_resolved=plan.rerun_resolved,
+        progress_callback=progress_callback,
+    )
+
+
+def select_run_output(
+    project_root: Path,
+    *,
+    run_name: str | None,
+    job_id: str,
+    attempt_id: str,
+    reason: str | None,
+) -> None:
+    """Select one previous attempt as the accepted output."""
+
+    run_root, _ = resolve_production_run_root(project_root, requested_run_name=run_name)
+    select_run_attempt(run_root, job_id, attempt_id, reason=reason)
+
+
+def skip_run_output(
+    project_root: Path,
+    *,
+    run_name: str | None,
+    job_id: str,
+    reason: str,
+) -> None:
+    """Skip one job in a production run."""
+
+    run_root, _ = resolve_production_run_root(project_root, requested_run_name=run_name)
+    skip_run_job(run_root, job_id, reason=reason)
+
+
+def _prepare_run_execution(run_root: Path, *, env_path: Path | None) -> ConnectorFor:
+    """Return a per-recipe connector factory over the run's frozen recipe configs."""
+
+    configure_logging(run_root)
+    configs = load_run_recipe_configs(RunPaths.for_root(run_root))
+    cache: dict[str, ProviderConnector] = {}
+
+    def connector_for(recipe_name: str) -> ProviderConnector:
+        if recipe_name not in cache:
+            cache[recipe_name] = build_provider_connector(
+                configs[recipe_name].generation, env_path=env_path
+            )
+        return cache[recipe_name]
+
+    return connector_for
+
+
+def _one_shot_intent(plan: WrapperRunPlan) -> str:
+    return run_service.fingerprint_intent(
+        {
+            "invocation": plan.creation_invocation,
+            "source": plan.source_csv.read_bytes().hex(),
+            "prompts": [path.read_bytes().hex() for path in plan.prompt_paths],
+            "schema": plan.schema_path.read_bytes().hex() if plan.schema_path else None,
+            "parameter_contract_version": run_service.CURRENT_PARAMETER_CONTRACT_VERSION,
+        }
+    )
+
+
+def _existing_creation(plan: ProductionRunPlan | WrapperRunPlan, *, scope: str) -> Path | None:
+    if plan.plan_id is None or plan.creation_intent_fingerprint is None:
+        return None
+    roots = (
+        [plan.project_root] if scope == "project" else sorted((plan.project_root.parent).glob("*"))
+    )
+    return run_service.find_plan_run(
+        roots,
+        plan_id=plan.plan_id,
+        fingerprint=plan.creation_intent_fingerprint,
+    )
+
+
+@snapshot_read_operation()
+def plan_run_start(request: StartRunRequest) -> ProductionRunPlan:
+    """Plan a production run from workspace and resource selectors only."""
+
+    try:
+        receipt = plans.lookup(request, "run.start")
+        if receipt:
+            return _replayed_start_plan(request, receipt)
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    project_root = _existing_workspace_project_root(request.workspace_root, request.project_name)
+    try:
+        plan = _plan_existing_project_run(
+            project_root,
+            requested_recipe_name=request.recipe_name,
+            label=None,
+            job_limit=request.limit,
+            batch_requested=request.batch,
+        )
+        if request.plan_id is not None:
+            if request.plan_id is not None and not request.plan_id.strip():
+                raise ValueError("Plan ID must not be blank.")
+            invocation = plans.normalized_arguments(request)
+            invocation["recipe_name"] = plan.recipe_name
+            plan = replace(
+                plan,
+                plan_id=request.plan_id,
+                creation_invocation=invocation,
+                creation_intent_fingerprint=run_service.canonical_creation_intent(
+                    project_root, recipe_name=plan.recipe_name, invocation=invocation
+                ),
+            )
+            existing = _existing_creation(plan, scope="project")
+            if existing:
+                plan = replace(
+                    plan,
+                    run_name=existing.name,
+                    existing_run_root=existing,
+                    log_path=resolve_run_log_path(existing),
+                )
+        intent = run_service.canonical_creation_intent(
+            project_root,
+            recipe_name=plan.recipe_name,
+            invocation=plans.normalized_arguments(request),
+        )
+        return replace(plan, **plans.preview_fields(request, "run.start", intent))
+    except (ValueError, FileNotFoundError) as exc:
+        raise _expected_app_error(exc) from exc
+
+
+def _execute_run_start(
+    plan: ProductionRunPlan,
+    progress_callback: ExecutionProgressCallback | None = None,
+    *,
+    before_publish=None,
+) -> ProductionRunResult:
+    """Execute an approved production plan and assemble its terminal result."""
+
+    callback = _execution_progress_callback("production", progress_callback)
+    try:
+        if plan.existing_run_root is None:
+            _preflight_previewed_keys(
+                plan.generations,
+                project_root=plan.project_root,
+                operation="start a batch run" if plan.batch_requested else "start a run",
+            )
+        created_run_root = None
+        if plan.plan_id is not None:
+            creation = run_service.create_run_once(
+                run_service.RunCreateRequest(
+                    project_root=plan.project_root,
+                    recipe_name=plan.recipe_name,
+                    run_type="production",
+                    run_name=plan.run_name,
+                    sample_set_name=None,
+                    label=plan.label,
+                    approval=plan.approval,
+                    execution_mode="batch" if plan.batch_requested else "sync",
+                    plan_id=plan.plan_id,
+                    creation_intent_fingerprint=plan.creation_intent_fingerprint,
+                    creation_invocation=plan.creation_invocation,
+                ),
+                reuse_only=plan.existing_run_root is not None,
+                before_publish=before_publish,
+            )
+            if not creation.created:
+                return replace(
+                    _production_result(creation.run_root, processed_job_ids=[]), request_reused=True
+                )
+            created_run_root = creation.run_root
+        if plan.batch_requested:
+            submission = execute_project_batch_run(plan, created_run_root=created_run_root)
+            processed = [request.job_id for request in submission.manifest.requests]
+            processed.extend(
+                job_id for job_id in submission.failed_request_job_ids if job_id not in processed
+            )
+            return _production_result(
+                submission.run_root,
+                processed_job_ids=processed,
+                failed_request_job_ids=list(submission.failed_request_job_ids),
+            )
+        run_root = execute_project_run(
+            plan, progress_callback=callback, created_run_root=created_run_root
+        )
+    except _EXPECTED_OPERATION_ERRORS as exc:
+        raise _expected_app_error(exc, project=plan.project_name) from exc
+    processed = [
+        manifest.job_id
+        for manifest in load_job_manifests(RunPaths.for_root(run_root))
+        if manifest.status != "pending"
+    ]
+    return _production_result(run_root, processed_job_ids=processed)
+
+
+@snapshot_read_operation()
+def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
+    """Validate a one-shot request and plan artifact locations without writing."""
+
+    try:
+        receipt = plans.lookup(request, "run.one-shot")
+        if receipt:
+            return _replayed_one_shot_plan(request, receipt)
+        if request.limit is not None and request.limit < 1:
+            raise ValueError("Limit must be >= 1.")
+        if request.batch and request.limit is not None:
+            raise ValueError("Batch runs do not support --limit; run synchronously for a pilot.")
+        definition = request.definition
+        config = admit_recipe(
+            definition,
+            request.recipe_name,
+            request.data_path,
+            provider_options_remedy=(
+                "This one-shot command builds its recipe from these flags, so drop "
+                "--provider-options-field to run without per-row extras."
+            ),
+        )
+        generation = resolve_generation_endpoint(config.generation)
+        roles = definition_prompt_roles(definition)
+        rows = load_source_rows(request.data_path)
+        run_service.ensure_source_has_rows(request.data_path, len(rows))
+        selected_rows = rows[: request.limit]
+        schema = (
+            load_and_validate_schema(definition.schema_path)
+            if definition.structured_output and definition.schema_path
+            else None
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise _expected_app_error(exc) from exc
+    name_suffix = _name_timestamp()
+    project_root = request.workspace_root / "projects" / f"project-{name_suffix}"
+    run_name = f"{request.recipe_name}-production-{name_suffix}"
+    batch_eligible = generation.api_format == "gemini" and generation.media_resolution is None
+    if request.batch and not batch_eligible:
+        raise AppError(
+            INVALID_REQUEST,
+            "Batch execution requires Gemini without media_resolution.",
+        )
+    if request.batch:
+        sync_remedy = "omit --batch and preview this one-shot again"
+        try:
+            ensure_batch_extras_supported(
+                generation.extra_body, remedy_command=sync_remedy
+            )
+            ensure_batch_provider_options_supported(
+                provider_options_field=definition.provider_options_field,
+                remedy_command=sync_remedy,
+            )
+        except ValueError as exc:
+            raise _expected_app_error(exc) from exc
+    plan = WrapperRunPlan(
+        project_root=project_root,
+        project_name=project_root.name,
+        source_csv=request.data_path,
+        recipe_name=request.recipe_name,
+        run_name=run_name,
+        prompt_mode=definition.prompt_mode,
+        prompt_paths=list(definition.prompt_paths),
+        selected_fields=roles.sent_fields,
+        prompt_roles=roles,
+        structured_output=definition.structured_output,
+        schema_mode=definition.schema_mode,
+        schema_path=definition.schema_path,
+        generation=generation,
+        row_count=len(selected_rows),
+        definition=definition,
+        limit=request.limit,
+        artifact_destination=project_root / "runs",
+        attachment_path_fields=list(definition.attachment_path_fields),
+        attachment_forecast=_attachment_forecast(selected_rows, definition.attachment_path_fields),
+        provider_options_field=definition.provider_options_field,
+        **recipe_request_preview(
+            config, schema, rows=selected_rows, batch=request.batch,
+            schema_filename=definition.schema_path.name if definition.schema_path else None,
+        ),
+        credential_configured=is_credential_configured(generation, env_path=project_root / ".env"),
+        credential_source=credential_source(generation, env_path=project_root / ".env"),
+        log_path=resolve_run_log_path(project_root / "runs" / run_name),
+        batch_requested=request.batch,
+        batch_eligible=batch_eligible,
+        creation_invocation=plans.normalized_arguments(request),
+    )
+
+    if request.plan_id is not None:
+        if request.plan_id is not None and not request.plan_id.strip():
+            raise AppError(INVALID_REQUEST, "Plan ID must not be blank.")
+        plan = replace(
+            plan,
+            plan_id=request.plan_id,
+        )
+        plan = replace(plan, creation_intent_fingerprint=_one_shot_intent(plan))
+        try:
+            existing = _existing_creation(plan, scope="workspace")
+        except ValueError as exc:
+            raise _expected_app_error(exc) from exc
+        if existing:
+            plan = replace(
+                plan,
+                existing_run_root=existing,
+                run_name=existing.name,
+                project_root=existing.parents[1],
+                project_name=existing.parents[1].name,
+                artifact_destination=existing.parent,
+                log_path=resolve_run_log_path(existing),
+            )
+    try:
+        intent_plan = replace(plan, creation_invocation=plans.normalized_arguments(request))
+        return replace(
+            plan,
+            **plans.preview_fields(request, "run.one-shot", _one_shot_intent(intent_plan)),
+        )
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+
+
+def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
+    verify_generation_preflight(
+        generation=plan.generation,
+        env_path=plan.project_root / ".env",
+        operation="start a run",
+    )
+    # Reserve this invocation's generated root exclusively. Never take ownership
+    # of an existing user directory, even if it has no project.yaml yet.
+    plan.project_root.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        plan.project_root.mkdir()
+    except FileExistsError as exc:
+        raise ValueError(
+            "The generated project directory already exists; preview again with --dry-run. "
+            "Existing artifacts were not changed."
+        ) from exc
+    try:
+        create_source_project(
+            CreateSourceProjectRequest(
+                workspace_root=plan.project_root.parent.parent,
+                project_name=plan.project_name,
+                data_path=plan.source_csv,
+            )
+        )
+        assert plan.definition is not None
+        create_recipe(CreateRecipeRequest(
+            workspace_root=plan.project_root.parent.parent,
+            project_name=plan.project_name, recipe_name=plan.recipe_name,
+            definition=plan.definition,
+        ))
+        update_source_project(
+            UpdateSourceProjectRequest(
+                workspace_root=plan.project_root.parent.parent,
+                project_name=plan.project_name,
+                default_recipe=plan.recipe_name,
+            )
+        )
+        run_root = run_service.create_run(
+            run_service.RunCreateRequest(
+                project_root=plan.project_root,
+                recipe_name=plan.recipe_name,
+                run_type="production",
+                run_name=plan.run_name,
+                sample_set_name=None,
+                approval=plan.approval,
+                execution_mode="batch" if plan.batch_requested else "sync",
+                plan_id=plan.plan_id,
+                creation_intent_fingerprint=plan.creation_intent_fingerprint,
+            )
+        )
+        return run_root
+    except BaseException:
+        # Publication is the on-disk rename, not the return from create_run.
+        # A failure just after rename must preserve the run and its approval.
+        published = RunPaths.for_root(plan.project_root / "runs" / plan.run_name).manifest_file
+        if not published.is_file() and plan.project_root.exists():
+            shutil.rmtree(plan.project_root)
+        raise
+
+
+def _execute_one_shot(
+    plan: WrapperRunPlan,
+    progress_callback: ExecutionProgressCallback | None = None,
+    *,
+    before_publish=None,
+) -> WrapperRunResult:
+    """Materialize and execute an approved one-shot plan."""
+
+    if plan.batch_requested:
+        sync_remedy = "omit --batch and preview this one-shot again"
+        ensure_batch_extras_supported(
+            plan.generation.extra_body, remedy_command=sync_remedy
+        )
+        ensure_batch_provider_options_supported(
+            provider_options_field=plan.provider_options_field,
+            remedy_command=sync_remedy,
+        )
+    callback = _execution_progress_callback("one-shot", progress_callback)
+    try:
+        if plan.plan_id is not None:
+            with local_mutation_lock(plan.project_root.parent.parent / ".genmaster.lock"):
+                if _one_shot_intent(plan) != plan.creation_intent_fingerprint:
+                    raise ValueError(
+                        "Creation intent changed after planning; preview the current "
+                        "inputs before starting."
+                    )
+                existing = _existing_creation(plan, scope="workspace")
+                if existing:
+                    if before_publish:
+                        before_publish(existing)
+                    return WrapperRunResult(
+                        project_name=existing.parents[1].name,
+                        project_root=existing.parents[1],
+                        run=replace(
+                            _production_result(existing, processed_job_ids=[]), request_reused=True
+                        ),
+                    )
+                if plan.existing_run_root is not None:
+                    raise ValueError(
+                        "The previously matched keyed run no longer exists. "
+                        "Preview a new creation with --dry-run and apply it after approval."
+                    )
+                if before_publish:
+                    before_publish(plan.project_root / "runs" / plan.run_name)
+                run_root = _materialize_one_shot(plan)
+        else:
+            run_root = _materialize_one_shot(plan)
+        connector = _prepare_run_execution(run_root, env_path=plan.project_root / ".env")
+        if plan.batch_requested:
+            manifest = RunManifest.model_validate(read_run_record(run_root))
+            submission = submit_batch_run(
+                run_root, _as_batch_connector(connector(manifest.recipe_name))
+            )
+            processed = [request.job_id for request in submission.manifest.requests]
+            processed.extend(
+                job_id for job_id in submission.failed_request_job_ids if job_id not in processed
+            )
+            failed_request_job_ids = list(submission.failed_request_job_ids)
+        else:
+            job_ids = [job.job_id for job in load_job_manifests(RunPaths.for_root(run_root))][
+                : plan.limit
+            ]
+            execute_run(run_root, connector, job_ids=job_ids, progress_callback=callback)
+            processed = [
+                job.job_id
+                for job in load_job_manifests(RunPaths.for_root(run_root))
+                if job.status != "pending"
+            ]
+            failed_request_job_ids = []
+    except _EXPECTED_OPERATION_ERRORS as exc:
+        raise _expected_app_error(exc, project=plan.project_name) from exc
+    return WrapperRunResult(
+        project_name=plan.project_name,
+        project_root=plan.project_root,
+        run=_production_result(
+            run_root,
+            processed_job_ids=processed,
+            failed_request_job_ids=failed_request_job_ids,
+        ),
+    )
+
+
+def list_runs(workspace_root: Path, project: str) -> list[RunSummary]:
+    """List all production runs without exposing project-root resolution."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project)
+    return [_run_summary(run_root) for run_root in list_production_run_roots(project_root)]
+
+
+@snapshot_read_operation()
+def show_run_status(request: RunRequest) -> RunStatusResult:
+    """Show projected local state without provider contact or recovery writes."""
+    _, run_root, message, reconciliation = _resolve_run(request, allow_sample=True)
+    summary, readiness = _run_summary_and_readiness(run_root)
+    return RunStatusResult(
+        summary=summary,
+        export_status=readiness,
+        resolution_message=message,
+        reconciliation=reconciliation,
+    )
+
+
+def collect_run_batch(
+    request: RunRequest,
+    wait_callback: Callable[[BatchWaitEvent], None] | None = None,
+    timeout_minutes: float | None = None,
+) -> RunStatusResult:
+    """Retrieve existing batch work without dispatching provider requests."""
+
+    if timeout_minutes is not None and (
+        wait_callback is None or not math.isfinite(timeout_minutes) or timeout_minutes <= 0
+    ):
+        raise AppError(
+            INVALID_REQUEST,
+            "--timeout-minutes requires --wait and a finite number greater than zero.",
+        )
+    project_root, run_root, message, reconciliation = _resolve_run(request)
+    if reconciliation.manifest is None:
+        raise AppError(
+            INVALID_REQUEST,
+            "This run has no batch to collect. Synchronous results are stored as they arrive; "
+            f"use genmaster run status {request.project_name} {run_root.name}.",
+        )
+    if legacy_message := legacy_uncertain_message(reconciliation.manifest):
+        raise AppError(INVALID_REQUEST, legacy_message)
+    if wait_callback is None:
+        try:
+            reconciliation = reconcile_run_batch(run_root, env_path=project_root / ".env")
+        except ValueError as exc:
+            raise _expected_app_error(exc) from exc
+    wait_result: BatchWaitResult | None = None
+    if wait_callback is not None and reconciliation.manifest is not None:
+        try:
+            wait_result = wait_for_batch_run(
+                run_root,
+                env_path=project_root / ".env",
+                on_event=wait_callback,
+                timeout_minutes=timeout_minutes,
+            )
+        except ValueError as exc:
+            raise _expected_app_error(exc) from exc
+        reconciliation = BatchReconciliation(
+            manifest=wait_result.manifest,
+            reconciled=wait_result.reconciled,
+            note=wait_result.note,
+            operational_error=wait_result.operational_error,
+        )
+    summary, readiness = _run_summary_and_readiness(run_root)
+    return RunStatusResult(
+        summary=summary,
+        export_status=readiness,
+        resolution_message=message,
+        reconciliation=reconciliation,
+        wait_result=wait_result,
+    )
+
+
+@snapshot_read_operation()
+def inspect_run(request: InspectRunRequest) -> RunInspectionResult:
+    """Inspect projected local state without provider contact or mutation."""
+
+    project_root, run_root, message, reconciliation = _resolve_run(request, allow_sample=True)
+    try:
+        inspection, _ = load_run_inspection_view(
+            project_root,
+            run_name=run_root.name,
+            job_id=request.job_id,
+            allow_sample=True,
+        )
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    return RunInspectionResult(
+        project_name=request.project_name,
+        run_name=run_root.name,
+        inspection=inspection,
+        resolution_message=message,
+        reconciliation=reconciliation,
+    )
+
+
+@snapshot_read_operation()
+def plan_resume(request: ResumeRunRequest) -> ResumeRunPlan:
+    """Build a resume plan from local artifacts only."""
+
+    try:
+        receipt = plans.lookup(request, "run.resume")
+        if receipt:
+            return _replayed_resume_plan(request, receipt)
+        project_root, run_root, _, _ = _resolve_run(request)
+        plan = plan_resume_run_jobs(
+            project_root,
+            run_name=run_root.name,
+            job_ids=request.job_ids,
+            scope=request.scope,
+            limit=request.limit,
+            rerun_resolved=request.rerun_resolved,
+            abandon_batch=request.abandon_batch,
+        )
+        return replace(
+            plan, **plans.preview_fields(request, "run.resume", _resume_intent(plan))
+        )
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+
+
+def _execute_resume(
+    plan: ResumeRunPlan,
+    progress_callback: ExecutionProgressCallback | None = None,
+    *,
+    caller_locked: bool = False,
+) -> ResumeRunResult:
+    callback = _execution_progress_callback("resume", progress_callback)
+    try:
+        if caller_locked:
+            outcome = _execute_resume_jobs(plan, progress_callback=callback, caller_locked=True)
+        else:
+            outcome = _execute_resume_jobs(plan, progress_callback=callback)
+        processed = outcome.processed_job_ids
+    except _EXPECTED_OPERATION_ERRORS as exc:
+        raise _expected_app_error(
+            exc,
+            project=plan.run_root.parents[1].name,
+            run=plan.run_root.name,
+            operation=(
+                "batch_submit"
+                if plan.batch_action == "submit"
+                else "batch_reconcile"
+                if plan.batch_action
+                else "sync_generate"
+            ),
+        ) from exc
+    result = _production_result(plan.run_root, processed_job_ids=processed)
+    return ResumeRunResult(
+        project_name=plan.run_root.parents[1].name,
+        run_name=result.run_name,
+        processed_job_ids=processed,
+        executed=bool(processed) or plan.batch_action == "submit",
+        batch_action=plan.batch_action,
+        operational_error=result.batch.operational_error if result.batch else None,
+        empty_target_reason=outcome.empty_target_reason,
+        execution_stop=result.execution_stop,
+        job_counts=result.job_counts,
+        run_state=result.run_state,
+        next_action=result.next_action,
+        run_path=result.run_path,
+        log_path=result.log_path,
+    )
+
+
+def accept_attempt(request: AcceptAttemptRequest) -> AcceptAttemptResult:
+    project_root, run_root, _, _ = _resolve_run(request)
+    try:
+        select_run_output(
+            project_root,
+            run_name=run_root.name,
+            job_id=request.job_id,
+            attempt_id=request.attempt_id,
+            reason=request.reason,
+        )
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    summary = _run_summary(run_root)
+    return AcceptAttemptResult(
+        project_name=request.project_name,
+        run_name=run_root.name,
+        job_id=request.job_id,
+        attempt_id=request.attempt_id,
+        reason=request.reason,
+        run_state=summary.run_state,
+        next_action=summary.next_action,
+    )
+
+
+def skip_job(request: SkipJobRequest) -> SkipJobResult:
+    project_root, run_root, _, _ = _resolve_run(request)
+    try:
+        skip_run_output(
+            project_root,
+            run_name=run_root.name,
+            job_id=request.job_id,
+            reason=request.reason,
+        )
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    summary = _run_summary(run_root)
+    return SkipJobResult(
+        project_name=request.project_name,
+        run_name=run_root.name,
+        job_id=request.job_id,
+        reason=request.reason,
+        run_state=summary.run_state,
+        next_action=summary.next_action,
+    )
+
+
+def export_run(request: ExportRunRequest) -> ExportResult:
+    """Export local results and return readiness as successful data."""
+
+    project_root, run_root, _, _ = _resolve_run(request)
+    try:
+        from genmaster.runs.execute import _ensure_batch_mutation_allowed
+
+        _ensure_batch_mutation_allowed(RunPaths.for_root(run_root))
+        path = _write_run_export(
+            project_root,
+            run_name=run_root.name,
+            allow_partial=request.allow_partial,
+            source_columns=request.source_columns,
+            generated_columns=request.generated_columns,
+            column_order=request.column_order,
+            display_names=request.display_names,
+            save_override=request.save_override,
+            format=request.format,
+        )
+    except PartialExportRequiredError as exc:
+        raise AppError(
+            PARTIAL_EXPORT_REQUIRED,
+            str(exc),
+            details={
+                "pending_jobs": exc.pending_jobs,
+                "failed_jobs": exc.failed_jobs,
+                "skipped_jobs": exc.skipped_jobs,
+                "required_jobs": exc.required_jobs,
+                "export_ready_jobs": exc.export_ready_jobs,
+            },
+        ) from exc
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    summary = _run_summary(run_root)
+    readiness = ExportReadiness.from_mapping(load_export_status(run_root))
+    return ExportResult(
+        project_name=request.project_name,
+        run_name=run_root.name,
+        export_path=path,
+        partial=readiness.partial,
+        job_counts=summary.job_counts,
+        run_state=summary.run_state,
+        next_action=summary.next_action,
+    )
+
+
+def label_run(request: LabelRunRequest) -> RunSummary:
+    project_root, run_root, _, _ = _resolve_run(request)
+    try:
+        update_run_label(project_root, run_selector=run_root.name, label=request.label)
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    return _run_summary(run_root)
+
+
+def _resolve_run(
+    request: RunRequest,
+    *,
+    allow_sample: bool = False,
+) -> tuple[Path, Path, str, BatchReconciliation]:
+    project_root = _existing_workspace_project_root(request.workspace_root, request.project_name)
+    try:
+        run_root, message = resolve_production_run_root_by_selector(
+            project_root, run_selector=request.run_selector, allow_sample=allow_sample
+        )
+        reconciliation = BatchReconciliation(
+            manifest=load_batch_manifest(RunPaths.for_root(run_root)),
+            reconciled=False,
+            note=None,
+        )
+    except UnknownRunError as exc:
+        candidates = [path.name for path in list_production_run_roots(project_root)]
+        raise AppError(
+            RUN_NOT_FOUND,
+            str(exc),
+            details={
+                "project": request.project_name,
+                "run": request.run_selector,
+                "candidates": candidates,
+                "candidate_count": len(candidates),
+            },
+        ) from exc
+    except NoProductionRunsError as exc:
+        raise AppError(
+            RUN_NOT_FOUND,
+            str(exc),
+            details={
+                "project": request.project_name,
+                "run": request.run_selector,
+                "candidates": [],
+                "candidate_count": 0,
+            },
+        ) from exc
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    return project_root, run_root, message, reconciliation
+
+
+def _execution_progress_callback(
+    run_type: str,
+    callback: ExecutionProgressCallback | None,
+) -> ProgressCallback | None:
+    if callback is None:
+        return None
+
+    def enrich(event: RunProgressEvent) -> None:
+        callback(
+            ExecutionProgressEvent(
+                kind=event.kind,
+                observed_at=event.observed_at or utc_now(),
+                inflight_jobs=event.inflight_jobs,
+                run_root=event.run_root,
+                run_name=event.run_name,
+                run_type=run_type,
+                total_jobs=event.total_jobs,
+                completed_jobs=event.completed_jobs,
+                job_id=event.job_id,
+                operational_error=event.operational_error,
+                failure_detail=event.failure_detail,
+                log_path=resolve_run_log_path(event.run_root),
+                job_status=event.job_status,
+            )
+        )
+
+    return enrich
+
+
+def _run_summary(run_root: Path) -> RunSummary:
+    return _run_summary_and_readiness(run_root)[0]
+
+
+def _run_summary_and_readiness(run_root: Path) -> tuple[RunSummary, ExportReadiness]:
+    """Derive counts, run state, and readiness from the same local job projection."""
+    manifest = RunManifest.model_validate(read_run_record(run_root))
+    jobs = project_job_manifests(RunPaths.for_root(run_root))
+    counts: dict[str, int] = {}
+    for job in jobs:
+        counts[job.status] = counts.get(job.status, 0) + 1
+    readiness = ExportReadiness.from_mapping(load_export_status(run_root, manifests=jobs))
+    batch = load_batch_manifest(RunPaths.for_root(run_root))
+    liveness = run_liveness(run_root)
+    # Another process's generation; an execution reporting its own result is finished.
+    executing = (
+        liveness["lock_held"]
+        and liveness["command"] in GENERATION_COMMANDS
+        and liveness["pid"] != os.getpid()
+    )
+    summary = RunSummary(
+        project_name=run_root.parents[1].name,
+        run_name=manifest.run_name,
+        label=manifest.label,
+        run_type=manifest.run_type,
+        recipe_name=manifest.recipe_name,
+        selected_row_count=manifest.selected_row_count,
+        job_counts=counts,
+        run_state=_run_state(counts, batch, executing=executing),
+        next_action=batch_next_action(batch)
+        if batch_owns_jobs(batch) and batch is not None
+        else "wait"
+        if executing
+        # No run command changes a sample run, so none is next.
+        else None
+        if manifest.run_type == "sample"
+        else recommend_next_run_action(readiness),
+        run_path=run_root,
+        log_path=resolve_run_log_path(run_root),
+        batch_state=batch.state if batch is not None else None,
+        execution_mode=manifest.execution_mode
+        or ("batch" if batch is not None and batch.state != "abandoned" else "sync"),
+        liveness=liveness,
+        approval=manifest.approval,
+        approval_history=manifest.approval_history,
+        evidence_warning=evidence_warning(run_root),
+        provider_report_summary=provider_report_summary(RunStorage(run_root).snapshot()),
+    )
+    return summary, readiness
+
+
+def evidence_warning(run_root: Path) -> str | None:
+    """Explain an unacknowledged final event line that a read excluded."""
+    torn = RunStorage(run_root).snapshot().torn_tail_bytes
+    if not torn:
+        return None
+    return (
+        f"events.jsonl ends with an incomplete or malformed {torn}-byte final line. "
+        "It is not part of this run's state. The next command that changes this run "
+        "removes it and keeps a copy beside the log."
+    )
+
+
+def _production_result(
+    run_root: Path,
+    *,
+    processed_job_ids: list[str],
+    failed_request_job_ids: list[str] | None = None,
+) -> ProductionRunResult:
+    summary = _run_summary(run_root)
+    batch_manifest = load_batch_manifest(RunPaths.for_root(run_root))
+    failed_ids = list(failed_request_job_ids or [])
+    batch = (
+        BatchResultView(
+            state=batch_manifest.state,
+            provider_name=batch_manifest.provider_name,
+            provider_state=batch_manifest.provider_state,
+            model=batch_manifest.model,
+            submitted_job_count=(
+                0 if batch_manifest.state == "submission_failed" else len(batch_manifest.requests)
+            ),
+            failed_request_job_ids=failed_ids,
+            last_error=batch_manifest.last_error,
+            operational_error=batch_manifest.operational_error,
+            uncertain=batch_manifest.state in {"submitting", "submission_unknown"},
+        )
+        if batch_manifest is not None
+        else None
+    )
+    return ProductionRunResult(
+        project_name=summary.project_name,
+        run_name=summary.run_name,
+        run_path=run_root,
+        log_path=summary.log_path if summary.log_path.is_file() else None,
+        job_counts=summary.job_counts,
+        processed_job_ids=processed_job_ids,
+        run_state=summary.run_state,
+        next_action=summary.next_action,
+        batch_state=summary.batch_state,
+        batch_uncertain=summary.batch_state in {"submitting", "submission_unknown"},
+        batch=batch,
+        execution_stop=RunManifest.model_validate(read_run_record(run_root)).execution_stop,
+    )
+
+
+def _run_state(
+    counts: dict[str, int], batch: BatchManifest | None, *, executing: bool = False
+) -> str:
+    if batch is not None and batch.state != "collected":
+        return batch.state
+    if executing:
+        # In-flight rows carry dispatch markers until they finish; they are not failures yet.
+        return "running"
+    if counts.get("pending", 0) > 0:
+        return "needs_resolution"
+    if (
+        counts.get("failed_request", 0)
+        + counts.get("failed_validation", 0)
+        > 0
+    ):
+        return "needs_resolution"
+    return "complete"
+
+
+def _frozen_prompt_fields(root: Path, config: RecipeConfig) -> list[str]:
+    return _frozen_prompt_roles(root, config).sent_fields
+
+
+def _frozen_prompt_roles(root: Path, config: RecipeConfig) -> PromptRoles:
+    assets = RunStorage(root).recipe_asset_dir(config.recipe.name, "prompts")
+    prompt = config.prompt
+    return analyze_prompt_roles(
+        prompt.mode, config.input.selected_fields,
+        assets / prompt.prompt_file if prompt.prompt_file else None,
+        assets / prompt.system_prompt_file if prompt.system_prompt_file else None,
+        assets / prompt.user_suffix_file if prompt.user_suffix_file else None,
+        schema_block=config.schema_config.schema_file
+        if config.schema_config.schema_mode == "schema-in-prompt" else None,
+    )
+
+
+_EXPECTED_OPERATION_ERRORS = (
+    AppError,
+    ValueError,
+    MissingApiKeyError,
+    GenerationConfigError,
+    ProviderTransientError,
+    ProviderAmbiguousError,
+    ProviderResponseError,
+    ProviderPermanentError,
+)
+
+
+def _expected_app_error(
+    error: Exception,
+    *,
+    project: str | None = None,
+    run: str | None = None,
+    operation: str | None = None,
+) -> AppError:
+    if isinstance(error, AppError):
+        return error
+    if isinstance(error, MissingApiKeyError):
+        details: dict[str, ErrorDetail] = {
+            "api_format": error.api_format,
+            "variable": error.env_var,
+        }
+        if error.project_name is not None:
+            details["project"] = error.project_name
+        return AppError(
+            MISSING_KEY,
+            str(error),
+            details=details,
+        )
+    if isinstance(
+        error,
+        (
+            ProviderTransientError,
+            ProviderAmbiguousError,
+            ProviderResponseError,
+            ProviderPermanentError,
+            GenerationConfigError,
+        ),
+    ):
+        return AppError(
+            PROVIDER_FAILURE,
+            str(error),
+            operational_error=operational_error(
+                error, project=project, run=run, operation=operation
+            ),
+        )
+    if isinstance(error, AmbiguousRunError):
+        return AppError(
+            AMBIGUOUS_RUN,
+            str(error),
+            details={
+                "project": error.project_name,
+                "candidates": list(error.run_names),
+                "candidate_count": len(error.run_names),
+            },
+        )
+    if isinstance(error, UnknownRunError):
+        return AppError(
+            RUN_NOT_FOUND,
+            str(error),
+            details={"project": error.project_name, "run": error.run_name},
+        )
+    if isinstance(error, NoProductionRunsError):
+        return AppError(
+            RUN_NOT_FOUND,
+            str(error),
+            details={"project": error.project_name},
+        )
+    if isinstance(error, RunTypeMismatchError):
+        return AppError(
+            INVALID_REQUEST,
+            str(error),
+            details={"run": error.run_name, "run_type": error.run_type},
+        )
+    if isinstance(error, (BatchOwnershipError, ContractVersionError)):
+        evidence = operational_error(error)
+        return AppError(
+            ACTIVE_OR_UNCERTAIN_BATCH
+            if isinstance(error, BatchOwnershipError)
+            else INVALID_REQUEST,
+            str(error),
+            details={
+                "project": evidence.project,
+                "run": evidence.run,
+                "job_ids": list(evidence.job_ids),
+            },
+            operational_error=evidence,
+        )
+    return AppError(INVALID_REQUEST, str(error))
+
+
+def _resume_intent(plan: ResumeRunPlan) -> str:
+    paths = RunPaths.for_root(plan.run_root)
+    from genmaster.runs.storage import RunStorage
+
+    return resume_snapshot_intent(
+        plan.run_root,
+        RunStorage(plan.run_root).snapshot(),
+        plan.target_job_ids,
+        [],
+        plan.batch_action,
+        run_service._compute_execution_fingerprint(paths),
+    )
+
+
+def _execute_creation_approval(plan, command, execute, callback):
+    if plan.approval is None:
+        return execute(plan, callback)
+    request = plans.request_from_evidence(
+        command, plan.approval["arguments"], plan.approval["plan_id"]
+    )
+    if request.plan_id is None:
+        return execute(replace(plan, approval=plans.trace(plan.approval, [])), callback)
+    with plans.application_lock(request.workspace_root, request.plan_id):
+        receipt = plans.lookup(request, command)
+        if receipt:
+            return plans.recovered_result(command, receipt)
+        _, planner = plans.command_handlers(command)
+        current = planner(request)
+        assert current.approval is not None
+        if current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]:
+            raise ValueError(
+                "Creation intent changed after planning; preview again with --dry-run."
+            )
+        trace = plans.trace(plan.approval, [])
+
+        def before_publish(root):
+            existing = (RunPaths.for_root(root).manifest_file).is_file()
+            with run_mutation_lock(root) if existing else nullcontext():
+                plans.consume(
+                    request.workspace_root,
+                    {**trace, "application_route": plan.approval.get("application_route", "yes")},
+                    [root],
+                )
+                if existing:
+                    plans.append_run_approval(root, trace)
+
+        return execute(replace(plan, approval=trace), callback, before_publish=before_publish)
+
+
+def execute_run_start(plan: ProductionRunPlan, progress_callback=None) -> ProductionRunResult:
+    try:
+        with nullcontext() if plan.batch_requested else stopping_scope():
+            return cast(
+                ProductionRunResult,
+                _execute_creation_approval(
+                    plan, "run.start", _execute_run_start, progress_callback
+                ),
+            )
+    except _EXPECTED_OPERATION_ERRORS as exc:
+        raise _expected_app_error(exc, project=plan.project_name) from exc
+
+
+def execute_one_shot(plan: WrapperRunPlan, progress_callback=None) -> WrapperRunResult:
+    try:
+        with nullcontext() if plan.batch_requested else stopping_scope():
+            return cast(
+                WrapperRunResult,
+                _execute_creation_approval(
+                    plan, "run.one-shot", _execute_one_shot, progress_callback
+                ),
+            )
+    except _EXPECTED_OPERATION_ERRORS as exc:
+        raise _expected_app_error(exc, project=plan.project_name) from exc
+
+
+def execute_resume(plan: ResumeRunPlan, progress_callback=None) -> ResumeRunResult:
+    if plan.approval is None:
+        return _execute_resume(plan, progress_callback)
+    request = plans.request_from_evidence(
+        "run.resume", plan.approval["arguments"], plan.approval["plan_id"]
+    )
+    if not request.plan_id and not plan.target_job_ids and plan.batch_action is None:
+        return _execute_resume(plan, progress_callback)
+    try:
+        with (
+            plans.application_lock(request.workspace_root, request.plan_id)
+            if request.plan_id
+            else nullcontext()
+        ):
+            receipt = plans.lookup(request, "run.resume")
+            if receipt:
+                return cast(ResumeRunResult, plans.recovered_result("run.resume", receipt))
+            with run_mutation_lock(plan.run_root):
+                current = (
+                    plan_resume(request) if request.plan_id or plan.batch_action is None else None
+                )
+                if (
+                    current
+                    and current.approval
+                    and current.approval["intent_fingerprint"]
+                    != plan.approval["intent_fingerprint"]
+                ):
+                    raise ValueError(
+                        "Previewed resume intent changed; preview again with --dry-run."
+                    )
+                if plan.batch_action != "abandon":
+                    _preflight_previewed_keys(
+                        plan.generations,
+                        project_root=plan.run_root.parents[1],
+                        operation="resume jobs",
+                    )
+                trace = plans.consume(request.workspace_root, plan.approval, [plan.run_root])
+                plans.append_run_approval(plan.run_root, trace)
+                return _execute_resume(plan, progress_callback, caller_locked=True)
+    except _EXPECTED_OPERATION_ERRORS as exc:
+        raise _expected_app_error(exc, project=request.project_name, run=plan.run_name) from exc
+
+
+def set_holding_command(command: str) -> None:
+    HOLDING_COMMAND.set(command)
+
+
+@dataclass(frozen=True)
+class StopRunResult:
+    project_name: str
+    run_name: str
+    stopped: bool
+    message: str
+
+
+# Commands whose run lock means local synchronous generation is under way.
+GENERATION_COMMANDS = frozenset(
+    {
+        "genmaster run start",
+        "genmaster run one-shot",
+        "genmaster run resume",
+        "genmaster run apply",
+        "genmaster sample run",
+    }
+)
+STOP_ACKNOWLEDGE_SECONDS = 5.0
+
+
+def stop_run(request: RunRequest) -> StopRunResult:
+    _, root, _, _ = _resolve_run(request)
+    manifest = RunManifest.model_validate(read_run_record(root))
+    batch = load_batch_manifest(RunPaths.for_root(root))
+    mode = manifest.execution_mode or (
+        "batch" if batch is not None and batch.state != "abandoned" else "sync"
+    )
+    if mode == "batch" or batch_owns_jobs(batch):
+        return StopRunResult(
+            request.project_name,
+            root.name,
+            False,
+            "There is no local synchronous generation to stop. This command does not cancel "
+            "provider batch work. Any work still owned by the provider continues "
+            "processing and billing.",
+        )
+    owner = run_liveness(root)
+    if not owner["lock_held"]:
+        return StopRunResult(
+            request.project_name, root.name, False, "No local execution holds this run."
+        )
+    if owner["command"] not in GENERATION_COMMANDS or not isinstance(owner["pid"], int):
+        raise AppError(
+            INVALID_REQUEST,
+            f"The run lock is held by {owner['command'] or 'an unidentified process'}, not a "
+            "generation command; nothing was stopped. Read run status again after it finishes.",
+        )
+    request_path = request_stop(root, owner)
+    deadline = time.monotonic() + STOP_ACKNOWLEDGE_SECONDS
+    while True:
+        current = run_liveness(root)
+        if not current["lock_held"] or (current["pid"], current["started_at"]) != (
+            owner["pid"],
+            owner["started_at"],
+        ):
+            break
+        if request_path.exists() and time.monotonic() > deadline:
+            request_path.unlink(missing_ok=True)
+            raise AppError(
+                INVALID_REQUEST,
+                f"PID {owner['pid']} holds this run but did not acknowledge the stop request "
+                f"within {STOP_ACKNOWLEDGE_SECONDS:g} seconds; nothing was stopped. A GenMaster "
+                "older than 0.3.2 reads no stop requests: press Ctrl-C in the terminal that "
+                "started it"
+                # Name a PID to signal only when ps confirmed it is that GenMaster process.
+                + (f", or run kill -TERM {owner['pid']}." if owner["identity_verified"] else "."),
+            )
+        time.sleep(0.1)
+    return StopRunResult(
+        request.project_name, root.name, True, "Local execution drained and released the run lock."
+    )
+
+
+def approve_interactively(plan):
+    """Record the existing terminal approval route without claiming a supplied flag."""
+    if plan.approval:
+        if plan.approval["plan_id"]:
+            return replace(plan, approval={**plan.approval, "application_route": "interactive"})
+        return replace(plan, approval={**plan.approval, "route": "interactive"})
+    return plan
+
+
+def empty_resume_preview(plan: ResumeRunPlan) -> ResumeRunResult:
+    """Keep an empty dry-run terminal result local and non-writing."""
+    assert not plan.target_job_ids and plan.batch_action is None
+    return _execute_resume(replace(plan, approval=None))
+
+
+def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
+    run_root = Path(receipt["run_roots"][0])
+    manifest = RunManifest.model_validate(read_run_record(run_root))
+    configs = load_run_recipe_configs(
+        RunPaths.for_root(run_root), allow_retired_api_formats=True
+    )
+    frozen_rows = _frozen_rows_by_recipe(run_root)
+    previews = {
+        name: frozen_recipe_request_preview(
+            run_root, config, rows=frozen_rows.get(name, []),
+            batch=manifest.execution_mode == "batch",
+        )
+        for name, config in configs.items()
+    }
+    plan = ResumeRunPlan(
+        run_root,
+        manifest.run_name,
+        manifest.recipe_name,
+        "Using applied plan history.",
+        request.scope,
+        request.limit,
+        [],
+        generations={name: config.generation for name, config in configs.items()},
+        prompt_mode={name: config.prompt.mode for name, config in configs.items()},
+        prompt_roles={name: _frozen_prompt_roles(run_root, config)
+                      for name, config in configs.items()},
+        selected_fields={name: _frozen_prompt_fields(run_root, config)
+                         for name, config in configs.items()},
+        structured_outputs={name: config.schema_config.structured_output
+                            for name, config in configs.items()},
+        attachment_path_fields={name: list(config.input.attachment_path_fields)
+                                for name, config in configs.items()},
+        provider_options_field={name: config.input.provider_options_field
+                                for name, config in configs.items()},
+        request_fields={name: preview["request_fields"] for name, preview in previews.items()},
+        schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
+        empty_target_reason=("This plan was already applied; no requests dispatched."),
+        credential_checked=False,
+    )
+    return replace(
+        plan,
+        **plans.replay_fields(request, "run.resume", receipt),
+    )
+
+
+def _replayed_start_plan(request: StartRunRequest, receipt: dict[str, Any]) -> ProductionRunPlan:
+    """Describe the recorded run using frozen state, before current authoring checks."""
+    root = Path(receipt["run_roots"][0])
+    manifest = RunManifest.model_validate(read_run_record(root))
+    configs = load_run_recipe_configs(
+        RunPaths.for_root(root), allow_retired_api_formats=True
+    )
+    default = configs[manifest.recipe_name]
+    frozen_rows = _frozen_rows_by_recipe(root)
+    return ProductionRunPlan(
+        project_root=root.parents[1],
+        project_name=root.parents[1].name,
+        source_file=manifest.source_file,
+        recipe_name=manifest.recipe_name,
+        run_name=manifest.run_name,
+        label=manifest.label,
+        row_count=manifest.total_source_rows,
+        structured_output=default.schema_config.structured_output,
+        schema_mode=default.schema_config.schema_mode,
+        artifact_destination=root.parent,
+        resolution_message=(
+            "Confirmation already consumed; recovering the recorded run without dispatch."
+        ),
+        recipe_field=None,
+        job_limit=request.limit,
+        invocation_job_count=0,
+        recipe_breakdown=[],
+        recipes=[
+            ProductionRecipePlan(
+                recipe_name=name,
+                generation=config.generation,
+                structured_output=config.schema_config.structured_output,
+                schema_mode=config.schema_config.schema_mode,
+                attachment_path_fields=list(config.input.attachment_path_fields),
+                attachment_forecast=None,
+                provider_options_field=config.input.provider_options_field,
+                credential_checked=False,
+                prompt_mode=config.prompt.mode,
+                selected_fields=_frozen_prompt_fields(root, config),
+                prompt_roles=_frozen_prompt_roles(root, config),
+                **frozen_recipe_request_preview(
+                    root, config, rows=frozen_rows.get(name, []),
+                    batch=manifest.execution_mode == "batch",
+                ),
+            )
+            for name, config in configs.items()
+        ],
+        generations={name: config.generation for name, config in configs.items()},
+        log_path=resolve_run_log_path(root),
+        batch_requested=request.batch,
+        plan_id=manifest.plan_id,
+        creation_intent_fingerprint=manifest.creation_intent_fingerprint,
+        creation_invocation=receipt["arguments"],
+        existing_run_root=root,
+        **plans.replay_fields(request, "run.start", receipt),
+    )
+
+
+def _replayed_one_shot_plan(request: OneShotRunRequest, receipt: dict[str, Any]) -> WrapperRunPlan:
+    root = Path(receipt["run_roots"][0])
+    manifest = RunManifest.model_validate(read_run_record(root))
+    config = load_run_recipe_configs(
+        RunPaths.for_root(root), allow_retired_api_formats=True
+    )[manifest.recipe_name]
+    frozen_rows = _frozen_rows_by_recipe(root)
+    prompt = config.prompt
+    prompt_names = (
+        [prompt.system_prompt_file, prompt.user_suffix_file]
+        if prompt.mode == "default"
+        else [prompt.prompt_file, prompt.system_prompt_file]
+    )
+    assets = RunStorage(root).recipe_asset_dir(config.recipe.name, "prompts")
+    return WrapperRunPlan(
+        project_root=root.parents[1],
+        project_name=root.parents[1].name,
+        source_csv=request.data_path,
+        recipe_name=manifest.recipe_name,
+        run_name=manifest.run_name,
+        prompt_mode=config.prompt.mode,
+        prompt_paths=[assets / name for name in prompt_names if name is not None],
+        selected_fields=_frozen_prompt_fields(root, config),
+        prompt_roles=_frozen_prompt_roles(root, config),
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+        schema_path=(
+            RunStorage(root).recipe_asset_dir(config.recipe.name, "schema")
+            / config.schema_config.schema_file
+            if config.schema_config.schema_file
+            else None
+        ),
+        generation=config.generation,
+        row_count=min(
+            manifest.total_source_rows,
+            receipt["arguments"].get("limit") or manifest.total_source_rows,
+        ),
+        limit=receipt["arguments"].get("limit"),
+        artifact_destination=root.parent,
+        attachment_path_fields=list(config.input.attachment_path_fields),
+        provider_options_field=config.input.provider_options_field,
+        **frozen_recipe_request_preview(
+            root, config, rows=frozen_rows.get(manifest.recipe_name, []),
+            batch=manifest.execution_mode == "batch",
+        ),
+        credential_checked=False,
+        log_path=resolve_run_log_path(root),
+        batch_requested=request.batch,
+        plan_id=manifest.plan_id,
+        creation_intent_fingerprint=manifest.creation_intent_fingerprint,
+        creation_invocation=receipt["arguments"],
+        existing_run_root=root,
+        **plans.replay_fields(request, "run.one-shot", receipt),
+    )
+
+
+def default_run_log_path(run_root: Path) -> Path:
+    """Project the storage-owned default log location for CLI progress."""
+    return default_log_path(run_root)
+
+
+def resume_snapshot_intent(run_root, snapshot, targets, authorized, batch_action, fingerprint):
+    """Canonical resume intent shared with repository conversion preflight."""
+    jobs = {job.job_id: job for job in snapshot.jobs}
+    return run_service.fingerprint_intent(
+        {
+            "run_root": str(run_root.resolve()),
+            "assets": fingerprint,
+            "contract": snapshot.run.parameter_contract_version,
+            "targets": [jobs[job_id].model_dump(mode="json") for job_id in targets],
+            "history": {
+                job_id: {
+                    str(event.seq): json.dumps(event.model_dump(mode="json"), sort_keys=True)
+                    .encode()
+                    .hex()
+                    for event in snapshot.events
+                    if event.job_id == job_id
+                    and event.event in {"dispatched", "finished", "recovered"}
+                }
+                for job_id in targets
+            },
+            "authorized": authorized,
+            "batch": snapshot.batch.model_dump(mode="json") if snapshot.batch else None,
+            "batch_action": batch_action,
+        }
+    )

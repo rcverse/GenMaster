@@ -1,0 +1,71 @@
+# Show the saved preview and ask for Send
+
+Read this before asking for any provider-send approval: a trial, pilot, full run, resume,
+retry or sample comparison. Ask in the user's words, as `conversation.md` describes. A design decision
+and acceptance of pilot answers each lead to a preview; the Send card asks about that
+preview's requests and transfer of data.
+
+## Show every preview as the Send card
+
+Summarise the saved preview so the user can judge it. Use a short paragraph or bullets
+for a simple send and a table when it helps compare recipes or settings. The fields below
+show what to cover. Take the request details from the preview's own output; the
+Key row comes from `credential_configured` and `credential_source`. Instructions and Answer
+format name the prompt and schema files the user agreed at 📋 Agree the task, and the
+preview's prompt mode, structured setting, model and relevant settings must match the agreed
+design. Use the preview's role facts to identify each instruction file, user template or
+suffix and its fields; Sent per row uses the actual sent-field union, not just the authored
+selection. Match admitted or frozen filenames to the agreed originals. Name each prompt file
+(instructions and user text are both sent) by its name and its opening words, never the
+whole prompt. The Request fields row is the preview's recipe-level forecast, using the
+names to check in the chosen provider's documentation. Approved row options may add or
+replace provider fields per row; disclose their column and that effect on the card.
+When `prompt_roles.schema_block` names a file, disclose that its schema block is appended to
+the instructions, and carry the schema delivery mode into Answer format.
+Carry any schema warnings onto the card with their source and path. They are advisory findings,
+not proof that the chosen endpoint or model will reject or enforce the schema.
+When the preview lists several recipes, give each its own rows from Sent per
+row to Key. Leave out the Row options row when the recipe sets no options column, and the
+Schema warnings row when there are none. For attachments, include Attachment timing:
+files are read when the run executes; keep them unchanged between preview and execution.
+The saved preview binds their paths. If their contents change, ask for a fresh preview and
+approval before execution.
+
+For synchronous requests, the Retries row uses each recipe's retry_count: the maximum
+additional calls per row for eligible temporary failures. Additional calls may cost money;
+request counts name the selected rows, and the retry allowance is part of this approval.
+For provider batch, omit that row and state that an uncertain submission is not automatically
+resubmitted. Collection retrieves existing work.
+
+```
+**Send <n> rows**
+
+| | <This pilot / The full run / This retry> |
+|---|---|
+| **Rows** | <which rows>, of <total> |
+| **Requests** | <n> initial requests, one per row, sent now — or: as a supported provider batch, collected later |
+| **Possible charges** | <n distinct selected rows may already have cost money>; actual billing is unverified — resume previews only |
+| **Last failure reasons** | <reason: count>; latest failure for each selected failed row — resume previews only |
+| **Sent per row** | <fields>; <attachment columns>, as the files themselves |
+| **Attachment timing** | files are read when the run executes; keep them unchanged between preview and execution — attachments only |
+| **Instructions** | <prompt files>, by agreed role: "<the opening words of each>…"; literal text or filled for each row as agreed |
+| **Answer format** | <schema file>, checked on every answer — or: free text |
+| **Request fields** | <recipe-level forecast from the preview: tuning fields in the request format's own spelling, the schema as its filename, and planned file part types> |
+| **Schema warnings** | <every schema warning from the preview, with its source and schema path> |
+| **Retries** | <additional-call allowance per row>; eligible temporary failures only; additional calls may cost money — synchronous sends only |
+| **Row options** | <column>: approved settings may add or replace provider fields per row |
+| **To** | <model> at <endpoint> |
+| **Key** | <VARIABLE>, found in <this project's key file / your environment> (not shown) — or: not found, so nothing can run yet |
+| **Cost** | your provider's price for the selected requests and any additional retry calls; GenMaster does not estimate it |
+
+<what happens after it runs>
+
+<Ask for approval of these requests and their possible charges. For example:
+“Shall I send these three rows so you can see how the answers look? If you'd like to
+check or change anything first, I'll keep the preview here.”>
+```
+
+
+End the turn with the question. Apply the saved ID only after the user's explicit
+approval of that preview, following `SKILL.md`. If they want to wait, record the decision
+and leave the preview unused.

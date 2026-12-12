@@ -1,0 +1,3 @@
+interface:
+  display_name: "GenMaster"
+  short_description: "Run one LLM prompt over every row of a table, with consent"

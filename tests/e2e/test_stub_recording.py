@@ -1,0 +1,88 @@
+"""Listener restarts preserve request evidence across evaluation episodes."""
+
+from __future__ import annotations
+
+import json
+import socket
+import subprocess
+import sys
+import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.e2e import agent_task
+
+
+@contextmanager
+def _running_stub(command: list[str]) -> Iterator[None]:
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    ) as process:
+        try:
+            assert process.stdout is not None
+            startup = process.stdout.readline()
+            assert startup.startswith("fake "), startup
+            yield
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+@pytest.mark.parametrize(
+    ("entrypoint", "route", "payload"),
+    [
+        ("fake_provider", "/v1/chat/completions", {
+            "messages": [{"role": "user", "content": "record this request"}],
+        }),
+        ("fake_responses", "/v1/responses", {"input": "record this request"}),
+        ("fake_gemini", "/v1beta/interactions", {"input": "record this request"}),
+        ("agent_task", "/v1/chat/completions", {
+            "messages": [{"role": "user", "content": "record this request"}],
+        }),
+    ],
+)
+def test_restart_preserves_prior_requests_and_appends(
+    tmp_path: Path, entrypoint: str, route: str, payload: dict[str, Any],
+) -> None:
+    script = Path(__file__).with_name(f"{entrypoint}.py")
+    if entrypoint == "agent_task":
+        wheel = tmp_path / "genmaster-0.0.0-py3-none-any.whl"
+        wheel.write_bytes(b"stand-in wheel")
+        task = agent_task.prepare(tmp_path / "task", wheel=wheel)
+        port = json.loads((task / "fixture.json").read_text())["port"]
+        record = task / "stub-calls.jsonl"
+        command = [sys.executable, str(script), "serve", str(task)]
+    else:
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+        record = tmp_path / "calls.jsonl"
+        command = [sys.executable, str(script), "--port", str(port), "--record", str(record)]
+
+    before = b""
+    for model in ("before-restart", "after-restart"):
+        with _running_stub(command):
+            assert record.read_bytes() == before, "startup changed earlier request evidence"
+            request = urllib.request.Request(
+                f"http://127.0.0.1:{port}{route}",
+                json.dumps({**payload, "model": model}).encode(),
+                {"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                assert response.status == 200
+                response.read()
+        after = record.read_bytes()
+        assert after.startswith(before)
+        before = after
+
+    records = [json.loads(line) for line in before.splitlines()]
+    bodies = records if entrypoint in {"fake_provider", "agent_task"} else [
+        entry["json"] for entry in records
+    ]
+    assert [body["model"] for body in bodies] == ["before-restart", "after-restart"]
+    if entrypoint == "agent_task":
+        assert all(entry["_received_at"] for entry in records)

@@ -1,0 +1,145 @@
+# First public release plan
+
+Status: active. Owner-approved direction from the release audit of 2026-12-06. Retire this
+file, with the audit folder, when the release is published.
+
+## Goal
+
+Publish GenMaster's first public release: a public GitHub repository and a PyPI package under
+the MIT licence. The audit (`docs/dev/reviews/2026-12-06-release-audit/`) stands in for phase
+10's whole-phase external review. `04-adjudication.md` there holds every finding, its
+evidence, and the owner's rulings; `02-review-report.md` and
+`03-install-publishing-docs-report.md` hold the detail behind each finding ID used below.
+
+## Agreed positioning
+
+Position GenMaster on the user's job and on control, not on its mechanism. It does the same AI
+task on every item in a spreadsheet, for researchers and others: coding survey answers,
+screening papers, tagging tickets, pulling fields from documents. The user tries it on a few
+items first, sees exactly what will be sent before paying, never pays twice for finished
+items, and keeps a record of every answer. They use it directly from the terminal, or let a
+coding agent run it with their consent. Plain prose says **item**, defined once as one row of
+the spreadsheet; "row" stays where the user is looking at the spreadsheet itself.
+
+Owner's working draft of the opening:
+
+> **GenMaster** does the same AI task on every item in a spreadsheet — coding survey answers,
+> screening papers, tagging tickets, pulling fields from documents. Try it on a few items
+> first, see exactly what will be sent before you pay, and keep a record of every answer. Use
+> it yourself from the terminal, or let your coding agent run it for you: it asks before it
+> reads your data and before it spends.
+
+Open: whether the agent route leads the README (owner to confirm when the rewrite starts).
+
+## Steps
+
+Work them in order. Each ends on its completion criterion; stop for the owner at the end of
+each step.
+
+1. **Finish the fix batch.**
+   - Skill item 3 (approved): no skill change. In `deferred-work.md` "Evaluation limits",
+     record that the quotation-source-lines observation closed as working: the agent followed
+     `conversation.md`'s one-short-source-line rule and its excerpts were accurate.
+   - Skill item 4 (approved): one sentence in `references/setup.md`'s save-the-skill step. The
+     skill is saved outside the task folder, so the agent's own app may ask for permission
+     once; if the write is blocked, retry with that permission. It is not a GenMaster failure,
+     and the agent never bypasses the sandbox. Evidence: the 0.3.24 rerun, where `skill --yes`
+     exited 1 under the sandbox at 04:07:40 and succeeded after the host prompt at 04:10:32.
+   - Developer documents, finding E in report 03: retire
+     `specs/prompt-modes-open-question.md` with its S1–S5 evidence records,
+     `2026-10-15-prompt-modes-s5-comparison/` and `2026-10-15-prompt-modes-s6-review/` (S6 is
+     covered by the audit; first confirm nothing else in its S5 decision boundaries is open,
+     and update the origin link in `pricing-design-deferred.md`); retire the 2026-10-15
+     test-suite audit and the 2026-10-22, 2026-10-24 and 2026-10-26 records; update
+     `deferred-work.md` (evaluation limits after items 3 and 4; add deferred findings C3, C4,
+     C5, the A7 partial-export marker and a source-refresh command from A5) and
+     `parameter-contract-follow-ups.md` line 23 with the stop/drain evidence below; rewrite
+     `maintenance-concerns.md` as current (keep its three tables and the recording rule, carry
+     any still-unverified assumption from the dated log into the tables, keep the strings
+     `tests/cli/test_s3_framing.py:109-112` reads); move `docs/maintenance.md` under
+     `docs/dev/` and retarget or remove its readers (`README.md` twice, `docs/cli-reference.md`,
+     `docs/for-agents.md`, `llms.txt`, the Current list in `AGENTS.md`,
+     `maintenance-concerns.md`, and `tests/cli/test_operator_protocol.py:115-123`, which
+     asserts those links). Keep `2026-10-19-provider-surface-live-gate.md` until step 6.
+
+   Done when: both skill items and every row of report 03's section E are committed, and
+   `grep -rn` finds no link to a retired or moved file.
+
+2. **Update dependencies.** Refresh `uv.lock` to current versions within the existing ranges;
+   move `typer` from the exact pin 0.27.2 to the current 0.29.x and fix what its help output
+   changes. For `google-genai` (pinned 2.25.0; 3.7.0 current), read the 3.x changelog and
+   report to the owner what the upgrade touches before changing the pin: the Gemini adapter
+   disables SDK retries through private SDK internals and pins its endpoint, and
+   `docs/dev/maintenance-concerns.md` lists the checks every SDK upgrade needs.
+
+   Done when: the suite passes on the refreshed lock with real keys removed, the owner has
+   decided the `google-genai` pin, and any chosen upgrade passes the maintenance checks.
+
+3. **Diagnose the process-test failures.** `tests/e2e/test_phase8_processes.py`'s stop/drain
+   cases and `tests/e2e/test_walk.py::test_two_processes_apply_one_plan_create_and_dispatch_once`
+   pass alone and fail under `pytest -n auto` load (five or six stop/drain cases per run when
+   `tests/e2e` runs in parallel, on the baseline too). The inference so far is a stop signal
+   landing late, so more jobs dispatch before the stop; a race in `run stop` is not ruled out.
+
+   Done when: each failure is shown to be test timing (and the test made robust) or a product
+   race (and fixed), and the full parallel suite passes three runs in a row.
+
+4. **Packaging and CI.** Add the MIT `LICENSE` (ask the owner for the copyright holder's
+   name). In `pyproject.toml`: `license = "MIT"` with `license-files`, classifiers,
+   `[project.urls]` for the public repository, a description written from the positioning, and
+   a noreply author email (owner ruling). Add one GitHub Actions workflow: tests, `ruff check`
+   and `pyright` on Python 3.12 and the newest supported version, plus one job on a fresh
+   dependency resolution, with ranges left open (owner ruling 5).
+
+   Done when: a wheel built from the tree carries the licence and URLs, and the workflow runs
+   green on a branch.
+
+5. **Rewrite the docs and skill on the positioning.** README to about 200–280 lines in the order
+   of report 02 §3.2, with exact contract detail moved to `docs/cli-reference.md` as its single
+   owner. Findings to close: A1 (PyPI install commands, absolute links), A2, A3 (PyPI as the
+   default install source in `docs/for-agents.md`, `llms.txt` and `references/setup.md`, the
+   wheel route secondary), A4, A5, A6, A7, B2, B3, B4, plus the skill sentences A8 and B8.
+
+   Done when: every finding listed above is closed or ruled deferred by the owner, the README
+   quick start passes `tests/cli/test_readme_walkthrough.py`, and the text-only gate in
+   `AGENTS.md` passes.
+
+6. **Acceptance.** Full suite on the locked and the fresh dependency versions; the release
+   review in `maintenance-concerns.md`; one tiny live run per API format (the owner approves
+   and pays); a fresh skill evaluation (the owner drives). Replace the 2026-10-19 live-gate
+   record with this one.
+
+   Done when: the owner accepts the evidence.
+
+7. **Publish.** Check the release tree for secrets and personal paths. Retire this plan and the
+   audit folder. Create the public repository with a single initial commit (the owner's
+   leaning; this repository stays private as the archive) and reword developer-doc
+   `git show <hash>` references to say history lives in the private archive. Confirm the PyPI
+   name, then publish. Every outward action needs the owner's explicit go-ahead.
+
+   Done when: the package installs from PyPI into a clean environment and `genmaster --version`
+   prints the released version.
+
+## Status
+
+- 2026-12-06: GenMaster 0.3.30 at `a3df566`, unpushed. Done from the audit: B5 and C1 (key
+  checked before a start or resume preview is used; dry-run warning), B1 (workspace
+  `.gitignore`), B6 (help examples, tested as printed), B7 (suite strips real keys), C2
+  (`needs_terminal`), D2 newline fix, D5 no-colour test, `dist/` ignore, stub docstring. Owner
+  paused after B1. Next: step 1.
+- 2026-12-12: No step worked; the owner asked first for an end-to-end picture of function and
+  publishability. A wheel built from `e82c824` and installed into a clean Python 3.12 virtualenv
+  (fresh resolution: openai 3.68.0, rich 15.0.0, httpx 0.29.0, pydantic 2.14.4) was walked against
+  the Chat and Responses loopback stubs: quick start, applied-ID replay, pending and unfinished
+  resume, injected 500/429/malformed/incomplete/refused/dropped replies, skip, partial and full
+  export, formula-injection cell, missing key at apply (B5 holds), retired format, non-loopback
+  HTTP, non-object schema root, zero-row source, single and double SIGINT, and `skill --print`,
+  `--dry-run` and `--yes` into a temporary home. Structural checks passed (event-log prefix
+  unchanged, dispatched events equal stub calls, no formulas, no temp files). Not walked:
+  Gemini through the CLI (endpoint pinned; step 6 live run), batch, attachments, sample sets,
+  `setup` and the other interactive commands. Suite: 2428 passed, 4 stop/drain failures under `-n auto`
+  on both the lock (Python 3.14) and the fresh versions (Python 3.12); the four pass alone
+  (step 3). Two new findings for the owner: W1, applied-ID replay shows `Credential missing`
+  because recovery hard-codes `credential_configured=False` (`app/runs.py:3580`, `:3648`);
+  W2, a zero-row source saves a zero-job preview without warning and is refused only at
+  apply. Next: step 1, unchanged.

@@ -1,0 +1,32 @@
+# GenMaster
+
+> GenMaster is a command-line tool that sends one LLM request per CSV row through Gemini or an
+> endpoint that documents OpenAI Responses or Chat Completions, and records every request and
+> answer in each run's own event log on disk. Runs are resumable, reproducible and inspectable.
+
+An agent running GenMaster on a user's behalf reads and follows the operator skill before
+inspecting task data, installing GenMaster or running its task commands: in this repository at
+`src/genmaster/skills/genmaster/SKILL.md`, or, once GenMaster is installed,
+`genmaster skill --print`. When GenMaster is not set up yet, the skill's onboarding comes
+first. The skill asks for the user's consent before their data leaves
+the machine or their money is spent.
+For a supplied `.whl` installation file, [docs/for-agents.md](docs/for-agents.md) explains how to reach the
+packaged protocol without installation.
+
+## Operate GenMaster for a user
+
+- [docs/for-agents.md](docs/for-agents.md): whether GenMaster fits the user's task, where to read the operator skill, and how to follow its setup guidance.
+
+## User documentation, read after the skill
+
+- [README.md](README.md): what GenMaster is, the quick start, and the user-facing behaviour contract.
+- [docs/cli-reference.md](docs/cli-reference.md): the command map, output protocol and exit statuses.
+
+## Develop GenMaster
+
+- [AGENTS.md](AGENTS.md): architecture, rules and verification for changes to this repository.
+
+## Optional
+
+- [docs/maintenance.md](docs/maintenance.md): converting an older workspace's storage; grants no spending approval.
+- [docs/dev/maintenance-concerns.md](docs/dev/maintenance-concerns.md): review triggers for SDK, provider and model upgrades.

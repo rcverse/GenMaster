@@ -1,0 +1,99 @@
+"""Read or install the packaged operator skill."""
+
+from __future__ import annotations
+
+from enum import Enum
+from pathlib import Path
+
+import typer
+
+from genmaster.app import skills
+from genmaster.app.errors import INVALID_REQUEST, AppError
+from genmaster.cli.commands._shared import (
+    CommandOutput,
+    app_call,
+    invocation_context,
+    require_permission,
+)
+from genmaster.cli.context import OutputFormat
+from genmaster.cli.results import CancelledResult, DryRunResult
+
+TITLE = "GenMaster · Skill"
+
+
+class SkillAgentChoice(str, Enum):
+    claude = "claude"
+    agents = "agents"
+
+
+def skill(
+    ctx: typer.Context,
+    agent: SkillAgentChoice | None = typer.Option(
+        None,
+        "--agent",
+        help=(
+            "Install for one agent only: claude (a real copy in ~/.claude/skills) or agents "
+            "(~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink."
+        ),
+    ),
+    print_: bool = typer.Option(
+        False,
+        "--print",
+        help="Print the skill with absolute reference paths; installs nothing.",
+    ),
+    force: bool = typer.Option(
+        False, "--force", help="Grant permission to replace an installed skill that differs."
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Show what would be installed without writing anything."
+    ),
+    yes: bool = typer.Option(
+        False, "--yes", help="Grant permission to install; required headlessly."
+    ),
+) -> None:
+    """Read the GenMaster operator skill, or install it for coding agents."""
+    context = invocation_context(ctx)
+    output = CommandOutput(context, "skill")
+    if print_:
+        others = [
+            flag
+            for flag, given in (
+                ("--agent", agent is not None),
+                ("--force", force),
+                ("--dry-run", dry_run),
+                ("--yes", yes),
+            )
+            if given
+        ]
+        if others:
+            output.fail(
+                AppError(
+                    INVALID_REQUEST,
+                    f"--print only reads the skill and takes no other option; "
+                    f"remove {', '.join(others)}.",
+                )
+            )
+        text = app_call(output, skills.print_skill)
+        if context.output is OutputFormat.JSONL:
+            output.result(text, title=TITLE)
+        else:
+            typer.echo(text.text, nl=not text.text.endswith("\n"))
+        return
+
+    plan = app_call(
+        output, lambda: skills.plan_install(agent.value if agent else None, Path.home())
+    )
+    output.plan(plan, title=TITLE)
+    if dry_run:
+        output.result(DryRunResult(), title=TITLE)
+        return
+    app_call(output, lambda: skills.require_force(plan, force=force))
+    if any(target.state != "current" for target in plan.targets) and not require_permission(
+        output,
+        granted=yes,
+        prompt="Install the GenMaster skill to the locations above?",
+        flag="--yes",
+    ):
+        output.result(CancelledResult(), title=TITLE)
+        return
+    output.result(app_call(output, lambda: skills.apply_install(plan, force=force)), title=TITLE)
