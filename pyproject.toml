@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Do the same AI task on every item in a spreadsheet: preview exactly what will be sent before you pay, and keep a record of every answer."
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["llm", "csv", "spreadsheet", "batch", "gemini", "openai", "research", "cli"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -37,6 +38,11 @@ dependencies = [
     "ruamel.yaml>=0.18.10",
     "typer==0.27.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/rcverse/GenMaster"
+Documentation = "https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md"
+Issues = "https://github.com/rcverse/GenMaster/issues"
 
 [project.scripts]
 genmaster = "genmaster.cli.app:main"
