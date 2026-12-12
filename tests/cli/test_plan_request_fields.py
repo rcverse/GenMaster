@@ -737,4 +737,7 @@ def test_human_plan_shows_the_request_fields_row(loopback) -> None:
     assert result.exit_code == 0, result.stdout
     assert "Request fields" in result.stdout
     assert "max_tokens=800" in result.stdout
-    assert "response_format=json_schema (schema: schema.json, strict)" in result.stdout
+    request_lines = result.stdout[result.stdout.index("Request fields"):].splitlines()[:6]
+    assert "response_format=json_schema (schema: schema.json, strict)" in result.stdout, (
+        request_lines
+    )
