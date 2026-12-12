@@ -150,6 +150,9 @@ up paid batch results; `--allow-partial` follows their choice to export an incom
 and `--force` follows their choice to reset or remove. A resume preview shows possible charges
 and the last failure reasons for selected failed rows; the user's approval covers sending that
 preview. `next_steps` and `next_action` in GenMaster's output are guidance, not approval.
+`next_action: resolve` names `run resolve`, which is interactive only; without a terminal, take
+the same decisions with `run status`, `run inspect --job`, a resume preview, `run accept` or
+`run skip`.
 
 ## Read a result by its state and counts, not its exit code
 
