@@ -198,8 +198,10 @@ would look like (its columns, one example row in words). Typical repairs:
 - files → one column of absolute paths, one file per cell (several attachment columns are
   allowed).
 
-Source tables are UTF-8 CSV (Excel's "CSV UTF-8" works). Before `project create`, check that
-the key is unique and present on every row. Under counts-only permission, use a local script
+Source tables are UTF-8 CSV (Excel's "CSV UTF-8" works). `project create` copies the table
+into the project, and no command replaces that copy: tell the user that later edits to their
+file are not seen, and that corrected data needs a new project. Before `project create`, check
+that the key is unique and present on every row. Under counts-only permission, use a local script
 that prints only counts of missing and duplicate keys; key values are cells and require
 permission to read. If individual exceptions need inspection, offer a local exception file
 for the user to inspect. Ask for permission to read its values before opening it yourself.

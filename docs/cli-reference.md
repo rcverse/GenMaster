@@ -315,6 +315,13 @@ work and has no plan replay protection. Terminal approval of direct execution re
 preview remain local and write no recovery. Plan IDs do not authenticate human consent.
 Attachment bytes remain live; preview binding covers their CSV path references.
 
+Where attachments go differs by API format. `gemini` uploads each attached file to the
+Gemini Files API before the request and refers to the upload; a synchronous run deletes its
+uploads after the request on a best-effort basis (a failed deletion is logged as
+`provider_file_cleanup_failed` and the file stays until the provider expires it), and batch
+uploads expire after 48 hours. `openai-responses` and `openai-chat` send attachment bytes
+inside the request. The provider's retention terms apply to everything it receives.
+
 ### Operating runs
 
 `run status` exposes `summary.execution_mode` (`sync` or `batch`) and `summary.liveness`.
