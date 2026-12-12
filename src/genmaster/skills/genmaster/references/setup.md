@@ -71,7 +71,9 @@ Reply words: `Install` (what is installed, from where, how to remove it; next, t
 
 Offer the skill, so later sessions know GenMaster without being told. Preview it with
 `genmaster skill --dry-run`, which shows where it would go, and install it with
-`genmaster skill --yes` on the user's yes.
+`genmaster skill --yes` on the user's yes. The skill is saved outside the task folder, so your
+own app may ask the user for permission once; if the write is blocked, retry with that
+permission. A blocked write is not a GenMaster failure, and never bypass the sandbox.
 
 Reply words: `Install skill` (the folders it writes to, from the preview; later sessions read
 it there; next, the folder) and `Skip` (nothing written; a later session needs to be pointed at
