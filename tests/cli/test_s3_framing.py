@@ -86,7 +86,7 @@ def test_readme_frames_field_meaning_governed_features_and_pilots() -> None:
         "says the field is ignored, or never mentions it",
         "Structured output and attachments are different",
         "A provider can ignore a field or a file and still answer normally",
-        "Run a few rows and read the answers before a large run",
+        "Run a few items and read the answers before a large run",
     ]:
         assert fragment in readme, fragment
     assert "dispatch-unknown answers" not in readme

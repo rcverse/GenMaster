@@ -157,7 +157,10 @@ def test_for_agents_points_to_the_packaged_skill():
     assert len(pointer.splitlines()) < 80
     readme = re.sub(r"\s+", " ", (ROOT / "README.md").read_text())
     assert "(#with-a-coding-agent)" in readme
-    assert "[docs/for-agents.md](docs/for-agents.md)" in readme
+    assert (
+        "[docs/for-agents.md](https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md)"
+        in readme
+    )
     coding_agent = readme[readme.index("### With a coding agent"):readme.index("## Concepts")]
     assert skill_path in coding_agent and "onboarding" in coding_agent
     agents = re.sub(r"\s+", " ", (ROOT / "AGENTS.md").read_text())
