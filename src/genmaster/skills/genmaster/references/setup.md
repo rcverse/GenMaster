@@ -22,7 +22,7 @@ only asks what GenMaster does, answer their question and offer to help set it up
 
 Use the first user-facing message to welcome the user, name their goal and briefly describe
 the path. If that message comes before the check, use plain language such as “I'll read
-the setup instructions in the installation file and see what's already installed.”
+GenMaster's setup instructions and see what's already installed.”
 After the check, show the first numbered setup decision.
 For example, if the user is considering setup without a task:
 
@@ -49,8 +49,8 @@ Welcome to GenMaster! I can help you code these survey answers. We'll get GenMas
 then try three answers and look at the results together.
 
 Step 1 of 3 · Install GenMaster
-I found uv. It can install GenMaster from the file you shared and download the Python
-version it needs. You can remove GenMaster later with uv tool uninstall genmaster.
+I found uv. It can install GenMaster from PyPI, the public Python package index, and
+download the Python version it needs. You can remove GenMaster later with uv tool uninstall genmaster.
 Shall I install it?
 ```
 
@@ -59,8 +59,10 @@ Name the actual installer and how to remove GenMaster.
 ## Install GenMaster
 
 Check for Python 3.12 or later (`python3 --version`); GenMaster runs on macOS and Linux, and
-on Windows inside WSL. Install only on the user's yes, from the source they have:
-`pipx install PATH` or `uv tool install PATH`. Then check the version as `SKILL.md` describes.
+on Windows inside WSL. Install only on the user's yes. The default source is PyPI:
+`pipx install genmaster` or `uv tool install genmaster`. When the user supplied an
+installation file (`.whl`), install from that file instead: `pipx install PATH` or
+`uv tool install PATH`. Then check the version as `SKILL.md` describes.
 Say what changes on their machine — one command, genmaster, in the installer's own folder —
 and how to remove it (`pipx uninstall genmaster` or `uv tool uninstall genmaster`).
 

@@ -11,7 +11,9 @@ uses are classifying, coding, extracting, summarising or generating across hundr
 of records (survey answers, interview segments, abstracts, documents, images). It sends one
 request per row through Gemini or an endpoint that documents OpenAI Responses or Chat
 Completions. It freezes the prompt, settings and rows each run uses, records every request and
-answer in the run's event log, and resumes without paying twice for finished rows.
+answer in the run's event log, and resumes without paying twice for finished rows. A Gemini
+provider batch is always a new run carrying every row, so rows already run in a pilot are sent
+and paid for again.
 
 It fits when the same instructions make sense for each record alone, and the user wants results
 they can join back to their own data on a key column. Tell the user it is the wrong tool when:
@@ -25,12 +27,13 @@ they can join back to their own data on a key column. Tell the user it is the wr
 
 ## 2. Reach the protocol before inspecting task data or installing
 
-The operator skill is the protocol, and it covers installation. Read it from this repository
-before installing GenMaster or running its task commands:
-[src/genmaster/skills/genmaster/SKILL.md](../src/genmaster/skills/genmaster/SKILL.md),
+The operator skill is the protocol, and it covers installation. GenMaster installs from PyPI
+as `genmaster`, but read the skill from this repository first, before installing GenMaster or
+running its task commands:
+[src/genmaster/skills/genmaster/SKILL.md](https://github.com/rcverse/GenMaster/blob/main/src/genmaster/skills/genmaster/SKILL.md),
 with its references beside it in `references/`, each read before entering or resuming the
 step it governs. The main file supplies the shared protocol, not the entire command manual.
-If the user supplied a `.whl` installation file (a Python wheel), open it as a ZIP archive. Read
+If the user supplied a `.whl` installation file (a Python wheel) instead, open it as a ZIP archive. Read
 `genmaster/skills/genmaster/SKILL.md` inside it without installing the package. Read the
 references it selects from `genmaster/skills/genmaster/references/` in that same archive.
 Python's standard-library `zipfile` can read these members. This is package inspection;

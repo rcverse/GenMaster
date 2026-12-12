@@ -1,8 +1,10 @@
 # GenMaster
 
-> GenMaster is a command-line tool that sends one LLM request per CSV row through Gemini or an
-> endpoint that documents OpenAI Responses or Chat Completions, and records every request and
-> answer in each run's own event log on disk. Runs are resumable, reproducible and inspectable.
+> GenMaster does the same AI task on every item in a spreadsheet (one CSV row per item), such
+> as coding survey answers or screening papers, through Gemini or an endpoint that documents
+> OpenAI Responses or Chat Completions. It previews exactly what will be sent before anything is
+> spent, resumes without paying twice for finished items, and records every request and answer
+> in each run's own event log on disk. Install from PyPI: `genmaster`.
 
 An agent running GenMaster on a user's behalf reads and follows the operator skill before
 inspecting task data, installing GenMaster or running its task commands: in this repository at
@@ -10,8 +12,8 @@ inspecting task data, installing GenMaster or running its task commands: in this
 `genmaster skill --print`. When GenMaster is not set up yet, the skill's onboarding comes
 first. The skill asks for the user's consent before their data leaves
 the machine or their money is spent.
-For a supplied `.whl` installation file, [docs/for-agents.md](docs/for-agents.md) explains how to reach the
-packaged protocol without installation.
+When the user supplies a `.whl` installation file instead, [docs/for-agents.md](docs/for-agents.md)
+explains how to reach the packaged protocol without installation.
 
 ## Operate GenMaster for a user
 
