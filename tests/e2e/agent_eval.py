@@ -31,7 +31,6 @@ import subprocess
 import sys
 import threading
 import time
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -159,7 +158,7 @@ class _Stub:
                     return
                 super().do_POST()
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", fixture.port), Handler)
+        self.server = fake_provider.LoopbackHTTPServer(("127.0.0.1", fixture.port), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def close(self) -> None:

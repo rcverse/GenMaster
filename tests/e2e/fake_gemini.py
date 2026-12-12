@@ -43,12 +43,26 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import socketserver
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import parse_qs, urlsplit
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """A threading HTTP server that skips ``HTTPServer``'s reverse-DNS lookup of its host.
+
+    That lookup only fills ``server_name``, and ``socket.getfqdn("127.0.0.1")`` has taken
+    35 seconds on Python 3.15 on macOS, longer than callers wait for a stub to start.
+    """
+
+    def server_bind(self) -> None:
+        socketserver.TCPServer.server_bind(self)
+        self.server_name = "127.0.0.1"
+        self.server_port = self.server_address[1]
 
 
 # These two helpers mirror fake_provider.py verbatim; both stubs are kept
@@ -567,7 +581,7 @@ def reset() -> None:
 
 def serve(port: int = 8766) -> ThreadingHTTPServer:
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        server = LoopbackHTTPServer(("127.0.0.1", port), Handler)
     except OSError as error:
         # Almost always a stub left running by an earlier walk. Say so plainly.
         sys.exit(f"cannot bind 127.0.0.1:{port}: {error}\nfree it, or pass --port")
