@@ -85,9 +85,8 @@ requires N >= 1, freezes every source row, and selects at most the first N rows 
 Its preview exposes `limit` and the selected `row_count`; progress totals follow that selection.
 Execution returns the generated project/run identities; `run resume PROJECT RUN --scope pending
 --dry-run` previews the remaining rows in that same run. `--batch` with `--limit` refuses before
-preview or project creation. Applied previews recover without rereading original authoring assets, including flat historical
-one-shot request evidence. Unapplied one-shot previews with the retired flat shape refuse with
-“preview again”; author a fresh preview before spending.
+preview or project creation. Applied previews recover without rereading original authoring
+assets.
 
 `recipe` and `sample-set` have no `remove` verb. Runs freeze references to both — a run carries
 its own copied prompt, schema, and configuration, and sample runs record the locked sample set
@@ -232,7 +231,7 @@ guard, so durable completed reports shown as export-ready can be exported.
 Resume planning checks the frozen parameter contract before consent, including dry runs and
 batch operations that create requests or abandon results to spend again. A stale contract
 requires a new run from the corrected recipe. Inspection, export, and collection of
-existing paid work remain available; the gate never reinterprets historical artifacts.
+existing paid work remain available; the gate never reinterprets a frozen run.
 
 Use complete flags for headless work:
 
@@ -353,8 +352,7 @@ generation command holds the run lock, it writes a stop request (`.genmaster.sto
 naming that lock owner, and the execution drains exactly as on its first SIGTERM. The execution
 removes the request to acknowledge it; `run stop` then waits for the lock to release and reports
 `stopped: true`. A request names one owner, so one left behind never stops a later execution.
-If no acknowledgement arrives within 5 seconds (a GenMaster older than 0.3.2 reads no requests),
-it removes the request and errors without stopping anything. An idle run returns `stopped: false`.
+If no acknowledgement arrives within 5 seconds, it removes the request and errors without stopping anything. An idle run returns `stopped: false`.
 Provider batch work continues processing and billing.
 
 `run export PROJECT RUN --format xlsx|csv|jsonl` creates a run-local artifact, with XLSX as
@@ -470,8 +468,7 @@ partial skill where an agent would load it. A write failure is an error naming t
 
 ## Run evidence
 
-New runs use this log layout. Directory-format runs from pre-release versions are refused
-with a message naming the run. `attempt_path` names the shared
+Every run uses this log layout. `attempt_path` names the shared
 `events.jsonl` evidence file; job and
 attempt IDs identify the records. GenMaster acts on an event only after its line is
 synced, so a final line without its newline was never acknowledged. Reads
@@ -480,15 +477,13 @@ takes the run lock cuts it, keeps its bytes as `events.jsonl.torn-TIMESTAMP` bes
 log, and records a `tail_truncated` event. Damage anywhere else in the log, or in
 `jobs.jsonl`, still refuses authoritative state, spending and export.
 New-format preparation without a dispatch record, in a complete valid log, proves
-that the call was not entered. Historical report-less attempts retain explicit
-uncertainty; conversion does not manufacture a terminal report or provider history.
+that the call was not entered.
 
 
-Historical inspection reports `parameter_contract_version`, `current_parameter_contract_version`,
-`dispatch_contract_current`, and `dispatch_contract_reason`. A stale contract requires a fresh run for dispatch. Historical inspection, export, collection
-and approval recovery have no compatibility guarantee; supported prompt modes are `default`
-and `customized`.
-Recorded attempt retry evidence stays unchanged. Legacy uncertainty without a submission ID is refused.
+Inspection reports `parameter_contract_version`, `current_parameter_contract_version`,
+`dispatch_contract_current`, and `dispatch_contract_reason`. A run frozen under an older
+parameter contract needs a fresh run for dispatch; inspection, export and collection of its
+existing work remain available, and its recorded attempt retry evidence stays unchanged.
 
 One-shot pre-publication failures that unwind through Python remove only the generated
 project directory exclusively created by the invocation. Published runs and existing user
@@ -556,7 +551,7 @@ billed the request. Dispatch without terminal evidence projects `failed_request`
 `stage: dispatch`, and is marked `possibly_billed: true`.
 A complete valid new-format log with allocation or preparation but no dispatch
 proves the call was not entered, so recovery leaves the job pending for a new
-attempt. Converted historical unmarked attempts retain explicit uncertainty.
+attempt.
 Inspect/resolve expose `dispatch_marker_present`, `possibly_billed`, and `retry_safety` on
 attempts. A dispatch marker records that the provider call began; it does not prove receipt.
 Retry safety is `requires_approval` for a dispatch-stage uncertain outcome, `retryable` or
@@ -675,12 +670,8 @@ On `openai-chat`, the curated budget is written to `max_tokens`. If a Chat endpo
 `generation.max_output_tokens` unset and put `max_completion_tokens` under
 `generation.extra_body`. Do not set both budget spellings.
 
-The retired values `openai` and `openai-compatible` are refused at authoring with a remedy:
-set `generation.api_format` to `openai-responses` or `openai-chat`, respectively. An unapplied
-saved preview carrying one fails before creating work with a "preview again" remedy. Applied
-previews and surviving approval traces still recover their recorded results without creating
-work. An older-contract frozen run refuses dispatch; there is no broader historical-read
-guarantee.
+The values `openai` and `openai-compatible` are refused at authoring with a remedy: set
+`generation.api_format` to `openai-responses` or `openai-chat`, respectively.
 
 Recipe creation and one-shot authoring default to `gemini` / `gemini-3.8-flash`.
 Other API formats require `--model MODEL`. An actual format change on `recipe update`
@@ -846,15 +837,14 @@ asynchronous, multi-choice, tool-calling, or non-text response consumer.
 
 Every error names each offending key and the next step. A run frozen under an older contract
 refuses dispatch at the contract gate before any provider
-call — correct the recipe and create a new run (see [Files on disk](../README.md#files-on-disk)). Every other extra is
+call — correct the recipe and create a new run (see [Run evidence](#run-evidence)). Every other extra is
 forwarded without model-specific validation — the
 endpoint decides what its own extensions mean.
 
 Structured-output schemas require an explicit `"type": "object"` root independently of
 strict mode. The response must also be an object. Export columns come from named root
 properties; nested arrays and scalars remain supported. Invalid roots refuse recipe
-authoring, one-shot/start/sample previews and frozen-Run resume dispatch. This is output
-validation, not a reinterpretation of historical parameters. Historical reads and collection
+authoring, one-shot/start/sample previews and frozen-Run resume dispatch. Reads and collection
 of existing paid work remain available; a non-object collected answer retains its raw text
 as `failed_validation`, without an exportable selection.
 
@@ -1066,8 +1056,7 @@ Automatic retries retain the attempt and append another dispatch ordinal. The ou
   `possibly_billed: true` when delivery is uncertain.
 - A complete valid new log with no dispatch event proves the provider call was not entered.
   Its incomplete attempt becomes cancelled and the job stays pending; resume allocates a new
-  attempt. An older converted job state containing `dispatch_unknown` projects as
-  `failed_request`; raw event history remains available for inspection. An incomplete final
+  attempt. An incomplete final
   line was never acknowledged, so excluding it cannot hide a dispatch that happened; damage
   elsewhere refuses authoritative reads and writes.
 
@@ -1092,7 +1081,7 @@ supports a no-generation-charge claim. An earlier uncertain try keeps the attemp
 billed after a later unsent or declined try.
 
 `run resume --scope unfinished` selects pending and every `failed_request` or
-`failed_validation` job, including historical failures marked non-retryable. `--scope pending`
+`failed_validation` job, including failures marked non-retryable. `--scope pending`
 selects pending jobs only. `--job` narrows the selection; repeated IDs are de-duplicated before
 `--limit`. Resume selection does not retry automatically: approval of the saved preview is
 consent to send its selected failed rows. The preview reports `possibly_billed_count` as
@@ -1113,15 +1102,9 @@ is not selected or exported. An outcome without usable text, or an unsupported r
 as a tool call, is a `failed_request` selected by `unfinished`. None of these outcomes is
 retried automatically as a transient provider error.
 
-Older runs may already have accepted a structured failed-validation attempt without a payload.
-There is no migration. Resolve it with `run skip PROJECT RUN JOB --reason TEXT`, or preview
-`run resume PROJECT RUN --job JOB --rerun-resolved`.
-
 Gemini batch outcomes use candidate finish/blocking metadata. A valid JSON fragment does
 not override `MAX_TOKENS` or refusal evidence. Missing/unknown finish evidence or unsupported
-parts do not establish completion. An unfinished historical collection Attempt whose received
-outcome was unavailable refuses a different newly extracted outcome; its recorded text and
-null outcome remain immutable, and `collection_failed` retains paid-work ownership.
+parts do not establish completion.
 
 ## Resume selection and creation identity
 
@@ -1141,7 +1124,7 @@ genmaster run apply --id ID --yes
 ```
 
 
-`unfinished` selects pending work and every failed row, including failures whose historical
+`unfinished` selects pending work and every failed row, including failures whose recorded
 `retryable` field is false. `pending` selects pending rows only. `--job` narrows the selection;
 repeated IDs count once, and `--limit` applies after de-duplication. Selecting a row does not
 start it automatically; when approved, its new attempt uses the current retry rules.
@@ -1180,7 +1163,7 @@ uncertain. A legacy batch without a submission ID in `submitting` or `submission
 is refused, without binding any provider candidate. The message names its run and state and
 says a pre-release GenMaster submitted it. Existing
 zero-match abandonment remains available after the user's console check and approved attestation.
-Known provider batches still collect, including under historical parameter contracts.
+Known provider batches still collect, including under older parameter contracts.
 
 `--abandon-batch` is a separate re-spend operation and requires explicit
 `--yes` at execution, even interactively. It is valid for zero-match submission_unknown and for
@@ -1222,8 +1205,7 @@ immediately; use `run status` to inspect the local job results.
 `run batch-collect PROJECT RUN` refreshes and collects existing paid work without spending.
 It handles uncertain submissions and collection_failed, reusing preserved results before
 fetching again. It never uploads, creates a batch, or sends generation requests. A synchronous
-run is refused with exit 1 and a `run status` remedy. Batch start still returns after submission.
-Status no longer accepts `--wait` or `--timeout-minutes`.
+run is refused with exit 1 and a `run status` remedy. Batch start returns after submission.
 
 GenMaster uploads the batch input JSONL and attachment bytes to the Developer API Files
 API, then submits references to those uploads. Uploaded files expire after 48 hours
@@ -1276,16 +1258,12 @@ An `error` record's `data` carries `code` and `message`, plus optional `details`
 `next_steps`. When the message matches a known provider failure (for example an unsupported
 thinking level or a retired model), `data` also carries `error_context` with `category`, `why`,
 and `next_steps`. Fields are only added within one protocol version. A new version may remove or rename
-fields and lists those changes. `genmaster/v2` removes plan `confirmation_token`, caller-key
-`request_id` and `request_scope`, resume `adopt_batch`, and the legacy `adopt` batch action.
-The creation identity is `plan_id`; resume/sample `confirmation_reused` becomes `request_reused`.
-Approval traces rename `token` to `plan_id` and `invocation` to `arguments`, removing the
-second command copy from those arguments. Routes become `plan`, `yes`, or `interactive`.
-Only sample traces retain `run_roots`, because they need complete member backup evidence.
-`execution_line` remains, but names `run apply --id ID` instead of a token-based invocation.
-The plan path becomes `plans/ID.jsonl`. Missing historical full fingerprints may be null
-in converted consumed traces. `export_path` remains absent from creation results because
-those commands never wrote that artifact; `run export` reports its actual output path.
+fields and lists those changes. The creation identity is `plan_id`, and resume and sample
+results report `request_reused`. Approval traces record `plan_id`, `arguments` and a route
+(`plan`, `yes`, or `interactive`); only sample traces carry `run_roots`, because they need
+complete member backup evidence. `execution_line` names `run apply --id ID`, and the plan
+path is `plans/ID.jsonl`. Creation results carry no `export_path`; `run export` reports its
+actual output path.
 
 Current JSONL uses `genmaster/v3`. Uncertain synchronous failures project as `failed_request`
 in job status and `job_counts`; attempt evidence retains `stage: dispatch` and
