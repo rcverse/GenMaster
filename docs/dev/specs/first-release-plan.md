@@ -276,3 +276,12 @@ each step.
   was off during this check, so the macOS-system-proxy route was not re-observed after the fix;
   the environment-variable route was. Waiting for the owner: the version waiver, acceptance of
   the step 6 evidence, the upload route, and the go-ahead for the first push.
+- 2026-12-14: Owner rulings: the version stays 0.1.0 (the bump rule is waived for `388a58b`
+  and `4841679`, as 0.1.0 was never published); the step 6 evidence is accepted, so step 6 is
+  done; the upload route is `uv publish` with a token the owner creates, uses and revokes, and
+  trusted publishing comes before 0.1.1. `main` pushed at `490e25f`; CI run 49135684836 green
+  on every job. Distributions rebuilt from `490e25f`: `twine check` passes, the wheel carries
+  the proxy fix and installs into clean Python 3.12.9 (`--version` 0.1.0, `skill --print`
+  0.1.0), PyPI returns 404 for `genmaster`. History scan before going public: one noreply
+  author and committer; no home path, personal email or key-shaped string in any commit.
+  Next: make the repository public (owner's go-ahead), then the owner's upload.
