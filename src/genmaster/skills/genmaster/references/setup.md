@@ -63,8 +63,11 @@ on Windows inside WSL. Install only on the user's yes. The default source is PyP
 `pipx install genmaster` or `uv tool install genmaster`. When the user supplied an
 installation file (`.whl`), install from that file instead: `pipx install PATH` or
 `uv tool install PATH`. Then check the version as `SKILL.md` describes.
-Say what changes on their machine — one command, genmaster, in the installer's own folder —
-and how to remove it (`pipx uninstall genmaster` or `uv tool uninstall genmaster`).
+Say what changes on their machine — one command, genmaster, in the installer's folder in
+their home directory — and how to remove it (`pipx uninstall genmaster` or
+`uv tool uninstall genmaster`). If they want nothing installed outside a folder they choose,
+offer a virtual environment there instead (`uv venv`, or `python3 -m venv .venv`), install
+the package into it, and use the genmaster command inside it from then on.
 
 Reply words: `Install` (what is installed, from where, how to remove it; next, the skill) and
 `Not now` (nothing changes; the onboarding stops here, and so does any task).

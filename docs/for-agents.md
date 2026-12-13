@@ -4,6 +4,9 @@ Read this when you reach GenMaster on a user's behalf. It takes you through thre
 order: check that GenMaster fits, read its skill, and follow the skill's onboarding. From then
 on, the operator skill governs everything you do with GenMaster.
 
+Until the skill's reading question is answered, do not open or print the user's task files;
+judge the fit from what the user tells you.
+
 ## 1. Check the fit
 
 GenMaster applies one set of instructions to every row of a CSV, each row on its own. Typical
