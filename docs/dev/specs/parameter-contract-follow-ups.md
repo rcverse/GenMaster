@@ -20,9 +20,8 @@ the provider-surface slices and left outside those slices' fixes:
 - Starting the same production recipe twice within one timestamp second can collide on
   its generated run name. The existing refusal preserves the first run.
 
-The release verification record is
-[2026-10-19-provider-surface-live-gate.md](../reviews/2026-10-19-provider-surface-live-gate.md).
-Review each observation on its own evidence if that area is changed; none authorises an
+They come from the 2026-10-19 provider-surface live gate, whose record is in git history
+(`git log --diff-filter=D -- docs/dev/reviews/`). Review each observation on its own evidence if that area is changed; none authorises an
 automatic repair or another live provider call.
 
 ## Deferred provider-surface scope

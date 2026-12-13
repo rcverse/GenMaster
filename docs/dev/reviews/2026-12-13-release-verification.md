@@ -1,8 +1,8 @@
 # GenMaster 0.1.0 release verification
 
-Status: open until the owner's live runs and skill evaluation are recorded below (release plan
-step 6). Replaces `2026-10-19-provider-surface-live-gate.md` once complete; retire both with
-the release plan when the release is published.
+Status: open until the skill evaluation is recorded below (release plan step 6). This is the
+current live verification record; retire it with the release plan when the release is
+published.
 
 Tree: `main` at `41f4838`, version 0.1.0.
 
@@ -45,11 +45,48 @@ strings found nothing. The wheel installs into a clean Python 3.12 environment w
 dependencies (google-genai 3.9.0, openai 3.68.0); `genmaster --version` and the printed
 skill's `genmaster-version` read 0.1.0.
 
-## Live runs (owner)
+## Live runs
 
-Pending. Kit outside the repository at `~/Dev/genmaster-live-check` (`LIVE-RUN.md`): one
-3-item run per API format, with a PDF attachment at `media_resolution: medium` on Gemini.
-`prepare.sh` was checked without keys: it authors the recipes and saves three previews.
+Run on 2026-12-13 from `~/Dev/genmaster-live-check` (outside the repository) with
+GenMaster 0.1.0 at `68b9ca4`, google-genai 3.9.0 and openai 3.68.0 from the lock. The
+three previews were saved with both keys stripped; the owner approved them once, after
+choosing the cheapest settings: `thinking_level: low` on every recipe and
+`media_resolution: low` on the Gemini PDF (the kit's `prepare.sh` authors `medium` with no
+thinking level; `recipe update` changed both before the previews were saved). Each run
+sent the same 3 items (`title` and `abstract`; item 1's PDF to Gemini only) under the
+same two-property strict schema (`topic`, `summary`).
+
+| Format | Model (as reported) | Preview | Run | Rows | Dispatches | Schema | Export |
+| --- | --- | --- | --- | --- | ---: | --- | --- |
+| gemini | gemini-3.8-flash | `c536750e4a223432` | `gemini-production-20261213-061609` | 3 of 3 completed | 3 | 3 valid | full, 3 rows |
+| openai-responses | gpt-6-luna | `26cc4c5521d90345` | `responses-production-20261213-061620` | 3 of 3 completed | 3 | 3 valid | full, 3 rows |
+| openai-chat | gpt-6-luna | `0d936bc1fdb71079` | `chat-production-20261213-061623` | 3 of 3 completed | 3 | 3 valid | full, 3 rows |
+
+- **Outcomes.** All nine rows completed on their first attempt with direct extraction and
+  no automatic retry (one `dispatched` event per row). The previews' request-fields lines
+  were `generation_config.thinking_level=low, response_format=json, store=false, document
+  (…, media_resolution=low)`, `reasoning.effort=low, text.format=json_schema (strict),
+  store=false` and `reasoning_effort=low, response_format=json_schema (strict)`; no
+  provider refused a field.
+- **Schema.** Every `parsed_output` was validated against `schema.json` with `jsonschema`
+  outside GenMaster: nine valid. As before, a valid answer and an echoed strict format do
+  not prove provider enforcement.
+- **PDF at low resolution.** Gemini item 1 completed with no provider error, and its
+  summary carries the PDF's content (feedback within a day against a week, largest effect
+  on drafts), which the CSV row does not hold. Its input was 323 tokens against 63 and 68
+  for the text-only items; the difference of about 257 matches the 280-token `low` figure
+  on Google's media-resolution page better than the 560-token default, so the field
+  appears to take effect. `medium` was not sent.
+- **Tokens and cost.** Gemini 454 in / 88 out; Responses 298 / 165; Chat 307 / 214
+  (reasoning tokens included in output). At the standard prices read on 2026-12-13
+  (gemini-3.8-flash US$0.75 / US$3.75, gpt-6-luna US$0.10 / US$0.50 per million) the
+  estimate is under US$0.001; not checked against an invoice.
+- **Export.** `run export` wrote a non-partial xlsx per run (`Results` sheet: `id`,
+  `title`, `abstract`, `pdf`, `topic`, `summary`; 3 data rows each).
+
+Not covered live: `medium` and higher resolutions, thinking levels other than `low`,
+customized prompt mode, 429 and cut-off replies, batch, and endpoints other than Google's
+and OpenAI's.
 
 ## Skill evaluation (owner)
 
