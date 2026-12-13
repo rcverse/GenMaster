@@ -240,3 +240,11 @@ each step.
   the schema, every run exported in full; the PDF row succeeded at `low` and its input tokens
   match the low figure. `medium` was not sent. The October live-gate record is retired.
   Next: the skill evaluation.
+- 2026-12-13 (skill evaluation): Step 6 skill evaluation done, `c752bda`. A fresh
+  subagent given only `docs/for-agents.md` and a five-line task completed a run against the
+  Chat loopback stub; it waited for a yes to each saved preview and asked before reading
+  data, apart from one read of the task CSV before it reached the skill. Two proposed fixes
+  (look-consent placed before the fit check in `docs/for-agents.md`; `setup.md` naming the
+  home-directory install location and a work-folder virtual environment) await the owner.
+  Step 6 awaits the owner's acceptance of the evidence. Step 5: the README trim (280 lines,
+  workspace tree moved to the reference) awaits the owner's review of the diff.
