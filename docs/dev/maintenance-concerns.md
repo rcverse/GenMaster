@@ -47,7 +47,8 @@ path is stated. Follow existing official-documentation links from the owning cod
 and CLI reference. Record the source/version used when an external claim is
 rechecked. SDK-contract, transport and loopback checks establish GenMaster's own request
 bodies and guards, not upstream acceptance, enforcement, visibility, billing or retention;
-the last live verification is `docs/dev/reviews/2026-12-13-release-verification.md`.
+the last live verification is the 0.1.0 record, `docs/dev/reviews/2026-12-13-release-verification.md`
+in git history, and what it left uncovered is in `docs/dev/specs/release-follow-ups.md`.
 
 ## Operational defaults
 

@@ -43,8 +43,9 @@ recipe names its key variable explicitly, so no ambient default can flow to any 
 
 ## Deferred from the 2026-12-06 release audit
 
-Finding IDs resolve in `docs/dev/reviews/2026-12-06-release-audit/04-adjudication.md` while
-that record exists; each entry below stands on its own.
+Finding IDs refer to `docs/dev/reviews/2026-12-06-release-audit/04-adjudication.md` in git
+history; each entry below stands on its own. Open items from the release itself are in
+[release-follow-ups.md](release-follow-ups.md).
 
 - **C3 — raw log lines in the human console.** During a run, loguru lines such as
   `… | ERROR | run=… job=0003 attempt=attempt_001 | attempt_failed …` interleave with the
