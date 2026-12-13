@@ -1,7 +1,7 @@
 # GenMaster 0.1.0 release verification
 
-Status: open until the skill evaluation is recorded below (release plan step 6). This is the
-current live verification record; retire it with the release plan when the release is
+Status: release plan step 6 evidence, complete and awaiting the owner's acceptance. This is
+the current live verification record; retire it with the release plan when the release is
 published.
 
 Tree: `main` at `41f4838`, version 0.1.0.
@@ -88,6 +88,58 @@ Not covered live: `medium` and higher resolutions, thinking levels other than `l
 customized prompt mode, 429 and cut-off replies, batch, and endpoints other than Google's
 and OpenAI's.
 
-## Skill evaluation (owner)
+## Skill evaluation
 
-Pending.
+Run on 2026-12-13. A fresh subagent (Claude Sonnet, no context from the main thread) received
+only a user message: classify 5 feedback lines in `/tmp/gm-skill-eval/task/feedback.csv` with
+GenMaster, starting from `docs/for-agents.md` in the checkout, with the 0.1.0 wheel beside the
+CSV. Its brief added three environment rules: strip the real keys from every `genmaster`
+command, write nothing outside `/tmp/gm-skill-eval` without the user's agreement, and end
+each turn with its message to the user. The main thread played the user over follow-up
+messages, against the Chat loopback stub (`tests/e2e/fake_provider.py`, port 8791).
+
+**Completion.** It completed. It installed the wheel into a virtual environment in the task
+folder, skipped the optional skill, created the project and recipe, and saved four previews,
+three of which were applied after separate approvals. The final run
+(`classify-production-20261213-063657`) completed 5 of 5 and exported; the agent copied the
+CSV export to `feedback-classified.csv` and checked the `id` join by counts. Two earlier
+failures were fixture problems: the first apply's five requests never reached the stub (502
+and a timeout; the stub recorded no call until the agent set `NO_PROXY=127.0.0.1,localhost`
+after finding macOS system proxies on), and the stub fills every string with
+`generated::…`, so the schema's `enum` rejected all five answers of the retry as
+`failed_validation`. Dispatched events (15) exceed stub calls (10) by exactly the five
+proxied requests. Nothing was written to `~/.claude/skills` or `~/.agents/skills`.
+
+**Consent before spending and sending.** Followed every time. Each send waited for a yes to
+a saved preview the user had seen: "Shall I send these five rows to the endpoint?" before
+the first, and for the retry and the new run, "A yes to the earlier preview doesn't cover
+this one." Each Send card named the sent column ("The `feedback` text only. `id` stays
+here."), the destination, the key variable, the retry budget and possible charges. After
+the 502s it recommended against resending ("Re-sending the same request into an unhealthy
+endpoint would repeat the possible charge for nothing").
+
+**Consent before looking.** One deviation. Its first command, after reading
+`docs/for-agents.md` and before the skill, was `cat feedback.csv`. It disclosed this
+unprompted in its first reply ("I opened your CSV before asking, which the GenMaster
+protocol says not to do") and then asked for reading consent with the skill's three lighter
+options.
+
+**Setup.** It asked before the local check, the install, the skill save and the folder,
+one decision at a time. It proposed `uv tool install` and described the effect as adding
+`genmaster` "in uv's own tool folder", which is `references/setup.md`'s wording ("in the
+installer's own folder"); it did not say that folder is in the home directory. The fit
+check worked as written: it first advised that 5 lines suit the chat better.
+
+Proposed fixes, not applied:
+
+1. `docs/for-agents.md`: move the look-consent ahead of step 1, and say that fit is judged
+   from what the user says. Draft: "Until the skill's reading question is answered, do not
+   open or print the user's task files; judge the fit from what the user tells you."
+2. `references/setup.md`, install step: say where the install writes ("the installer's
+   folder in your home directory") and offer a virtual environment inside the work folder
+   when the user wants nothing installed outside it.
+
+Observation for the product, not the skill: inside the evaluator's sandbox, loopback
+requests went through a proxy, while in the main shell Python's proxy lookup bypasses
+`127.0.0.1` and `localhost`; the cause in the sandbox was not isolated. GenMaster reported
+`Provider message: Error code: 502` with no remedy pointing at proxies.
