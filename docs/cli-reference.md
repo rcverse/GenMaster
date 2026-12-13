@@ -491,8 +491,26 @@ folders remain. Consumption evidence survives cleanup. Immediate forced terminat
 second Ctrl-C and SIGKILL, bypasses cleanup and can leave unfinished files. There is no sweep.
 
 Runs freeze their configuration and assets. Parameter contract version 4 gates new dispatch;
-a frozen run is never reinterpreted under newer parameter rules. The [workspace tree](../README.md#files-on-disk)
-shows the artifact layout.
+a frozen run is never reinterpreted under newer parameter rules. The workspace lays out its
+artifacts like this:
+
+```text
+genmaster/
+  .gitignore            # keeps keys, data copies and runs out of version control
+  plans/                # saved previews
+  projects/
+    papers/
+      project.yaml
+      .env              # your provider key
+      inputs/source.csv # the project's copy of your data
+      recipes/summary/  # recipe.yaml, prompt files, schema.json
+      runs/RUN/
+        run.json        # manifest and approvals
+        frozen/         # the recipe, prompts and schema the run used
+        jobs.jsonl      # the items the run froze
+        events.jsonl    # every request, answer and decision, append-only
+        exports/
+```
 
 Prepared request evidence in `events.jsonl` records intent: the resolved recipe and
 configured model, the execution mode (`sync` or `batch`), the rendered prompt text, its frozen job identity, the effective provider extras,

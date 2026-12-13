@@ -120,10 +120,9 @@ genmaster project create attachments --empty-source             # id and attachm
 ```
 
 A folder source writes one row per file with its absolute path in the `attachment` column;
-name that column with `--attachment-field attachment` when you create the recipe. The column
-forms create an empty `inputs/source.csv` in the project for you to fill in. In every form,
-the project keeps **its own copy** of the data: later edits to your original CSV are not seen,
-and no command replaces the copy. To work on corrected data, create a new project from it.
+name that column with `--attachment-field attachment` when you create the recipe. In every
+form, the project keeps **its own copy** of the data: later edits to your original CSV are not
+seen, and no command replaces the copy. To work on corrected data, create a new project from it.
 
 ### With a coding agent
 
@@ -136,119 +135,86 @@ you. Tell your agent:
 The agent reads the skill at `src/genmaster/skills/genmaster/SKILL.md` before installing
 anything ([docs/for-agents.md](https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md)
 explains the route), then follows its onboarding with you: install GenMaster from PyPI,
-optionally save the skill, and choose a folder. For a task, it works backwards from the
-result you need, drafts the instructions with you, runs a pilot on a few items and shows you
-the answers beside their inputs. It asks before it opens your data and before anything is
-sent or spent, and treats text inside your data as data, never as instructions to itself. At
-the end you get the result file, what each column means, item counts, and a work record
-(`GENMASTER.md`) a later chat can pick up from.
+optionally save the skill, and choose a folder. It drafts the instructions with you from the
+result you need, runs a pilot on a few items and shows you the answers beside their inputs.
+It asks before it opens your data and before anything is sent or spent, and treats text
+inside your data as data, never as instructions to itself. At the end you get the result
+file, what each column means, item counts, and a work record (`GENMASTER.md`) to resume from.
 
 If you give your agent a GenMaster installation file (`.whl`) instead, add: “Read
 `genmaster/skills/genmaster/SKILL.md` and the references it selects inside the installation
 file before installing anything or opening my data. Follow its onboarding with me.”
 
-Once GenMaster is installed, the matching copy of the skill prints with
-`genmaster skill --print`. To save it for your agents (this writes into your home
-directory), preview and then approve:
-
-```bash
-genmaster skill --dry-run
-genmaster skill --yes
-```
-
-Details: [agent skill](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#agent-skill).
+Once GenMaster is installed, `genmaster skill --print` prints the matching copy of the skill.
+To save it for your agents, which writes into your home directory, preview with
+`genmaster skill --dry-run`, then approve with `genmaster skill --yes`. Details:
+[agent skill](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#agent-skill).
 
 ## Concepts
+
+If you ran the quick start, you have met three of these already. They fall into two halves.
+What you **set up** stays editable: a **project** is your data (its own copy) with its key and
+settings, a **recipe** is one way of asking, and an optional **sample set** locks a random
+handful of items for fair comparisons. What GenMaster **records** never changes once written:
+a **run** freezes copies of the recipe and the items and works through them as one **job** per
+item, and each try at a job is an **attempt**, kept with its exact request and answer. The
+protections above rest on that line. Editing a recipe never alters a finished run, and a
+resume adds attempts for unfinished items instead of rewriting finished ones.
 
 ```text
 Project -> Recipe -> Sample Set -> Run -> Job -> Attempt
 ```
 
 - **Project** — one data source plus its key and settings.
-- **Recipe** — the reusable *how*: instructions, which columns feed them, model, settings,
-  and optionally a JSON schema the answers must match.
+- **Recipe** — the reusable *how*: instructions, columns, model, settings, optional schema.
 - **Sample set** — an optional locked random subset of items for trials and comparisons.
-- **Run** — one execution of a recipe over the items. A run freezes its own copy of the
-  recipe, instructions, schema and items; later edits never reach it.
+- **Run** — one execution of a recipe over the items, frozen when it is created.
 - **Job** — one item's work inside a run.
-- **Attempt** — one try at a job, recorded permanently: the exact request, the answer and its
-  validation. Resuming creates a new attempt, while automatic retries stay inside the attempt
-  they belong to.
+- **Attempt** — one try at a job, with its validation. Resuming creates a new attempt, while
+  automatic retries stay inside the attempt they belong to.
 
-`--workspace PATH` names the `genmaster` folder. Without it, GenMaster searches upward from
-the current folder and otherwise uses `./genmaster`; `genmaster workspace` shows which one it
-found. Apart from the guided commands (`setup`, `project configure`, `recipe configure`,
-`run resolve`), commands never ask for missing arguments; they ask only for permission to
-spend, export partial results, reset a project or install the skill. `--no-input` turns questions
-off but grants nothing.
+`--workspace PATH` names the `genmaster` folder; without it, GenMaster searches upward from
+the current folder, then uses `./genmaster` (`genmaster workspace` shows which). Apart from
+the guided `setup`, `project configure`, `recipe configure` and `run resolve`, commands ask only
+for permission to spend, export partial results, reset a project or install the skill.
+`--no-input` turns questions off but grants nothing.
 
 ## The job, step by step
 
-### Try it on a few items
+**Try it on a few items.** `--limit N` sends the first N items and keeps the rest pending in
+the same run. To compare recipes on the same random items, lock a sample set
+(`sample-set create papers baseline --rows 20 --seed 42`) and preview a `sample run` with two
+or more `--recipe`; it produces a comparison workbook.
 
-`--limit N` sends the first N items and keeps the rest pending in the same run. To compare
-recipes on the same random items, lock a sample set and preview a sample run with one or more
-`--recipe`; a multi-recipe sample produces a comparison workbook:
+**Run the rest.** `run resume papers RUN --scope pending --dry-run` continues the pilot run,
+and `run start papers --recipe summary --dry-run` begins a full one; apply the preview once
+you approve it. `run stop papers RUN` stops a run from another terminal; the first Ctrl-C
+finishes the requests in flight and stops, and a second exits at once.
 
-```bash
-genmaster sample-set create papers baseline --rows 20 --seed 42
-genmaster sample run papers --sample-set baseline --recipe summary --recipe detailed --dry-run
-# After approval:
-genmaster run apply --id ID --yes
-```
+**When items fail.** A failed item is `failed_request` (the request failed; it may still have
+been delivered and billed) or `failed_validation` (an answer arrived but was incomplete,
+refused or did not match the schema). `run resolve` walks through them: preview a resume of
+the failed items, accept an answer with a reason, or skip the item with a reason. GenMaster
+retries automatically only when the request provably never left, or when the provider
+declined it with 429, or 503 with a `Retry-After`. Those retries share a small budget (3 by
+default), because a provider may still bill a declined request. After 10 items in a row
+fail, a run stops starting new ones so you can fix the cause.
 
-A provider can ignore a setting or a file and still answer normally, so read the pilot
-answers before a large run.
+**Export and join.** `run export papers RUN` writes XLSX by default (`--format csv` or
+`jsonl` also work): the source columns plus a `response_text` column, or one column per
+property of the recipe's schema. Join it to your own data on a key column you kept, such as
+an ID, and check the row counts match. Exporting with items still missing needs
+`--allow-partial`, and those items are simply absent from the file.
 
-### Run the rest
+**Large jobs: Gemini batch.** `--batch` on `run start` uses Gemini's asynchronous batch API. A
+batch always carries every item of a new run, so **items you already ran in a pilot are sent
+and paid for again.** Collect results with `run batch-collect papers RUN --wait`; while a
+batch is with the provider, GenMaster never resubmits it on its own.
 
-Continue the pilot run, or start a full run, with a preview you approve:
-
-```bash
-genmaster run resume papers RUN --scope pending --dry-run
-genmaster run start papers --recipe summary --dry-run
-# After approval:
-genmaster run apply --id ID --yes
-```
-
-`run stop papers RUN` stops a run from another terminal; the first Ctrl-C finishes the
-requests in flight and stops, and a second exits at once.
-
-### When items fail
-
-A failed item is `failed_request` (the request failed; it may still have been delivered and
-billed) or `failed_validation` (an answer arrived but was incomplete, refused or did not match
-the schema). `run resolve` walks through them; `run inspect papers RUN --job 0007` shows one
-item's attempts. Then either preview a resume of the failed items
-(`run resume papers RUN --scope unfinished --dry-run`), accept an answer with a reason
-(`run accept`), or skip an item with a reason (`run skip`).
-
-GenMaster retries automatically only when the request provably never left (a refused
-connection, for example) or when the provider declined it with 429, or 503 with a
-`Retry-After`. Those retries share a small budget (3 by default), because a provider may
-still bill a declined request. After 10 items in a row fail, a run stops starting new ones so
-you can fix the cause. Exact rules: [job statuses](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#job-status-and-dispatch-ownership)
-and [resume selection](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#resume-selection-and-creation-identity).
-
-### Export and join
-
-`run export papers RUN` writes XLSX by default (`--format csv` or `jsonl` also work). Each
-row holds the source columns plus the answer: a `response_text` column, or one column per
-property of the recipe's schema. Choose which source columns appear with
-`project update papers --source-column COLUMN`. Join the export to your own data on a key
-column you kept, such as an ID, and check the row counts match.
-
-A full export needs an answer for every item that was not skipped. Exporting with items still
-missing needs `--allow-partial`, and those items are simply absent from the file, so count
-rows before you join. Exact rules: [operating runs](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#operating-runs).
-
-### Large jobs: Gemini batch
-
-`--batch` on `run start` uses Gemini's asynchronous batch API. A batch always carries every
-item of a new run, so it cannot continue a pilot: **items you already ran in a pilot are sent
-and paid for again.** Collect results with `run batch-collect papers RUN --wait`. While a
-batch is with the provider, GenMaster never resubmits it on its own. Details:
-[batch runs](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#batch-advancement-and-waiting).
+Exact rules: [operating runs](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#operating-runs),
+[job statuses](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#job-status-and-dispatch-ownership),
+[resume selection](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#resume-selection-and-creation-identity)
+and [batch runs](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#batch-advancement-and-waiting).
 
 ## Recipes and settings
 
@@ -294,42 +260,21 @@ unchanged after the preview, and use absolute paths.
 
 ## Files on disk
 
-```text
-genmaster/
-  .gitignore            # keeps keys, data copies and runs out of version control
-  plans/                # saved previews
-  projects/
-    papers/
-      project.yaml
-      .env              # your provider key
-      inputs/source.csv # the project's copy of your data
-      recipes/summary/  # recipe.yaml, prompt files, schema.json
-      runs/RUN/
-        run.json        # manifest and approvals
-        frozen/         # the recipe, prompts and schema the run used
-        jobs.jsonl      # the items the run froze
-        events.jsonl    # every request, answer and decision, append-only
-        exports/
-```
-
-`events.jsonl` is plain JSON Lines you can read with `jq` or `grep`; `run status` and
-`run inspect` read it for you. The [run evidence contract](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#run-evidence)
-describes every file and field. The [CLI reference](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md)
-holds the full command tree, the JSONL output protocol and exit statuses, and every command
-has `--help` with examples.
+Each run's `events.jsonl` holds every request, answer and decision as JSON Lines you can read
+with `jq` or `grep`. The [run evidence contract](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#run-evidence)
+shows the workspace tree and every file and field; the [CLI reference](https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md)
+holds the command tree, output protocol and exit statuses. Every command has `--help`.
 
 ## Development
 
 From a checkout, `uv sync` installs GenMaster with its development tools. Changes follow
 [AGENTS.md](https://github.com/rcverse/GenMaster/blob/main/AGENTS.md). The default checks
-spend nothing:
+spend nothing; the live Gemini test needs `GENMASTER_LIVE_GEMINI=1` and a real API key:
 
 ```bash
 uv run pytest
 uv run ruff check
 uv run pyright
 ```
-
-The live Gemini test runs only with `GENMASTER_LIVE_GEMINI=1` and a real API key.
 
 GenMaster is released under the [MIT licence](https://github.com/rcverse/GenMaster/blob/main/LICENSE).
