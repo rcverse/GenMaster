@@ -232,3 +232,11 @@ each step.
   checks (twine, secret and path scan, clean install) and Google's model status; the live-run
   kit is at `~/Dev/genmaster-live-check`. Open for the owner: the live runs (paid), the skill
   evaluation, then step 7 (make the repository public, publish to PyPI).
+- 2026-12-13 (live check): Step 6 live runs done, `68a46d6`. The owner approved three
+  previews after choosing the cheapest settings (`gemini-4-hydrogen` costs twice
+  `gemini-3.8-flash` on Google's pricing page, so the default model stayed, with
+  `thinking_level: low` everywhere and the PDF at `media_resolution: low`). Gemini,
+  Responses and Chat each completed 3 of 3 on first attempt, all nine answers valid against
+  the schema, every run exported in full; the PDF row succeeded at `low` and its input tokens
+  match the low figure. `medium` was not sent. The October live-gate record is retired.
+  Next: the skill evaluation.
