@@ -265,3 +265,14 @@ each step.
   `--version` prints 0.1.0 and `skill --print` works. PyPI returns 404 for `genmaster` and
   `gen-master`. Waiting for the owner: the loopback-proxy decision, the upload route, a push
   of `main` before the repository goes public, and the step 7 go-ahead.
+- 2026-12-13 (loopback proxy fix): `4841679` sends loopback endpoints direct in every format
+  (OpenAI and Chat through the SDK client's mounts, Gemini through `HttpOptions.client_args`);
+  remote endpoints keep the user's proxy. Gemini needed it too: the reference allows a custom
+  `base_url` on every format, and google-genai 3.x uses the same `httpx2` client. A new test
+  points every proxy variable at a refusing port for all three formats and fails without the
+  fix; the autouse fixture sets `NO_PROXY` for tests that call stubs with `urllib`. Full gate:
+  ruff and pyright clean, 2390 passed, 1 skipped; with every proxy variable at a dead port, the
+  suite went from 83 failures (75 Gemini wire tests) to the same 2390 passed. The system proxy
+  was off during this check, so the macOS-system-proxy route was not re-observed after the fix;
+  the environment-variable route was. Waiting for the owner: the version waiver, acceptance of
+  the step 6 evidence, the upload route, and the go-ahead for the first push.
