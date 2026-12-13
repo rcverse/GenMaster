@@ -13,11 +13,15 @@ def _no_real_provider_keys(request: pytest.FixtureRequest, monkeypatch: pytest.M
     """Remove real provider keys so every test names the dummy key it needs.
 
     The opt-in live Gemini smoke test is the one exception: it reads the real key itself.
+    Loopback traffic bypasses any proxy the shell exports, so tests that reach a stub
+    directly work behind one; test_loopback_proxy.py pins GenMaster's own bypass.
     """
     if request.node.path.name == "test_live_gemini.py":
         return
     for name in _REAL_KEY_VARIABLES:
         monkeypatch.delenv(name, raising=False)
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.setenv(name, "127.0.0.1,localhost,::1")
 
 
 @pytest.fixture

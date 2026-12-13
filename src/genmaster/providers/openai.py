@@ -15,7 +15,11 @@ from genmaster.errors import (
     ProviderTransientError,
 )
 from genmaster.project.models import RecipeGenerationConfig
-from genmaster.providers.contract import ControlDisposition, FormatContract
+from genmaster.providers.contract import (
+    ControlDisposition,
+    FormatContract,
+    loopback_proxy_mounts,
+)
 from genmaster.providers.errors import (
     ProviderErrorContext,
     contextualize_provider_error,
@@ -239,6 +243,16 @@ def prepare_request(
 # reach the endpoint its run records, whatever the shell sets.
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 
+
+def loopback_http_client(base_url: str) -> Any | None:
+    """An SDK HTTP client that reaches a loopback base URL directly; None for other hosts."""
+    mounts = loopback_proxy_mounts(base_url)
+    if mounts is None:
+        return None
+    from openai import DefaultHttpxClient
+
+    return DefaultHttpxClient(mounts=mounts)
+
 SUGGESTED_THINKING_LEVELS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
 
@@ -293,11 +307,13 @@ class OpenAIConnector:
 
         from openai import OpenAI
 
+        base_url = self.generation.base_url or DEFAULT_BASE_URL
         self._client = OpenAI(
             api_key=self.api_key,
-            base_url=self.generation.base_url or DEFAULT_BASE_URL,
+            base_url=base_url,
             timeout=self.SDK_TIMEOUT_SECONDS,
             max_retries=0,
+            http_client=loopback_http_client(base_url),
         )
         return self._client
 

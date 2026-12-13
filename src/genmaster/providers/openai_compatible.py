@@ -43,7 +43,7 @@ from genmaster.providers.models import (
     ProviderRequest,
     ProviderResponse,
 )
-from genmaster.providers.openai import DEFAULT_BASE_URL
+from genmaster.providers.openai import DEFAULT_BASE_URL, loopback_http_client
 from genmaster.types import SchemaMode
 
 # prepare_request() owns these chat.completions.create parameters outright; an
@@ -375,6 +375,7 @@ class OpenAICompatibleConnector:
             "max_retries": 0,
         }
         kwargs["base_url"] = self.generation.base_url or DEFAULT_BASE_URL
+        kwargs["http_client"] = loopback_http_client(kwargs["base_url"])
         self._client = OpenAI(**kwargs)
         return self._client
 

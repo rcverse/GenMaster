@@ -672,7 +672,9 @@ or plain HTTP on a literal loopback host. An omitted OpenAI endpoint resolves in
 and freezes as `https://api.openai.com/v1`; the authored recipe keeps the omission. Gemini
 keeps its own default endpoint. Dispatch uses the frozen URL and ignores the SDKs' environment
 overrides (`OPENAI_BASE_URL`, `GOOGLE_GEMINI_BASE_URL`, `GOOGLE_GENAI_USE_VERTEXAI`,
-`GOOGLE_GENAI_USE_ENTERPRISE`). Each format declares every curated control handled or refused
+`GOOGLE_GENAI_USE_ENTERPRISE`). An endpoint on a loopback host is reached directly, in every
+format: proxy settings from the environment or the operating system apply to every other
+endpoint but never carry loopback traffic. Each format declares every curated control handled or refused
 when the recipe is saved, before any spend. Here, "handled" means "written to this field"; it
 does not mean the provider uses or enforces it:
 

@@ -23,7 +23,11 @@ from genmaster.errors import (
     ProviderUploadError,
 )
 from genmaster.project.models import RecipeGenerationConfig
-from genmaster.providers.contract import ControlDisposition, FormatContract
+from genmaster.providers.contract import (
+    ControlDisposition,
+    FormatContract,
+    loopback_proxy_mounts,
+)
 from genmaster.providers.errors import (
     provider_resend_safety,
     provider_retry_after,
@@ -523,11 +527,14 @@ class GeminiConnector:
         from google.genai import types
 
         retry_options = types.HttpRetryOptions(attempts=0)
+        base_url = self.generation.base_url or DEFAULT_BASE_URL
+        mounts = loopback_proxy_mounts(base_url)
         http_options = types.HttpOptions(
             timeout=self.SDK_TIMEOUT_MILLISECONDS,
             retry_options=retry_options,
-            base_url=self.generation.base_url or DEFAULT_BASE_URL,
+            base_url=base_url,
             api_version=API_VERSION,
+            client_args={"mounts": mounts} if mounts else None,
         )
         client = genai.Client(vertexai=False, api_key=self.api_key, http_options=http_options)
         # google-genai's Interactions bridge translates this setting separately

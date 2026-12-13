@@ -166,3 +166,18 @@ def _is_loopback_literal(hostname: str) -> bool:
     if address.version == 4:
         return address in ipaddress.ip_network("127.0.0.0/8")
     return address == ipaddress.IPv6Address("::1")
+
+
+def loopback_proxy_mounts(base_url: str) -> dict[str, None] | None:
+    """HTTP client mounts that reach a loopback base URL directly; None for other hosts.
+
+    The SDKs' HTTP client reads proxy settings from the environment and, on macOS and
+    Windows, from the system, but not the system's bypass list, so it would send loopback
+    traffic (and the request's data and key) to a configured proxy. Remote endpoints keep
+    the user's proxy.
+    """
+    hostname = urlsplit(base_url).hostname
+    if hostname is None or not _is_loopback_literal(hostname):
+        return None
+    host = f"[{hostname}]" if ":" in hostname else hostname
+    return {f"all://{host}": None}
