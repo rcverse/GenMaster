@@ -248,3 +248,20 @@ each step.
   home-directory install location and a work-folder virtual environment) await the owner.
   Step 6 awaits the owner's acceptance of the evidence. Step 5: the README trim (280 lines,
   workspace tree moved to the reference) awaits the owner's review of the diff.
+- 2026-12-13 (step 7 preparation): Step 5 done, `c670e54` (README 280 lines, workspace tree in
+  the reference, concepts introduced as editable setup and frozen record). Publish prepared,
+  nothing outward done. Full local gate on `c670e54`: ruff and pyright clean; pytest 131
+  failed, 17 errors, 2239 passed. Cause: this Mac's system HTTP/HTTPS/SOCKS proxies are on,
+  and `httpx2` (the OpenAI SDK's client) reads them while ignoring the system bypass list, so
+  loopback stub traffic gets a proxy 502; Python's `urllib` bypasses loopback on the same
+  machine. With `NO_PROXY=127.0.0.1,localhost` the in-process failures pass (194 of 214 in
+  the affected files); the rest build a minimal or allowlisted subprocess environment (phase 8
+  processes, live-canary rehearsal, operator walk), and the two-process walk passes alone.
+  No code changed since `41f4838`, green in CI. Product finding for the owner: an
+  `openai-*` recipe pointed at a loopback server on a Mac with a system proxy fails with 502.
+  `uv build` into a clean directory and `twine check` pass; the sdist carries a
+  `pyproject.toml.orig` identical to `pyproject.toml` (written by `uv_build`). The wheel
+  installs into clean Python 3.12.9 (google-genai 3.9.0, openai 3.68.0, httpx2 2.18.1);
+  `--version` prints 0.1.0 and `skill --print` works. PyPI returns 404 for `genmaster` and
+  `gen-master`. Waiting for the owner: the loopback-proxy decision, the upload route, a push
+  of `main` before the repository goes public, and the step 7 go-ahead.
