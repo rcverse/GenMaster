@@ -235,3 +235,17 @@ def test_setup_uses_one_heading_and_exact_phase_copy(
     assert "A project owns one source CSV and the runs created from it." in output
     assert "2/3 Recipe" in output
     assert "genmaster recipe configure demo default" in output
+
+
+def test_completed_setup_recommends_a_pilot_preview(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from genmaster.cli.guided import setup
+
+    stream = _capture(monkeypatch)
+
+    setup._setup_outcome("demo", "summary")
+
+    output = " ".join(stream.getvalue().split())
+    assert "Preview a pilot on the first 20 rows" in output
+    assert "genmaster run start demo --recipe summary --limit 20 --dry-run" in output

@@ -145,8 +145,8 @@ def _setup_outcome(
         if recipe is None
         else [
             NextStep(
-                "Review a production plan",
-                f"genmaster run start {project} --recipe {recipe} --dry-run",
+                "Preview a pilot on the first 20 rows",
+                f"genmaster run start {project} --recipe {recipe} --limit 20 --dry-run",
             )
         ]
     )
