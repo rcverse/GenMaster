@@ -1,18 +1,11 @@
 # Release follow-ups
 
 Status: open items from the 0.1.0 release (published to PyPI, tagged `v0.1.0` and released
-on GitHub on 2026-12-14). The first item is due before 0.1.1; the rest need their own
-approval. Releases go through the `/release` project skill. The
+on GitHub on 2026-12-14). Each item needs its own approval. Releases go through the
+`/release` project skill and `.github/workflows/release.yml`, which publishes through PyPI
+trusted publishing; the first workflow release is the first live check of that publisher. The
 release plan, the 2026-12-06 release audit and the 0.1.0 verification record are in git
 history (`git log --diff-filter=D --name-only -- docs/`).
-
-## Before 0.1.1
-
-**Revoke the upload token (owner).** `.github/workflows/release.yml` publishes through PyPI
-trusted publishing (publisher: `rcverse/GenMaster`, workflow `release.yml`, environment
-`pypi`, which requires the owner's review), so no token is needed. Revoke every PyPI token
-for the account; 0.1.0 was uploaded with one. The first real workflow release is the
-first live check of the trusted publisher.
 
 ## Not covered by the 0.1.0 live runs
 
