@@ -25,7 +25,7 @@ from rich.progress import BarColumn, Progress, TextColumn
 from rich.table import Table
 from rich.text import Text
 
-from genmaster.app.runs import ExecutionProgressEvent
+from genmaster.app.runs import ExecutionProgressEvent, run_log_only
 from genmaster.cli.present import CLI_THEME, SYMBOLS, HumanScreen, KvGroup, semantic_heading
 
 _MAX_LAYOUT_WIDTH = 116
@@ -82,6 +82,8 @@ class RunProgressRenderer:
         self._current_run_name = context.run_name
         self._current_log_path = context.log_path
         self._total_jobs = context.total_jobs
+        # The monitor reports failures itself; log lines go to the run's log file only.
+        self._quiet_console = run_log_only()
 
     def __enter__(self) -> RunProgressRenderer:
         """Enter the execution screen before provider work starts."""
@@ -90,6 +92,7 @@ class RunProgressRenderer:
             if self._entered:
                 return self
             self._entered = True
+            self._quiet_console.__enter__()
             if self._should_render() and self._console.is_terminal:
                 self._start_live()
         return self
@@ -97,6 +100,7 @@ class RunProgressRenderer:
     def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> bool:
         del exc_value, traceback
         self.close()
+        self._quiet_console.__exit__(None, None, None)
         if exc_type is KeyboardInterrupt:
             HumanScreen("GenMaster · Run Cancelled").warning(
                 "Run cancelled by user.",

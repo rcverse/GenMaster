@@ -47,10 +47,6 @@ Finding IDs refer to `docs/dev/reviews/2026-12-06-release-audit/04-adjudication.
 history; each entry below stands on its own. Open items from the release itself are in
 [release-follow-ups.md](release-follow-ups.md).
 
-- **C3 — raw log lines in the human console.** During a run, loguru lines such as
-  `… | ERROR | run=… job=0003 attempt=attempt_001 | attempt_failed …` interleave with the
-  progress display, although the Attention block reports the same failure. Keep that sink out
-  of the human console, or show only the Attention block.
 - **C4 — remedies with placeholders.** Some remedies print `PROJECT RUN` where the names are
   known (the partial-export refusal: `genmaster run export PROJECT RUN --allow-partial`), and
   none carries the `--workspace` the user passed. Fill in known names and carry the option.

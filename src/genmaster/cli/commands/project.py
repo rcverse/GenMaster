@@ -151,7 +151,10 @@ def update(
         None,
         "--console-level",
         metavar="LEVEL",
-        help="Console log level: DEBUG, INFO, WARNING, or ERROR.",
+        help=(
+            "Level of log lines printed to stderr: DEBUG, INFO, WARNING, or ERROR. "
+            "A human run's progress display leaves them to the run log."
+        ),
     ),
     file_level: str | None = typer.Option(
         None,

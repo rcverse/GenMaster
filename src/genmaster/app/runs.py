@@ -2300,6 +2300,15 @@ def skip_run_output(
     skip_run_job(run_root, job_id, reason=reason)
 
 
+def run_log_only():
+    """Keep execution log lines out of the console, for a display that reports failures itself.
+
+    Every line still reaches the run's log file.
+    """
+
+    return console_logging(enabled=False)
+
+
 def _prepare_run_execution(run_root: Path, *, env_path: Path | None) -> ConnectorFor:
     """Return a per-recipe connector factory over the run's frozen recipe configs."""
 
