@@ -931,6 +931,8 @@ def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatc
     assert "Batch action" not in output
     export_part = output.split("Export Result", 1)[1]
     assert "Next action" not in export_part
+    assert "# Jobs" not in export_part
+    assert " ".join(export_part.split()).count("Rows completed 12") == 1
 
 
 def test_run_result_leads_with_counts_and_names_the_next_command(monkeypatch) -> None:

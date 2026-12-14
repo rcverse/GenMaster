@@ -796,11 +796,11 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Run", value.run_name),
                     ("Path", value.export_path),
                     ("Partial", value.partial),
+                    ("Rows", _count_line(value.job_counts)),
                     ("State", value.run_state),
                 ],
                 "▣",
             ),
-            KvGroup("Jobs", sorted(value.job_counts.items()), "#"),
         ]
     if isinstance(value, samples.SampleRunResult):
         groups = [
