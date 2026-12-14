@@ -2266,8 +2266,8 @@ def test_execute_run_start_emits_enriched_events_and_bounded_success_result(
     assert all(event.log_path.is_relative_to(result.run_path) for event in events)
     assert result.processed_job_ids == ["0001"]
     assert result.job_counts == {"completed": 1, "pending": 2}
-    assert result.run_state == "needs_resolution"
-    assert result.next_action == "resolve"
+    assert result.run_state == "incomplete"
+    assert result.next_action == "resume"
 
 
 def test_execution_progress_includes_failed_job_detail(
@@ -2443,7 +2443,7 @@ def test_allowed_partial_export_is_a_successful_typed_result(tmp_path: Path) -> 
 
     assert result.partial is True
     assert result.export_path.exists()
-    assert result.run_state == "needs_resolution"
+    assert result.run_state == "incomplete"
 
 
 def test_resume_accept_and_skip_return_complete_typed_results(

@@ -1362,6 +1362,12 @@ do not classify the record from that flag alone:
 | `run batch-collect` | The same summary and manifest paths, plus `data.reconciliation` and `data.wait_result` when waiting |
 | `run resume` | `data.run_state`, `data.job_counts`, `data.next_action`, `data.executed`, `data.batch_action`, and `data.empty_target_reason` |
 
+A synchronous run with pending rows and no failed row, such as a pilot or a run stopped before
+it finished, is `run_state=incomplete` with `next_action=resume`: preview
+`run resume PROJECT RUN --scope pending --dry-run` to continue it. Any `failed_request` or
+`failed_validation` row makes it `needs_resolution` with `next_action=resolve`, and a run with no
+pending or failed row is `complete`. A run that went through a batch keeps the batch rules below.
+
 A batch preparation/upload failure after runnable requests were recorded, or a definite
 batch-create rejection, is `submission_failed`: no batch was accepted,
 `batch_uncertain` is false, and `batch.submitted_job_count` is zero. Pending rows remain pending;

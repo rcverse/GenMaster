@@ -158,7 +158,8 @@ the same decisions with `run status`, `run inspect --job`, a resume preview, `ru
 
 Exit 0 means the command ran, not that the work is done: a dry run, a run drained by its first
 interrupt, a timed-out wait and a failed batch submission all exit 0. `run_state: complete` means the requests
-finished, not that the user's task is done. Report partial work as partial, give counts by
+finished, not that the user's task is done; `incomplete` means rows are still pending and none
+failed, as after a pilot. Report partial work as partial, give counts by
 state, and name the next decision that belongs to the user.
 
 In JSONL output a preview arrives as a `plan` event carrying `plan_id`. A run's state, counts

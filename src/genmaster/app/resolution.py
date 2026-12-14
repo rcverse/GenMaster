@@ -187,10 +187,13 @@ def _load_resolution(
         for category_id, label in _CATEGORY_LABELS.items()
         if any(category == category_id for _, category in categorized_jobs)
     ]
-    unresolved = any(
-        category.category_id
-        in {"pending", "request_failures", "validation_failures"}
-        for category in categories
+    present = {category.category_id for category in categories}
+    unresolved = bool(present & {"pending", "request_failures", "validation_failures"})
+    # Rows not yet sent, nothing failed and no batch: continued by resume, nothing to resolve.
+    only_pending = (
+        batch is None
+        and unresolved
+        and not present & {"request_failures", "validation_failures"}
     )
     actions = ["exit"]
     if not provider_owned:
@@ -218,12 +221,16 @@ def _load_resolution(
         run_state=(
             batch.state
             if batch is not None and provider_owned
+            else "incomplete"
+            if only_pending
             else "needs_resolution"
             if unresolved
             else "complete"
         ),
         next_action=app_runs.batch_next_action(batch)
         if provider_owned and batch is not None
+        else "resume"
+        if only_pending
         else "resolve"
         if unresolved
         else "export",

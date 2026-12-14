@@ -276,8 +276,8 @@ def test_resolution_read_work_and_facts_at_two_sizes(tmp_path, monkeypatch, reco
         assert view.export_ready_jobs == 1
         assert view.pending_jobs == size - 1
         assert view.failed_jobs == view.skipped_jobs == 0
-        assert view.partial and view.run_state == "needs_resolution"
-        assert view.next_action == "resolve"
+        assert view.partial and view.run_state == "incomplete"
+        assert view.next_action == "resume"
         assert view.actions == ["export_partial", "exit"]
         assert [(c.category_id, c.job_ids) for c in view.categories] == [
             ("pending", [f"{i:04d}" for i in range(2, size + 1)])

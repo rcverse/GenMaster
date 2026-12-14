@@ -333,7 +333,9 @@ class ExportReadiness:
         )
 
 
-def recommend_next_run_action(readiness: ExportReadiness) -> str:
+def recommend_next_run_action(
+    readiness: ExportReadiness, *, batch: BatchManifest | None = None
+) -> str:
     """Choose the next operator action from export readiness."""
 
     if (
@@ -342,6 +344,8 @@ def recommend_next_run_action(readiness: ExportReadiness) -> str:
         and readiness.export_ready_jobs == readiness.required_jobs
     ):
         return "export"
+    if batch is None and readiness.failed_jobs == 0 and readiness.pending_jobs > 0:
+        return "resume"
     return "resolve"
 
 
@@ -3103,7 +3107,7 @@ def _run_summary_and_readiness(run_root: Path) -> tuple[RunSummary, ExportReadin
         # No run command changes a sample run, so none is next.
         else None
         if manifest.run_type == "sample"
-        else recommend_next_run_action(readiness),
+        else recommend_next_run_action(readiness, batch=batch),
         run_path=run_root,
         log_path=resolve_run_log_path(run_root),
         batch_state=batch.state if batch is not None else None,
@@ -3180,14 +3184,12 @@ def _run_state(
     if executing:
         # In-flight rows carry dispatch markers until they finish; they are not failures yet.
         return "running"
+    if counts.get("failed_request", 0) + counts.get("failed_validation", 0) > 0:
+        return "needs_resolution"
     if counts.get("pending", 0) > 0:
-        return "needs_resolution"
-    if (
-        counts.get("failed_request", 0)
-        + counts.get("failed_validation", 0)
-        > 0
-    ):
-        return "needs_resolution"
+        # Rows not yet sent and nothing failed: a pilot or a stopped run, continued by resume.
+        # A run that went through a batch keeps needs_resolution: its submission comes first.
+        return "incomplete" if batch is None else "needs_resolution"
     return "complete"
 
 
