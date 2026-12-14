@@ -156,6 +156,6 @@ def test_recovery_reports_its_credential_as_unchecked_not_missing(
         app, ["--workspace", str(workspace), "run", "apply", "--id", plan["plan_id"]]
     )
     assert human.exit_code == 0, human.stdout
-    credential_lines = [line for line in human.stdout.splitlines() if "Credential" in line]
+    credential_lines = [line for line in human.stdout.splitlines() if "  Key " in line]
     assert credential_lines
     assert all("not checked" in line and "missing" not in line for line in credential_lines)

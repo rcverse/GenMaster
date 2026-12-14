@@ -169,9 +169,13 @@ union. Literal escaped field-shaped text contributes no field.
 Filenames are basenames: supplied file names in one-shot previews and canonical admitted
 names in production/sample/frozen-resume previews. Applied-ID recovery reports frozen
 roles, including for sample and resume, without reading original sources or dispatching.
-Human previews label Instructions file, Instruction fields, User template/User suffix and
-User fields. These fields describe prompt text; attachment columns retain their own
-existing disclosure.
+A human preview shows each recipe as one block: **To** (format, model and any base URL),
+**Key** (the variable and where it was found, or that it is missing), **Sends** (the sent
+fields and any attachment columns), **Asking** (the instructions file and any suffix, or in
+`customized` mode the user template and instruction template, each with its fields),
+**Answer**, **Settings** (only the settings that are set, beside concurrency and retries) and
+**Request** (the `request_fields` lines). Above the recipes, **Sending** gives the row count
+and its source.
 
 Each recipe preview also supplies `request_fields`: the exact request fields the recipe's
 requests carry, listed as `path=value` lines in the format's own spelling and projected

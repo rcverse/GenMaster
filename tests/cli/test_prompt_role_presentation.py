@@ -55,10 +55,16 @@ def test_prompt_roles_across_all_preview_kinds(tmp_path, mode, kind):
     human = CliRunner().invoke(app, ['--workspace', str(tmp_path / 'genmaster'),
                                      *args, '--dry-run'], env={'COLUMNS': '200', 'TERM': 'dumb'})
     assert human.exit_code == 0, human.output
-    for label in ['Instructions file', 'Instruction fields', 'User fields']:
-        assert label in human.stdout
-    assert ('User template' if mode == 'customized' else 'User suffix') in human.stdout
-    assert expected['instructions']['file'] in human.stdout
+    text = ' '.join(human.stdout.split())
+    instructions_file, user_file = expected['instructions']['file'], expected['user']['file']
+    sent = list(dict.fromkeys(expected['instructions']['fields'] + expected['user']['fields']))
+    assert f"Sends fields {', '.join(sent)}" in text
+    if mode == 'customized':
+        assert f'Asking template {user_file} with title' in text
+        assert f'instructions {instructions_file} with policy, title' in text
+    else:
+        assert f'Asking instructions {instructions_file}' in text
+        assert f'then suffix {user_file}' in text
 
 
 def test_user_only_and_default_without_suffix_have_explicit_role_shape(tmp_path):

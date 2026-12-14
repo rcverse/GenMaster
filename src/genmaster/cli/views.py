@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import typer
+from rich.text import Text
 
 from genmaster.app import projects, recipes, resolution, runs, samples, skills
 from genmaster.cli.present import (
+    SYMBOLS,
     AttemptLine,
     ErrorContext,
     HumanScreen,
     KvGroup,
+    NextStep,
     _infer_error_context,
     format_list,
     format_optional,
@@ -80,7 +83,32 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             target.note(value.summary.evidence_warning)
         for group in _result_groups(value):
             target.group(group)
+        run_result = value.run if isinstance(value, runs.WrapperRunResult) else value
+        if isinstance(run_result, (runs.ProductionRunResult, runs.ResumeRunResult)):
+            target.next_steps(
+                _next_run_step(
+                    run_result.project_name, run_result.run_name, run_result.next_action
+                )
+            )
     target.render()
+
+
+def _next_run_step(project: str, run: str, next_action: str | None) -> list[NextStep]:
+    """The command for a run's next action; every route a preview or local read."""
+
+    steps = {
+        "resume": ("Preview the rows not yet sent",
+                   f"genmaster run resume {project} {run} --dry-run"),
+        "resolve": ("Review the failed rows", f"genmaster run resolve {project} {run}"),
+        "export": ("Export the answers", f"genmaster run export {project} {run}"),
+        "batch-collect": (
+            "Collect the batch", f"genmaster run batch-collect {project} {run} --wait"
+        ),
+    }
+    if next_action not in steps:
+        return []
+    description, command = steps[next_action]
+    return [NextStep(description, command)]
 
 
 def render_collection(
@@ -162,161 +190,69 @@ def render_recipe_request_review(value: recipes.CreateRecipeRequest) -> None:
 
 
 def _plan_groups(value: object) -> list[KvGroup]:
+    # A preview answers, in order: what leaves the machine, where it goes, what each
+    # request asks, and whether the run can start. Unset settings are not sent, so they
+    # are not shown.
     if isinstance(value, runs.ProductionRunPlan):
-        groups = [
-            KvGroup(
-                "Run",
-                [
-                    ("Project", value.project_name),
-                    ("Source", value.source_file),
-                    ("Recipe", value.recipe_name),
-                    ("Run", value.run_name),
-                    ("Rows", value.row_count),
-                    ("Jobs this step", value.invocation_job_count),
-                    ("Recipe column", value.recipe_field),
-                    ("Resolution", value.resolution_message),
-                    ("Batch", value.batch_requested),
-                    ("Batch eligible", value.batch_eligible),
-                ],
-                "▶",
-            ),
-            KvGroup(
-                "Output",
-                [
-                    ("Structured", value.structured_output),
-                    ("Artifacts", value.artifact_destination),
-                    ("Log", value.log_path),
-                ],
-                "▣",
-            ),
-        ]
-        if value.recipe_breakdown:
-            groups.append(
-                KvGroup(
-                    "Recipe rows",
-                    [
-                        (
-                            item.recipe_name,
-                            f"{item.total_rows} rows, {item.named_rows} named, "
-                            f"{'known' if item.is_known else 'missing'}",
-                        )
-                        for item in value.recipe_breakdown
-                    ],
-                    "◉",
+        sending = f"{value.invocation_job_count} of {value.row_count} rows from {value.source_file}"
+        if value.job_limit is not None:
+            sending += f" (the first {value.invocation_job_count})"
+        rows: list[tuple[str, object]] = [("Sending", sending)]
+        if value.batch_requested:
+            rows.append(("", "as one Gemini batch"))
+        if value.recipe_field:
+            rows.append(
+                (
+                    "",
+                    f"recipe chosen per row by column {value.recipe_field}; "
+                    f"blank cells use {value.recipe_name}",
                 )
             )
-        for item in value.recipes:
-            groups.append(
-                KvGroup(
-                    f"Recipe · {item.recipe_name}",
-                    [
-                        ("Prompt mode", item.prompt_mode),
-                        ("Fields", format_list(item.selected_fields)),
-                        *_prompt_role_rows(item.prompt_roles, item.prompt_mode),
-                        ("Structured", item.structured_output),
-                        ("Attachment columns", format_list(item.attachment_path_fields)),
-                        ("Attachments", _attachment_summary(item.attachment_forecast)),
-                        ("Provider options column", item.provider_options_field),
-                        (
-                            "Credential",
-                            _credential(item.credential_source, item.credential_checked),
-                        ),
-                        *_generation_rows(
-                            item.generation, item.request_fields, item.schema_warnings
-                        ),
-                    ],
-                    "◉",
-                )
+            rows.extend(
+                ("", f"{item.recipe_name}: {item.total_rows} rows ({item.named_rows} named)"
+                 + ("" if item.is_known else ", no such recipe"))
+                for item in value.recipe_breakdown
             )
-        return groups
-    if isinstance(value, runs.WrapperRunPlan):
+        rows.append(("Run", f"{value.run_name} (new)"))
         return [
-            KvGroup(
-                "One-shot run",
-                [
-                    ("Project", value.project_name),
-                    ("Recipe", value.recipe_name),
-                    ("Run", value.run_name),
-                    ("Source", value.source_csv),
-                    ("Rows", value.row_count),
-                    ("Limit", value.limit),
-                    ("Prompt mode", value.prompt_mode),
-                    ("Prompt files", format_list(value.prompt_paths)),
-                    ("Fields", format_list(value.selected_fields)),
-                    *_prompt_role_rows(value.prompt_roles, value.prompt_mode),
-                    ("Attachment columns", format_list(value.attachment_path_fields)),
-                    ("Attachments", _attachment_summary(value.attachment_forecast)),
-                    ("Provider options column", value.provider_options_field),
-                    ("Credential", _credential(value.credential_source, value.credential_checked)),
-                    ("Structured", value.structured_output),
-                    ("Schema", value.schema_path),
-                    ("Batch", value.batch_requested),
-                    ("Batch eligible", value.batch_eligible),
-                    *_generation_rows(
-                        value.generation, value.request_fields, value.schema_warnings
-                    ),
-                ],
-                "▶",
-            ),
-            KvGroup(
-                "Artifacts",
-                [("Destination", value.artifact_destination), ("Log", value.log_path)],
-                "▣",
-            ),
+            KvGroup("Run", rows, "▶"),
+            *(_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes),
+        ]
+    if isinstance(value, runs.WrapperRunPlan):
+        count = min(value.limit, value.row_count) if value.limit else value.row_count
+        sending = f"{count} of {value.row_count} rows from {value.source_csv.name}"
+        if value.limit:
+            sending += f" (the first {count})"
+        rows = [("Sending", sending)]
+        if value.batch_requested:
+            rows.append(("", "as one Gemini batch"))
+        rows.append(
+            (
+                "Creates",
+                f"project {value.project_name} · recipe {value.recipe_name} · "
+                f"run {value.run_name}",
+            )
+        )
+        return [
+            KvGroup("One-shot run", rows, "▶"),
+            _recipe_group(value.recipe_name, _recipe_facts(value)),
         ]
     if isinstance(value, samples.SampleRunPlan):
-        groups = [
-            KvGroup(
-                "Sample",
-                [
-                    ("Project", value.project_name),
-                    ("Source", value.source_file),
-                    ("Sample set", value.sample_set_name),
-                    ("Recipes", format_list(value.recipe_names)),
-                    (
-                        "Planned runs",
-                        ", ".join(
-                            f"{name}={run_name}"
-                            for name, run_name in value.planned_run_names.items()
-                        ),
-                    ),
-                    ("Rows", value.selected_row_count),
-                    ("Jobs", value.total_jobs),
-                    ("Sample selection", value.sample_set_message),
-                    ("Recipe selection", value.recipe_message),
-                ],
-                "▶",
-            ),
-            KvGroup(
-                "Artifacts",
-                [
-                    ("Runs", value.run_artifacts_destination),
-                    ("Comparison", value.compare_destination),
-                ],
-                "▣",
-            ),
-        ]
-        groups.extend(
-            KvGroup(
-                f"Recipe · {item.recipe_name}",
-                [
-                    ("Prompt mode", item.prompt_mode),
-                    ("Fields", format_list(item.selected_fields)),
-                    *_prompt_role_rows(item.prompt_roles, item.prompt_mode),
-                    ("Structured", item.structured_output),
-                    ("Attachment columns", format_list(item.attachment_path_fields)),
-                    ("Attachments", _attachment_summary(item.attachment_forecast)),
-                    ("Provider options column", item.provider_options_field),
-                    ("Credential", _credential(item.credential_source, item.credential_checked)),
-                    *_generation_rows(
-                        item.generation, item.request_fields, item.schema_warnings
-                    ),
-                ],
-                "◉",
+        recipes_count = len(value.recipe_names)
+        rows = [
+            (
+                "Sending",
+                f"{value.selected_row_count} rows of sample set {value.sample_set_name} to "
+                f"{recipes_count} {'recipe' if recipes_count == 1 else 'recipes'} "
+                f"({value.total_jobs} requests)",
             )
-            for item in value.recipes
-        )
-        return groups
+        ]
+        if recipes_count > 1:
+            rows.append(("", f"then a workbook comparing {format_list(value.recipe_names)}"))
+        return [
+            KvGroup("Sample", rows, "▶"),
+            *(_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes),
+        ]
     if isinstance(value, samples.SampleSetPlan):
         return [
             KvGroup(
@@ -332,15 +268,13 @@ def _plan_groups(value: object) -> list[KvGroup]:
             )
         ]
     if isinstance(value, runs.ResumeRunPlan):
+        target_count = len(value.target_job_ids)
+        noun = "row" if target_count == 1 else "rows"
         resume_rows: list[tuple[str, object]] = [
-            ("Run", value.run_name),
-            ("Run path", value.run_root),
-            ("Recipe", value.recipe_name),
-            ("Resolution", value.resolution_message),
-            ("Scope", value.scope),
-            ("Limit", value.limit),
-            ("Jobs", format_list(value.target_job_ids)),
+            ("Sending", f"{target_count} {value.scope} {noun} of {value.run_name}"),
         ]
+        if value.target_job_ids:
+            resume_rows.append(("", f"jobs {_job_ranges(value.target_job_ids)}"))
         if value.batch_action:
             resume_rows.extend(
                 [
@@ -354,12 +288,10 @@ def _plan_groups(value: object) -> list[KvGroup]:
         if value.rerun_resolved:
             resume_rows.append(("Replay counts", str(value.replay_counts)))
         if value.batch_action is None:
-            target_count = len(value.target_job_ids)
-            target_noun = "job" if target_count == 1 else "jobs"
             resume_rows.append(
                 (
                     "Possibly billed",
-                    f"{value.possibly_billed_count} of {target_count} {target_noun} "
+                    f"{value.possibly_billed_count} of {target_count} {noun} "
                     "may already have cost money",
                 )
             )
@@ -376,39 +308,30 @@ def _plan_groups(value: object) -> list[KvGroup]:
                         "proof the request was free.",
                     )
                 )
-        resume_rows.append(("Log", value.log_path))
-        groups = [
+        resume_rows.append(("Run so far", _count_line(value.job_counts)))
+        return [
             KvGroup("Resume", resume_rows, "▶"),
-            KvGroup("Current jobs", sorted(value.job_counts.items()), "#"),
+            *(
+                _recipe_group(
+                    name,
+                    _RecipeFacts(
+                        generation=generation,
+                        prompt_mode=value.prompt_mode.get(name),
+                        selected_fields=value.selected_fields.get(name, []),
+                        prompt_roles=value.prompt_roles.get(name),
+                        structured_output=value.structured_outputs.get(name, False),
+                        attachment_path_fields=value.attachment_path_fields.get(name, []),
+                        attachment_forecast=None,
+                        provider_options_field=value.provider_options_field.get(name),
+                        credential_source=value.credential_source.get(name),
+                        credential_checked=value.credential_checked,
+                        request_fields=value.request_fields.get(name, []),
+                        schema_warnings=value.schema_warnings.get(name, []),
+                    ),
+                )
+                for name, generation in value.generations.items()
+            ),
         ]
-        groups.extend(
-            KvGroup(
-                f"Recipe · {name}",
-                [
-                    ("Prompt mode", value.prompt_mode.get(name)),
-                    ("Fields", format_list(value.selected_fields.get(name, []))),
-                    *_prompt_role_rows(value.prompt_roles.get(name), value.prompt_mode.get(name)),
-                    ("Structured", value.structured_outputs.get(name, False)),
-                    (
-                        "Attachment columns",
-                        format_list(value.attachment_path_fields.get(name, [])),
-                    ),
-                    ("Provider options column", value.provider_options_field.get(name)),
-                    (
-                        "Credential",
-                        _credential(value.credential_source.get(name), value.credential_checked),
-                    ),
-                    *_generation_rows(
-                        generation,
-                        value.request_fields.get(name, []),
-                        value.schema_warnings.get(name, []),
-                    ),
-                ],
-                "◉",
-            )
-            for name, generation in value.generations.items()
-        )
-        return groups
     if isinstance(value, skills.SkillInstallPlan):
         return [
             KvGroup(
@@ -429,6 +352,159 @@ def _plan_groups(value: object) -> list[KvGroup]:
             ),
         ]
     raise TypeError(f"No human plan renderer for {type(value).__name__}.")
+
+
+@dataclass(frozen=True)
+class _RecipeFacts:
+    """What one recipe's requests carry, as a preview shows it."""
+
+    generation: runs.RecipeGenerationConfig
+    prompt_mode: str | None
+    selected_fields: Sequence[str]
+    prompt_roles: PromptRoles | None
+    structured_output: bool
+    attachment_path_fields: Sequence[str]
+    attachment_forecast: runs.AttachmentForecast | None
+    provider_options_field: str | None
+    credential_source: str | None
+    credential_checked: bool
+    request_fields: Sequence[str]
+    schema_warnings: Sequence[str]
+
+
+def _recipe_facts(
+    item: runs.ProductionRecipePlan | samples.SampleRecipePlan | runs.WrapperRunPlan,
+) -> _RecipeFacts:
+    return _RecipeFacts(
+        generation=item.generation,
+        prompt_mode=item.prompt_mode,
+        selected_fields=item.selected_fields,
+        prompt_roles=item.prompt_roles,
+        structured_output=item.structured_output,
+        attachment_path_fields=item.attachment_path_fields,
+        attachment_forecast=item.attachment_forecast,
+        provider_options_field=item.provider_options_field,
+        credential_source=item.credential_source,
+        credential_checked=item.credential_checked,
+        request_fields=item.request_fields,
+        schema_warnings=item.schema_warnings,
+    )
+
+
+def _recipe_group(name: str, facts: _RecipeFacts) -> KvGroup:
+    """One recipe's requests: where they go, what they carry, ask and expect back."""
+
+    generation = facts.generation
+    prompt_mode = facts.prompt_mode
+    selected_fields = facts.selected_fields
+    prompt_roles = facts.prompt_roles
+    structured_output = facts.structured_output
+    attachment_path_fields = facts.attachment_path_fields
+    attachment_forecast = facts.attachment_forecast
+    provider_options_field = facts.provider_options_field
+    credential_source = facts.credential_source
+    credential_checked = facts.credential_checked
+    request_fields = facts.request_fields
+    schema_warnings = facts.schema_warnings
+
+    rows: list[tuple[str, object]] = [
+        (
+            "To",
+            f"{generation.api_format} · {generation.model}"
+            + (f" · {generation.base_url}" if generation.base_url else ""),
+        ),
+        ("Key", _key_text(generation.api_key_env, credential_source, credential_checked)),
+    ]
+    sends = f"fields {format_list(list(selected_fields))}"
+    if attachment_path_fields:
+        sends += f" · files from {format_list(list(attachment_path_fields))}"
+        if attachment_forecast is not None:
+            sends += f" ({_attachment_summary(attachment_forecast)})"
+    else:
+        sends += " · no files"
+    rows.append(("Sends", sends))
+    rows.extend(_asking_rows(prompt_roles, prompt_mode))
+    rows.append(("Answer", "JSON, checked against the schema" if structured_output else "text"))
+    rows.append(("Settings", _settings_line(generation, provider_options_field)))
+    if request_fields:
+        rows.append(("Request", format_list(list(request_fields))))
+    if schema_warnings:
+        rows.append(("Schema warnings", format_list(list(schema_warnings))))
+    return KvGroup(f"Recipe · {name}", rows, "◉")
+
+
+def _key_text(variable: str | None, source: str | None, checked: bool) -> Text:
+    name = variable or "key"
+    if not checked:
+        return Text(f"{name} not checked; recovery sends nothing", style="gm.muted")
+    where = {"project": "in the project's .env", "environment": "in your environment"}
+    if source in where:
+        return Text.assemble(
+            (f"{SYMBOLS['success']} ", "gm.success"), f"{name} found {where[source]}"
+        )
+    return Text.assemble((f"{SYMBOLS['error']} ", "gm.error"), f"{name} missing")
+
+
+def _asking_rows(roles: PromptRoles | None, mode: str | None) -> list[tuple[str, object]]:
+    if roles is None:
+        return [("Asking", f"{mode or 'default'} prompt")]
+    instructions = roles.instructions
+    if mode == "customized":
+        rows: list[tuple[str, object]] = [
+            ("Asking", f"template {roles.user.file} with {format_list(roles.user.fields)}")
+        ]
+        if instructions is not None:
+            rows.append(
+                ("", f"instructions {instructions.file} with {format_list(instructions.fields)}")
+            )
+    else:
+        rows = [("Asking", f"instructions {instructions.file if instructions else '–'}")]
+        if roles.user.file:
+            rows.append(("", f"then suffix {roles.user.file}"))
+    if roles.schema_block:
+        rows.append(("", f"schema appended to the instructions ({roles.schema_block})"))
+    return rows
+
+
+def _settings_line(
+    generation: runs.RecipeGenerationConfig, provider_options_field: str | None
+) -> str:
+    parts = [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
+    for label, setting in (
+        ("max output tokens", generation.max_output_tokens),
+        ("thinking", generation.thinking_level),
+        ("media resolution", generation.media_resolution),
+    ):
+        if setting is not None:
+            parts.append(f"{label} {setting}")
+    if generation.strict_schema:
+        parts.append("strict schema")
+    if generation.extra_body:
+        parts.append(f"extra body {format_list(sorted(generation.extra_body))}")
+    if provider_options_field:
+        parts.append(f"per-row options from {provider_options_field}")
+    return " · ".join(parts)
+
+
+def _job_ranges(job_ids: Sequence[str]) -> str:
+    """0005, 0006, 0007, 0009 -> 0005–0007, 0009."""
+
+    ranges: list[list[str]] = []
+    for job_id in job_ids:
+        if (
+            ranges
+            and job_id.isdigit()
+            and ranges[-1][-1].isdigit()
+            and int(job_id) == int(ranges[-1][-1]) + 1
+        ):
+            ranges[-1].append(job_id)
+        else:
+            ranges.append([job_id])
+    return ", ".join(group[0] if len(group) == 1 else f"{group[0]}–{group[-1]}" for group in ranges)
+
+
+def _count_line(counts: dict[str, int]) -> str:
+    return " · ".join(f"{status} {count}" for status, count in sorted(counts.items())) or "–"
 
 
 def _result_groups(value: object) -> list[KvGroup]:
@@ -553,16 +629,14 @@ def _result_groups(value: object) -> list[KvGroup]:
             KvGroup(
                 "Run",
                 [
-                    ("Project", value.project_name),
-                    ("Run", value.run_name),
+                    ("Rows", _count_line(value.job_counts)),
                     ("State", value.run_state),
                     *_execution_stop_rows(value.execution_stop),
-                    ("Next action", value.next_action),
-                    ("Request reused", value.request_reused),
+                    ("Run", value.run_name),
+                    *([("Request reused", True)] if value.request_reused else []),
                 ],
                 "▶",
             ),
-            KvGroup("Jobs", sorted(value.job_counts.items()), "#"),
             KvGroup(
                 "Artifacts",
                 [
@@ -659,11 +733,10 @@ def _result_groups(value: object) -> list[KvGroup]:
             KvGroup(
                 "Run",
                 [
-                    ("Project", value.project_name),
-                    ("Run", value.run_name),
+                    ("Rows", _count_line(value.job_counts)),
                     ("State", value.run_state),
                     *_execution_stop_rows(value.execution_stop),
-                    ("Next action", value.next_action),
+                    ("Run", value.run_name),
                     *(
                         [("No targets", value.empty_target_reason)]
                         if value.empty_target_reason is not None
@@ -677,7 +750,6 @@ def _result_groups(value: object) -> list[KvGroup]:
                 ],
                 "▶",
             ),
-            KvGroup("Jobs", sorted(value.job_counts.items()), "#"),
             KvGroup(
                 "Artifacts",
                 [("Run", value.run_path), ("Log", value.log_path)],

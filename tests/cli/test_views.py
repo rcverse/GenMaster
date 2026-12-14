@@ -105,7 +105,7 @@ def test_production_result_uses_domain_groups(monkeypatch) -> None:
 
     output = stream.getvalue()
     assert "▶ Run" in output
-    assert "# Jobs" in output
+    _assert_fact(output, "Rows", "completed 2")
     assert "▣ Artifacts" in output
     _assert_fact(output, "State", "ready_for_export")
     assert "Processed job ids" not in output
@@ -191,17 +191,17 @@ def test_production_forecast_shows_generation_attachment_and_batch_details(
         title="GenMaster · Run Preview",
     )
 
-    output = stream.getvalue()
-    assert "Recipe rows" in output
-    for label, value in (
-        ("Resolution", "Using requested recipe 'summary'."),
-        ("Batch eligible", "yes"),
-        ("Model", "model-a"),
-        ("Max output tokens", "500"),
-        ("Thinking level", "high"),
-        ("Attachments", "2 files; first: one.pdf, two.pdf"),
+    output = " ".join(stream.getvalue().split())
+    for fact in (
+        "Sending 3 of 3 rows from source.csv",
+        "as one Gemini batch",
+        "recipe chosen per row by column recipe; blank cells use summary",
+        "summary: 3 rows (2 named)",
+        "To gemini · model-a",
+        "files from attachment (2 files; first: one.pdf, two.pdf)",
+        "max output tokens 500 · thinking high",
     ):
-        _assert_fact(output, label, value)
+        assert fact in output, fact
 
 
 def test_one_shot_sample_and_resume_forecasts_keep_typed_facts(tmp_path: Path, monkeypatch) -> None:
@@ -272,18 +272,16 @@ def test_one_shot_sample_and_resume_forecasts_keep_typed_facts(tmp_path: Path, m
         title="Resume",
     )
 
-    output = stream.getvalue()
-    for label, value in (
-        ("Run", "one-shot-run"),
-        ("Source", "source.csv"),
-        ("Batch eligible", "yes"),
-        ("Planned runs", "summary=summary-sample-1"),
-        ("Runs", "runs"),
-        ("Run path", "runs/run-1"),
-        ("Resolution", "Using requested run 'run-1'."),
-        ("failed_request", "1"),
+    output = " ".join(stream.getvalue().split())
+    for fact in (
+        "Sending 2 of 2 rows from source.csv",
+        "Creates project generated · recipe summary · run one-shot-run",
+        "Sending 2 rows of sample set baseline to 1 recipe (2 requests)",
+        "Sending 1 unfinished row of run-1",
+        "jobs 0002",
+        "Run so far completed 1 · failed_request 1",
     ):
-        _assert_fact(output, label, value)
+        assert fact in output, fact
 
 
 def test_resume_forecast_shows_billing_risk_failure_reasons_and_disclosure(
@@ -319,7 +317,7 @@ def test_resume_forecast_shows_billing_risk_failure_reasons_and_disclosure(
     _assert_fact(
         output,
         "Possibly billed",
-        "1 of 2 jobs may already have cost money",
+        "1 of 2 rows may already have cost money",
     )
     assert "Failure reasons" in output
     assert "Rate limited: 1" in output
@@ -882,8 +880,9 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
     output = stream.getvalue()
     assert (
         len(re.findall(r"^  Provider options column\s+request_options\s*$", output, re.MULTILINE))
-        == 4
+        == 1
     )
+    assert output.count("per-row options from request_options") == 3
     assert "Unexpected error" not in output
 
 
@@ -932,3 +931,23 @@ def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatc
     assert "Batch action" not in output
     export_part = output.split("Export Result", 1)[1]
     assert "Next action" not in export_part
+
+
+def test_run_result_leads_with_counts_and_names_the_next_command(monkeypatch) -> None:
+    from genmaster.app import runs
+    from genmaster.cli.views import render_result
+
+    stream = _capture(monkeypatch)
+    render_result(
+        runs.ProductionRunResult(
+            "review", "v1-production-1", Path("/runs/v1"), Path("/runs/v1/run.log"),
+            {"completed": 4, "pending": 8}, ["0001"], "incomplete", "resume", None, False,
+        ),
+        title="Apply Result",
+    )
+
+    output = " ".join(stream.getvalue().split())
+    assert "Rows completed 4 · pending 8" in output
+    assert "State incomplete" in output
+    assert "genmaster run resume review v1-production-1 --dry-run" in output
+    assert "# Jobs" not in output

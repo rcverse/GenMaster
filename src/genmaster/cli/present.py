@@ -339,7 +339,7 @@ class HumanScreen:
         table.add_column(style="gm.label", no_wrap=True)
         table.add_column(overflow="fold")
         for label, value in group.rows:
-            table.add_row(f"  {label}", _stringify(value))
+            table.add_row(f"  {label}", value if isinstance(value, Text) else _stringify(value))
         if not group.rows:
             table.add_row("  –", "")
         return Group(semantic_heading(group.symbol, group.title), table)

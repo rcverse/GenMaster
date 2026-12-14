@@ -128,8 +128,7 @@ def test_run_start_plan_human_screen_marks_a_missing_credential(
     )
 
     assert invoked.exit_code == 0, invoked.stdout
-    assert "Credential" in invoked.stdout
-    assert "missing" in invoked.stdout
+    assert "GEMINI_API_KEY missing" in " ".join(invoked.stdout.split())
 
 
 def test_one_shot_plan_reports_credential_presence(
@@ -241,7 +240,7 @@ def test_plans_say_where_the_key_was_found(
     human = CliRunner().invoke(
         app, ["--workspace", str(tmp_path / "genmaster"),
               "run", "start", "demo", "--recipe", "summary", "--dry-run"])
-    assert "configured, from the project's .env" in human.stdout
+    assert "GEMINI_API_KEY found in the project's .env" in " ".join(human.stdout.split())
 
     create_run(RunCreateRequest(project_root=project_root, recipe_name="summary",
                                 run_type="production", run_name="run-1", sample_set_name=None))
