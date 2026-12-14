@@ -55,6 +55,10 @@ Done when: the owner has approved the bump and the notes.
 
 A dry run first is cheap and builds exactly what would ship:
 `gh workflow run release.yml -f bump=BUMP -f dry_run=true`, then `gh run watch RUN --exit-status`.
+Before the release run, confirm that
+`gh api repos/rcverse/GenMaster/environments/pypi --jq '[.protection_rules[].type]'` lists
+`required_reviewers`: GitHub creates a missing environment unprotected when a job names it,
+and the upload would then run without the owner's approval.
 Then the release: `gh workflow run release.yml -f bump=BUMP`. When the run reaches `publish`,
 tell the owner it is waiting for their approval in the Actions tab.
 
