@@ -664,8 +664,16 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("State", value.run_state),
                     *_execution_stop_rows(value.execution_stop),
                     ("Next action", value.next_action),
-                    ("No targets", value.empty_target_reason),
-                    ("Batch action", value.batch_action),
+                    *(
+                        [("No targets", value.empty_target_reason)]
+                        if value.empty_target_reason is not None
+                        else []
+                    ),
+                    *(
+                        [("Batch action", value.batch_action)]
+                        if value.batch_action is not None
+                        else []
+                    ),
                 ],
                 "▶",
             ),
@@ -717,7 +725,6 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Path", value.export_path),
                     ("Partial", value.partial),
                     ("State", value.run_state),
-                    ("Next action", value.next_action),
                 ],
                 "▣",
             ),
@@ -731,6 +738,11 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Sample set", value.sample_set_name),
                     ("Runs", format_list([item.run_name for item in value.runs])),
+                    *(
+                        [("Comparison", value.comparison_path)]
+                        if value.comparison_path is not None
+                        else []
+                    ),
                 ],
                 "▶",
             )

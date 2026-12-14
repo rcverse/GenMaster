@@ -51,7 +51,7 @@ def apply_saved_plan(
     )
     output.plan(plan, title="GenMaster · Saved Plan")
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Apply Dry Run")
+        output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
     if not consumed:
         if isinstance(plan, runs.ResumeRunPlan) and plan.batch_action == "abandon" and not yes:
@@ -192,7 +192,7 @@ def start(
         plan = output.save_preview(plan)
     output.plan(plan, title="GenMaster · Run Preview")
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Run Dry Run")
+        output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
     if plan.existing_run_root is not None:
         output.result(_run_execution(output, plan), title="GenMaster · Existing Run")
@@ -319,7 +319,7 @@ def one_shot(
         plan = output.save_preview(plan)
     output.plan(plan, title="GenMaster · One-shot Preview")
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · One-shot Dry Run")
+        output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
     if plan.existing_run_root is not None:
         output.result(
@@ -551,7 +551,7 @@ def resume(
         )
         return
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Resume Dry Run")
+        output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
     if plan.batch_action == "abandon" and not yes:
         output.fail(

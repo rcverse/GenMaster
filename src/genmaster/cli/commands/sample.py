@@ -126,7 +126,7 @@ def run_sample(
         plan = output.save_preview(plan)
     output.plan(plan, title="GenMaster · Sample Preview")
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Sample Dry Run")
+        output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
     if not require_permission(
         output,

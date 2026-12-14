@@ -885,3 +885,50 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
         == 4
     )
     assert "Unexpected error" not in output
+
+
+def test_sample_run_result_names_its_comparison_workbook(monkeypatch) -> None:
+    from genmaster.app import samples
+    from genmaster.cli.views import render_result
+
+    stream = _capture(monkeypatch)
+    item = samples.SampleRunItem(
+        "v1-sample", "v1", 8, {"completed": 8}, Path("/runs/v1"), Path("/runs/v1/run.log")
+    )
+    render_result(
+        samples.SampleRunResult(
+            "demo", "pilot", [item], Path("/compare/1"), Path("/compare/1/comparison.xlsx")
+        ),
+        title="Apply Result",
+    )
+
+    output = stream.getvalue()
+    assert "Comparison" in output
+    assert "/compare/1/comparison.xlsx" in output
+
+
+def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatch) -> None:
+    from genmaster.app import runs
+    from genmaster.cli.views import render_result
+
+    stream = _capture(monkeypatch)
+    render_result(
+        runs.ResumeRunResult(
+            "demo", "run-1", ["0005"], {"completed": 12}, "complete", "export",
+            Path("/runs/run-1"), Path("/runs/run-1/run.log"),
+        ),
+        title="Apply Result",
+    )
+    render_result(
+        runs.ExportResult(
+            "demo", "run-1", Path("/runs/run-1/exports/x.xlsx"), False, {"completed": 12},
+            "complete", "export",
+        ),
+        title="Export Result",
+    )
+
+    output = stream.getvalue()
+    assert "No targets" not in output
+    assert "Batch action" not in output
+    export_part = output.split("Export Result", 1)[1]
+    assert "Next action" not in export_part
