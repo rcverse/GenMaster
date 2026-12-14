@@ -324,10 +324,14 @@ class RunProgressRenderer:
             )
         )
         if self._stopping_inflight is not None:
+            inflight = self._stopping_inflight
+            finishing = (
+                "" if inflight == 0
+                else f" finishing {inflight} request{'' if inflight == 1 else 's'} already sent;"
+            )
             block.add_row(
                 Text(
-                    f"{SYMBOLS['warning']} Stopped: finishing {self._stopping_inflight} "
-                    "requests already sent; unsent rows stay pending.",
+                    f"{SYMBOLS['warning']} Stopped:{finishing} unsent rows stay pending.",
                     style="gm.warning",
                 )
             )

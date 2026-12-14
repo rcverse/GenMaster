@@ -282,3 +282,22 @@ def test_wrapped_failure_and_log_lines_keep_their_indent() -> None:
     assert lines[start + 1].startswith("    ")
     log = next(i for i, line in enumerate(lines) if "Full log" in line)
     assert lines[log + 1].startswith("    ")
+
+
+def test_stop_between_requests_says_nothing_was_in_flight() -> None:
+    stream = StringIO()
+    renderer = RunProgressRenderer(
+        _context(total=12), console=Console(file=stream, width=100, theme=CLI_THEME)
+    )
+    renderer(
+        ExecutionProgressEvent(
+            kind="run_stopping", run_root=Path("/runs/demo-run"), run_name="demo-run",
+            run_type="production", total_jobs=12, completed_jobs=4, job_id=None,
+            failure_detail=None, inflight_jobs=0, log_path=Path("runs/demo-run/run.log"),
+        )
+    )
+    renderer.close()
+
+    frame = stream.getvalue().rsplit("GenMaster · Production run", 1)[1]
+    assert "Stopped: unsent rows stay pending." in frame
+    assert "finishing 0" not in frame
