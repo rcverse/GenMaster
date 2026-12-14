@@ -10,6 +10,7 @@ import typer
 from typer.main import get_command
 from typer.testing import CliRunner
 
+from genmaster import __version__
 from genmaster.cli.app import app
 
 EXPECTED_LEAVES = {
@@ -89,7 +90,7 @@ def test_version_prints_package_version() -> None:
     result = CliRunner().invoke(app, ["--version"])
 
     assert result.exit_code == 0
-    assert result.stdout.strip() == "0.1.0"
+    assert result.stdout.strip() == __version__
 
 
 def test_root_help_explains_workflow_policy_and_drill_down() -> None:
