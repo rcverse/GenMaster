@@ -36,6 +36,21 @@ jobs:
     outputs:
       version: ${{ steps.bump.outputs.version }}
     steps:
+      # GitHub creates a missing environment without protection rules when a job names it, so
+      # the publish job would then upload without the owner's approval.
+      - name: Refuse to run unless the pypi environment requires a reviewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/pypi" \
+            --jq '[.protection_rules[].type] | join(",")')" || rules=""
+          case ",$rules," in
+            *,required_reviewers,*) ;;
+            *)
+              echo "::error::The pypi environment must require a reviewer; found rules: ${rules:-none}"
+              exit 1
+              ;;
+          esac
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

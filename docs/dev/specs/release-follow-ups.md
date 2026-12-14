@@ -8,14 +8,11 @@ history (`git log --diff-filter=D --name-only -- docs/`).
 
 ## Before 0.1.1
 
-**Trusted publishing setup (owner).** `.github/workflows/release.yml` publishes through PyPI
-trusted publishing, which needs two one-time settings before its first real run:
-
-1. On PyPI, `genmaster` → Publishing → add a GitHub publisher: owner `rcverse`, repository
-   `GenMaster`, workflow `release.yml`, environment `pypi`.
-2. On GitHub, Settings → Environments → `pypi` → required reviewers: the owner.
-
-Then revoke every PyPI token for the account; 0.1.0 was uploaded with one.
+**Revoke the upload token (owner).** `.github/workflows/release.yml` publishes through PyPI
+trusted publishing (publisher: `rcverse/GenMaster`, workflow `release.yml`, environment
+`pypi`, which requires the owner's review), so no token is needed. Revoke every PyPI token
+for the account; 0.1.0 was uploaded with one. The first real workflow release is the
+first live check of the trusted publisher.
 
 ## Not covered by the 0.1.0 live runs
 
