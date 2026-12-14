@@ -1,11 +1,24 @@
 # Release follow-ups
 
-Status: open items from the 0.1.0 release (published to PyPI, tagged `v0.1.0` and released
-on GitHub on 2026-12-14). Each item needs its own approval. Releases go through the
-`/release` project skill and `.github/workflows/release.yml`, which publishes through PyPI
-trusted publishing; the first workflow release is the first live check of that publisher. The
-release plan, the 2026-12-06 release audit and the 0.1.0 verification record are in git
-history (`git log --diff-filter=D --name-only -- docs/`).
+Status: open items from the 0.1.0 and 0.2.0 releases, both published on 2026-12-14. Each
+item needs its own approval. Releases go through the `/release` project skill and
+`.github/workflows/release.yml`, which publishes through PyPI trusted publishing. 0.2.0 was the
+first release through that workflow: installed from PyPI into a fresh Python 3.12 environment,
+it printed `0.2.0`, its skill reported `genmaster-version: "0.2.0"`, and both files' SHA-256
+matched the GitHub Release assets. The release plan, the 2026-12-06 release audit and the
+0.1.0 verification record are in git history (`git log --diff-filter=D --name-only -- docs/`).
+
+## Found during the 0.2.0 work
+
+- **Workspace search matches a differently cased folder.** Without `--workspace`, GenMaster
+  searches upward for a folder named `genmaster`. On a case-insensitive file system (the macOS
+  default) a folder named `GenMaster`, such as a checkout of this repository, matches: run from
+  inside the checkout, a command resolved `~/Dev/genmaster` as its workspace and reported
+  `Project 'review' does not exist`. Deciding whether the search should require the exact name
+  is a product choice.
+- **CI actions target Node 20.** Every CI and release run warns that `actions/checkout@v4`
+  and `astral-sh/setup-uv@v6` target Node 20, which GitHub has deprecated and now runs on Node
+  24. Move both to versions that target Node 24.
 
 ## Not covered by the 0.1.0 live runs
 
