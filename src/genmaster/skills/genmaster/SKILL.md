@@ -11,7 +11,7 @@ description: >
   in the chat, or for work that needs several records at once (developing themes,
   deduplicating, synthesising, statistics): GenMaster sends each row on its own.
 metadata:
-  genmaster-version: "0.1.0"
+  genmaster-version: "0.2.0"
 ---
 
 # GenMaster
