@@ -11,9 +11,11 @@ running the CLI on a user's behalf is the packaged skill at `src/genmaster/skill
 commands, especially its consent rules around spending and sending data. `docs/for-agents.md`
 is the entry page for an agent that reaches the repository. It checks fit, has the agent read
 the skill from the repository before installing anything, and hands off to the skill's
-onboarding; the operating protocol itself lives only in the skill. Keep the reference and the skill in sync with behavior. Any change an
-operating agent can observe (commands, flags, fields, states, remedies, skill text) bumps the
-package version, and the skill's `metadata.genmaster-version` must equal it.
+onboarding; the operating protocol itself lives only in the skill. Keep the reference and the skill in sync with behavior. A change an
+operating agent can observe (commands, flags, fields, states, remedies, skill text) reaches
+users in the next release, under a new version. Leave the version to the release workflow
+(`.github/workflows/release.yml`): it bumps the package version and writes it into the skill's
+`metadata.genmaster-version`, which always equals it.
 
 Keep the operator skill provider- and adapter-neutral, including its references and examples.
 Teach discovery through installed help and targeted official API/SDK documentation for the
@@ -169,6 +171,9 @@ For SDK or transport upgrades, provider parameter/outcome/schema changes, model-
 changes, or release preparation, read `docs/dev/maintenance-concerns.md` and review the affected
 entries. Use the owning code as the current value; record upstream evidence and relevant
 verification when an external assumption changes. Keep shared authoring defaults in one owner.
+
+Release through the project skill `.claude/skills/release/SKILL.md` (`/release`): it prepares
+the release with the owner and runs the release workflow.
 
 ## Working Style
 

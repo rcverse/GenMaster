@@ -1,20 +1,21 @@
 # Release follow-ups
 
-Status: open items from the 0.1.0 release (published to PyPI and tagged `v0.1.0` on
-2026-12-14). The first item is due before 0.1.1; the rest need their own approval. The
+Status: open items from the 0.1.0 release (published to PyPI, tagged `v0.1.0` and released
+on GitHub on 2026-12-14). The first item is due before 0.1.1; the rest need their own
+approval. Releases go through the `/release` project skill. The
 release plan, the 2026-12-06 release audit and the 0.1.0 verification record are in git
 history (`git log --diff-filter=D --name-only -- docs/`).
 
 ## Before 0.1.1
 
-**Trusted publishing.** 0.1.0 was uploaded by the owner with `uv publish` and an
-account-wide PyPI token, to be revoked after the upload. Before 0.1.1, register this
-repository's GitHub Actions workflow as `genmaster`'s trusted publisher on PyPI and add a
-publish workflow that runs on a version tag, so no long-lived token exists. The workflow
-is a change to CI and publishing configuration and needs the owner's approval.
+**Trusted publishing setup (owner).** `.github/workflows/release.yml` publishes through PyPI
+trusted publishing, which needs two one-time settings before its first real run:
 
-**Release notes.** The audit's decision 7 left open whether releases get notes, as a file
-or as GitHub Releases; `v0.1.0` has a tag and no GitHub Release.
+1. On PyPI, `genmaster` → Publishing → add a GitHub publisher: owner `rcverse`, repository
+   `GenMaster`, workflow `release.yml`, environment `pypi`.
+2. On GitHub, Settings → Environments → `pypi` → required reviewers: the owner.
+
+Then revoke every PyPI token for the account; 0.1.0 was uploaded with one.
 
 ## Not covered by the 0.1.0 live runs
 

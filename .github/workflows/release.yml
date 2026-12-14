@@ -1,0 +1,141 @@
+name: Release
+
+# Run from the Actions tab, or `gh workflow run release.yml -f bump=patch`. It bumps the
+# version in pyproject.toml, uv.lock, genmaster/__init__.py and the packaged skill, runs the
+# gate, builds, then commits `release: X.Y.Z`, tags vX.Y.Z and pushes both to main. Publishing
+# waits for the owner's approval of the `pypi` environment and uses PyPI trusted publishing,
+# so no token exists. The GitHub Release follows the upload. dry_run stops after the build:
+# nothing is pushed, published or released.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to bump
+        type: choice
+        options: [patch, minor, major]
+        required: true
+      dry_run:
+        description: Stop after the build; push, publish and release nothing
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - id: bump
+        name: Bump the version everywhere it is written
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          uv version --bump "$BUMP"
+          version="$(uv version --short)"
+          uv run python - "$version" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          version = sys.argv[1]
+          for path, pattern, replacement in [
+              ("src/genmaster/__init__.py", r'^__version__ = "[^"]+"$',
+               f'__version__ = "{version}"'),
+              ("src/genmaster/skills/genmaster/SKILL.md", r'^(  genmaster-version: )"[^"]+"$',
+               rf'\g<1>"{version}"'),
+          ]:
+              file = Path(path)
+              text, count = re.subn(pattern, replacement, file.read_text(), flags=re.M)
+              if count != 1:
+                  sys.exit(f"{path}: expected one version line, found {count}")
+              file.write_text(text)
+          PY
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Refuse a version that is already tagged or on PyPI
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::v$VERSION is already tagged"
+            exit 1
+          fi
+          status="$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/genmaster/$VERSION/json")"
+          if [ "$status" != 404 ]; then
+            echo "::error::PyPI answered $status for genmaster $VERSION; expected 404"
+            exit 1
+          fi
+      - run: uv run ruff check
+      - run: uv run pyright
+      # The suite spends nothing: it removes real provider keys and talks only to local stubs.
+      - run: uv run pytest -n auto -q
+      - run: uv build -o dist
+      - run: uvx twine check dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      - name: Commit, tag and push
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pyproject.toml uv.lock src/genmaster/__init__.py src/genmaster/skills/genmaster/SKILL.md
+          git commit -m "release: $VERSION"
+          git tag -a "v$VERSION" -m "GenMaster $VERSION"
+          git push --atomic origin HEAD:main "v$VERSION"
+
+  # Separate from the build, so the job that can mint a PyPI credential runs no project code.
+  publish:
+    needs: prepare
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/genmaster/${{ needs.prepare.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@v6
+      - run: uv publish dist/*
+
+  github-release:
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: >-
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag
+          --title "GenMaster $VERSION" --generate-notes

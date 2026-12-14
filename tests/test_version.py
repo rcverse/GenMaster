@@ -11,7 +11,6 @@ def test_package_versions_match_pyproject() -> None:
         (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]
 
-    assert __version__ == "0.1.0"
-    assert project["version"] == "0.1.0"
+    assert __version__ == project["version"]
     assert project["requires-python"] == ">=3.12"
     assert "google-genai==3.9.0" in project["dependencies"]
