@@ -904,6 +904,9 @@ def test_sample_run_result_names_its_comparison_workbook(monkeypatch) -> None:
     output = stream.getvalue()
     assert "Comparison" in output
     assert "/compare/1/comparison.xlsx" in output
+    flat = " ".join(output.split())
+    assert "v1 Rows completed 8 Run v1-sample" in flat
+    assert "/runs/v1/run.log" not in output
 
 
 def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatch) -> None:

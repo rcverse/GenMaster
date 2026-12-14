@@ -254,6 +254,8 @@ def test_stopped_run_says_so_beside_the_counts() -> None:
             failure_detail=None, inflight_jobs=2, log_path=Path("runs/demo-run/run.log"),
         )
     )
+    # Requests already in flight finish after the stop; the notice must outlast them.
+    renderer(_event("job_completed", 2, job_id="0002", total=12))
     renderer.close()
 
     output = stream.getvalue()

@@ -82,6 +82,8 @@ class RunProgressRenderer:
         self._current_run_name = context.run_name
         self._current_log_path = context.log_path
         self._total_jobs = context.total_jobs
+        # Set once a drain starts; requests already in flight keep reporting after it.
+        self._stopping_inflight: int | None = None
         # The monitor reports failures itself; log lines go to the run's log file only.
         self._quiet_console = run_log_only()
 
@@ -127,6 +129,7 @@ class RunProgressRenderer:
             return
         if event.kind == "run_stopping":
             self.latest_event = event
+            self._stopping_inflight = event.inflight_jobs or 0
             os.write(1, f"\nfinishing {event.inflight_jobs} in-flight requests\n".encode())
             return
         if event.kind == "run_terminated":
@@ -320,10 +323,10 @@ class RunProgressRenderer:
                 (f"○ {queued} queued", "gm.muted"),
             )
         )
-        if self.latest_event is not None and self.latest_event.kind == "run_stopping":
+        if self._stopping_inflight is not None:
             block.add_row(
                 Text(
-                    f"{SYMBOLS['warning']} Stopped: finishing {self.latest_event.inflight_jobs} "
+                    f"{SYMBOLS['warning']} Stopped: finishing {self._stopping_inflight} "
                     "requests already sent; unsent rows stay pending.",
                     style="gm.warning",
                 )

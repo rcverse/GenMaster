@@ -809,7 +809,6 @@ def _result_groups(value: object) -> list[KvGroup]:
                 [
                     ("Project", value.project_name),
                     ("Sample set", value.sample_set_name),
-                    ("Runs", format_list([item.run_name for item in value.runs])),
                     *(
                         [("Comparison", value.comparison_path)]
                         if value.comparison_path is not None
@@ -823,17 +822,9 @@ def _result_groups(value: object) -> list[KvGroup]:
             KvGroup(
                 item.recipe_name,
                 [
-                    ("Run", item.run_name),
-                    ("Rows", item.selected_row_count),
+                    ("Rows", _count_line(item.job_counts)),
                     *_execution_stop_rows(item.execution_stop),
-                    (
-                        "Jobs",
-                        ", ".join(
-                            f"{key}={count}" for key, count in sorted(item.job_counts.items())
-                        ),
-                    ),
-                    ("Path", item.run_path),
-                    ("Log", item.log_path),
+                    ("Run", item.run_name),
                 ],
                 "◉",
             )
