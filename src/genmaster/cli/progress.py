@@ -235,9 +235,6 @@ class RunProgressRenderer:
         stack.expand = False
         stack.add_column(overflow="fold")
         blocks = [
-            Text(f"finishing {self.latest_event.inflight_jobs} in-flight requests")
-            if self.latest_event and self.latest_event.kind == "run_stopping"
-            else None,
             semantic_heading(
                 SYMBOLS["heading"],
                 f"GenMaster · {_run_heading(context.run_type)}",
@@ -313,7 +310,7 @@ class RunProgressRenderer:
             Text.assemble(
                 (f"{SYMBOLS['success']} {succeeded} succeeded", "gm.success"),
                 "    ",
-                (f"{SYMBOLS['error']} {failed} failed", "gm.error"),
+                (f"{SYMBOLS['error']} {failed} failed", "gm.error" if failed else "gm.muted"),
             )
         )
         block.add_row(
@@ -323,6 +320,14 @@ class RunProgressRenderer:
                 (f"○ {queued} queued", "gm.muted"),
             )
         )
+        if self.latest_event is not None and self.latest_event.kind == "run_stopping":
+            block.add_row(
+                Text(
+                    f"{SYMBOLS['warning']} Stopped: finishing {self.latest_event.inflight_jobs} "
+                    "requests already sent; unsent rows stay pending.",
+                    style="gm.warning",
+                )
+            )
         return block
 
     def _attention_block(self) -> Table | None:
@@ -349,20 +354,20 @@ class RunProgressRenderer:
             block.add_row(_activity_line(event, sample=self._context.run_type == "sample"))
         return block
 
-    def _log_footer(self, log_path: Path) -> Text:
+    def _log_footer(self, log_path: Path) -> Table:
         label = "Current run log" if self._context.run_type == "sample" else "Full log"
-        return Text(f"  {SYMBOLS['output']} {label}  {log_path}", style="gm.muted")
+        return _marked_line(SYMBOLS["output"], "gm.muted", Text(f"{label}  {log_path}", "gm.muted"))
 
 
 def _run_heading(run_type: str) -> str:
     return _RUN_HEADINGS[run_type.strip().lower()]
 
 
-def _activity_line(event: ExecutionProgressEvent, *, sample: bool) -> Text:
+def _activity_line(event: ExecutionProgressEvent, *, sample: bool) -> Table:
     marker, marker_style, detail = _format_activity(event)
     if sample:
         detail = f"{event.run_name} · {detail}"
-    return Text.assemble("  ", (marker, marker_style), " ", detail)
+    return _marked_line(marker, marker_style, Text(detail))
 
 
 def _format_activity(event: ExecutionProgressEvent) -> tuple[str, str, str]:
@@ -378,7 +383,7 @@ def _format_activity(event: ExecutionProgressEvent) -> tuple[str, str, str]:
 
 def _attention_line(
     event: ExecutionProgressEvent, detail: str | None, *, sample: bool
-) -> Text:
+) -> Table:
     if event.kind == "run_cancelled":
         message = "run cancelled"
     else:
@@ -391,4 +396,14 @@ def _attention_line(
         message = f"{event.run_name} · {message}"
     if detail:
         message = f"{message} · {detail.splitlines()[0]}"
-    return Text.assemble("  ", (SYMBOLS["error"], "gm.error"), " ", message)
+    return _marked_line(SYMBOLS["error"], "gm.error", Text(message))
+
+
+def _marked_line(marker: str, marker_style: str, body: Text) -> Table:
+    """An indented marker and its text; wrapped text continues under the text, not the margin."""
+
+    line = Table.grid(padding=(0, 1))
+    line.add_column(no_wrap=True)
+    line.add_column(overflow="fold")
+    line.add_row(Text.assemble("  ", (marker, marker_style)), body)
+    return line

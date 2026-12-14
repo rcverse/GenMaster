@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import re
 from io import StringIO
 from pathlib import Path
@@ -238,3 +239,44 @@ def test_no_color_progress_emits_no_colour_codes() -> None:
     # NO_COLOR covers colour only; bold, dim and cursor control may remain.
     assert _colour_codes(_render_progress(no_color=False))
     assert not _colour_codes(_render_progress(no_color=True))
+
+
+def test_stopped_run_says_so_beside_the_counts() -> None:
+    stream = StringIO()
+    renderer = RunProgressRenderer(
+        _context(total=12), console=Console(file=stream, width=100, theme=CLI_THEME)
+    )
+    renderer(_event("job_completed", 1, total=12))
+    renderer(
+        ExecutionProgressEvent(
+            kind="run_stopping", run_root=Path("/runs/demo-run"), run_name="demo-run",
+            run_type="production", total_jobs=12, completed_jobs=1, job_id=None,
+            failure_detail=None, inflight_jobs=2, log_path=Path("runs/demo-run/run.log"),
+        )
+    )
+    renderer.close()
+
+    output = stream.getvalue()
+    frame = output.rsplit("GenMaster · Production run", 1)[1]
+    assert "Stopped: finishing 2 requests already sent; unsent rows stay pending." in frame
+
+
+def test_wrapped_failure_and_log_lines_keep_their_indent() -> None:
+    stream = StringIO()
+    log_path = Path("/very/long/workspace/path/" + "nested/" * 8 + "run.log")
+    renderer = RunProgressRenderer(
+        ProgressDisplayContext(
+            project_name="demo", run_type="production", run_name="demo-run",
+            recipe_names=("summary",), total_jobs=2, log_path=log_path,
+        ),
+        console=Console(file=stream, width=60, color_system=None, theme=CLI_THEME),
+    )
+    failed = _event("job_failed", 1, failure="provider rejected request " + "because " * 12)
+    renderer(dataclasses.replace(failed, log_path=log_path))
+    renderer.close()
+
+    lines = stream.getvalue().splitlines()
+    start = next(i for i, line in enumerate(lines) if "job 0001 failed" in line)
+    assert lines[start + 1].startswith("    ")
+    log = next(i for i, line in enumerate(lines) if "Full log" in line)
+    assert lines[log + 1].startswith("    ")
