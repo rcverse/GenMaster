@@ -124,7 +124,7 @@ def run_sample(
     plan = app_call(output, lambda: samples.plan_sample_run(request))
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Sample Forecast")
+    output.plan(plan, title="GenMaster · Sample Preview")
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · Sample Dry Run")
         return

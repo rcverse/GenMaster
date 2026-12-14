@@ -188,14 +188,14 @@ def test_production_forecast_shows_generation_attachment_and_batch_details(
             batch_eligible=True,
             schema_mode="schema-in-request",
         ),
-        title="GenMaster · Production Forecast",
+        title="GenMaster · Run Preview",
     )
 
     output = stream.getvalue()
     assert "Recipe rows" in output
     for label, value in (
         ("Resolution", "Using requested recipe 'summary'."),
-        ("Batch eligible", "On"),
+        ("Batch eligible", "yes"),
         ("Model", "model-a"),
         ("Max output tokens", "500"),
         ("Thinking level", "high"),
@@ -276,7 +276,7 @@ def test_one_shot_sample_and_resume_forecasts_keep_typed_facts(tmp_path: Path, m
     for label, value in (
         ("Run", "one-shot-run"),
         ("Source", "source.csv"),
-        ("Batch eligible", "On"),
+        ("Batch eligible", "yes"),
         ("Planned runs", "summary=summary-sample-1"),
         ("Runs", "runs"),
         ("Run path", "runs/run-1"),
@@ -826,7 +826,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
             ],
             schema_mode="schema-in-request",
         ),
-        title="GenMaster · Production Forecast",
+        title="GenMaster · Run Preview",
     )
     render_plan(
         SampleRunPlan(
@@ -855,7 +855,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
             sample_set_message="Using baseline.",
             recipe_message="Using summary.",
         ),
-        title="GenMaster · Sample Forecast",
+        title="GenMaster · Sample Preview",
     )
 
     render_plan(
@@ -876,7 +876,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
             provider_options_field="request_options",
             schema_mode="schema-in-request",
         ),
-        title="GenMaster · One-shot Forecast",
+        title="GenMaster · One-shot Preview",
     )
 
     output = stream.getvalue()

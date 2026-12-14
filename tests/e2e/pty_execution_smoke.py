@@ -224,7 +224,7 @@ def _assert_capture(output: bytes, *, width: int, cancel: bool) -> tuple[str, st
     for forbidden in ("G E N M A S T E R", "GENMASTER · EXECUTION", "GenMaster · Progress"):
         if forbidden in text:
             raise AssertionError(f"width {width}: retired execution chrome present {forbidden!r}")
-    for forbidden in ("Production Forecast", "Apply this saved plan"):
+    for forbidden in ("Run Preview", "Apply this saved plan"):
         if forbidden in monitor_text:
             raise AssertionError(f"width {width}: monitor leaked forecast text {forbidden!r}")
     if "finishing 2 in-flight requests" not in monitor_text:

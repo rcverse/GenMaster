@@ -190,7 +190,7 @@ def start(
     )
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Production Forecast")
+    output.plan(plan, title="GenMaster · Run Preview")
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · Run Dry Run")
         return
@@ -317,7 +317,7 @@ def one_shot(
     plan = app_call(output, lambda: runs.plan_one_shot(request))
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · One-shot Forecast")
+    output.plan(plan, title="GenMaster · One-shot Preview")
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · One-shot Dry Run")
         return
@@ -540,7 +540,7 @@ def resume(
     )
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Resume Forecast")
+    output.plan(plan, title="GenMaster · Resume Preview")
     if not plan.target_job_ids and plan.batch_action is None:
         output.result(
             app_call(

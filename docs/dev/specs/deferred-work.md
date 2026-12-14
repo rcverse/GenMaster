@@ -50,8 +50,6 @@ history; each entry below stands on its own. Open items from the release itself 
 - **C4 — remedies with placeholders.** Some remedies print `PROJECT RUN` where the names are
   known (the partial-export refusal: `genmaster run export PROJECT RUN --allow-partial`), and
   none carries the `--workspace` the user passed. Fill in known names and carry the option.
-- **C5 — yes/no facts shown as `On`/`Off`.** Workspace `Exists Off`, API key `Configured Off`
-  and export `Partial On` are facts, not switches; `yes`/`no` reads better.
 - **A7 — a partial export marks nothing.** A partial export writes only rows with an
   exportable answer (6 rows gave 4), with no marker for the rest. An optional status column
   would let a user who joins on their key see why a row is blank. The README's export and

@@ -362,7 +362,7 @@ def format_optional(value: object) -> str:
     if value is None or value == "":
         return SYMBOLS["unset"]
     if isinstance(value, bool):
-        return "On" if value else "Off"
+        return "yes" if value else "no"
     return str(value)
 
 

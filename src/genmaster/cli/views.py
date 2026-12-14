@@ -1102,7 +1102,7 @@ def _generation_rows(
 
 def _attachment_summary(value: runs.AttachmentForecast | None) -> str:
     if value is None:
-        return "Off"
+        return "none"
     filenames = format_list(value.first_filenames)
     return f"{value.total_count} files; first: {filenames}"
 
