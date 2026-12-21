@@ -9,3 +9,11 @@ __pycache__/
 **/.env
 /genmaster/
 /dist/
+
+# Impeccable working files (local settings, decision rounds, captures, scratch fonts)
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/fonts/
