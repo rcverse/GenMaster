@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GenMaster: run one LLM task across every row of your data</title>
+  <meta name="description" content="A Python CLI with a built-in skill for coding agents. Give it a CSV and one set of instructions; it sends each row to the model you choose and returns the answers as new columns.">
+  <meta property="og:title" content="GenMaster: run one LLM task across every row of your data">
+  <meta property="og:description" content="A Python CLI with a built-in skill for coding agents. Preview what will be sent, validate structured answers, and resume without resending finished rows.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#264263">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" sizes="16x16" href="icon-16.png">
+  <link rel="icon" sizes="32x32" href="icon-32.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preload" href="Archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-row">
+      <a class="wordmark" href="#main"><img src="wordmark.svg" alt="GenMaster" width="210" height="26"></a>
+      <nav aria-label="Primary">
+        <a href="#run">How a run works</a>
+        <a href="#disk">What it keeps</a>
+        <a href="#start">Get started</a>
+        <a href="https://github.com/rcverse/GenMaster">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">Run one LLM task across every row of your data.</h1>
+          <p class="hero-lead">Give GenMaster a CSV file and one set of instructions. It sends each row to the model you choose, on its own, and returns the answers as new columns beside your data.</p>
+          <p class="hero-sub">Work in plain language through your coding agent, or run it from the terminal. Bring your own key for Gemini, OpenAI or a compatible endpoint.</p>
+
+          <div class="slip">
+            <p class="slip-label" id="hero-prompt-label">Paste this into a coding agent that can use your files and terminal:</p>
+            <pre class="slip-code" id="hero-prompt" aria-labelledby="hero-prompt-label">Read https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md
+and help me install and set up GenMaster.</pre>
+            <button class="btn btn-primary" type="button" data-copy="hero-prompt">Copy setup prompt</button>
+          </div>
+          <p class="hero-alt">Or install the CLI: <code id="hero-install">uv tool install genmaster</code> <button class="btn-text" type="button" data-copy="hero-install">Copy</button></p>
+        </div>
+
+        <div class="stack" data-stack>
+          <div class="folder-tabs" role="tablist" aria-label="Example tasks">
+            <button role="tab" type="button" id="t-survey" aria-controls="p-survey" aria-selected="true">Surveys</button>
+            <button role="tab" type="button" id="t-invoices" aria-controls="p-invoices" aria-selected="false" tabindex="-1">Invoices</button>
+            <button role="tab" type="button" id="t-tickets" aria-controls="p-tickets" aria-selected="false" tabindex="-1">Tickets</button>
+            <button role="tab" type="button" id="t-papers" aria-controls="p-papers" aria-selected="false" tabindex="-1">Abstracts</button>
+          </div>
+          <div class="stack-sheets">
+            <div class="sheet-shadow sheet-shadow-2" aria-hidden="true"></div>
+            <div class="sheet-shadow sheet-shadow-1" aria-hidden="true"></div>
+
+            <article class="sheet task" role="tabpanel" id="p-survey" aria-labelledby="t-survey" data-task>
+              <header class="sheet-head">
+                <span class="sheet-file">responses.csv</span>
+                <span class="sheet-pos" data-pos></span>
+              </header>
+              <div class="field field-instruction">
+                <span class="field-label">Instruction</span>
+                <p>Code each response by its main theme and sentiment, with a note of at most eight words.</p>
+              </div>
+              <div class="table-scroll">
+                <table class="rows">
+                  <caption class="sr-only">Survey responses with three answer columns</caption>
+                  <thead><tr>
+                    <th scope="col" data-kind="id">ID</th>
+                    <th scope="col" data-kind="input">Comment</th>
+                    <th scope="col" data-kind="text" class="out">Theme</th>
+                    <th scope="col" data-kind="choice" data-options="positive:seiji mixed:karashi negative:suo" class="out">Sentiment</th>
+                    <th scope="col" data-kind="text" class="out">Note</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr><td>R-014</td><td>Setup took five minutes, though the billing page froze once on Safari.</td><td class="out">Onboarding</td><td class="out">mixed</td><td class="out">Quick setup; billing page froze.</td></tr>
+                    <tr><td>R-015</td><td>The new mobile app finally remembers my login.</td><td class="out">Mobile app</td><td class="out">positive</td><td class="out">App now keeps users signed in.</td></tr>
+                    <tr><td>R-016</td><td>We still have to reconcile regional tax IDs by hand before month-end.</td><td class="out">Reporting</td><td class="out">negative</td><td class="out">Manual tax ID reconciliation.</td></tr>
+                    <tr><td>R-017</td><td>Support answered within the hour, but the fix took three days.</td><td class="out">Support</td><td class="out">mixed</td><td class="out">Fast reply, slow fix.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="sheet task" role="tabpanel" id="p-invoices" aria-labelledby="t-invoices" data-task hidden>
+              <header class="sheet-head">
+                <span class="sheet-file">invoices.csv, with a PDF for each row</span>
+                <span class="sheet-pos" data-pos></span>
+              </header>
+              <div class="field field-instruction">
+                <span class="field-label">Instruction</span>
+                <p>Read the attached invoice and extract the supplier, the total with its currency, and the due date.</p>
+              </div>
+              <div class="table-scroll">
+                <table class="rows">
+                  <caption class="sr-only">Invoices with attached PDFs and three extracted columns</caption>
+                  <thead><tr>
+                    <th scope="col" data-kind="id">ID</th>
+                    <th scope="col" data-kind="input" class="path">Attachment</th>
+                    <th scope="col" data-kind="text" class="out">Supplier</th>
+                    <th scope="col" data-kind="text" class="out">Total</th>
+                    <th scope="col" data-kind="text" class="out">Due date</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr><td>INV-01</td><td class="path">/data/q4/north-press-882.pdf</td><td class="out">North Press Ltd</td><td class="out num">£1,420.00</td><td class="out num">2026-11-30</td></tr>
+                    <tr><td>INV-02</td><td class="path">/data/q4/helvetia-lab-104.pdf</td><td class="out">Helvetia Lab AG</td><td class="out num">CHF 3,850.00</td><td class="out num">2026-12-15</td></tr>
+                    <tr><td>INV-03</td><td class="path">/data/q4/kyoto-paper-41.pdf</td><td class="out">Kyoto Paper Co.</td><td class="out num">¥184,000</td><td class="out num">2026-12-20</td></tr>
+                    <tr><td>INV-04</td><td class="path">/data/q4/harbour-freight-09.pdf</td><td class="out">Harbour Freight</td><td class="out num">$690.50</td><td class="out num">2026-12-08</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="sheet task" role="tabpanel" id="p-tickets" aria-labelledby="t-tickets" data-task hidden>
+              <header class="sheet-head">
+                <span class="sheet-file">tickets.csv</span>
+                <span class="sheet-pos" data-pos></span>
+              </header>
+              <div class="field field-instruction">
+                <span class="field-label">Instruction</span>
+                <p>Assign each message to a queue, rate its urgency, and say whether engineering needs to see it.</p>
+              </div>
+              <div class="table-scroll">
+                <table class="rows">
+                  <caption class="sr-only">Support tickets with three routing columns</caption>
+                  <thead><tr>
+                    <th scope="col" data-kind="id">ID</th>
+                    <th scope="col" data-kind="input">Subject</th>
+                    <th scope="col" data-kind="text" class="out">Queue</th>
+                    <th scope="col" data-kind="choice" data-options="low:nezumi normal:karashi high:suo" class="out">Urgency</th>
+                    <th scope="col" data-kind="choice" data-options="yes:suo no:nezumi" class="out">Escalate</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr><td>T-401</td><td>Webhook retries returning 502 since 08:10 UTC</td><td class="out">API</td><td class="out">high</td><td class="out">yes</td></tr>
+                    <tr><td>T-402</td><td>Can we change the billing contact on our receipts?</td><td class="out">Billing</td><td class="out">low</td><td class="out">no</td></tr>
+                    <tr><td>T-403</td><td>SSO login loops back to the workspace selector in Firefox</td><td class="out">Sign-in</td><td class="out">high</td><td class="out">yes</td></tr>
+                    <tr><td>T-404</td><td>How do I export last quarter's audit log?</td><td class="out">Docs</td><td class="out">normal</td><td class="out">no</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="sheet task" role="tabpanel" id="p-papers" aria-labelledby="t-papers" data-task hidden>
+              <header class="sheet-head">
+                <span class="sheet-file">abstracts.csv</span>
+                <span class="sheet-pos" data-pos></span>
+              </header>
+              <div class="field field-instruction">
+                <span class="field-label">Instruction</span>
+                <p>Include primary studies of human adults that compare caffeine with a control and measure a cognitive outcome. Decide include, exclude or maybe, with a reason of at most eight words.</p>
+              </div>
+              <div class="table-scroll">
+                <table class="rows">
+                  <caption class="sr-only">Research abstracts with a decision and a reason</caption>
+                  <thead><tr>
+                    <th scope="col" data-kind="id">ID</th>
+                    <th scope="col" data-kind="input">Title</th>
+                    <th scope="col" data-kind="choice" data-options="include:seiji exclude:suo maybe:karashi" class="out">Decision</th>
+                    <th scope="col" data-kind="text" class="out">Reason</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr><td>1</td><td>Caffeine and working memory: an RCT</td><td class="out">include</td><td class="out">Adult RCT with placebo.</td></tr>
+                    <tr><td>2</td><td>Coffee and a PhD: a seven-year self-study (n = 1)</td><td class="out">exclude</td><td class="out">A study of one person.</td></tr>
+                    <tr><td>3</td><td>Espresso and maze performance in rats</td><td class="out">exclude</td><td class="out">Animal study.</td></tr>
+                    <tr><td>4</td><td>Caffeine and reaction time (p = 0.051)</td><td class="out">include</td><td class="out">Adult trial with placebo.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+          <div class="stack-controls" data-stack-controls hidden>
+            <div class="stepper">
+              <button class="btn-sheet" type="button" data-step="-1" aria-label="Previous row">Previous</button>
+              <button class="btn-sheet" type="button" data-step="1" aria-label="Next row">Next row</button>
+            </div>
+            <button class="btn-sheet" type="button" data-view-toggle aria-pressed="false">Show all rows as a table</button>
+          </div>
+          <p class="stack-note">Invented examples with scripted answers.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="run" id="run" aria-labelledby="run-title" data-route="agent">
+      <div class="wrap">
+        <div class="run-intro">
+          <h2 id="run-title">One run, start to finish</h2>
+          <p>Twelve invented research abstracts, screened for a review of caffeine and cognition. The same run is shown two ways: as a conversation with your coding agent, and as the commands that agent would type.</p>
+        </div>
+
+        <div class="route-switch" role="group" aria-label="Show the run">
+          <button type="button" data-route-btn="agent" aria-pressed="true">With your agent</button>
+          <button type="button" data-route-btn="cli" aria-pressed="false">In the terminal</button>
+        </div>
+
+        <div class="run-sheet">
+          <ol class="steps" role="tablist" aria-label="Steps of the run" aria-orientation="vertical">
+            <li role="presentation"><button role="tab" type="button" id="s1" aria-controls="sp1" aria-selected="true"><span class="step-n">1</span>Your data</button></li>
+            <li role="presentation"><button role="tab" type="button" id="s2" aria-controls="sp2" aria-selected="false" tabindex="-1"><span class="step-n">2</span>Describe the task</button></li>
+            <li role="presentation"><button role="tab" type="button" id="s3" aria-controls="sp3" aria-selected="false" tabindex="-1"><span class="step-n">3</span>Check what will be sent</button></li>
+            <li role="presentation"><button role="tab" type="button" id="s4" aria-controls="sp4" aria-selected="false" tabindex="-1"><span class="step-n">4</span>Run</button></li>
+            <li role="presentation"><button role="tab" type="button" id="s5" aria-controls="sp5" aria-selected="false" tabindex="-1"><span class="step-n">5</span>Check and recover</button></li>
+            <li role="presentation"><button role="tab" type="button" id="s6" aria-controls="sp6" aria-selected="false" tabindex="-1"><span class="step-n">6</span>Your results</button></li>
+          </ol>
+
+          <div class="step-panels">
+            <!-- Step 1 -->
+            <div class="step-panel" role="tabpanel" id="sp1" aria-labelledby="s1" tabindex="0">
+              <div class="route route-agent">
+                <div class="talk">
+                  <div class="turn you"><span class="who">You</span><p>Help me screen abstracts.csv for my caffeine review. It has twelve papers, with columns id, title and abstract.</p></div>
+                  <div class="turn agent"><span class="who">Agent</span><p>Before I open the file: anything I read goes to my own model provider, separately from what GenMaster sends. May I read the first three rows, or shall I work from the column names?</p></div>
+                  <div class="turn you"><span class="who">You</span><p>Read the first three.</p></div>
+                  <div class="turn agent"><span class="who">Agent</span><p>Thanks. I'll keep <code>id</code> for joining the answers back to your data, and send only the title and abstract.</p></div>
+                </div>
+                <p class="step-aside">The agent asks before it reads your data, and asks again before anything is sent.</p>
+              </div>
+              <div class="route route-cli">
+<pre class="term"><span class="t-prompt">$</span> <span class="t-cmd">genmaster</span> project create review \
+    --data abstracts.csv
+<span class="t-head">◆ GenMaster · Project Created</span>
+
+<span class="t-head">◇ Project</span>
+  <span class="t-label">Project</span>        review
+  <span class="t-label">Workspace</span>      …/genmaster/projects/review
+  <span class="t-label">Source</span>         …/genmaster/projects/review/inputs/source.csv
+  <span class="t-label">Scanned files</span>  –</pre>
+                <p class="step-aside">GenMaster copies your CSV into its workspace and leaves the original alone.</p>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="step-panel" role="tabpanel" id="sp2" aria-labelledby="s2" tabindex="0" hidden>
+              <div class="route route-agent">
+                <div class="talk">
+                  <div class="turn you"><span class="who">You</span><p>Include controlled studies of adults with a cognitive outcome. Exclude animal studies, reviews and studies of one person.</p></div>
+                  <div class="turn agent"><span class="who">Agent</span><p>I've written that up as <code>screen-v2.txt</code>. The answer format, <code>schema.json</code>, asks for a decision (include, exclude or maybe) and a reason of at most eight words. Shall we answer maybe when the abstract alone can't settle it?</p></div>
+                  <div class="turn you"><span class="who">You</span><p>Yes.</p></div>
+                  <div class="turn agent"><span class="who">Agent</span><p>Saved as recipe <code>v2</code>. Nothing has been sent yet.</p></div>
+                </div>
+              </div>
+              <div class="route route-cli">
+<pre class="term"><span class="t-prompt">$</span> <span class="t-cmd">genmaster</span> recipe create review v2 --prompt-mode default \
+    --prompt-instructions screen-v2.txt --field title --field abstract \
+    --structured-output --schema schema.json --api-format gemini \
+    --model gemini-3.1-flash-lite --api-key-env GEMINI_API_KEY --concurrency 2
+<span class="t-head">◆ GenMaster · Recipe Created</span>
+
+<span class="t-fuji">◉ Recipe</span>
+  <span class="t-label">Recipe</span>                   v2
+  <span class="t-label">Prompt mode</span>              default
+  <span class="t-label">Instructions file</span>        system_prompt.txt
+  <span class="t-label">Fields</span>                   title, abstract
+  <span class="t-label">Structured</span>               yes
+  <span class="t-label">Schema</span>                   schema.json
+  <span class="t-trim">…</span>
+<span class="t-head">⚙ Generation</span>
+  <span class="t-label">API format</span>         gemini
+  <span class="t-label">Model</span>              gemini-3.1-flash-lite
+  <span class="t-label">API key variable</span>   GEMINI_API_KEY
+  <span class="t-label">Concurrency</span>        2
+  <span class="t-label">Retries</span>            3
+  <span class="t-trim">…</span></pre>
+                <p class="step-aside">A recipe holds the instructions, the fields sent, the answer schema, the model and its settings.</p>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="step-panel" role="tabpanel" id="sp3" aria-labelledby="s3" tabindex="0" hidden>
+              <div class="route route-agent">
+                <div class="talk">
+                  <div class="turn agent"><span class="who">Agent</span><p>We tried the first four papers together and you were happy with the answers. Here is what sending the other eight involves.</p></div>
+                </div>
+                <table class="send-card">
+                  <caption>Send 8 rows</caption>
+                  <tbody>
+                    <tr><th scope="row">Rows</th><td>5 to 12, the rows not yet sent, of 12</td></tr>
+                    <tr><th scope="row">Requests</th><td>8 initial requests, one per row, sent now</td></tr>
+                    <tr><th scope="row">Possible charges</th><td>0 of these rows may already have cost money</td></tr>
+                    <tr><th scope="row">Sent per row</th><td>title, abstract</td></tr>
+                    <tr><th scope="row">Instructions</th><td>screen-v2.txt: “Screen each study for a systematic review…”</td></tr>
+                    <tr><th scope="row">Answer format</th><td>schema.json, checked on every answer</td></tr>
+                    <tr><th scope="row">Retries</th><td>Up to 3 extra calls per row, for temporary failures only; extra calls may cost money</td></tr>
+                    <tr><th scope="row">To</th><td>gemini-3.1-flash-lite on Gemini</td></tr>
+                    <tr><th scope="row">Key</th><td>GEMINI_API_KEY, found in your environment (not shown)</td></tr>
+                    <tr><th scope="row">Cost</th><td>Your provider's price for these requests and any retries; GenMaster does not estimate it</td></tr>
+                  </tbody>
+                </table>
+                <div class="talk">
+                  <div class="turn agent"><span class="who">Agent</span><p>Shall I send these eight?</p></div>
+                  <div class="turn you"><span class="who">You</span><p>Yes, send them.</p></div>
+                </div>
+              </div>
+              <div class="route route-cli">
+<pre class="term"><span class="t-prompt">$</span> <span class="t-cmd">genmaster</span> run start review \
+    --recipe v2 --dry-run
+<span class="t-head">◆ GenMaster · Run Preview</span>
+
+<span class="t-head">▶ Run</span>
+  <span class="t-label">Sending</span>  12 of 12 rows from source.csv
+  <span class="t-label">Run</span>      v2-production-20261221-034714 (new)
+
+<span class="t-fuji">◉ Recipe · v2</span>
+  <span class="t-label">To</span>        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8799
+  <span class="t-label">Key</span>       <span class="t-ok">✓</span> GEMINI_API_KEY found in your environment
+  <span class="t-label">Sends</span>     fields title, abstract · no files
+  <span class="t-label">Asking</span>    instructions system_prompt.txt
+  <span class="t-label">Answer</span>    JSON, checked against the schema
+  <span class="t-label">Settings</span>  2 at a time · up to 3 retries
+  <span class="t-label">Request</span>   response_format=json (schema: schema.json), store=false
+<span class="t-head">◆ GenMaster · Dry Run</span>
+  Dry run — nothing was executed.
+Spending requires the user's approval of this plan. To run exactly this:
+<span class="t-cmd">genmaster</span> --workspace …/genmaster run apply --id 0a413b6c475ef1c8</pre>
+                <p class="step-aside">The preview is saved under its ID. Applying that ID sends exactly what it shows.</p>
+              </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="step-panel" role="tabpanel" id="sp4" aria-labelledby="s4" tabindex="0" hidden>
+              <div class="route route-agent">
+                <table class="ledger" data-ledger>
+                  <caption>Rows 1 to 4 were answered when you tried the first four; rows 5 to 12 are sent now, two at a time.</caption>
+                  <thead><tr><th scope="col">id</th><th scope="col">title</th><th scope="col">decision</th></tr></thead>
+                  <tbody><tr class="earlier"><td>1</td><td>Caffeine and working memory: an RCT</td><td><span class="option is-chosen seiji">include</span></td></tr><tr class="earlier"><td>2</td><td>Coffee and a PhD: a seven-year self-study (n = 1)</td><td><span class="option is-chosen suo">exclude</span></td></tr><tr class="earlier"><td>3</td><td>Espresso and maze performance in rats</td><td><span class="option is-chosen suo">exclude</span></td></tr><tr class="earlier"><td>4</td><td>Caffeine and reaction time (p = 0.051)</td><td><span class="option is-chosen seiji">include</span></td></tr><tr class="now"><td>5</td><td>A systematic review of systematic reviews</td><td><span class="option is-chosen suo">exclude</span></td></tr><tr class="now"><td>6</td><td>Energy drinks before school exams</td><td><span class="option is-chosen suo">exclude</span></td></tr><tr class="now"><td>7</td><td>Free coffee at the poster session</td><td><span class="option is-chosen suo">exclude</span></td></tr><tr class="now"><td>8</td><td>Caffeine and attention in shift workers</td><td><span class="option is-chosen karashi">maybe</span></td></tr><tr class="now"><td>9</td><td>We gave the reviewers coffee</td><td><span class="option is-chosen suo">exclude</span></td></tr><tr class="now"><td>10</td><td>Correction: the coffee was decaf</td><td><span class="option is-chosen suo">exclude</span></td></tr><tr class="now"><td>11</td><td>Thinking you had coffee</td><td><span class="option is-chosen karashi">maybe</span></td></tr><tr class="now"><td>12</td><td>Caffeine trial, preregistered afterwards</td><td><span class="option is-chosen seiji">include</span></td></tr></tbody>
+                </table>
+                <div class="talk">
+                  <div class="turn agent"><span class="who">Agent</span><p>Done. Eight sent, eight answers back, and every one matched the schema. With the first four, all twelve papers have an answer.</p></div>
+                </div>
+              </div>
+              <div class="route route-cli">
+<pre class="term"><span class="t-prompt">$</span> <span class="t-cmd">genmaster</span> run apply \
+    --id 0a413b6c475ef1c8 --yes
+<span class="t-head">◆ GenMaster · Production run</span>
+
+<span class="t-label">Jobs</span> <span class="t-bar" data-bar><span class="t-bar-done">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span></span> <span data-bar-count>12</span> / 12
+<span class="t-ok">✓ 12 succeeded</span>    <span class="t-bad">✗ 0 failed</span>
+<span class="t-head">▶</span> 0 active    ○ 0 queued
+<span class="t-trim">…</span>
+<span class="t-head">◆ GenMaster · Apply Result</span>
+
+<span class="t-head">▶ Run</span>
+  <span class="t-label">Rows</span>   completed 12
+  <span class="t-label">State</span>  complete
+  <span class="t-label">Run</span>    v2-production-20261221-034714
+<span class="t-trim">…</span>
+<span class="t-head">→ Next steps</span>
+  Export the answers
+    <span class="t-cmd">genmaster</span> run export review v2-production-20261221-034714</pre>
+                <p class="step-aside">Requests run two at a time here. Each row's request, answer and validation go into the run's log as they happen.</p>
+              </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="step-panel" role="tabpanel" id="sp5" aria-labelledby="s5" tabindex="0" hidden>
+              <div class="route route-agent">
+                <div class="talk">
+                  <div class="turn agent"><span class="who">Agent</span><p>Nothing failed this time. If a request had failed, or the run had stopped partway, I'd show you a preview of just those rows before sending anything again.</p></div>
+                  <div class="turn agent"><span class="who">Agent</span><p>Two papers came back as maybe. In paper 11 everyone drank decaf, so there is no caffeine group, and your criteria would exclude it. It's worth checking both before you rely on the screen.</p></div>
+                  <div class="turn you"><span class="who">You</span><p>Agreed, I'll exclude 11.</p></div>
+                </div>
+              </div>
+              <div class="route route-cli">
+<pre class="term"><span class="t-prompt">$</span> <span class="t-cmd">genmaster</span> run status review \
+    v2-production-20261221-034714
+<span class="t-head">◆ GenMaster · Run Status</span>
+<span class="t-trim">…</span>
+  <span class="t-label">State</span>            complete
+  <span class="t-label">Next action</span>      export
+<span class="t-trim">…</span>
+<span class="t-head"># Jobs</span>
+  <span class="t-label">completed</span>  12
+
+<span class="t-head">▣ Export</span>
+  <span class="t-label">Ready</span>    12/12
+  <span class="t-label">Failed</span>   0</pre>
+                <p class="step-aside">Every request and answer is a line in the run's <code>events.jsonl</code>, here shortened:</p>
+<pre class="term term-quiet">{"seq": 21, "event": "finished", "job_id": "0004", "attempt_id": "attempt_001", …
+ "parsed_output": {"decision": "include", "reason": "Adult trial with placebo."}, …}</pre>
+                <p class="step-aside">In a separate run, stopped with Ctrl-C after six rows:</p>
+<pre class="term"><span class="t-warn">⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending.</span>
+<span class="t-trim">…</span>
+  <span class="t-label">Rows</span>   completed 6 · pending 6
+  <span class="t-label">State</span>  incomplete
+
+<span class="t-prompt">$</span> <span class="t-cmd">genmaster</span> run resume review \
+    v2-production-20261221-034746 \
+    --scope pending --dry-run
+<span class="t-head">◆ GenMaster · Resume Preview</span>
+
+<span class="t-head">▶ Resume</span>
+  <span class="t-label">Sending</span>          6 pending rows of v2-production-20261221-034746
+                   jobs 0007–0012
+  <span class="t-label">Possibly billed</span>  0 of 6 rows may already have cost money
+  <span class="t-label">Run so far</span>       completed 6 · pending 6
+<span class="t-trim">…</span></pre>
+              </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="step-panel" role="tabpanel" id="sp6" aria-labelledby="s6" tabindex="0" hidden>
+              <div class="route route-agent">
+                <div class="talk">
+                  <div class="turn agent"><span class="who">Agent</span><p>Your workbook is ready: <code>screening.xlsx</code>, with decision and reason beside your original columns. Each of the twelve IDs appears once.</p></div>
+                </div>
+              </div>
+              <div class="route route-cli">
+<pre class="term"><span class="t-prompt">$</span> <span class="t-cmd">genmaster</span> run export review \
+    v2-production-20261221-034714
+<span class="t-head">◆ GenMaster · Export Result</span>
+
+<span class="t-head">▣ Export</span>
+  <span class="t-label">Run</span>      v2-production-20261221-034714
+  <span class="t-label">Path</span>     …/exports/v2-production-20261221-034714-export-20261221-034723.xlsx
+  <span class="t-label">Partial</span>  no
+  <span class="t-label">Rows</span>     completed 12
+  <span class="t-label">State</span>    complete</pre>
+              </div>
+              <div class="table-scroll workbook-scroll">
+                <table class="workbook">
+                  <caption>The exported workbook, with the abstract column left out here</caption>
+                  <thead><tr><th scope="col">id</th><th scope="col">title</th><th scope="col" class="out">decision</th><th scope="col" class="out">reason</th></tr></thead>
+                  <tbody>
+                    <tr><td>1</td><td>Caffeine and working memory: an RCT</td><td class="out"><span class="mark seiji">include</span></td><td class="out">Adult RCT with placebo.</td></tr>
+                    <tr><td>2</td><td>Coffee and a PhD: a seven-year self-study (n = 1)</td><td class="out"><span class="mark suo">exclude</span></td><td class="out">A study of one person.</td></tr>
+                    <tr><td>3</td><td>Espresso and maze performance in rats</td><td class="out"><span class="mark suo">exclude</span></td><td class="out">Animal study.</td></tr>
+                    <tr><td>4</td><td>Caffeine and reaction time (p = 0.051)</td><td class="out"><span class="mark seiji">include</span></td><td class="out">Adult trial with placebo.</td></tr>
+                    <tr><td>5</td><td>A systematic review of systematic reviews</td><td class="out"><span class="mark suo">exclude</span></td><td class="out">A review, not a study.</td></tr>
+                    <tr><td>6</td><td>Energy drinks before school exams</td><td class="out"><span class="mark suo">exclude</span></td><td class="out">Participants are not adults.</td></tr>
+                    <tr><td>7</td><td>Free coffee at the poster session</td><td class="out"><span class="mark suo">exclude</span></td><td class="out">Outcome is poster visits.</td></tr>
+                    <tr><td>8</td><td>Caffeine and attention in shift workers</td><td class="out"><span class="mark karashi">maybe</span></td><td class="out">Observational; no control group.</td></tr>
+                    <tr><td>9</td><td>We gave the reviewers coffee</td><td class="out"><span class="mark suo">exclude</span></td><td class="out">Outcome is acceptance, not cognition.</td></tr>
+                    <tr><td>10</td><td>Correction: the coffee was decaf</td><td class="out"><span class="mark suo">exclude</span></td><td class="out">A correction, not a study.</td></tr>
+                    <tr><td>11</td><td>Thinking you had coffee</td><td class="out"><span class="mark karashi">maybe</span></td><td class="out">Nobody actually had caffeine.</td></tr>
+                    <tr><td>12</td><td>Caffeine trial, preregistered afterwards</td><td class="out"><span class="mark seiji">include</span></td><td class="out">Randomised adult trial.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="run-note route-agent">An illustrative conversation following GenMaster's packaged skill. The papers are invented and the answers scripted.</p>
+        <p class="run-note route-cli">Output from GenMaster 0.2.0, recorded against a local test server that returns scripted answers, so the address is local. Lines marked … are trimmed. <a href="https://github.com/rcverse/GenMaster/blob/main/docs/tutorial.md">Follow the full tutorial</a>.</p>
+      </div>
+    </section>
+
+    <section class="why" aria-labelledby="why-title">
+      <div class="wrap why-grid">
+        <div class="why-copy">
+          <h2 id="why-title">Why not just ask your agent to do it?</h2>
+          <p>For a handful of rows, you can. An agent can also write a one-off script for more. GenMaster gives the agent a procedure to follow and a tool to drive, so the work is checked before it is sent and still there after the conversation ends.</p>
+          <p>The <a href="https://github.com/rcverse/GenMaster/tree/main/src/genmaster/skills/genmaster">skill</a> settles the instructions, the answer format and your permission to read and to send. The CLI does the sending, checking and recording.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="compare">
+            <caption class="sr-only">An agent working alone compared with an agent using GenMaster</caption>
+            <thead><tr><td></td><th scope="col">An agent on its own</th><th scope="col">An agent using GenMaster</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">The instructions</th><td>Live in the chat, or in a script it wrote</td><td>Saved as a recipe, and frozen into each run</td></tr>
+              <tr><th scope="row">What leaves your machine</th><td>Whatever the script sends</td><td>A saved preview you approve before anything is sent</td></tr>
+              <tr><th scope="row">Answers in the wrong shape</th><td>Depends on the script</td><td>Checked against your schema, and recorded per row</td></tr>
+              <tr><th scope="row">A run that stops at row 318</th><td>Depends on the script</td><td>Resume sends only the rows not yet sent</td></tr>
+              <tr><th scope="row">Next week</th><td>The conversation is gone</td><td>The workspace is on disk, for any agent or the terminal</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="disk" id="disk" aria-labelledby="disk-title">
+      <div class="wrap disk-grid">
+        <div>
+          <h2 id="disk-title">What it keeps on disk</h2>
+          <p class="disk-lead">Everything is plain files in a folder beside your data. Read them with any editor, <code>jq</code> or <code>grep</code>.</p>
+          <dl class="tree">
+            <div><dt>genmaster/</dt><dd></dd></div>
+            <div class="d1"><dt>plans/</dt><dd>Saved previews, one per ID</dd></div>
+            <div class="d1"><dt>projects/review/</dt><dd></dd></div>
+            <div class="d2"><dt>project.yaml</dt><dd>The data source and its settings</dd></div>
+            <div class="d2"><dt>.env</dt><dd>Your provider key, when you enter it at the prompt</dd></div>
+            <div class="d2"><dt>inputs/source.csv</dt><dd>The project's copy of your data</dd></div>
+            <div class="d2"><dt>recipes/v2/</dt><dd>recipe.yaml, the instructions and schema.json</dd></div>
+            <div class="d2"><dt>runs/v2-production-20261221-034714/</dt><dd></dd></div>
+            <div class="d3"><dt>run.json</dt><dd>Manifest and approvals</dd></div>
+            <div class="d3"><dt>frozen/</dt><dd>The recipe, instructions and schema this run used</dd></div>
+            <div class="d3"><dt>jobs.jsonl</dt><dd>The rows the run froze</dd></div>
+            <div class="d3"><dt>events.jsonl</dt><dd>Every request, answer and decision, append-only</dd></div>
+            <div class="d3"><dt>exports/</dt><dd>Workbooks and files you export</dd></div>
+          </dl>
+          <p class="disk-more">The <a href="https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md#run-evidence">run evidence reference</a> documents every file and field.</p>
+        </div>
+        <div>
+          <h2 class="h-quiet">What it supports</h2>
+          <dl class="spec">
+            <div><dt>Input</dt><dd>CSV files, folders, and file attachments by path, including PDFs, images and audio</dd></div>
+            <div><dt>API formats</dt><dd>Gemini, OpenAI Responses and OpenAI Chat Completions, including compatible endpoints</dd></div>
+            <div><dt>Answers</dt><dd>Free text, or structured output validated against a JSON schema</dd></div>
+            <div><dt>Execution</dt><dd>Concurrent requests, and asynchronous batch on Gemini</dd></div>
+            <div><dt>Export</dt><dd>Excel (.xlsx), CSV and JSONL, joined to your data on a key column</dd></div>
+            <div><dt>Requires</dt><dd>Python 3.12 or later on macOS, Linux or Windows with WSL</dd></div>
+            <div class="spec-limit"><dt>Not for</dt><dd>Work across rows, such as finding themes across interviews, removing duplicates or statistics; conversation between rows; tool calls; cost estimates</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="start" id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <h2 id="start-title">Get started</h2>
+        <div class="start-grid">
+          <div class="sheet start-sheet">
+            <h3>With a coding agent</h3>
+            <p>Paste this into an agent that can work with local files and run terminal commands. It reads GenMaster's skill, installs it with you and sets it up. Then describe your task in ordinary language.</p>
+            <pre class="slip-code" id="start-prompt">Read https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md
+and help me install and set up GenMaster.</pre>
+            <button class="btn btn-primary" type="button" data-copy="start-prompt">Copy setup prompt</button>
+          </div>
+          <div class="sheet start-sheet">
+            <h3>From the terminal</h3>
+            <p>Install with <a href="https://docs.astral.sh/uv/">uv</a>, or with <code>pipx</code> or <code>pip</code>. Then run guided setup in a folder holding your data and instructions.</p>
+            <pre class="slip-code" id="start-cli">uv tool install genmaster
+genmaster setup</pre>
+            <button class="btn btn-primary" type="button" data-copy="start-cli">Copy commands</button>
+          </div>
+        </div>
+        <p class="start-note">GenMaster runs on your machine. You pay your model provider directly, and the rows you select are sent to it. If you use a coding agent, anything it reads may also go to its own provider. Never paste an API key into a chat: enter it at GenMaster's prompt or set it as an environment variable.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <span class="wordmark"><img src="wordmark.svg" alt="GenMaster" width="162" height="20"></span>
+      <nav aria-label="Documentation">
+        <a href="https://github.com/rcverse/GenMaster/blob/main/docs/tutorial.md">Tutorial</a>
+        <a href="https://github.com/rcverse/GenMaster/blob/main/docs/guide.md">User guide</a>
+        <a href="https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md">CLI reference</a>
+        <a href="https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md">For coding agents</a>
+        <a href="https://github.com/rcverse/GenMaster">GitHub</a>
+      </nav>
+      <span class="foot-licence">MIT licence</span>
+    </div>
+  </footer>
+  <p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+</body>
+</html>
