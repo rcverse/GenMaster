@@ -45,14 +45,7 @@ naming `OPENAI_API_KEY` sends that company your OpenAI key.
 1. In the service's documentation, find the base address, the model name and whether it offers
    Chat Completions or the Responses API.
 2. Choose a variable name for its key, such as `EXAMPLE_API_KEY`.
-3. In the shell you will run from, remove OpenAI's extra variables. If they are set, GenMaster's
-   requests carry them to the service:
-
-   ```bash
-   unset OPENAI_ORG_ID OPENAI_PROJECT_ID OPENAI_CUSTOM_HEADERS
-   ```
-
-4. Create the recipe, then store the key:
+3. Create the recipe, then store the key:
 
    ```bash
    genmaster recipe create review other --prompt-mode default \
@@ -62,7 +55,7 @@ naming `OPENAI_API_KEY` sends that company your OpenAI key.
    genmaster project configure review --section api-key
    ```
 
-5. [Try three rows](#try-three-rows-first).
+4. [Try three rows](#try-three-rows-first).
 
 To change the format of a saved recipe, `recipe update` also wants `--model` and
 `--api-key-env`, and `--base-url` or `--clear-base-url` if it has an address.

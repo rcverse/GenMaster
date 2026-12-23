@@ -53,6 +53,8 @@ class LoopbackHTTPServer(ThreadingHTTPServer):
 SCRIPT: dict[str, dict[str, Any]] = {}
 # Every request payload, in arrival order. Also appended to RECORD_PATH if set.
 CALLS: list[dict[str, Any]] = []
+# The headers of each request in CALLS, with lower-case names.
+HEADERS: list[dict[str, str]] = []
 RECORD_PATH: Path | None = None
 _RECORD_LOCK = threading.Lock()
 # Set by reset() so held ("hang") requests end with the walk or test that made them.
@@ -68,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 - stdlib naming
         length = int(self.headers.get("Content-Length", 0))
         payload = json.loads(self.rfile.read(length) or b"{}")
-        _record(payload)
+        _record(payload, {name.lower(): value for name, value in self.headers.items()})
 
         text = json.dumps(payload.get("messages", []))
         behaviour: dict[str, Any] = {"kind": "ok"}
@@ -139,9 +141,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-def _record(payload: dict[str, Any]) -> None:
+def _record(payload: dict[str, Any], headers: dict[str, str] | None = None) -> None:
     with _RECORD_LOCK:
         CALLS.append(payload)
+        HEADERS.append(headers or {})
         if RECORD_PATH is not None:
             with RECORD_PATH.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(payload) + "\n")
@@ -175,6 +178,7 @@ def reset() -> None:
     with _RECORD_LOCK:
         SCRIPT.clear()
         CALLS.clear()
+        HEADERS.clear()
         RECORD_PATH = None
         _RELEASE.set()
         _RELEASE = threading.Event()

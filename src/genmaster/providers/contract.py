@@ -88,6 +88,9 @@ class FormatContract:
     the declaration lives here where the format owns its wire spelling.
     ``fixed_batch_request_fields`` is the same disclosure for the batch wire shape;
     the Gemini batch line carries no ``store``, so it declares none.
+
+    ``account_settings`` names the headers a request to one base URL takes from the
+    user's shell, so previews disclose those too. It gives names, never values.
     """
 
     api_format: ApiFormat
@@ -102,6 +105,7 @@ class FormatContract:
     default_base_url: str | None = None
     fixed_request_fields: tuple[tuple[str, Any], ...] = ()
     fixed_batch_request_fields: tuple[tuple[str, Any], ...] = ()
+    account_settings: Callable[[str | None], list[str]] | None = None
 
 
 def demoted_generation_keys_error(found: Sequence[str], *, location: str) -> GenerationConfigError:

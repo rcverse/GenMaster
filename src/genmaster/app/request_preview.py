@@ -10,7 +10,7 @@ from genmaster.file_input import guess_mime_type
 from genmaster.project.models import RecipeConfig
 from genmaster.project.paths import ProjectPaths
 from genmaster.providers.models import GenerationFilePart, ProviderRequest
-from genmaster.providers.registry import prepare_batch_request, prepare_request
+from genmaster.providers.registry import FORMATS, prepare_batch_request, prepare_request
 from genmaster.providers.request_fields import project_request_fields
 from genmaster.runs.requests import load_run_output_schema
 from genmaster.runs.storage import RunPaths
@@ -51,14 +51,18 @@ def recipe_request_preview(
     if schema_filename is None and config.schema_config.schema_file:
         schema_filename = Path(config.schema_config.schema_file).name
     prepare = prepare_batch_request if batch else prepare_request
+    request_fields = project_request_fields(
+        prepare(request, generation),
+        api_format=generation.api_format,
+        schema_filename=schema_filename,
+        provider_options_field=config.input.provider_options_field,
+        batch=batch,
+    )
+    account_settings = FORMATS[generation.api_format].account_settings
+    if account_settings is not None:
+        request_fields += account_settings(generation.base_url)
     return RecipeRequestPreview(
-        request_fields=project_request_fields(
-            prepare(request, generation),
-            api_format=generation.api_format,
-            schema_filename=schema_filename,
-            provider_options_field=config.input.provider_options_field,
-            batch=batch,
-        ),
+        request_fields=request_fields,
         schema_warnings=(
             openai_strict_schema_warnings(
                 schema, api_format=generation.api_format,

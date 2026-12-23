@@ -330,3 +330,52 @@ def test_references_inside_one_schema_file_are_accepted(schema: dict[str, Any]) 
     from genmaster.schema import validate_schema_references
 
     validate_schema_references(schema)
+
+
+_SHELL_ACCOUNT = {
+    "OPENAI_ORG_ID": "org-from-shell",
+    "OPENAI_PROJECT_ID": "proj-from-shell",
+    "OPENAI_CUSTOM_HEADERS": "X-Extra: from-shell\nAuthorization: Bearer from-shell",
+}
+
+
+@pytest.mark.parametrize("api_format", ["openai-chat", "openai-responses"])
+def test_openai_account_settings_in_the_shell_do_not_reach_another_endpoint(
+    operator: Operator, api_format: str
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title", extra=["--api-format", api_format]).exit_code == 0
+    preview = operator.ok("run", "start", "demo", "--dry-run", env=dict(_SHELL_ACCOUNT))
+    assert "OPENAI_ORG_ID" not in preview.output
+
+    operator.ok("run", "start", "demo", "--yes", env=dict(_SHELL_ACCOUNT))
+
+    [headers] = fake_provider.HEADERS
+    assert not [name for name, value in headers.items() if "from-shell" in value]
+    assert not {"openai-organization", "openai-project"} & set(headers)
+    assert headers["authorization"] == "Bearer dummy"
+
+
+def test_openai_account_settings_for_openai_itself_are_named_in_the_preview(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    openai = ["--base-url", "https://api.openai.com/v1"]
+    assert operator.recipe("demo", "title", extra=openai).exit_code == 0
+
+    preview = operator.ok("run", "start", "demo", "--dry-run", env=dict(_SHELL_ACCOUNT))
+
+    assert "OpenAI-Organization from OPENAI_ORG_ID" in preview.output
+    assert "OpenAI-Project from OPENAI_PROJECT_ID" in preview.output
+    assert "from-shell" not in preview.output
+    assert "CUSTOM_HEADERS" not in preview.output
+
+    from genmaster.providers.openai import sdk_client
+
+    for name, value in _SHELL_ACCOUNT.items():
+        monkeypatch.setenv(name, value)
+    client = sdk_client(api_key="dummy", base_url="https://api.openai.com/v1", timeout=1)
+    sent = {name: value for name, value in client.default_headers.items() if value}
+    assert sent["OpenAI-Organization"] == "org-from-shell"
+    assert sent["OpenAI-Project"] == "proj-from-shell"
+    assert "X-Extra" not in sent
