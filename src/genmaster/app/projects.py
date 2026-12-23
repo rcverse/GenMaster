@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from pathlib import Path
 from shutil import copy2, rmtree
+from typing import cast
 
 from genmaster.app.errors import (
     ACTIVE_OR_UNCERTAIN_BATCH,
@@ -76,7 +77,8 @@ class UpdateProjectRequest:
     source_columns: list[str] | _Unset = UNSET
     generated_columns: list[str] | _Unset = UNSET
     column_order: list[str] | _Unset = UNSET
-    display_names: dict[str, str] | _Unset = UNSET
+    # Added to the saved names; None removes them all.
+    display_names: dict[str, str] | None | _Unset = UNSET
     console_level: str | _Unset = UNSET
     file_level: str | _Unset = UNSET
     file_path: str | _Unset = UNSET
@@ -325,6 +327,10 @@ def update_project(request: UpdateProjectRequest) -> ProjectView:
         if value is not UNSET:
             kwargs[field_name] = value
     try:
+        if "display_names" in kwargs:
+            added = cast("dict[str, str] | None", request.display_names)
+            saved = load_project_config(project_root).export.display_names
+            kwargs["display_names"] = {} if added is None else {**saved, **added}
         update_project_settings(project_root, **kwargs)  # type: ignore[arg-type]
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc

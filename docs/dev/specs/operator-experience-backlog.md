@@ -75,8 +75,6 @@ Found on 23 December 2026 by running every command against local stand-ins and r
 These are the ones still open.
 
 - **D35.** CSV exports write text that begins with `=` or `@` unchanged, so a spreadsheet may run it.
-- **D36.** `project update` cannot clear a setting, `--display-name` replaces every saved name, and a
-  saved column order makes later single-column options fail.
 - **D37.** An installed skill that no longer matches the package gives no warning, and no command
   uninstalls it.
 
@@ -98,7 +96,7 @@ These are the ones still open.
 Agreed on 23 December 2026:
 
 - **Names:** labels change, saved field names do not.
-- **Next round:** the candidates above, D35, D36 and D37.
+- **Next round:** the candidates above, D35 and D37.
 
 Compare the current and revised skill on the same few tasks.
 `tests/e2e/agent_eval.py` already prepares fixtures and grades evidence. Running agents uses quota,

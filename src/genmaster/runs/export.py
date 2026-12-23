@@ -339,12 +339,22 @@ def _resolve_export_settings(
         or project_defaults.generated_columns
         or list_available_generated_columns(run_root)
     )
-    resolved_column_order = (
-        column_order
-        or run_override.column_order
-        or project_defaults.column_order
-        or (resolved_source_columns + resolved_generated_columns)
-    )
+    resolved_column_order = column_order
+    if not resolved_column_order:
+        # A run's saved choice is the columns in its order; its lists can hold more.
+        if run_override.column_order:
+            exported = set(run_override.column_order)
+            if not source_columns:
+                resolved_source_columns = [c for c in resolved_source_columns if c in exported]
+            if not generated_columns:
+                resolved_generated_columns = [
+                    c for c in resolved_generated_columns if c in exported
+                ]
+        # A saved order arranges the columns that are there; the others follow.
+        chosen = resolved_source_columns + resolved_generated_columns
+        saved_order = run_override.column_order or project_defaults.column_order
+        ordered = [column for column in saved_order if column in chosen]
+        resolved_column_order = ordered + [c for c in chosen if c not in ordered]
     resolved_display_names = dict(project_defaults.display_names)
     resolved_display_names.update(run_override.display_names)
     if display_names is not None:
