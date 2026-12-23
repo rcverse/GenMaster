@@ -740,7 +740,11 @@ def export(
     format: runs.ExportFormat = typer.Option(
         runs.ExportFormat.XLSX,
         "--format",
-        help="Export artifact format; selection and readiness rules are the same for all formats.",
+        help=(
+            "Export artifact format; selection and readiness rules are the same for all formats. "
+            "Text that begins like a formula is safe to open in xlsx, and csv leaves it to the "
+            "spreadsheet."
+        ),
     ),
     allow_partial: bool = typer.Option(
         False,

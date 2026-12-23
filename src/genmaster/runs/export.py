@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -58,15 +59,22 @@ class ResolvedExportColumns(BaseModel):
 _FAILED_STATUSES = {"failed_request", "failed_validation"}
 # The most characters one Excel cell can hold.
 XLSX_CELL_LIMIT = 32_767
+# Text a spreadsheet may take for a formula. A signed number is only a number.
+_FORMULA_START = re.compile(
+    r"[=@\t\r]|[+-](?!(\d[\d,]*\.?\d*|\.\d+)(e[+-]?\d+)?%?\Z)", re.IGNORECASE
+)
 
 
 @dataclass
 class WrittenExport:
-    """One written file, and the cells its format could not hold unchanged."""
+    """One written file, and the cells its reader should know about."""
 
     path: Path
+    # Excel: cells it could not hold unchanged.
     shortened_cells: int = 0
     cleaned_cells: int = 0
+    # CSV: cells a spreadsheet may run as a formula when it opens the file.
+    formula_like_cells: int = 0
 
 
 def write_export(
@@ -191,6 +199,12 @@ def _write_export(
         _atomic_save_workbook(workbook, export_path)
     else:
         _atomic_save_rows(export_path, headers, rows, format=format)
+        if format == "csv":
+            written.formula_like_cells = sum(
+                isinstance(value, str) and _FORMULA_START.match(value) is not None
+                for row in (headers, *rows)
+                for value in row
+            )
     bind_logger(run=run_root.name).info(
         "export_generated path={} rows={} partial={}",
         export_path,

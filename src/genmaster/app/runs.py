@@ -919,6 +919,8 @@ class ExportResult:
     # XLSX only: cells cut to Excel's length limit, and cells stripped of control characters.
     shortened_cells: int = 0
     cleaned_cells: int = 0
+    # CSV only: cells a spreadsheet may run as a formula. The file holds them unchanged.
+    formula_like_cells: int = 0
 
 
 def summarize_project_attachments(
@@ -3095,6 +3097,7 @@ def export_run(request: ExportRunRequest) -> ExportResult:
         earlier_answer_job_ids=readiness.earlier_answer_job_ids,
         shortened_cells=written.shortened_cells,
         cleaned_cells=written.cleaned_cells,
+        formula_like_cells=written.formula_like_cells,
     )
 
 

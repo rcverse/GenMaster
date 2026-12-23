@@ -1033,6 +1033,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Rows", _count_line(value.job_counts)),
                     *_earlier_answer_rows(value.earlier_answer_job_ids),
                     *_excel_limit_rows(value, "export with --format csv"),
+                    *_formula_rows(value.formula_like_cells),
                     ("State", value.run_state),
                 ],
                 "▣",
@@ -1136,6 +1137,17 @@ def _excel_limit_rows(
         return []
     return [
         ("Excel limits", f"{' and '.join(changes)}. For the full text, {full_text}"),
+    ]
+
+
+def _formula_rows(count: int) -> list[tuple[str, object]]:
+    if not count:
+        return []
+    begin, them = ("begins", "it") if count == 1 else ("begin", "them")
+    return [
+        ("Spreadsheets", f"{_cells(count)} {begin} like a formula, and a spreadsheet may run "
+                         f"{them} when it opens this file. The Excel format is safe to open: "
+                         "export with --format xlsx"),
     ]
 
 
