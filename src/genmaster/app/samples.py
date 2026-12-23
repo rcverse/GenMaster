@@ -56,7 +56,7 @@ from genmaster.project.service import (
     recipe_prompt_roles,
     resolve_recipe_selection,
     resolve_sample_set_selection,
-    validate_recipe_schema,
+    validate_recipe_for_run,
 )
 from genmaster.prompts import PromptRoles
 from genmaster.providers.provider_options import validate_recipe_provider_options
@@ -348,7 +348,9 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         )
 
     recipe_plans: list[SampleRecipePlan] = []
+    project_config = load_project_config(project_root)
     sample_rows = _source_rows_for_plan(project_root, sample_set.name)
+    headers = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
     for recipe_name in recipe_names:
         try:
             recipe_file = ProjectPaths.for_root(project_root).recipe_config_file(recipe_name)
@@ -378,6 +380,19 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 f"Recipe {recipe_name!r} does not exist in project {request.project_name!r}.",
                 details={"project": request.project_name, "recipe": recipe_name},
             ) from exc
+        try:
+            validate_recipe_for_run(
+                project_root,
+                config,
+                headers=headers,
+                remedy=(
+                    "Fix the recipe or the source CSV, then start a new sample run: "
+                    f"genmaster sample run {project_config.project.name} "
+                    f"--sample-set {sample_set.name} --recipe {recipe_name} --dry-run."
+                ),
+            )
+        except _EXPECTED_OPERATION_ERRORS as exc:
+            raise _expected_app_error(exc) from exc
         recipe_plans.append(
             SampleRecipePlan(
                 recipe_name=recipe_name,
@@ -406,13 +421,6 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
             )
         )
 
-    project_config = load_project_config(project_root)
-    _check_sample_plan_configurations(
-        project_root=project_root,
-        project_name=project_config.project.name,
-        sample_set_name=sample_set.name,
-        recipes=recipe_plans,
-    )
     name_suffix = _name_timestamp()
     planned_names = {
         recipe_name: f"{recipe_name}-sample-{name_suffix}" for recipe_name in recipe_names
@@ -440,50 +448,6 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         return replace(plan, **plans.preview_fields(request, "sample.run", intent))
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
-
-
-def _check_sample_plan_configurations(
-    *,
-    project_root: Path,
-    project_name: str,
-    sample_set_name: str,
-    recipes: list[SampleRecipePlan],
-) -> None:
-    """Check every explicitly selected recipe's configuration while planning.
-
-    A dry run has to reach the same conclusion as execution preflight without loading
-    credentials, building a provider client, reading attachment bytes, or parsing a single
-    row cell. The project source headers are enough: the sample subset is a copy of source
-    rows, and the project's recipe selector never applies to a sample comparison.
-    """
-
-    from genmaster.providers.registry import validate_configuration
-
-    headers = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
-    for recipe in recipes:
-        try:
-            validate_recipe_schema(
-                project_root, load_recipe_config(project_root, recipe.recipe_name)
-            )
-            validate_configuration(
-                recipe.generation,
-                structured_output=recipe.structured_output,
-                schema_mode=recipe.schema_mode,
-            )
-            validate_recipe_provider_options(
-                generation=recipe.generation,
-                structured_output=recipe.structured_output,
-                schema_mode=recipe.schema_mode,
-                provider_options_field=recipe.provider_options_field,
-                headers=headers,
-                remedy=(
-                    "Fix the recipe or the source CSV, then start a new sample run: "
-                    f"genmaster sample run {project_name} --sample-set {sample_set_name} "
-                    f"--recipe {recipe.recipe_name} --dry-run."
-                ),
-            )
-        except _EXPECTED_OPERATION_ERRORS as exc:
-            raise _expected_app_error(exc) from exc
 
 
 def _execute_sample_run_public(

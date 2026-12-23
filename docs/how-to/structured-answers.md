@@ -39,12 +39,11 @@ The recipe keeps its own copy of the schema, so give the file again after you ch
 - The top level must say `"type": "object"`. Put a list or a single value inside a named
   property.
 - Lists and objects inside properties are allowed.
+- Every definition must be in the one file. A `$ref` may only point to a definition in the same
+  file, such as `#/$defs/author`. GenMaster never fetches a schema from another file or a web
+  address.
 
-> [!IMPORTANT]
-> Keep every definition in the one file. A `$ref` may only point to a definition that exists in
-> the same file, such as `#/$defs/author`. GenMaster accepts a reference it cannot resolve, and
-> the run then fails after the rows are sent, leaving it unclear what came back. A reference to a
-> web address makes GenMaster fetch that address while it checks answers.
+GenMaster checks this when you save the recipe and again at every preview.
 
 ## Choose how the schema reaches the model
 

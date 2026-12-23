@@ -154,3 +154,179 @@ def test_a_run_that_records_an_empty_skip_reason_still_opens(
     operator.ok("project", "show", "demo")
     operator.ok("run", "inspect", "demo", finished_run.name, "--job", "0002")
     operator.ok("run", "export", "demo", finished_run.name)
+
+
+def _object(**properties: Any) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+@pytest.fixture
+def web_schema() -> Iterator[tuple[str, list[str]]]:
+    """A loopback web address that serves a schema, and every request it received."""
+    import threading
+    from http.server import BaseHTTPRequestHandler
+
+    fetched: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            pass
+
+        def do_GET(self) -> None:  # noqa: N802
+            fetched.append(self.path)
+            body = b'{"type": "string"}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = fake_provider.LoopbackHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}/shared.json", fetched
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+_BROKEN_SCHEMAS = {
+    "points nowhere": _object(ok={"$ref": "#/$defs/nope"}),
+    "missing anchor": _object(ok={"$ref": "#nope"}),
+    "another file": _object(ok={"$ref": "shared.json"}),
+    "inside a used definition": {
+        **_object(ok={"$ref": "#/$defs/a"}),
+        "$defs": {"a": {"type": "array", "items": {"$ref": "#/$defs/nope"}}},
+    },
+    "refers to itself": _object(ok={"$ref": "#/properties/ok"}),
+    "refers to itself through anyOf": {
+        **_object(ok={"$ref": "#/$defs/a"}),
+        "$defs": {"a": {"anyOf": [{"$ref": "#/$defs/b"}]}, "b": {"$ref": "#/$defs/a"}},
+    },
+    "refers to itself after a nested value": {
+        **_object(ok={"$ref": "#/$defs/a"}),
+        "$defs": {
+            "a": {"$ref": "#/$defs/list", "anyOf": [{"$ref": "#/$defs/b"}]},
+            "b": {"$ref": "#/$defs/a"},
+            "list": {"type": "array", "items": {"$ref": "#/$defs/b"}},
+        },
+    },
+}
+
+
+@pytest.mark.parametrize("schema", _BROKEN_SCHEMAS.values(), ids=_BROKEN_SCHEMAS)
+def test_an_unusable_schema_reference_is_refused_when_the_recipe_is_saved(
+    operator: Operator, schema: dict[str, Any]
+) -> None:
+    root = operator.project("demo", [["title"], ["ROW-1"]])
+
+    refused = operator.recipe("demo", "title", schema=schema)
+
+    assert refused.exit_code == 1
+    assert "Schema reference" in refused.output
+    assert "$defs" in refused.output
+    assert not (root / "recipes/summary").exists()
+
+
+def test_a_schema_is_never_fetched_from_the_web(
+    operator: Operator, web_schema: tuple[str, list[str]]
+) -> None:
+    address, fetched = web_schema
+    operator.project("demo", [["title"], ["ROW-1"]])
+
+    refused = operator.recipe("demo", "title", schema=_object(ok={"$ref": address}))
+
+    assert refused.exit_code == 1
+    assert address in refused.output
+    assert fetched == []
+
+
+def test_every_preview_refuses_a_saved_schema_with_an_unusable_reference(
+    operator: Operator,
+) -> None:
+    """A recipe saved by GenMaster 0.2.0, or edited by hand, is caught before it is paid for."""
+    root = operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title", schema=_object(ok={"type": "string"})).exit_code == 0
+    operator.ok("sample-set", "create", "demo", "pilot", "--rows", "1")
+    saved = operator.preview("run", "start", "demo")
+    broken = json.dumps(_BROKEN_SCHEMAS["points nowhere"])
+    (root / "recipes/summary/schema.json").write_text(broken)
+    options = operator.recipe_options("title", schema=_BROKEN_SCHEMAS["points nowhere"])
+    source = operator.root / "demo.csv"
+
+    for command in (
+        ["run", "start", "demo", "--dry-run"],
+        ["run", "apply", "--id", saved, "--yes"],
+        ["sample", "run", "demo", "--sample-set", "pilot", "--recipe", "summary", "--dry-run"],
+        ["run", "one-shot", "--data", source, "--recipe-name", "x", *options, "--dry-run"],
+    ):
+        error = operator.data(*command)
+        assert error["code"] == "invalid_request", command
+        assert "Schema reference '#/$defs/nope'" in error["message"], command
+    assert fake_provider.CALLS == []
+
+
+@pytest.mark.parametrize("kind", ["points nowhere", "refers to itself", "web"])
+def test_a_run_frozen_with_an_unusable_reference_keeps_its_answers_and_refuses_more_requests(
+    operator: Operator,
+    web_schema: tuple[str, list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    address, fetched = web_schema
+    schema = _BROKEN_SCHEMAS.get(kind) or _object(ok={"$ref": address})
+    fake_provider.SCRIPT["ROW-"] = {"kind": "ok"}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    with monkeypatch.context() as earlier:
+        # GenMaster 0.2.0 accepted these schemas.
+        earlier.setattr("genmaster.schema.validate_schema_references", lambda schema: None)
+        assert operator.recipe("demo", "title", schema=schema).exit_code == 0
+        run = operator.run("demo")
+
+    assert fetched == []
+    status = operator.data("run", "status", "demo", run.name)
+    assert status["summary"]["job_counts"] == {"failed_validation": 2}
+    job = operator.data("run", "inspect", "demo", run.name, "--job", "0001")
+    assert "cannot be checked" in job["inspection"]["last_error"]
+    assert '{"ok"' in (run / "events.jsonl").read_text().replace('\\"', '"')
+    calls = len(fake_provider.CALLS)
+    error = operator.data("run", "resume", "demo", run.name, "--dry-run")
+    assert "Schema reference" in error["message"]
+    assert len(fake_provider.CALLS) == calls == 2
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {**_object(ok={"$ref": "#/$defs/a"}), "$defs": {"a": {"type": "string"}}},
+        {**_object(ok={"$ref": "#name"}), "$defs": {"a": {"$anchor": "name", "type": "string"}}},
+        {
+            "$id": "https://example.com/answer.json",
+            **_object(ok={"$ref": "answer.json#/$defs/a"}),
+            "$defs": {"a": {"type": "string"}},
+        },
+        {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            **_object(ok={"$ref": "#/definitions/a"}),
+            "definitions": {"a": {"type": "string"}},
+        },
+        {
+            **_object(ok={"type": "string"}),
+            "properties": {
+                "ok": {"type": "string"},
+                "children": {"type": "array", "items": {"$ref": "#"}},
+            },
+        },
+        _object(ok={"$ref": "https://json-schema.org/draft/2020-12/schema"}),
+        _object(ok={"enum": [{"$ref": "#/a/literal/value"}, "x"]}),
+    ],
+    ids=["defs", "anchor", "own id", "draft 7", "tree", "metaschema", "literal"],
+)
+def test_references_inside_one_schema_file_are_accepted(schema: dict[str, Any]) -> None:
+    from genmaster.schema import validate_schema_references
+
+    validate_schema_references(schema)

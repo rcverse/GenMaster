@@ -253,6 +253,32 @@ def validate_recipe_schema(project_root: Path, config: RecipeConfig) -> None:
         load_and_validate_schema(root / config.schema_config.schema_file)
 
 
+def validate_recipe_for_run(
+    project_root: Path, config: RecipeConfig, *, headers: list[str], remedy: str
+) -> None:
+    """Check a saved recipe against the project's data before a preview or a request.
+
+    Credential-free, and shared by every planner that starts from a saved recipe: a recipe
+    can stop fitting its project after it was saved, through a hand edit or an upgrade.
+    It reads no row cell, so a malformed cell stays that row's own failure.
+    """
+
+    validate_recipe_schema(project_root, config)
+    validate_configuration(
+        config.generation,
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+    )
+    validate_recipe_provider_options(
+        generation=config.generation,
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+        provider_options_field=config.input.provider_options_field,
+        headers=headers,
+        remedy=remedy,
+    )
+
+
 def list_recipes(project_root: Path) -> list[str]:
     """List persisted recipe names in alphabetical order."""
 

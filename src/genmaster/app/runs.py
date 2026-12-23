@@ -85,7 +85,7 @@ from genmaster.project.service import (
     recipe_prompt_fields,
     recipe_prompt_roles,
     resolve_recipe_selection,
-    validate_recipe_schema,
+    validate_recipe_for_run,
 )
 from genmaster.prompts import PromptRoles, analyze_prompt_roles
 from genmaster.providers.gemini import ensure_batch_extras_supported
@@ -101,7 +101,6 @@ from genmaster.providers.provider_options import (
 from genmaster.providers.registry import (
     build_provider_connector,
     resolve_generation_endpoint,
-    validate_configuration,
 )
 from genmaster.runs import service as run_service
 from genmaster.runs.batch import (
@@ -1045,26 +1044,13 @@ def _plan_existing_project_run(
         name: resolve_generation_endpoint(config.generation)
         for name, config in recipe_configs.items()
     }
-    # A dry run still checks the configuration prerequisites of every recipe the rows can
-    # reach, so a missing column or an unsupported format surfaces before any spend. It
-    # does not parse individual row cells: a malformed cell stays an execution-time row
-    # error, and planning loads no credentials and builds no provider client.
+    # A dry run checks every recipe the rows can reach, so a missing column or an
+    # unsupported format surfaces before any spend.
     planned_headers = read_csv_headers(project_root / "inputs/source.csv")
     for name, config in recipe_configs.items():
-        validate_recipe_schema(project_root, config)
-        # The same credential-free validator save uses: a recipe that no longer
-        # parses as authorable (a hand edit, a format switch) fails the plan before
-        # any run exists.
-        validate_configuration(
-            config.generation,
-            structured_output=config.schema_config.structured_output,
-            schema_mode=config.schema_config.schema_mode,
-        )
-        validate_recipe_provider_options(
-            generation=config.generation,
-            structured_output=config.schema_config.structured_output,
-            schema_mode=config.schema_config.schema_mode,
-            provider_options_field=config.input.provider_options_field,
+        validate_recipe_for_run(
+            project_root,
+            config,
             headers=planned_headers,
             remedy=(
                 "Fix the recipe or the source CSV, then start a new run: "

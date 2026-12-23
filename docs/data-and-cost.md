@@ -32,10 +32,6 @@ also go to the company that runs the agent's model. That is separate from what G
 Creating projects and recipes, previewing, checking status, inspecting and exporting work on local
 files. `run batch-collect` contacts Google to fetch results.
 
-> [!NOTE]
-> Keep every definition in a schema inside the one file. A schema that refers to a web address
-> makes GenMaster fetch that address while it checks answers.
-
 ## What stays on your disk
 
 The workspace holds a copy of your CSV, the exact text of every request, every answer, and any key

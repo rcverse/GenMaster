@@ -96,8 +96,6 @@ or workaround, to change when the fault is fixed.
 
 | ID | Fault | Reproduce | Where | Evidence | Page |
 |---|---|---|---|---|---|
-| D3 | A schema `$ref` that points nowhere is accepted. Every row is sent and answered, then the run ends with `Unexpected error: can't set attribute` and no usable answers. | Schema property `{"$ref": "#/$defs/nope"}` | `schema.py:88` | twice | `how-to/structured-answers.md` |
-| D4 | A `$ref` to a web address makes GenMaster fetch it, once for each row. | `$ref` to a local HTTP server | `schema.py` | twice | `how-to/structured-answers.md`, `data-and-cost.md` |
 | D5 | If an attachment column disappears from the project's CSV after the recipe is saved, rows are sent as `Analyze the attached file.` with no file and marked completed. A row whose attachment cells are all blank is sent the same way. | Rename the column in `inputs/source.csv`, then run | `runs/requests.py`, `prompts.py:39` | twice | `how-to/data.md` |
 | D6 | `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID` and `OPENAI_CUSTOM_HEADERS` from the shell go to any OpenAI-format endpoint, and the preview does not show them. | Set them and point `--base-url` at a server that logs headers | `providers/openai.py:311`, `providers/openai_compatible.py` | twice | `data-and-cost.md`, `how-to/provider.md` |
 | D7 | The `gemini` format accepts any base URL, including plain `http`, so a key and data could travel unencrypted. The OpenAI formats refuse it. | `--api-format gemini --base-url http://example.com` saves and previews | `providers/contract.py` | once, not sent | `how-to/provider.md` |

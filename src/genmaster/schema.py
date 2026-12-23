@@ -10,6 +10,10 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Union
 
 import jsonschema
+from jsonschema.validators import validator_for
+from jsonschema_specifications import REGISTRY as SPECIFICATIONS
+from referencing.exceptions import Unresolvable
+from referencing.jsonschema import DRAFT202012, specification_with
 
 from genmaster.errors import (
     RuntimeOutputValidationError,
@@ -65,6 +69,7 @@ def load_and_validate_schema(path: Path) -> Dict[str, Any]:
     schema = load_json_schema(path)
     validate_output_schema(schema)
     validate_schema_compatibility(schema)
+    validate_schema_references(schema)
     return schema
 
 
@@ -90,6 +95,67 @@ def validate_schema_compatibility(schema: Dict[str, Any]) -> None:
         raise SchemaCompatibilityError(
             f"Schema is not a valid JSON Schema: {error.message}"
         ) from error
+
+
+def validate_schema_references(schema: Dict[str, Any]) -> None:
+    """Refuse a reference the check on answers could not follow inside this one schema.
+
+    ``SPECIFICATIONS`` holds the published JSON Schema dialects and retrieves nothing.
+    """
+
+    dialect = validator_for(schema, default=jsonschema.Draft202012Validator).META_SCHEMA["$schema"]
+    specification = specification_with(dialect, default=DRAFT202012)
+    root = specification.create_resource(schema)
+    # Subschemas for a nested value wait here. Recursion follows only the ones applied to the
+    # same value, so meeting an unfinished one again means the check would never end.
+    waiting: list[tuple[Any, Any]] = [(root, SPECIFICATIONS.resolver_with_root(root))]
+    finished: dict[int, bool] = {}
+
+    def visit(resource: Any, resolver: Any, reference: str = "") -> None:
+        node = resource.contents
+        if not isinstance(node, dict) or finished.get(id(node)):
+            return
+        if id(node) in finished:
+            raise SchemaCompatibilityError(
+                f"Schema reference {reference!r} leads back to itself without describing a "
+                "value. Point it at a definition that has a type, for example under $defs."
+            )
+        finished[id(node)] = False
+        for keyword in ("$ref", "$dynamicRef", "$recursiveRef"):
+            if not isinstance(target := node.get(keyword), str):
+                continue
+            try:
+                found = resolver.lookup(target)
+            except Unresolvable as error:
+                raise SchemaCompatibilityError(
+                    f"Schema reference {target!r} points to nothing inside the schema file. "
+                    "GenMaster does not read other files or web addresses: put the definition "
+                    "in the same file, for example under $defs, and refer to it as "
+                    "#/$defs/NAME."
+                ) from error
+            visit(specification.create_resource(found.contents), found.resolver, target)
+        same_value = _same_value_subschemas(node)
+        for child in resource.subresources():
+            inner = resolver.in_subresource(child)
+            if id(child.contents) in same_value:
+                visit(child, inner, reference)
+            else:
+                waiting.append((child, inner))
+        finished[id(node)] = True
+
+    while waiting:
+        visit(*waiting.pop())
+
+
+def _same_value_subschemas(node: Dict[str, Any]) -> set[int]:
+    """Identities of the subschemas that JSON Schema applies to the same value as ``node``."""
+
+    found = [node.get(key) for key in ("not", "if", "then", "else")]
+    for key in ("allOf", "anyOf", "oneOf"):
+        found += node.get(key, [])
+    for key in ("dependentSchemas", "dependencies"):
+        found += node.get(key, {}).values()
+    return {id(child) for child in found}
 
 
 def openai_strict_schema_warnings(
@@ -231,7 +297,14 @@ def validate_runtime_output(
         )
 
     try:
-        jsonschema.validate(parsed, schema)
+        jsonschema.validate(parsed, schema, registry=SPECIFICATIONS)
+    except (Unresolvable, RecursionError) as exc:
+        # Reached only by a run frozen before validate_schema_references guarded dispatch.
+        raise RuntimeOutputValidationError(
+            "The answer cannot be checked: a $ref in this run's schema points outside the "
+            "schema file, to nothing, or to itself.",
+            extraction=extraction,
+        ) from exc
     except jsonschema.ValidationError as exc:
         path = ".".join(str(part) for part in exc.path)
         message = f"Structured output failed schema validation: {exc.message}"

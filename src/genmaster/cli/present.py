@@ -488,6 +488,22 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
         ),
     ),
     (
+        ("schema reference",),
+        ErrorContext(
+            category="Schema reference that leads nowhere",
+            why=(
+                "GenMaster checks every answer against this schema. With a reference it "
+                "cannot follow, the answers would be paid for and could not be checked."
+            ),
+            next_steps=(
+                "Saved recipe: correct the file, then save it with genmaster recipe update "
+                "PROJECT NAME --structured-output --schema FILE.",
+                "Existing run: start a new run after that; a run keeps the schema it was "
+                "made with.",
+            ),
+        ),
+    ),
+    (
         ("strict_schema requires structured output",),
         ErrorContext(
             category="strict_schema without structured output",
