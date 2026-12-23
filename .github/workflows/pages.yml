@@ -1,0 +1,47 @@
+name: Publish website
+
+# Builds site/ and publishes it at https://rcverse.github.io/GenMaster/.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "demo/prompts/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # The build checks the page against the recorded GenMaster output, and stops if they disagree.
+      - run: python site/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+
+  deploy:
+    needs: build
+    # A manual run from another branch builds the site without publishing it.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
