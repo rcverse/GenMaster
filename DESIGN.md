@@ -218,7 +218,9 @@ Content runs the full width of the window inside a side margin of clamp(18px, 2.
 
 Demonstrations are sized to fit one screen with their heading. From 1161px wide, the headings of the first three sections shrink to one line under the 56px menu bar as their demonstration arrives, and the two arrows in the right margin step through the page's views. The walkthrough of a recipe is the one place where the page briefly holds still.
 
-Below 1160px the menu moves to its own row and headings stay as they are. At 1000px the twelve columns become one, and at 640px tables drop the columns they can spare.
+Below 1160px the menu moves to its own row, which stays on screen, and headings stay as they are. At 1000px the twelve columns become one. A demonstration is then taller than the screen, so it rests in its finished state and has no playback buttons; its notes and highlights are still drawn as they come into view. The opening demonstration fits, and plays at every size. At 640px tables drop the columns they can spare, and the menu uses one word for each section so that all five fit.
+
+In one column nothing scrolls inside the page except the opening demonstration, and everything a person taps on its own is at least 44px high.
 
 **The Steady Frame Rule.** A window keeps one size from its first frame to its last, and nothing below it moves. Content appears, scrolls or is replaced inside the frame.
 
