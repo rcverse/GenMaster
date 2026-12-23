@@ -5,8 +5,8 @@ to decide which ones belong in the review. In this tutorial you write that decis
 it on four abstracts, check the answers, then run the other eight and export a workbook. Work
 through it first to see an ordinary task from start to end.
 
-The twelve abstracts are invented. The output on this page was recorded with GenMaster 0.2.0
-and a local stand-in that gives scripted answers, so it says nothing about how well a real
+The twelve abstracts are invented. The output on this page is real. It was recorded with a
+local stand-in that gives scripted answers, so it says nothing about how well a real
 model does. Your own answers will differ.
 
 > [!IMPORTANT]
@@ -83,7 +83,7 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 
 ▶ Run
   Sending  4 of 12 rows from source.csv (the first 4)
-  Run      v2-production-20261223-141915 (new)
+  Run      v2-production-20261223-175940 (new)
 
 ◉ Recipe · v2
   To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
@@ -96,7 +96,7 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 ◆ GenMaster · Dry Run
   Dry run — nothing was executed.
 Spending requires the user's approval of this plan. To run exactly this:
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 2130513bea4d4a9f
+genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
 Check three lines before you go on. `Sending` is the number of rows. `To` is the service and
@@ -107,7 +107,7 @@ If that is what you want, apply the preview. Use the ID that your own preview pr
 `--yes` is your approval to send the data and pay for the answers.
 
 ```bash
-genmaster run apply --id 2130513bea4d4a9f --yes
+genmaster run apply --id 595409038cdc9f45 --yes
 ```
 
 When it finishes, GenMaster reports what happened and names the run:
@@ -118,18 +118,18 @@ When it finishes, GenMaster reports what happened and names the run:
 ▶ Run
   Rows   completed 4 · pending 8
   State  incomplete
-  Run    v2-production-20261223-141915
+  Run    v2-production-20261223-175940
 [...]
 → Next steps
   Preview the rows not yet sent
-    genmaster run resume review v2-production-20261223-141915 --dry-run
+    genmaster run resume review v2-production-20261223-175940 --dry-run
 ```
 
 The run is incomplete on purpose. All twelve rows belong to it, and eight are waiting. Run names
 are long, so give yours a label and use that from here on:
 
 ```bash
-genmaster run label review v2-production-20261223-141915 screening
+genmaster run label review v2-production-20261223-175940 screening
 ```
 
 ## Check the answers
@@ -193,7 +193,7 @@ $ genmaster run resume review screening --scope pending --dry-run
 ◆ GenMaster · Resume Preview
 
 ▶ Resume
-  Sending          8 pending rows of v2-production-20261223-141915
+  Sending          8 pending rows of v2-production-20261223-175940
                    jobs 0005–0012
   Possibly billed  0 of 8 rows may already have cost money
   Run so far       completed 4 · pending 8
@@ -204,7 +204,7 @@ This is a new preview with a new ID. The first four papers are not sent again. A
 export:
 
 ```bash
-genmaster run apply --id 261879b9288ae710 --yes
+genmaster run apply --id 3f2937f06bb57b5f --yes
 genmaster run export review screening
 ```
 
@@ -213,9 +213,9 @@ genmaster run export review screening
 
 ▣ Export
   Project  review
-  Run      v2-production-20261223-141915
+  Run      v2-production-20261223-175940
   Path     ~/caffeine-review/genmaster/projects/review/runs/v2-production-2026122
-           3-141915/exports/v2-production-20261223-141915-export-20261223-141921.xlsx
+           3-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
   Partial  no
   Rows     completed 12
   State    complete

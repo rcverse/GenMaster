@@ -73,7 +73,7 @@ $ genmaster run resume review screening --dry-run
 ◆ GenMaster · Resume Preview
 
 ▶ Resume
-  Sending          4 unfinished rows of screen-production-20261223-142512
+  Sending          4 unfinished rows of screen-production-20261223-180133
                    jobs 0003, 0005, 0007, 0010
   Possibly billed  3 of 4 rows may already have cost money
   Failure reasons  Invalid answer: 2, Other: 1, Rate limited: 1

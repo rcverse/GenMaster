@@ -46,7 +46,7 @@ where you meant them to. If you are comparing instructions, the model and settin
 Apply the preview with the ID it prints:
 
 ```bash
-genmaster run apply --id ac2435c36bfd9469 --yes
+genmaster run apply --id d78c5d9b1d4173d1 --yes
 ```
 
 ```console
@@ -55,16 +55,16 @@ genmaster run apply --id ac2435c36bfd9469 --yes
 ▶ Sample
   Project     review
   Sample set  pilot
-  Comparison  ~/caffeine-review/genmaster/projects/review/compare/20261223-141925
+  Comparison  ~/caffeine-review/genmaster/projects/review/compare/20261223-175951
               /comparison.xlsx
 
 ◉ v1
   Rows  completed 8
-  Run   v1-sample-20261223-141922-978140
+  Run   v1-sample-20261223-175948-863981
 
 ◉ v2
   Rows  completed 8
-  Run   v2-sample-20261223-141922-978140
+  Run   v2-sample-20261223-175948-863981
 ```
 
 The recipes run one after the other, not at the same time.
@@ -96,8 +96,8 @@ You can add a recipe later without paying for the others again. Run it alone on 
 set, then build a new workbook from the saved runs. This reads local files only.
 
 ```bash
-genmaster sample compare review --run v1-sample-20261223-141922-978140 \
-  --run v2-sample-20261223-141922-978140
+genmaster sample compare review --run v1-sample-20261223-175948-863981 \
+  --run v2-sample-20261223-175948-863981
 ```
 
 Use the full run names. The runs must come from the same sample set.

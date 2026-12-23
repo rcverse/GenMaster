@@ -10,11 +10,11 @@ runs, with some repeated files left out:
 
 ```text
 genmaster/.gitignore
-genmaster/plans/2130513bea4d4a9f.jsonl
+genmaster/plans/595409038cdc9f45.jsonl
 [...]
 genmaster/projects/review/.genmaster.lock
-genmaster/projects/review/compare/20261223-141925/compare_manifest.json
-genmaster/projects/review/compare/20261223-141925/comparison.xlsx
+genmaster/projects/review/compare/20261223-175951/compare_manifest.json
+genmaster/projects/review/compare/20261223-175951/comparison.xlsx
 [...]
 genmaster/projects/review/inputs/sample_sets/pilot/sample_set.yaml
 genmaster/projects/review/inputs/sample_sets/pilot/subset.csv
@@ -25,15 +25,15 @@ genmaster/projects/review/recipes/v2/recipe.yaml
 genmaster/projects/review/recipes/v2/schema.json
 genmaster/projects/review/recipes/v2/system_prompt.txt
 [...]
-genmaster/projects/review/runs/v2-production-20261223-141915/.genmaster.lock
-genmaster/projects/review/runs/v2-production-20261223-141915/events.jsonl
+genmaster/projects/review/runs/v2-production-20261223-175940/.genmaster.lock
+genmaster/projects/review/runs/v2-production-20261223-175940/events.jsonl
 [...]
-genmaster/projects/review/runs/v2-production-20261223-141915/frozen/v2/prompts/system_prompt.txt
-genmaster/projects/review/runs/v2-production-20261223-141915/frozen/v2/recipe.yaml
-genmaster/projects/review/runs/v2-production-20261223-141915/frozen/v2/schema/schema.json
-genmaster/projects/review/runs/v2-production-20261223-141915/jobs.jsonl
-genmaster/projects/review/runs/v2-production-20261223-141915/run.json
-genmaster/projects/review/runs/v2-production-20261223-141915/run.log
+genmaster/projects/review/runs/v2-production-20261223-175940/frozen/v2/prompts/system_prompt.txt
+genmaster/projects/review/runs/v2-production-20261223-175940/frozen/v2/recipe.yaml
+genmaster/projects/review/runs/v2-production-20261223-175940/frozen/v2/schema/schema.json
+genmaster/projects/review/runs/v2-production-20261223-175940/jobs.jsonl
+genmaster/projects/review/runs/v2-production-20261223-175940/run.json
+genmaster/projects/review/runs/v2-production-20261223-175940/run.log
 [...]
 ```
 
@@ -135,11 +135,11 @@ These are the lines for job `0004` of the tutorial run. The `prepared` line, whi
 whole request, is left out here:
 
 ```json
-{"format": 1, "seq": 14, "event": "attempt_allocated", "recorded_at": "2026-12-23T14:19:16.230444Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {}}
+{"format": 1, "seq": 14, "event": "attempt_allocated", "recorded_at": "2026-12-23T17:59:41.319976Z", "run_name": "v2-production-20261223-175940", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {}}
 [...]
-{"format": 1, "seq": 17, "event": "dispatched", "recorded_at": "2026-12-23T14:19:16.244382Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"ordinal": 1}}
-{"format": 1, "seq": 19, "event": "response_received", "recorded_at": "2026-12-23T14:19:16.463320Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"raw_response": "{\"decision\": \"include\", \"reason\": \"Adult trial with placebo.\"}", "provider_outcome": {"kind": "completed", "status": "completed", "detail": null, "response_id": "demo-v2-4"}, "provider_report": {"served_model": "gemini-3.1-flash-lite", "usage": {"input_tokens": 198, "output_tokens": 15, "reasoning_tokens": 0}}}}
-{"format": 1, "seq": 21, "event": "finished", "recorded_at": "2026-12-23T14:19:16.465285Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"report": {"ok": true, "structured_output": true}, "parsed_output": {"decision": "include", "reason": "Adult trial with placebo."}, "extraction": {"step": "direct", "attempts": [{"step": "direct", "error": null}]}}}
+{"format": 1, "seq": 17, "event": "dispatched", "recorded_at": "2026-12-23T17:59:41.331527Z", "run_name": "v2-production-20261223-175940", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"ordinal": 1}}
+{"format": 1, "seq": 20, "event": "response_received", "recorded_at": "2026-12-23T17:59:41.553653Z", "run_name": "v2-production-20261223-175940", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"raw_response": "{\"decision\": \"include\", \"reason\": \"Adult trial with placebo.\"}", "provider_outcome": {"kind": "completed", "status": "completed", "detail": null, "response_id": "demo-v2-4"}, "provider_report": {"served_model": "gemini-3.1-flash-lite", "usage": {"input_tokens": 198, "output_tokens": 15, "reasoning_tokens": 0}}}}
+{"format": 1, "seq": 21, "event": "finished", "recorded_at": "2026-12-23T17:59:41.556661Z", "run_name": "v2-production-20261223-175940", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"report": {"ok": true, "structured_output": true}, "parsed_output": {"decision": "include", "reason": "Adult trial with placebo."}, "extraction": {"step": "direct", "attempts": [{"step": "direct", "error": null}]}}}
 ```
 
 The gaps in `seq` are other rows being handled at the same time.

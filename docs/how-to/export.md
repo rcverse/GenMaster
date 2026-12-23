@@ -12,9 +12,9 @@ $ genmaster run export review screening
 
 ▣ Export
   Project  review
-  Run      v2-production-20261223-171209
+  Run      v2-production-20261223-175940
   Path     ~/caffeine-review/genmaster/projects/review/runs/v2-production-2026122
-           3-171209/exports/v2-production-20261223-171209-export-20261223-171214.xlsx
+           3-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
   Partial  no
   Rows     completed 12
   State    complete
@@ -81,7 +81,7 @@ If rows are pending or failed, the command says how many and asks whether to exp
 answers. Where it cannot ask, it refuses:
 
 ```console
-$ genmaster run export review v2-production-20261223-171209
+$ genmaster run export review v2-production-20261223-175940
 ◆ GenMaster · Error
 
 ⚠ Partial export detected (pending=8, failed=0). Re-run with --allow-partial.

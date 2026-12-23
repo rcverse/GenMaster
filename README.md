@@ -64,7 +64,7 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 
 ▶ Run
   Sending  4 of 12 rows from source.csv (the first 4)
-  Run      v2-production-20261223-141915 (new)
+  Run      v2-production-20261223-175940 (new)
 
 ◉ Recipe · v2
   To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
@@ -75,17 +75,17 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
   Settings  2 at a time · up to 3 retries
   Request   response_format=json (schema: schema.json), store=false
 [...]
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 2130513bea4d4a9f
+genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
 Apply that preview, read the four answers, then send the other eight rows of the same run and export:
 
 ```bash
-genmaster run apply --id 2130513bea4d4a9f --yes
-genmaster run inspect review v2-production-20261223-141915 --answers
-genmaster run resume review v2-production-20261223-141915 --scope pending --dry-run
-genmaster run apply --id 261879b9288ae710 --yes
-genmaster run export review v2-production-20261223-141915
+genmaster run apply --id 595409038cdc9f45 --yes
+genmaster run inspect review v2-production-20261223-175940 --answers
+genmaster run resume review v2-production-20261223-175940 --scope pending --dry-run
+genmaster run apply --id 3f2937f06bb57b5f --yes
+genmaster run export review v2-production-20261223-175940
 ```
 
 The workbook has your columns, followed by one for each property in the schema:
@@ -97,8 +97,8 @@ The workbook has your columns, followed by one for each property in the schema:
 | 3 | Espresso and maze performance in rats | exclude | Animal study. |
 | 11 | Thinking you had coffee | maybe | Nobody actually had caffeine. |
 
-The abstracts are invented. The output was recorded from GenMaster 0.2.0 against a local server that
-gives scripted answers, so it says nothing about a model's accuracy. The
+The abstracts are invented. The output is real, recorded against a local server that gives scripted
+answers, so it says nothing about a model's accuracy. The
 [tutorial](https://rcverse.github.io/GenMaster/docs/tutorial/) has the files and every step.
 
 ## How it works

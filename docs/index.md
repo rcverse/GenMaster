@@ -37,8 +37,8 @@ change over at any point.
 ## About the examples
 
 Most pages use one example: deciding which of twelve invented abstracts belong in a review of
-caffeine and cognitive performance. The commands and their output are real. They were recorded with
-GenMaster 0.2.0 against a local server that gives scripted answers, which is why some output shows
-the address `127.0.0.1`. The answers say nothing about how accurate or fast a model is.
+caffeine and cognitive performance. The commands and their output are real. They were recorded
+against a local server that gives scripted answers, which is why some output shows the address
+`127.0.0.1`. The answers say nothing about how accurate or fast a model is.
 
 Paths in the output are shortened to `~/caffeine-review`.

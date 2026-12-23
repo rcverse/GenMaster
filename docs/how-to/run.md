@@ -17,7 +17,7 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 
 ▶ Run
   Sending  4 of 12 rows from source.csv (the first 4)
-  Run      v2-production-20261223-141915 (new)
+  Run      v2-production-20261223-175940 (new)
 
 ◉ Recipe · v2
   To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
@@ -30,7 +30,7 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 ◆ GenMaster · Dry Run
   Dry run — nothing was executed.
 Spending requires the user's approval of this plan. To run exactly this:
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 2130513bea4d4a9f
+genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
 The address in this example is a local stand-in that gives scripted answers.
@@ -92,7 +92,7 @@ Apply it with the ID that your preview printed. `--yes` is your approval to send
 pay for the answers.
 
 ```bash
-genmaster run apply --id 2130513bea4d4a9f --yes
+genmaster run apply --id 595409038cdc9f45 --yes
 ```
 
 > [!IMPORTANT]
@@ -112,7 +112,7 @@ waiting.
 Run names are long. Give yours a label and use it wherever a command asks for a run.
 
 ```bash
-genmaster run label review v2-production-20261223-141915 screening
+genmaster run label review v2-production-20261223-175940 screening
 genmaster run status review screening
 ```
 
