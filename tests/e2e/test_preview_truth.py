@@ -180,3 +180,141 @@ def test_the_saved_preview_and_the_shown_one_carry_the_same_line(operator: Opera
     saved = json.loads(Path(plan["plan_path"]).read_text())
     assert saved["forecast"]["data"]["execution_line"] == plan["execution_line"]
     assert plan["execution_line"].endswith(" --yes")
+
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "decision": {"type": "string", "enum": ["include", "exclude"]},
+        "reason": {"type": "string"},
+    },
+    "required": ["decision"],
+    "additionalProperties": False,
+}
+
+
+def _shown(operator: Operator, *command: object) -> dict:
+    [shown] = _plan(operator, *command)["shown_requests"]
+    return shown
+
+
+def _sent(run: Path, job: str) -> dict:
+    events = [json.loads(line) for line in (run / "events.jsonl").read_text().splitlines()]
+    return next(e["data"] for e in events if e["event"] == "prepared" and e["job_id"] == job)
+
+
+def test_show_row_prints_exactly_what_the_run_then_sends(operator: Operator) -> None:
+    attached = operator.write("notes.txt", "file content")
+    operator.project(
+        "demo", [["id", "title", "note", "file"], ["7", "ROW-1", "", str(attached)]]
+    )
+    extra = ["--attachment-field", "file", "--schema-mode", "schema-in-prompt"]
+    assert operator.recipe(
+        "demo", "title", "note", schema=SCHEMA, extra=extra
+    ).exit_code == 0
+
+    shown = _shown(operator, "run", "start", "demo", "--show-row", "1")
+    human = operator.ok("run", "start", "demo", "--dry-run", "--show-row", "0001").output
+    sent = _sent(operator.run("demo"), "0001")
+
+    assert shown["instructions"] == sent["system_instruction"]
+    assert "matches this JSON Schema" in shown["instructions"]
+    assert shown["message"] == sent["request_text"]
+    assert shown["files"] == [
+        {"column": "file", "name": "notes.txt", "mime_type": "text/plain"}
+    ]
+    assert (shown["row"], shown["recipe_name"], shown["problem"]) == ("0001", "summary", None)
+    assert shown["blank_columns"] == ["note"]
+    assert shown["columns_not_sent"] == ["id"]
+    assert shown["schema"] == SCHEMA
+    for text in ("Request · row 0001 of 1", "Summarise the row.", "│ ROW-1", "notes.txt",
+                 "Blank in this row: note", "decision: include | exclude", "id = 7"):
+        assert text in human, text
+
+
+def test_show_row_text_is_never_saved(operator: Operator) -> None:
+    operator.project("demo", [["title"], ["ROW-1 private words"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+
+    plan = _plan(operator, "run", "start", "demo", "--show-row", "1")
+
+    assert "private words" in json.dumps(plan)
+    saved = Path(plan["plan_path"]).read_text()
+    assert "private words" not in saved
+    assert "show_row" not in json.loads(saved)["arguments"]
+    assert "shown_requests" not in _plan(operator, "run", "start", "demo")
+    operator.ok("run", "apply", "--id", plan["plan_id"], "--yes")
+    assert len(fake_provider.CALLS) == 1
+
+
+def test_show_row_works_on_every_preview(operator: Operator) -> None:
+    operator.project("demo", ROWS)
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "second")
+    operator.ok("sample-set", "create", "demo", "pilot", "--rows", "3", "--seed", "4")
+
+    sample = _plan(operator, "sample", "run", "demo", "--sample-set", "pilot",
+                   "--recipe", "summary", "--recipe", "second", "--show-row", "2")
+    assert [item["recipe_name"] for item in sample["shown_requests"]] == ["summary", "second"]
+    chosen = operator.data("sample-set", "show", "demo", "pilot")
+    index = chosen["manifest"]["selected_row_indices"][1]
+    assert sample["shown_requests"][0]["message"] == f"<TITLE>\nROW-{index + 1}\n</TITLE>"
+    assert sample["shown_requests"][0]["source_row"] == index + 1
+
+    one_shot = ["run", "one-shot", "--data", operator.root / "demo.csv", "--recipe-name", "x"]
+    shown = _shown(operator, *one_shot, *operator.recipe_options("title"), "--show-row", "12")
+    assert "ROW-12" in shown["message"]
+    assert shown["instructions"] == "Summarise the row."
+
+    run = Path(operator.data("run", "start", "demo", "--limit", "2", "--yes")["run_path"])
+    (run.parents[1] / "recipes/summary/system_prompt.txt").write_text("Edited since.")
+    resumed = _shown(operator, "run", "resume", "demo", run.name, "--show-row", "3")
+    assert resumed["instructions"] == "Summarise the row."
+    assert "ROW-3" in resumed["message"]
+
+
+def test_show_row_follows_a_customised_template_and_a_per_row_recipe(operator: Operator) -> None:
+    operator.project("demo", [["title", "use"], ["ROW-1", ""], ["ROW-2", "custom"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    template = operator.write("template.txt", "Read {title} {{closely}}.")
+    created = operator.cli(
+        "recipe", "create", "demo", "custom", "--prompt-mode", "customized",
+        "--prompt-user", template, *operator.recipe_options("title")[4:],
+    )
+    assert created.exit_code == 0, created.output
+    operator.ok("project", "update", "demo", "--default-recipe", "summary",
+                "--recipe-field", "use")
+
+    shown = _shown(operator, "run", "start", "demo", "--show-row", "2")
+
+    assert (shown["recipe_name"], shown["message"]) == ("custom", "Read ROW-2 {closely}.")
+    assert shown["instructions"] is None
+
+
+@pytest.mark.parametrize(
+    ("row", "reason"),
+    [("13", "sends rows 0001 to 0012"), ("0", "sends rows"), ("x", "row number")],
+)
+def test_show_row_refuses_a_row_the_preview_does_not_send(
+    operator: Operator, row: str, reason: str
+) -> None:
+    operator.project("demo", ROWS)
+    assert operator.recipe("demo", "title").exit_code == 0
+
+    refused = operator.data("run", "start", "demo", "--dry-run", "--show-row", row)
+
+    assert refused["code"] == "invalid_request"
+    assert reason in refused["message"]
+    assert not (operator.workspace / "plans").exists()
+
+
+def test_show_row_says_when_the_row_will_not_be_sent(operator: Operator) -> None:
+    operator.project("demo", _attachments(operator))
+    assert operator.recipe("demo", "id", extra=["--attachment-field", "file"]).exit_code == 0
+
+    shown = _shown(operator, "run", "start", "demo", "--show-row", "2")
+
+    assert "missing" in shown["problem"]
+    assert "<ID>\n2\n</ID>" in shown["message"]
+    human = operator.ok("run", "start", "demo", "--dry-run", "--show-row", "2").output
+    assert "will fail without being sent" in human

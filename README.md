@@ -82,6 +82,7 @@ Apply that preview, read the four answers, then send the other eight rows of the
 
 ```bash
 genmaster run apply --id 2130513bea4d4a9f --yes
+genmaster run inspect review v2-production-20261223-141915 --answers
 genmaster run resume review v2-production-20261223-141915 --scope pending --dry-run
 genmaster run apply --id 261879b9288ae710 --yes
 genmaster run export review v2-production-20261223-141915

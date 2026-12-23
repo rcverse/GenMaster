@@ -190,8 +190,8 @@ jq -r 'select(.event=="finished" and .data.report.ok==false)
 ```
 
 A row with several attempts prints once for each. Add `.attempt_id` to tell them apart.
-[`run inspect --job`](../commands/run.md#genmaster-run-inspect) summarises the attempts but
-does not print the answer text.
+[`run inspect --job`](../commands/run.md#genmaster-run-inspect) summarises the attempts, and with
+`--answers` prints the row and its answer.
 
 ## Damaged or incomplete last lines
 

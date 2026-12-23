@@ -133,12 +133,14 @@ genmaster run start review --recipe other --limit 3 --dry-run
 ```
 
 Check the `To`, `Key`, `Sends` and `Request` lines. Then apply the preview with its ID. These
-three rows are sent and may be charged. Read the answers, and look at one in detail:
+three rows are sent and may be charged. Read the answers, and look at one request in detail:
 
 ```bash
+genmaster run inspect review RUN --answers
 genmaster run inspect review RUN --job 0001
 ```
 
-It shows the last error, if any, in the provider's words. Where the provider reports them, it also
-shows the model that answered and the tokens used. A mismatch line means the reply disagrees with
-what was sent. When the answers look right, [resume the run](run.md) to send the other rows.
+The second command shows the last error, if any, in the provider's words. Where the provider
+reports them, it also shows the model that answered and the tokens used. A mismatch line means the
+reply disagrees with what was sent. When the answers look right, [resume the run](run.md) to send
+the other rows.

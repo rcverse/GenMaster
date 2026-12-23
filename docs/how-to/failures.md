@@ -39,17 +39,12 @@ was possibly billed, add `--job`:
 genmaster run inspect review screening --job 0005
 ```
 
-`inspect` does not print the answer itself. It is in the run's `events.jsonl`, in the
-`response_received` record. With `jq` installed:
+Add `--answers` too to see the whole row and what came back for it, including an answer that failed
+its check:
 
-```console
-$ jq -r 'select(.event=="response_received" and .job_id=="0007"
-      and .attempt_id=="attempt_001") | .data.raw_response' \
-    genmaster/projects/review/runs/screen-production-20261223-142512/events.jsonl
-{"decision": "probably", "reason": "Cognition not measured."}
+```bash
+genmaster run inspect review screening --answers --job 0007
 ```
-
-A request that got no answer has no such record.
 
 ## Choose what to do
 

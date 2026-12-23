@@ -17,7 +17,10 @@ design. Use the preview's role facts to identify each instruction file, user tem
 suffix and its fields; Sent per row uses the actual sent-field union, not just the authored
 selection. Match admitted or frozen filenames to the agreed originals. Name each prompt file
 (instructions and user text are both sent) by its name and its opening words, never the
-whole prompt. The Request fields row is the preview's recipe-level forecast, using the
+whole prompt. When the user has allowed you to read their rows, add `--show-row N` to the preview
+command and check one finished request yourself: every placeholder filled, no blank column that
+matters, the right files. Offer to show it to them. It prints row text, so leave it out under
+names-only or counts-only permission. The Request fields row is the preview's recipe-level forecast, using the
 names to check in the chosen provider's documentation. Approved row options may add or
 replace provider fields per row; disclose their column and that effect on the card.
 When `prompt_roles.schema_block` names a file, disclose that its schema block is appended to

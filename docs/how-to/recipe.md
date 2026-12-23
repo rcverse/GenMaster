@@ -62,10 +62,9 @@ Answer in one sentence.
   attachment columns and no fields sends `Analyze the attached file.` with each row's files.
   A row with no file then has nothing to send, and fails without a request.
 
-A preview shows which columns and files are sent, but not the text. After a run has sent a row,
-its exact text is in the run's `events.jsonl`, in the `system_instruction` and `request_text` of
-each `prepared` event. To check before committing to the whole file, run one row with
-`--limit 1`.
+To read the finished text for one row before you send anything, [preview it with
+`--show-row`](run.md#see-one-finished-request). After a run has sent a row, its exact text is in the
+run's `events.jsonl`, in the `system_instruction` and `request_text` of each `prepared` event.
 
 ## Write your own template
 

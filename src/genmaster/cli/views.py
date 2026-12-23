@@ -2,24 +2,30 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
 import typer
 from rich.text import Text
 
-from genmaster.app import projects, recipes, resolution, runs, samples, skills
+from genmaster.app import answers, projects, recipes, resolution, runs, samples, skills
+from genmaster.app.shown_request import ShownRequest
 from genmaster.cli.present import (
     SYMBOLS,
     AttemptLine,
+    Card,
     ErrorContext,
     HumanScreen,
     KvGroup,
     NextStep,
+    Passage,
     _infer_error_context,
     format_list,
     format_optional,
     operational_error_context,
+    printable,
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
 from genmaster.prompts import PromptRoles
@@ -46,10 +52,18 @@ def render_batch_wait_event(event: runs.BatchWaitEvent) -> None:
     )
 
 
-def render_plan(value: object, *, title: str, screen: HumanScreen | None = None) -> None:
+def render_plan(
+    value: object,
+    *,
+    title: str,
+    screen: HumanScreen | None = None,
+    shown: Sequence[ShownRequest] = (),
+) -> None:
     target = screen or HumanScreen(title)
     for group in _plan_groups(value):
         target.group(group)
+    for request in shown:
+        _render_shown_request(target, request)
     target.render()
 
 
@@ -66,6 +80,8 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
         if value.inspection.evidence_warning:
             target.note(value.inspection.evidence_warning)
         _render_inspection(target, value.inspection)
+    elif isinstance(value, answers.RunAnswersView):
+        _render_answers(target, value)
     elif isinstance(value, resolution.RunResolutionView):
         _render_resolution(target, value)
     elif isinstance(value, resolution.ResolutionJobView):
@@ -342,6 +358,149 @@ def _plan_groups(value: object) -> list[KvGroup]:
             ),
         ]
     raise TypeError(f"No human plan renderer for {type(value).__name__}.")
+
+
+def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
+    """The request as the provider will get it, then what stays behind."""
+    passages = []
+    if shown.instructions is not None:
+        passages.append(Passage("Instructions", text=shown.instructions))
+    source = f"from {format_list(shown.message_columns)}" if shown.message_columns else ""
+    passages.append(Passage("Message", source, shown.message))
+    if shown.schema is not None:
+        where = "instructions" if shown.schema_mode == "schema-in-prompt" else "request"
+        passages.append(
+            Passage(
+                "Answer must match",
+                f"the schema, in the {where}",
+                "\n".join(_schema_lines(shown.schema)),
+            )
+        )
+    files = [f"{item.name} ({item.mime_type})" for item in shown.files]
+    passages.append(Passage("Files", format_list(files) if files else "none"))
+    if shown.row_options is not None:
+        passages.append(Passage("Extra fields", json.dumps(shown.row_options, ensure_ascii=False)))
+    if shown.columns_not_sent:
+        kept = [
+            f"{column} = {_one_line(shown.source_row_data[column], 40)}"
+            for column in shown.columns_not_sent
+        ]
+        passages.append(Passage("Not sent", format_list(kept)))
+    title = f"Request · row {shown.row} of {shown.row_count}, as {shown.recipe_name} would send it"
+    if shown.source_row != int(shown.row):
+        title += f" (row {shown.source_row} of your data)"
+    warning = None
+    if shown.problem:
+        warning = f"This row will fail without being sent. {shown.problem}"
+    elif shown.blank_columns:
+        warning = f"Blank in this row: {format_list(shown.blank_columns)}"
+    screen.passages(title, passages, symbol=SYMBOLS["output"], warning=warning)
+
+
+def _schema_lines(schema: dict[str, Any]) -> list[str]:
+    """Each property and its kind, on one line. JSONL output carries the whole schema."""
+    required = schema.get("required", [])
+    lines = []
+    for name, spec in schema.get("properties", {}).items():
+        spec = spec if isinstance(spec, dict) else {}
+        if "enum" in spec:
+            kind = " | ".join(str(value) for value in spec["enum"])
+        else:
+            kind = spec.get("type") or spec.get("$ref", "any").rsplit("/", 1)[-1]
+            kind = " or ".join(kind) if isinstance(kind, list) else str(kind)
+        lines.append(f"{name}: {kind}" + ("" if name in required else " (optional)"))
+    return lines
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split()) or "(blank)"
+
+
+def _one_line(text: str, width: int) -> str:
+    flat = printable(_flat(text))
+    return flat if len(flat) <= width else flat[: width - 4].rstrip() + " ..."
+
+
+# Cards on one screen, and source columns on one card.
+_CARDS_SHOWN = 20
+_CARD_COLUMNS = 6
+
+
+def _render_answers(screen: HumanScreen, value: answers.RunAnswersView) -> None:
+    if value.job_id is not None:
+        _render_one_answer(screen, value)
+        return
+    answered = f"{value.answered_rows} of {value.row_count} rows have an answer"
+    screen.note(f"{value.run_name}: {answered}.")
+    if value.tallies:
+        screen.group(
+            KvGroup(
+                "How the answers fall",
+                [
+                    (column, " · ".join(f"{word} {count}" for word, count in counts.items()))
+                    for column, counts in value.tallies.items()
+                ],
+                SYMBOLS["jobs"],
+            )
+        )
+    # A pilot leaves most rows unsent, and those have nothing to judge yet.
+    handled = [row for row in value.rows if row.status != "pending" or row.answer is not None]
+    waiting = len(value.rows) - len(handled)
+    screen.cards([_answer_card(row) for row in handled[:_CARDS_SHOWN]])
+    if (more := len(handled) - _CARDS_SHOWN) > 0:
+        rows = "1 more row" if more == 1 else f"{more} more rows"
+        screen.closing_note(f"{rows}. Export the run, or use --output jsonl, to see them all.")
+    if waiting:
+        rows = "1 row has" if waiting == 1 else f"{waiting} rows have"
+        screen.closing_note(f"{rows} not been sent yet.")
+
+
+def _answer_card(row: answers.AnsweredRow) -> Card:
+    sent = list(row.sent.values()) or list(row.source_row_data.values())[:1]
+    lines = [_flat(text) for text in sent[:_CARD_COLUMNS]]
+    if len(sent) > _CARD_COLUMNS:
+        lines.append(f"and {len(sent) - _CARD_COLUMNS} more columns")
+    if row.answer is None:
+        return Card(row.job_id, f"[{row.status}]", lines, "gm.warning")
+    named = len(row.answer) > 3
+    headline = " · ".join(
+        f"{name}: {_flat(_answer_text(item))}" if named else _flat(_answer_text(item))
+        for name, item in row.answer.items()
+    )
+    if row.earlier_answer:
+        headline += " (answer from before a failed rerun)"
+    return Card(row.job_id, headline, lines)
+
+
+def _render_one_answer(screen: HumanScreen, value: answers.RunAnswersView) -> None:
+    [row] = value.rows
+    screen.note(f"Row {row.job_id} of {value.run_name}: {row.status}.")
+    screen.passages(
+        "Your row",
+        [Passage(name, text=text) for name, text in row.source_row_data.items()],
+        symbol=SYMBOLS["entity"],
+    )
+    if row.answer is not None:
+        screen.passages(
+            "The answer",
+            [Passage(name, text=_answer_text(item)) for name, item in row.answer.items()],
+            symbol=SYMBOLS["output"],
+            warning="From before a failed rerun" if row.earlier_answer else None,
+        )
+        return
+    came_back = [Passage("What came back", text=row.unusable_answer)] if row.unusable_answer else []
+    screen.passages(
+        "No answer",
+        came_back,
+        symbol=SYMBOLS["output"],
+        warning=f"Not usable. {row.last_error or row.status}"
+        if came_back
+        else row.last_error or row.status,
+    )
+
+
+def _answer_text(value: object) -> str:
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
 
 
 def _applied_plan_groups(

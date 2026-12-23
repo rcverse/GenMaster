@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from textwrap import dedent
 
-from rich.console import Console, Group, RenderableType
+from rich.console import Console, ConsoleOptions, Group, RenderableType, RenderResult
 from rich.table import Table
 from rich.text import Text
 from rich.theme import Theme
@@ -138,6 +138,62 @@ def semantic_heading(symbol: str, title: str, *, title_style: str | None = None)
     return Text.assemble((symbol, style), " ", (title, style))
 
 
+@dataclass(frozen=True)
+class Passage:
+    """A label, a short note beside it, and optionally a piece of text shown in full."""
+
+    label: str
+    note: str = ""
+    text: str | None = None
+
+
+@dataclass(frozen=True)
+class Card:
+    """One record: its ID, a headline that may wrap, and lines that are cut to fit."""
+
+    label: str
+    headline: str
+    lines: Sequence[str]
+    headline_style: str = "gm.success"
+
+    # A headline longer than this is cut; the record can be shown in full on its own.
+    MAX_HEADLINE_LINES = 3
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        indent = " " * (len(self.label) + 2)
+        width = max(20, options.max_width - len(indent))
+        headline = Text(printable(self.headline)).wrap(console, width)
+        shown = headline[: self.MAX_HEADLINE_LINES]
+        if len(headline) > len(shown):
+            shown[-1].truncate(width - 2)
+            shown[-1].append(" …")
+        for index, piece in enumerate(shown):
+            piece.stylize(self.headline_style)
+            yield Text.assemble((f"{self.label}  ", "gm.label") if not index else indent, piece)
+        for line in self.lines:
+            text = Text(printable(line), style="gm.muted")
+            text.truncate(width, overflow="ellipsis")
+            yield Text.assemble(indent, text)
+
+
+def printable(text: str) -> str:
+    """Row data and answers are not ours: an escape sequence must not reach the terminal."""
+    return text.replace("\x1b", "␛")
+
+
+class _Quoted:
+    """Text behind a bar, wrapped to the terminal, so its own layout cannot pass for ours."""
+
+    def __init__(self, text: str) -> None:
+        self._text = printable(text)
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        for line in self._text.split("\n"):
+            for piece in Text(line).wrap(console, max(20, options.max_width - 4)) or [Text()]:
+                piece.rstrip()
+                yield Text.assemble(("  │ ", "gm.muted"), piece)
+
+
 class HumanScreen:
     """Build one normal-terminal page with the established spacing and color roles."""
 
@@ -161,6 +217,35 @@ class HumanScreen:
 
     def group(self, group: KvGroup) -> HumanScreen:
         self._blocks.append(self._group(group))
+        return self
+
+    def passages(
+        self, title: str, passages: Sequence[Passage], *, symbol: str, warning: str | None = None
+    ) -> HumanScreen:
+        """Show text exactly as it is, each piece under its own label."""
+        parts: list[RenderableType] = [
+            semantic_heading(symbol, title, title_style="gm.section")
+        ]
+        if warning:
+            parts.append(Text(f"  {SYMBOLS['warning']} {warning}", style="gm.warning"))
+        for index, passage in enumerate(passages):
+            if index and (passage.text is not None or passages[index - 1].text is not None):
+                parts.append(Text())
+            head = Text(f"  {passage.label}", style="gm.label")
+            if passage.note:
+                head.append(f"  {passage.note}", style="gm.muted")
+            parts.append(head)
+            if passage.text is not None:
+                parts.append(_Quoted(passage.text))
+        self._blocks.append(Group(*parts))
+        return self
+
+    def cards(self, cards: Sequence[Card]) -> HumanScreen:
+        self._blocks.extend(cards)
+        return self
+
+    def closing_note(self, message: str) -> HumanScreen:
+        self._blocks.append(Text(f"  {message}", style="gm.muted"))
         return self
 
     def bullets(

@@ -288,6 +288,7 @@ def load_export_status(
         "required_jobs": len(required),
         "accepted_jobs": len(accepted),
         "export_ready_jobs": len(exportable),
+        "export_ready_job_ids": sorted(ready),
         "partial": len(exportable) != len(required),
         "pending_jobs": sum(1 for manifest in manifests if manifest.status == "pending"),
         "failed_jobs": sum(

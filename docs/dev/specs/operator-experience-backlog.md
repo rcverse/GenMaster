@@ -12,9 +12,7 @@ Explaining GenMaster to a stranger took four things: the recipe, the request it 
 one row, the answer that comes back, and the file that answers end up in. The website
 (`site/`) shows all four for a single paper, under "Add to your recipe as you need".
 
-GenMaster itself shows a user the first and the last. The request had to be captured by a
-stand-in server, and the answer read from a file on disk or a partial export. If a reader needs
-to see those two to understand the product, a user needs them to trust their own run.
+A user needs the same four to trust their own run, so GenMaster should show each of them.
 
 ## From first principles
 
@@ -22,11 +20,11 @@ A user wants an answer for every row that they can stand behind, without watchin
 They cannot check thousands of rows, so their trust rests on four judgements. Each needs one
 thing in front of them.
 
-| Judgement | What they need to see | What 0.2.0 shows |
+| Judgement | What they need to see | What GenMaster shows |
 |---|---|---|
 | Is this the right setup? | The recipe, complete and readable | Yes: `recipe show` and plain files |
-| Is this what I meant to send? | The finished request for a real row | No: the preview names files, fields and settings, never the assembled text |
-| Are these answers right? | Answers beside the rows they came from | Only through an export |
+| Is this what I meant to send? | The finished request for a real row | Yes: `--show-row` on a preview |
+| Are these answers right? | Answers beside the rows they came from | Yes: `run inspect --answers` |
 | Is the work complete, and what do I have? | Every row accounted for in the result file | Partly: skipped rows leave the export, and nothing in the file says so |
 
 Two principles follow, both proposals:
@@ -37,15 +35,6 @@ Two principles follow, both proposals:
    assemble something the CLI already knows, the CLI should produce it.
 
 ## Findings
-
-### The two missing views
-
-- **The finished request.** The preview prints `instructions system_prompt.txt` and
-  `fields title, abstract`. Its JSONL and its saved plan contain neither the prompt nor any row
-  text. A wrong placeholder or an empty column is therefore visible only after paying.
-- **The answer.** `run inspect --job` reports status, tokens and `has_raw_response: true`, but
-  prints no answer in either output form. To review a pilot, an agent opens attempt files or
-  runs `run export --allow-partial`.
 
 ### Problems that appear after approval
 
@@ -151,42 +140,29 @@ The documentation describes what 0.2.0 does. Help text is unchanged.
 
 ## Candidates, in suggested order
 
-1. **Show one finished request in the preview.** For example `--show-row ID`, printing the
-   assembled prompt, file names and schema. Row text is the user's data, so it must stay opt-in,
-   and the skill must treat it as reading data.
-2. **Show answers beside their rows.** A local command for a pilot's rows and answers, in a table
-   and in JSONL. The same reading consent applies.
-4. **Agree one name per idea,** then change setup, help, recipe files, cards and docs together.
+1. **Agree one name per idea,** then change setup, help, recipe files, cards and docs together.
    Saved field names are a compatibility question; labels are not.
-5. **Let the CLI produce the Send card's facts,** leaving the skill the question, the
+2. **Let the CLI produce the Send card's facts,** leaving the skill the question, the
    recommendation and the consent rules.
-6. **Turn the Job card into a Recipe card.** Drafted as `skill-recipe-card.patch`, in this
+3. **Turn the Job card into a Recipe card.** Drafted as `skill-recipe-card.patch`, in this
    folder. It passes the skill tests on a copy and has not been tried with an agent.
-7. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
+4. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
-8. **Smaller items:** a status column for rows without an answer; an adjustable request timeout;
+5. **Smaller items:** a status column for rows without an answer; an adjustable request timeout;
    fewer empty lines in `recipe.yaml`; the default model (`gemini-3.8-flash` today).
-
-Items 1 and 2 come first because they fill the two empty rows in the table above, and because
-the skill can only be simplified once the CLI shows these things itself.
 
 ## Decisions
 
 Agreed on 23 December 2026:
 
-- **Finished request:** `--show-row` on previews. It is display only and never saved in the preview
-  file. An agent uses it once the user has allowed reading, not by default.
-- **Answers beside rows:** `run inspect --answers`, not a new command. It also covers one-recipe
-  sample runs.
 - **Names:** labels change, saved field names do not.
 - **M2 stands:** correct the help. **M3 changes:** `run export` asks at a terminal.
 - **D30:** `run accept` brings back a skipped row that already has an answer.
-- **Order:** the preview faults with candidates 1 to 3, then the batch, message and help faults.
-- **Not in this round:** candidates 4 to 8, D35, D36 and D37. The adjustable request timeout comes
+- **Order:** the batch, message and help faults come next.
+- **Not in this round:** the candidates above, D35, D36 and D37. The adjustable request timeout comes
   first in the next one, because a slow Gemini tier can time out after it is charged.
 
-Prototype candidates 1 and 2 as printed output on the caffeine example, and judge them with the
-owner, before building them. Compare the current and revised skill on the same few tasks.
+Compare the current and revised skill on the same few tasks.
 `tests/e2e/agent_eval.py` already prepares fixtures and grades evidence. Running agents uses quota,
 so ask first.
 

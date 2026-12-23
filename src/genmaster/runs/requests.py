@@ -29,6 +29,20 @@ class RunRequestContext:
 
     prepared_prompt_assets: dict[str, str]
 
+    def columns(self, config: RecipeConfig) -> list[str]:
+        """The columns whose text reaches a request, in the order they first appear."""
+        if config.prompt.mode != "customized":
+            return list(config.input.selected_fields)
+        selected = config.input.selected_fields
+        assets = self.prepared_prompt_assets
+        used = [
+            field
+            for role in ("system_instruction", "template")
+            if role in assets
+            for field in validate_customized_prompt(assets[role], selected)
+        ]
+        return list(dict.fromkeys(used))
+
 
 def load_run_request_context(
     paths: RunPaths,
@@ -93,18 +107,7 @@ def build_provider_request(
     schema: Optional[Dict[str, Any]],
 ) -> ProviderRequest:
     """Build one provider-neutral request from an already loaded frozen Job."""
-    system_instruction, request_text = build_request_text(
-        context.prepared_prompt_assets,
-        config,
-        manifest,
-    )
-    if config.schema_config.schema_mode == "schema-in-prompt":
-        if schema is None:
-            raise ValueError("schema-in-prompt requires a frozen schema.")
-        block = "Respond with only a JSON object that matches this JSON Schema:\n" + json.dumps(
-            schema, separators=(",", ":"), ensure_ascii=False,
-        )
-        system_instruction = (system_instruction + "\n\n" if system_instruction else "") + block
+    system_instruction, request_text = render_prompt(context, config, manifest, schema)
     file_parts = build_file_parts(config, manifest)
     if _sends_only_files(config) and not file_parts:
         raise ValueError(
@@ -130,6 +133,25 @@ def build_provider_request(
             provider_options_field=config.input.provider_options_field,
         ),
     )
+
+
+def render_prompt(
+    context: RunRequestContext,
+    config: RecipeConfig,
+    manifest: JobManifest,
+    schema: Optional[Dict[str, Any]],
+) -> tuple[str | None, str]:
+    """All the text one job sends: its instructions, with any schema block, and its message."""
+
+    instructions, message = build_request_text(context.prepared_prompt_assets, config, manifest)
+    if config.schema_config.schema_mode != "schema-in-prompt":
+        return instructions, message
+    if schema is None:
+        raise ValueError("schema-in-prompt requires a frozen schema.")
+    block = "Respond with only a JSON object that matches this JSON Schema:\n" + json.dumps(
+        schema, separators=(",", ":"), ensure_ascii=False,
+    )
+    return (instructions + "\n\n" if instructions else "") + block, message
 
 
 def build_request_text(

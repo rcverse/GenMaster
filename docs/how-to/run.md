@@ -48,7 +48,43 @@ The address in this example is a local stand-in that gives scripted answers.
 | `Settings` | How many requests run at once, and the automatic retry limit. |
 | `Request` | Settings that GenMaster adds to each request. |
 
-The preview does not show the rows, the instructions or a price.
+The preview does not show a price.
+
+## See one finished request
+
+A preview names the columns and the prompt files. Add `--show-row` with a row number to read what the
+provider would get for that row, with every word in place:
+
+```console
+$ genmaster run start review --recipe v2 --dry-run --show-row 2
+[...]
+▣ Request · row 0002 of 12, as v2 would send it
+  Instructions
+  │ Screen each study for a systematic review of caffeine and cognitive performance in
+  │ adults.
+  [...]
+
+  Message  from title, abstract
+  │ <TITLE>
+  │ Coffee and a PhD: a seven-year self-study (n = 1)
+  │ </TITLE>
+  │
+  │ <ABSTRACT>
+  │ The author recorded daily coffee intake and pages written from first year to submission
+  │ (n = 1). Productivity peaked at cup five and collapsed at cup six.
+  │ </ABSTRACT>
+
+  Answer must match  the schema, in the request
+  │ decision: include | exclude | maybe
+  │ reason: string
+
+  Files  none
+  Not sent  id = 2
+```
+
+It warns when a column the prompt uses is blank in that row. `--show-row` works on `run start`,
+`run one-shot`, `run resume` and `sample run`. It prints your data on screen, and nothing of it is
+saved with the preview.
 
 ## Apply the preview
 

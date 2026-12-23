@@ -91,7 +91,7 @@ al. 2023; McLaren et al. 2026; Fang et al. 2026; Törnberg 2024):
 |---|---|---|
 | Random gold sample | `sample-set create` with a row count and seed: a locked, reproducible draw | Random only: no stratification, and separate sample sets may overlap. Partition in a CSV outside GenMaster |
 | Compare candidates on the same rows | A sample run with two or more recipes and its comparison workbook | — |
-| Final check on held-out rows | A run over those rows | A one-recipe sample run has no reader. Put the held-out rows in their own project and use a production run |
+| Final check on held-out rows | A one-recipe sample run, read with `run inspect --answers` | It cannot be exported or resumed. For either, put the held-out rows in their own project and use a production run |
 | Consistency across repeats | The same recipe duplicated in one sample run | Not tested. Temperature cannot be set on Gemini |
 | Full run | A production run: resumable, frozen, consent-gated | — |
 | Second-pass critique of flagged rows | A chained second stage over the first stage's export | — |
@@ -101,13 +101,11 @@ al. 2023; McLaren et al. 2026; Fang et al. 2026; Törnberg 2024):
 
 Ordered by how directly they block the procedure:
 
-1. A supported reader for one-recipe sample runs (already open from the phase-10 skill
-   review). It blocks running the final configuration on a held-out sample set.
-2. Stratified or mutually exclusive sample sets, so partitions need not live outside
+1. Stratified or mutually exclusive sample sets, so partitions need not live outside
    GenMaster.
-3. Temperature (and seed) control on Gemini. Today sampling extras pass only through
+2. Temperature (and seed) control on Gemini. Today sampling extras pass only through
    `generation.extra_body` on the two OpenAI formats.
-4. Recording the model version the provider actually served, where the response carries it.
+3. Recording the model version the provider actually served, where the response carries it.
 
 ## Open questions for the skill's design discussion
 

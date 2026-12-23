@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
         structured = payload.get("response_format", {}).get("type") == "json_schema"
         if behaviour["kind"] == "bad_json":
             content = "this is not json at all"
-        elif structured:
+        elif structured and "text" not in behaviour:
             schema = payload["response_format"]["json_schema"]["schema"]
             content = json.dumps(_synthesize(schema, text))
         else:

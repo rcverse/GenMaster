@@ -70,6 +70,7 @@ and `observed_at` instead.
 | `run status` | `summary.run_state`, `summary.job_counts`, `summary.next_action`, `export_status` |
 | `run batch-collect` | As `run status`, plus `reconciliation` and, with `--wait`, `wait_result` |
 | `run inspect` | With `--job`, each attempt's `possibly_billed`, `retry_safety`, `provider_report` and `provider_mismatches` |
+| `run inspect --answers` | `row_count`, `answered_rows`, `tallies`, and `rows`, each with `job_id`, `status`, `source_row_data`, `answer`, `unusable_answer`, `earlier_answer` and `last_error` |
 | `run accept`, `run skip` | `job_id`, `reason`, `run_state`, `next_action` |
 | `run export` | `export_path`, `partial`, `job_counts`, `run_state`, `earlier_answer_job_ids`, `shortened_cells`, `cleaned_cells` |
 | `run list` | `data` is an array of runs |
@@ -84,7 +85,9 @@ Read the `plan` record before you approve it. It has `credential_configured` and
 one-shot plan has them directly in `data`, and a resume plan has them there too, by recipe name. A
 resume also has `possibly_billed_count`, `failure_reason_counts` and `replay_counts`. Every plan
 has `unsendable_rows`, which lists each row that will fail before it is sent, with its `row`,
-`recipe_name` and `reason`.
+`recipe_name` and `reason`. With `--show-row`, the printed plan also has `shown_requests`, one for
+each recipe that would send the row, with the whole `instructions`, `message`, `files` and `schema`.
+The saved preview does not hold them.
 
 `job_counts` lists only statuses that have rows. `run_state` is `complete`, `incomplete`,
 `needs_resolution`, `running` or a batch state. A run that went through a batch can keep a

@@ -20,12 +20,7 @@ state and event-folded state equivalent. Moving functions alone is insufficient.
 From the phase-10 skill review (`fb83c16:docs/specs/agent-surface-hardening-plan.md` in the private archive,
 recorded as out-of-scope findings, not fixed):
 
-1. **A supported reader for one-recipe sample runs.** Sample runs compare two or more
-   recipes; a one-recipe sample run has no reader. Also question 1 of the four product
-   questions recorded in
-   [the validation-workflow skill memo](2026-10-12-validation-workflow-skill-memo.md),
-   which owns that list.
-2. **`stop_run`'s unreachable `genmaster sample run` entry.** `stop_run`
+1. **`stop_run`'s unreachable `genmaster sample run` entry.** `stop_run`
    (`src/genmaster/app/runs.py`) accepts `sample run` as a lock owner, but the entry is
    unreachable because it resolves production runs only.
 
@@ -33,7 +28,7 @@ From the operator workflow closeout, 2026-11-06
 (`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive; Q5 is detailed
 in `fb83c16:docs/reviews/2026-10-13-phase-10-agent-evaluation.md` in the private archive):
 
-3. **Q5 — wheel-only discovery.** The documented wheel entry asks the agent to read the
+2. **Q5 — wheel-only discovery.** The documented wheel entry asks the agent to read the
    skill first. Autonomous wheel-only discovery and controls before the skill loads remain
    untested.
 

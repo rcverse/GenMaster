@@ -91,6 +91,7 @@ genmaster sample run PROJECT [OPTIONS]
 | `--recipe NAME` | Repeatable recipe to run; omit to use the project's recipe selection. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
+| `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
 
 <!-- /cli -->
 

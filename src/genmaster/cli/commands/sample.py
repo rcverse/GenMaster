@@ -6,6 +6,7 @@ import typer
 
 from genmaster.app import runs, samples
 from genmaster.cli.commands._shared import (
+    SHOW_ROW,
     CommandOutput,
     app_call,
     invocation_context,
@@ -111,6 +112,7 @@ def run_sample(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Save a local preview without writing run artifacts or spending."
     ),
+    show_row: str | None = SHOW_ROW,
 ) -> None:
     """Plan and execute bounded sample generation; --dry-run saves only a local preview."""
     context = invocation_context(ctx)
@@ -122,9 +124,10 @@ def run_sample(
         recipe_names=recipe,
     )
     plan = app_call(output, lambda: samples.plan_sample_run(request))
+    shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Sample Preview")
+    output.plan(plan, title="GenMaster · Sample Preview", shown=shown)
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · Dry Run")
         return

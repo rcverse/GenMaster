@@ -55,6 +55,7 @@ genmaster run start PROJECT [OPTIONS]
 | `--batch` | Use Gemini's asynchronous batch API for every row; collect results with run batch-collect. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
+| `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
 
 <!-- /cli -->
 
@@ -103,6 +104,7 @@ genmaster run one-shot [OPTIONS]
 | `--batch` | Use Gemini's asynchronous batch API; requires no media resolution. Collect with run batch-collect. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
+| `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
 
 <!-- /cli -->
 
@@ -195,12 +197,17 @@ genmaster run inspect PROJECT RUN [OPTIONS]
 | Option | What it does |
 | --- | --- |
 | `--job JOB` | Inspect one job id instead of the whole run. |
+| `--answers` | Show answers beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data. |
 
 <!-- /cli -->
 
 Without `--job`, shows the run and lists the rows that need attention. With `--job`, shows each
-attempt of one row, including whether it was possibly billed. It changes nothing and does not print
-the answers. The answers are in `events.jsonl` in the run folder.
+attempt of one row, including whether it was possibly billed. It changes nothing.
+
+`--answers` shows answers instead: how often each value occurs, then a card for each of the first 20
+rows that were sent, with the start of each column the recipe uses. Add `--job` for one row and its
+answer in full. A row without a usable answer shows its status, and with `--job` the text that came
+back. It reads production and sample runs, sends nothing and costs nothing.
 
 ## genmaster run resume
 
@@ -224,6 +231,7 @@ genmaster run resume PROJECT RUN [OPTIONS]
 | `--abandon-batch` | Abandon and authorize re-spend with `--yes`. For submission_unknown, attest in the provider console that no live batch has this display name. For collection_failed, attest that provider work succeeded and you abandon its results and pay again. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local resume preview without writing attempts or spending. |
+| `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
 
 <!-- /cli -->
 

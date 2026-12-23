@@ -7,10 +7,11 @@ from typing import Literal, cast
 
 import typer
 
-from genmaster.app import recipes, runs
+from genmaster.app import answers, recipes, runs
 from genmaster.app.recipes import RecipeDefinition
 from genmaster.cli.commands import _recipe_options as recipe_options
 from genmaster.cli.commands._shared import (
+    SHOW_ROW,
     CommandOutput,
     app_call,
     invocation_context,
@@ -181,6 +182,7 @@ def start(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Save a local preview without writing run artifacts or spending."
     ),
+    show_row: str | None = SHOW_ROW,
 ) -> None:
     """Start production work; --dry-run saves only a local preview."""
     context = invocation_context(ctx)
@@ -191,9 +193,10 @@ def start(
             runs.StartRunRequest(context.workspace_root, project, recipe, limit, batch)
         ),
     )
+    shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Run Preview")
+    output.plan(plan, title="GenMaster · Run Preview", shown=shown)
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
@@ -277,6 +280,7 @@ def one_shot(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Save a local preview without writing run artifacts or spending."
     ),
+    show_row: str | None = SHOW_ROW,
 ) -> None:
     """Run one CSV while creating normal project, recipe, run, job, and attempt artifacts."""
     context = invocation_context(ctx)
@@ -318,9 +322,10 @@ def one_shot(
         ),
     )
     plan = app_call(output, lambda: runs.plan_one_shot(request))
+    shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · One-shot Preview")
+    output.plan(plan, title="GenMaster · One-shot Preview", shown=shown)
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
@@ -450,7 +455,12 @@ def batch_collect(
     output.result(result, title="GenMaster · Batch Collection")
 
 
-@run_app.command(epilog="\b\nExamples:\n  genmaster run inspect demo run-20260830 --job 0001")
+@run_app.command(
+    epilog=(
+        "\b\nExamples:\n  genmaster run inspect demo run-20260830 --job 0001\n"
+        "  genmaster run inspect demo run-20260830 --answers"
+    )
+)
 def inspect(
     ctx: typer.Context,
     project: str = typer.Argument(..., help="Project containing the run."),
@@ -458,10 +468,27 @@ def inspect(
     job: str | None = typer.Option(
         None, "--job", metavar="JOB", help="Inspect one job id instead of the whole run."
     ),
+    show_answers: bool = typer.Option(
+        False,
+        "--answers",
+        help=(
+            "Show answers beside their rows instead: the first 20, or one in full with --job. "
+            "JSONL has every row. It prints your data."
+        ),
+    ),
 ) -> None:
-    """Inspect one production or sample run, or one of its jobs."""
+    """Inspect one production or sample run, one of its jobs, or its answers."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.inspect")
+    if show_answers:
+        view = app_call(
+            output,
+            lambda: answers.show_answers(
+                runs.InspectRunRequest(context.workspace_root, project, run, job)
+            ),
+        )
+        output.result(view, title="GenMaster · Answers")
+        return
     result = app_call(
         output,
         lambda: runs.inspect_run(runs.InspectRunRequest(context.workspace_root, project, run, job)),
@@ -522,6 +549,7 @@ def resume(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Save a local resume preview without writing attempts or spending."
     ),
+    show_row: str | None = SHOW_ROW,
 ) -> None:
     """Execute selected jobs of a production run; --dry-run saves only a local preview."""
     context = invocation_context(ctx)
@@ -541,9 +569,10 @@ def resume(
             )
         ),
     )
+    shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Resume Preview")
+    output.plan(plan, title="GenMaster · Resume Preview", shown=shown)
     if not plan.target_job_ids and plan.batch_action is None:
         output.result(
             app_call(

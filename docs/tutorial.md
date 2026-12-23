@@ -134,20 +134,34 @@ genmaster run label review v2-production-20261223-141915 screening
 
 ## Check the answers
 
-A run exports only when it is complete, unless you ask for a partial export:
+Read each answer against its abstract:
 
-```bash
-genmaster run export review screening --allow-partial
+```console
+$ genmaster run inspect review screening --answers
+[...]
+# How the answers fall
+  decision  include 2 · exclude 2
+
+0001  include · Adult RCT with placebo.
+      Caffeine and working memory: an RCT
+      240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffein…
+
+0002  exclude · A study of one person.
+      Coffee and a PhD: a seven-year self-study (n = 1)
+      The author recorded daily coffee intake and pages written from first year to submissi…
+
+0003  exclude · Animal study.
+      Espresso and maze performance in rats
+      Rats given espresso-equivalent doses completed the maze 12% faster than controls. Two…
+
+0004  include · Adult trial with placebo.
+      Caffeine and reaction time (p = 0.051)
+      18 adults completed a reaction-time task after caffeine or placebo. Caffeine shortene…
+
+  8 rows have not been sent yet.
 ```
 
-Open the workbook at the printed path and read each answer against its abstract.
-
-| id | Title | decision | reason |
-|---|---|---|---|
-| 1 | Caffeine and working memory: an RCT | include | Adult RCT with placebo. |
-| 2 | Coffee and a PhD: a seven-year self-study (n = 1) | exclude | A study of one person. |
-| 3 | Espresso and maze performance in rats | exclude | Animal study. |
-| 4 | Caffeine and reaction time (p = 0.051) | include | Adult trial with placebo. |
+Each abstract is cut to one line here. To read one in full with its answer, add `--job 0004`.
 
 Row 4 is the one to think about. The trial compares caffeine with a placebo in adults and
 measures reaction time, so it meets the criteria. They say nothing about statistical

@@ -40,7 +40,8 @@ $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-r
 > and a production run later sends those eight rows again.
 
 Below the first lines, the preview describes each recipe in turn. Check that they differ only
-where you meant them to. If you are comparing instructions, the model and settings should match.
+where you meant them to. If you are comparing instructions, the model and settings should match. Add
+`--show-row 1` to read the first row's finished request for each recipe.
 
 Apply the preview with the ID it prints:
 
