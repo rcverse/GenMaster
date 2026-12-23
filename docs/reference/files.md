@@ -153,7 +153,8 @@ when the request was prepared, not by their contents.
 Run these with [`jq`](https://jqlang.org) from the run folder. The path of the run folder is in
 the output of `run status --output jsonl` and at the end of each run.
 
-Job `0012` is the twelfth row of the project's data, not counting the header. To find a row by an ID
+In a run made by `run start` or `run one-shot`, job `0012` is the twelfth row of the project's data,
+not counting the header. In a sample run it is the twelfth row of the sample. To find a row by an ID
 of your own, look in `jobs.jsonl`:
 
 ```console

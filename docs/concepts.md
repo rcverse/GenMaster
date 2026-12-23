@@ -62,8 +62,9 @@ be resumed or exported.
 ## Preview first, then approve
 
 Commands that send data can work in two steps, and we recommend that they always do. The first
-step, `--dry-run`, saves a preview and sends nothing. It shows how many rows would be sent, to which service, with which columns and settings,
-and prints a plan ID. The second step applies that ID.
+step, `--dry-run`, saves a preview and sends nothing. It
+shows how many rows would be sent, to which service, with which columns and settings, and prints a
+plan ID. The second step applies that ID.
 
 ```bash
 genmaster run start review --recipe v2 --dry-run

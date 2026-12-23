@@ -6,8 +6,9 @@ own values. Messages that say all there is to say are not listed.
 
 > [!IMPORTANT]
 > After an unclear failure in a command that sends data, do not run it again straight away.
-> Run `genmaster run list PROJECT` first, and look at what was sent. To recover the result of
-> a saved preview, run `genmaster run apply --id ID` without `--yes`. That never sends.
+> Run `genmaster run list PROJECT` first, and look at what was sent. To see what
+> a saved preview did, run `genmaster run apply --id ID` without `--yes`. If it asks
+> `Apply this saved plan and send its data?`, answer no. That preview was never applied.
 
 A command that fails exits 1. A wrong option or missing argument exits 2. A row that fails
 does not make the run command fail: the run still exits 0, and the message is in
@@ -28,7 +29,7 @@ does not make the run command fail: the run still exits 0, and the message is in
 | `Unexpected error: Source CSV PATH row N is missing a value` or `has extra values` | A row has too few or too many cells. | Fix the row. |
 | `Source CSV PATH has no rows yet.` | The project was made without rows. | Add rows to its `inputs/source.csv`. |
 | `Unexpected error: argument choices cannot be empty` | `project configure` was asked to change a default with no recipe or sample set to choose. | Create one first, or choose `Keep current`. |
-| `Unexpected error: while parsing` | A `project.yaml` has a syntax error. | Fix the YAML. The message names the line. |
+| `Unexpected error: while parsing` | A `project.yaml` has a syntax error. | Fix the YAML. The message names the line but not the file, so check each project you edited. |
 | `Unexpected error: [Errno 20] Not a directory` | `--workspace` points inside a file. | Give a folder. |
 | `Installing would replace a skill that differs from this version` | The installed skill is another version or was changed. | See [`genmaster skill`](../commands/workspace.md#genmaster-skill) before adding `--force`. |
 | `Too many levels of symbolic links` when an agent opens the skill | Plain `genmaster skill` ran where one skills folder links to the other. | `genmaster skill --agent agents --force --yes` |
@@ -87,7 +88,8 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | Message | Cause | What to do |
 | --- | --- | --- |
 | `Provider request failed during chat completion` or `during response creation` | The provider answered with an error, shown after `Provider message:`. | Act on that message. A 401 is a wrong key, a 404 usually a wrong model or address. |
-| `Request timed out.` or `Connection error.` | No usable reply. A timeout may still be billed. | Check the endpoint. Preview a resume and read the billing count. |
+| `Error code: 401`, `403` or `404`, with the `gemini` format | The provider refused the request. The rest of the line is its answer. | A 401 or 403 is usually the key, a 404 the model or address. |
+| `Request timed out.`, `Connection error.`, `Connection refused` or `timed out` | No usable reply. A timeout may still be billed. | Check the endpoint. Preview a resume and read the billing count. |
 | `Attempt has dispatch evidence but no terminal report` | The process was killed while a request was out. It may be billed. | Preview a resume. |
 | `Stopped before an automatic retry.` | You stopped the run during a wait. | Resume when ready. |
 | `Provider returned an unsupported result mode` or `no usable text` | The reply was not a text answer, for example a tool call. | Check the model and any extras. |

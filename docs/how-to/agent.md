@@ -103,7 +103,7 @@ terminal, so tell the agent when you come back.
 > [!IMPORTANT]
 > If a send fails in a way you cannot explain, or its output is lost, do not run it again. Look
 > at `run list` first. `genmaster run apply --id ID` without `--yes` shows what a preview has
-> already created and sends nothing.
+> already created. If it asks whether to send, answer no. That preview was never applied.
 
 ## What protects you
 

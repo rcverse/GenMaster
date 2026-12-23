@@ -30,7 +30,7 @@ Gemini, OpenAI or a compatible service.
 
 ```bash
 uv tool install genmaster    # or: pipx install genmaster
-genmaster setup              # asks for your data, instructions, model and key; sends nothing
+genmaster setup              # asks for your data, instructions, columns and key, and sends nothing
 ```
 
 ### With a coding agent

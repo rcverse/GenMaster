@@ -147,7 +147,8 @@ resend needs a new preview and `--yes`.
 | `run export` | It writes a new file. |
 
 So a script that lost its output can run `run apply --id ID` again, without `--yes`, to
-learn what happened. This never sends rows that are still waiting. For those, preview
+learn what happened. If the ID was never applied, the command
+fails with `Permission required.` and sends nothing. It never sends rows that are still waiting. For those, preview
 `run resume`. Use a saved preview rather than `--yes` on `run start`.
 
 Never start two runs of one recipe in the same second. Run names are made from the time, so
