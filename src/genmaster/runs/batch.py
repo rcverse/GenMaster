@@ -915,7 +915,6 @@ def _prepare_and_submit_batch(
             continue
         try:
             provider_request = build_provider_request(
-                paths=paths,
                 config=config,
                 manifest=job_manifest,
                 context=request_context,

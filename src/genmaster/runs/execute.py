@@ -903,7 +903,6 @@ def _run_single_job(
     try:
         try:
             provider_request = build_provider_request(
-                paths=paths,
                 config=config,
                 manifest=manifest,
                 context=request_context,

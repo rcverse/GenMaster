@@ -115,7 +115,7 @@ def _executed_projection(workspace: Path, run_name: str, *, job_id: str = "0001"
     context = load_run_request_context(paths, config)
     schema = load_run_output_schema(paths, config, recipe_name=name)
     provider_request = build_provider_request(
-        paths=paths, config=config, manifest=manifest, context=context, schema=schema
+        config=config, manifest=manifest, context=context, schema=schema
     )
     prepared = registry.prepare_request(provider_request, config.generation)
     schema_filename = (
@@ -247,7 +247,7 @@ def test_responses_dry_run_fields_match_sdk_wire_body(loopback, tmp_path) -> Non
     context = load_run_request_context(paths, config)
     schema = load_run_output_schema(paths, config, recipe_name="summary")
     provider_request = build_provider_request(
-        paths=paths, config=config, manifest=manifest, context=context, schema=schema
+        config=config, manifest=manifest, context=context, schema=schema
     )
     generation = config.generation
     prepared = registry.prepare_request(provider_request, generation)
@@ -639,7 +639,7 @@ def test_one_shot_plan_lists_fields_and_matches_execution(loopback) -> None:
     context = load_run_request_context(paths, config)
     schema_dict = load_run_output_schema(paths, config, recipe_name="summary")
     provider_request = build_provider_request(
-        paths=paths, config=config, manifest=manifest, context=context, schema=schema_dict
+        config=config, manifest=manifest, context=context, schema=schema_dict
     )
     prepared = registry.prepare_request(provider_request, config.generation)
     assert plan["request_fields"] == project_request_fields(

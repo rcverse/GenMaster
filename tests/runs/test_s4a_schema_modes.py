@@ -121,7 +121,6 @@ def test_literal_schema_block_after_rendering(tmp_path, prompt_mode, instruction
         assets["system_instruction"] = instructions
     context = RunRequestContext(prepared_prompt_assets=assets)
     request = build_provider_request(
-        paths=paths,
         config=config,
         manifest=load_job_manifest(paths, "0001"),
         context=context,

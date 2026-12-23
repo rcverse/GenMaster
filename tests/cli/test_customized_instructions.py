@@ -215,7 +215,7 @@ def test_freezing_keeps_both_roles_after_recipe_edits(tmp_path):
     (recipe / 'prompt.txt').write_text('Edited user {unused}.')
     paths = RunPaths.for_root(run)
     config = load_run_recipe_configs(paths)['two']
-    request = build_provider_request(paths=paths, config=config,
+    request = build_provider_request(config=config,
         manifest=load_job_manifest(paths, '0001'), context=load_run_request_context(paths, config),
         schema=None)
     assert request.system_instruction == '  Follow Concise. Literal {unused}. Alpha\n'

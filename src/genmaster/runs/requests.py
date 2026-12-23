@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from genmaster.file_input import guess_mime_type, resolve_attachment_path, sha256_bytes
 from genmaster.project.models import RecipeConfig
@@ -36,40 +36,35 @@ def load_run_request_context(
     *,
     recipe_name: str | None = None,
 ) -> RunRequestContext:
-    """Load prompt assets and validate customized placeholders once per run."""
+    """Load a frozen run's prompt assets once for all its requests."""
+
+    return load_request_context(
+        config, lambda name: _resolve_prompt_asset(paths, name, recipe_name=recipe_name)
+    )
+
+
+def load_request_context(
+    config: RecipeConfig, asset: Callable[[str | None], Path]
+) -> RunRequestContext:
+    """Load prompt assets and validate customized placeholders; ``asset`` locates one file."""
 
     if config.prompt.mode == "customized":
-        template_path = _resolve_prompt_asset(
-            paths, config.prompt.prompt_file, recipe_name=recipe_name
-        )
-        template = template_path.read_text(encoding="utf-8")
+        template = asset(config.prompt.prompt_file).read_text(encoding="utf-8")
         validate_customized_prompt(template, config.input.selected_fields)
         prepared = {"template": template}
         if config.prompt.system_prompt_file:
-            instructions = _resolve_prompt_asset(
-                paths, config.prompt.system_prompt_file, recipe_name=recipe_name,
-            ).read_text(encoding="utf-8")
+            instructions = asset(config.prompt.system_prompt_file).read_text(encoding="utf-8")
             validate_customized_prompt(instructions, config.input.selected_fields)
             prepared["system_instruction"] = instructions
         return RunRequestContext(prepared_prompt_assets=prepared)
 
     prepared: dict[str, str] = {}
-    if config.prompt.system_prompt_file:
-        prepared["system_instruction"] = (
-            (
-                _resolve_prompt_asset(
-                    paths, config.prompt.system_prompt_file, recipe_name=recipe_name
-                )
-            )
-            .read_text(encoding="utf-8")
-            .strip()
-        )
-    if config.prompt.user_suffix_file:
-        prepared["user_suffix"] = (
-            (_resolve_prompt_asset(paths, config.prompt.user_suffix_file, recipe_name=recipe_name))
-            .read_text(encoding="utf-8")
-            .strip()
-        )
+    for role, name in (
+        ("system_instruction", config.prompt.system_prompt_file),
+        ("user_suffix", config.prompt.user_suffix_file),
+    ):
+        if name:
+            prepared[role] = asset(name).read_text(encoding="utf-8").strip()
     return RunRequestContext(prepared_prompt_assets=prepared)
 
 
@@ -92,7 +87,6 @@ def _resolve_prompt_asset(
 
 def build_provider_request(
     *,
-    paths: RunPaths,
     config: RecipeConfig,
     manifest: JobManifest,
     context: RunRequestContext,
@@ -111,7 +105,7 @@ def build_provider_request(
             schema, separators=(",", ":"), ensure_ascii=False,
         )
         system_instruction = (system_instruction + "\n\n" if system_instruction else "") + block
-    file_parts = build_file_parts(paths, config, manifest)
+    file_parts = build_file_parts(config, manifest)
     if (
         config.prompt.mode == "default"
         and config.input.attachment_path_fields
@@ -172,11 +166,7 @@ def build_request_text(
     return prepared.get("system_instruction"), "\n\n".join(parts)
 
 
-def build_file_parts(
-    paths: RunPaths,
-    config: RecipeConfig,
-    manifest: JobManifest,
-) -> list[GenerationFilePart]:
+def build_file_parts(config: RecipeConfig, manifest: JobManifest) -> list[GenerationFilePart]:
     """Build the file attachments for one job, reading each file where it lives."""
 
     # Column order in attachment_path_fields is the attachment order in the request.

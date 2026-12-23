@@ -421,7 +421,6 @@ def test_finalize_attempt_persists_each_terminal_outcome(
     assert load_job_manifest(paths, "0001").available_versions == next_version
     schema = load_run_output_schema(paths, config, recipe_name=config.recipe.name)
     provider_request = build_provider_request(
-        paths=paths,
         config=config,
         manifest=manifest,
         context=load_run_request_context(paths, config),
