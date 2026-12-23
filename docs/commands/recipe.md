@@ -1,5 +1,15 @@
 # Recipe commands
 
+A recipe is the saved setup for a run: the prompt, the columns to send, the model and how to run
+it. For how to write one, see [Write a recipe](../how-to/recipe.md).
+
+None of these commands sends anything to a provider or reads your API key. Each recipe is a
+folder, `projects/PROJECT/recipes/NAME/`, holding `recipe.yaml` and copies of its prompt and
+schema files.
+
+No command removes a recipe, because runs refer to the recipe they came from. To replace one,
+create another under a new name.
+
 ## genmaster recipe create
 
 <!-- cli: genmaster recipe create -->
@@ -39,6 +49,17 @@ genmaster recipe create PROJECT NAME [OPTIONS]
 
 <!-- /cli -->
 
+The files you name are copied into the recipe as `system_prompt.txt`, `user_suffix.txt`,
+`prompt.txt` and `schema.json`. Later edits to your originals are not seen. `--api-key-env` is
+required, although the table above does not mark it. Columns must exist in the project's data.
+An existing name is refused.
+
+The settings are checked against the API format before anything is saved. See
+[Connect a provider](../how-to/provider.md) for formats, models and extra fields,
+[Get structured answers](../how-to/structured-answers.md) for the schema options and
+[Vary the recipe by row](../how-to/per-row.md) for `--provider-options-field`. The saved file is
+described in [Project and recipe settings](../reference/settings.md).
+
 ## genmaster recipe list
 
 <!-- cli: genmaster recipe list -->
@@ -52,6 +73,8 @@ genmaster recipe list PROJECT
 | `PROJECT` | Project whose recipes to list. |
 
 <!-- /cli -->
+
+Prints each recipe's name, prompt mode, model and whether its answers are structured.
 
 ## genmaster recipe show
 
@@ -67,6 +90,9 @@ genmaster recipe show PROJECT NAME
 | `NAME` | Recipe name to inspect. |
 
 <!-- /cli -->
+
+Prints every setting and the names of the recipe's files. It does not print the text of the
+prompt or schema.
 
 ## genmaster recipe update
 
@@ -117,6 +143,22 @@ genmaster recipe update PROJECT NAME [OPTIONS]
 
 <!-- /cli -->
 
+Options you leave out stay as they are, and the result is checked as a new recipe would be.
+Repeatable column options and extras replace what was saved. Setting and clearing the same
+thing in one command is refused.
+
+Some changes need a second option:
+
+| Change | Also give |
+|---|---|
+| Switch prompt mode | The files the new mode requires. Old files are not reused. |
+| Turn structured answers on | `--schema` |
+| Turn them off on a strict recipe | `--no-strict-schema` |
+| Change API format | `--model` and `--api-key-env`; with a saved base URL, `--base-url` or `--clear-base-url` |
+
+Turning structured answers off with `--no-structured-output` removes the saved schema. Existing
+runs keep the recipe they started with.
+
 ## genmaster recipe duplicate
 
 <!-- cli: genmaster recipe duplicate -->
@@ -133,6 +175,9 @@ genmaster recipe duplicate PROJECT SOURCE TARGET
 
 <!-- /cli -->
 
+Copies a recipe's settings and files under a new name and leaves the source unchanged. The
+target must not exist. A source recipe that would no longer pass the checks is not copied.
+
 ## genmaster recipe configure
 
 <!-- cli: genmaster recipe configure -->
@@ -147,3 +192,10 @@ genmaster recipe configure PROJECT NAME
 | `NAME` | Recipe name to create or edit. |
 
 <!-- /cli -->
+
+Creates the recipe, or edits it if the name exists, by asking questions in a terminal. It shows
+the result and asks before saving. It cannot set extra fields; use
+[`recipe update`](#genmaster-recipe-update) with `--extra-body`.
+
+The file lists show files in the current folder. When editing, choose a section and then the
+fields to change. Every box starts ticked, so untick what you want to keep.

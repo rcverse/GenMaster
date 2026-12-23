@@ -1,5 +1,12 @@
 # Project commands
 
+A project holds one copy of your data together with its recipes, key and runs. It is a folder
+under `projects/` in your workspace. To get data into one, see
+[Prepare data and files](../how-to/data.md).
+
+None of these commands sends anything to a provider. `reset` and `remove` delete answers you may
+have paid for.
+
 ## genmaster project create
 
 <!-- cli: genmaster project create -->
@@ -21,6 +28,14 @@ genmaster project create NAME [OPTIONS]
 
 <!-- /cli -->
 
+Give exactly one of `--data`, `--column` and `--empty-source`. The command asks no questions and
+makes no recipe. A name is one folder name, without `/` or `\`, and a project of that name must
+not exist already.
+
+It writes `project.yaml` and `inputs/source.csv` to `projects/NAME/`. The first project in a
+workspace also gets a `.gitignore` there, which keeps keys, data, answers and saved previews out
+of version control. An existing `.gitignore` is left alone.
+
 ## genmaster project list
 
 <!-- cli: genmaster project list -->
@@ -30,6 +45,8 @@ genmaster project list
 ```
 
 <!-- /cli -->
+
+Prints each project's name, default recipe and folder.
 
 ## genmaster project show
 
@@ -44,6 +61,10 @@ genmaster project show PROJECT
 | `PROJECT` | Project name to inspect. |
 
 <!-- /cli -->
+
+Prints the folder, default recipe, recipe column, recipes and sample sets. With
+`--output jsonl` it also gives the saved export and logging settings and up to five recent
+production runs and five recent sample runs.
 
 ## genmaster project update
 
@@ -72,6 +93,16 @@ genmaster project update PROJECT [OPTIONS]
 
 <!-- /cli -->
 
+Options you leave out stay as they are. A repeatable option replaces its whole saved list, and
+`--display-name` replaces every saved rename, so give them all each time. `update` cannot clear
+a setting; use `project configure` for that.
+
+A default recipe or sample set must exist. `--recipe-field` must name a column of your data and
+needs a default recipe, which you may set in the same command. See
+[Vary the recipe by row](../how-to/per-row.md). The export options do not check column names;
+[Export and join answers](../how-to/export.md) explains their effect. The logging settings are listed in
+[Project and recipe settings](../reference/settings.md).
+
 ## genmaster project reset
 
 <!-- cli: genmaster project reset -->
@@ -89,6 +120,10 @@ genmaster project reset PROJECT [OPTIONS]
 | `--force` | Grant destructive permission; required with `--no-input`. |
 
 <!-- /cli -->
+
+Deletes the project's `runs/` and `compare/` folders, with every answer and export in them. It
+keeps the data, sample sets, recipes, settings and key. In a terminal it asks first; elsewhere it
+needs `--force`.
 
 ## genmaster project remove
 
@@ -108,6 +143,16 @@ genmaster project remove PROJECT [OPTIONS]
 
 <!-- /cli -->
 
+Deletes the whole project folder, including the key, data copy, recipes and runs. In a terminal
+it asks first; elsewhere it needs `--force`. Saved previews in the workspace's `plans/` folder
+remain.
+
+> [!WARNING]
+> Neither `reset` nor `remove` checks whether a run is still sending or a Gemini batch is still
+> with the provider. You would lose the answers and the record of what you were billed for.
+> First [stop the run](../how-to/run.md) or [collect the batch](../how-to/batch.md), and copy any
+> export you want to keep.
+
 ## genmaster project configure
 
 <!-- cli: genmaster project configure -->
@@ -125,3 +170,17 @@ genmaster project configure PROJECT [OPTIONS]
 | `--section SECTION` | Open defaults, export, logging, or api-key directly. |
 
 <!-- /cli -->
+
+Changes one group of settings by asking questions, so it needs a terminal. Without `--section`
+it asks which one:
+
+| Section | What you set |
+|---|---|
+| `defaults` | Default recipe, default sample set and recipe column. |
+| `export` | Which columns an export holds, their order and their names. |
+| `logging` | Log levels and the run log's file name. |
+| `api-key` | Store or remove the key in the project's `.env`. |
+
+In the list of fields to change, every box starts ticked. Untick what you want to leave alone,
+using the space bar. The `api-key` section needs a recipe first, because the recipe names the
+variable. See [Connect a provider](../how-to/provider.md).
