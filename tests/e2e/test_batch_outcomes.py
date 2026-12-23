@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -218,3 +219,76 @@ def test_a_refused_batch_names_what_stands_in_the_way(operator: Operator) -> Non
     operator.ok("project", "update", "demo", "--default-recipe", "summary",
                 "--recipe-field", "how")
     assert "short, summary" in operator.data(*batch)["message"]
+
+
+def _refuse_batches() -> None:
+    fake_gemini.BATCH_CREATE_ERROR = {"status": 400, "message": "quota is used up"}
+
+
+def _lose_the_reply() -> None:
+    fake_gemini.BATCH_CREATE_DROP = True
+
+
+@pytest.mark.parametrize("route", ["start", "one-shot", "apply", "resume", "resume-apply"])
+@pytest.mark.parametrize(
+    ("trouble", "state"),
+    [(_refuse_batches, "submission_failed"), (_lose_the_reply, "submission_unknown")],
+)
+def test_a_batch_that_was_not_accepted_is_an_error_status_and_still_reports(
+    operator: Operator,
+    batch_run: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    route: str,
+    trouble: Callable[[], None],
+    state: str,
+) -> None:
+    command: list[object] = ["run", "start", "demo", "--batch", "--yes"]
+    if route == "one-shot":
+        address = operator.data("recipe", "show", "demo", "summary")["config"]["generation"]
+        command = ["run", "one-shot", "--data", operator.root / "demo.csv", "--recipe-name", "one",
+                   *operator.recipe_options("title"), "--api-format", "gemini", "--base-url",
+                   address["base_url"], "--batch", "--yes"]
+    elif route == "apply":
+        plan_id = operator.preview("run", "start", "demo", "--batch")
+        command = ["run", "apply", "--id", plan_id, "--yes"]
+    elif route.startswith("resume"):
+        # Interrupted once the inputs were ready, so the resume is what submits.
+        with monkeypatch.context() as interrupted:
+            interrupted.setattr("genmaster.runs.batch._submit_prepared_batch", _interrupt)
+            operator.cli("run", "start", "demo", "--batch", "--yes")
+        [name] = [item["run_name"] for item in operator.data("run", "list", "demo")
+                  if item["run_name"] != batch_run.name]
+        command = ["run", "resume", "demo", name, "--yes"]
+        if route == "resume-apply":
+            plan_id = operator.preview("run", "resume", "demo", name)
+            command = ["run", "apply", "--id", plan_id, "--yes"]
+    trouble()
+
+    result = operator.cli("--output", "jsonl", *command)
+
+    last = json.loads(result.stdout.splitlines()[-1])
+    assert last["event"] == "result"
+    assert last["data"].get("run", last["data"])["run_state"] == state
+    assert result.exit_code == 1, result.output
+    if "apply" in route:
+        repeated = operator.cli(*command)
+        assert repeated.exit_code == 1, repeated.output
+
+
+def _interrupt(*_: object, **__: object) -> None:
+    raise KeyboardInterrupt
+
+
+def test_repeating_a_failed_submission_says_the_same_until_the_rows_are_answered(
+    operator: Operator, batch_run: Path
+) -> None:
+    _refuse_batches()
+    plan_id = operator.preview("run", "start", "demo", "--batch")
+    assert operator.cli("run", "apply", "--id", plan_id, "--yes").exit_code == 1
+    repeat = operator.cli("run", "apply", "--id", plan_id)
+    assert repeat.exit_code == 1, repeat.output
+
+    run = operator.data("run", "apply", "--id", plan_id)["run_name"]
+    resumed = operator.cli("run", "resume", "demo", run, "--yes")
+    assert resumed.exit_code == 0, resumed.output
+    assert operator.cli("run", "apply", "--id", plan_id).exit_code == 0

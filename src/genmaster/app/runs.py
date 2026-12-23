@@ -871,6 +871,17 @@ class ResumeRunResult:
     execution_stop: dict[str, Any] | None = None
 
 
+def submission_fell_short(result: object) -> bool:
+    """Whether the batch this work was sent as is not known to be with the provider."""
+    run = result.run if isinstance(result, WrapperRunResult) else result
+    if not isinstance(run, ProductionRunResult | ResumeRunResult):
+        return False
+    if run.run_state not in {"submission_failed", "submission_unknown"}:
+        return False
+    # A run keeps its batch's state after its rows are sent separately.
+    return RunManifest.model_validate(read_run_record(run.run_path)).execution_mode == "batch"
+
+
 @dataclass(frozen=True)
 class AcceptAttemptResult:
     project_name: str

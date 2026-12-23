@@ -91,7 +91,7 @@ These are the ones still open.
 4. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
 5. **Smaller items:** a status column for rows without an answer; fewer empty lines in
-   `recipe.yaml`; the default model (`gemini-3.8-flash` today); an error status when a batch submission fails, which `run batch-collect` already gives.
+   `recipe.yaml`; the default model (`gemini-3.8-flash` today).
 
 ## Decisions
 

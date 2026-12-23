@@ -913,7 +913,7 @@ def _uncertain_batch(tmp_path, monkeypatch, gemini_stub, creates):
 
     monkeypatch.setattr(GeminiConnector, "submit_batch", lost_reply)
     result = _invoke(["run", "start", "demo", "--batch", "--yes"])
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     monkeypatch.setattr(GeminiConnector, "submit_batch", submit)
     return _production_run_root(project)
 
@@ -1330,7 +1330,7 @@ def test_submission_failed_projection_and_consent_recovery(
                 "--base-url", f"http://127.0.0.1:{gemini_stub}",
                 "--api-key-env", "GEMINI_API_KEY", "--batch", "--yes"]
     result = _invoke(["--output", output, *args])
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     if command == "start":
         root = _production_run_root(project)
     else:
@@ -1681,7 +1681,7 @@ def test_batch_create_rejection_names_uploaded_file_expiry_without_sdk_retry(
         fake_gemini, "BATCH_CREATE_ERROR", {"status": 400, "message": "input file expired"}
     )
     result = _invoke(["run", "start", "demo", "--batch", "--yes"])
-    assert result.exit_code == 0
+    assert result.exit_code == 1
     root = _production_run_root(project)
     manifest = _batch_record(root)
     assert "48 hours" in manifest["last_error"]
@@ -1851,7 +1851,7 @@ def test_execution_mode_reports_sync_after_failed_batch_recovery(
     project = _create_project(tmp_path, base_url=f"http://127.0.0.1:{gemini_stub}")
     fake_gemini.BATCH_CREATE_ERROR = {"status": 400, "message": "rejected"}
     started = _invoke(["run", "start", "demo", "--batch", "--yes"])
-    assert started.exit_code == 0, started.stdout
+    assert started.exit_code == 1, started.stdout
     root = _production_run_root(project)
     resumed = _invoke(["run", "resume", "demo", root.name, "--yes"])
     assert resumed.exit_code == 0, resumed.stdout

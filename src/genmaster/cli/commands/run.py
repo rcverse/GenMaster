@@ -20,7 +20,7 @@ from genmaster.cli.commands._shared import (
     require_permission,
 )
 from genmaster.cli.progress import ProgressDisplayContext, RunProgressRenderer
-from genmaster.cli.results import DryRunResult, ExecutionCancelledResult
+from genmaster.cli.results import DryRunResult, ExecutionCancelledResult, TerminalResult
 from genmaster.cli.views import render_batch_wait_event
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
@@ -44,7 +44,10 @@ def apply_saved_plan(
     yes: bool = typer.Option(False, "--yes", help="Approve the saved intent and data transfer."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Recheck without saving or consuming."),
 ) -> None:
-    """Apply a saved start, one-shot, resume, or sample preview. Replays never spend."""
+    """Apply a saved start, one-shot, resume, or sample preview. Replays never spend.
+
+    Exits 1 when a batch is refused or may not have arrived; the result is still printed.
+    """
     from genmaster.app import plans, samples
 
     context = invocation_context(ctx)
@@ -119,7 +122,14 @@ def apply_saved_plan(
         )
         with progress:
             result = app_call(output, lambda: plans.execute_application(plan, progress))
-    output.result(result, title="GenMaster · Apply Result")
+    _execution_result(output, result, title="GenMaster · Apply Result")
+
+
+def _execution_result(output: CommandOutput, result: TerminalResult, *, title: str) -> None:
+    """Report finished work, with an error status when its batch was not accepted."""
+    output.result(result, title=title)
+    if runs.submission_fell_short(result):
+        raise typer.Exit(code=1)
 
 
 def _run_execution(
@@ -175,7 +185,7 @@ def start(
         "--batch",
         help=(
             "Use Gemini's asynchronous batch API for every row; collect results with "
-            "run batch-collect."
+            "run batch-collect. Exits 1 if the batch is refused or may not have arrived."
         ),
     ),
     yes: bool = typer.Option(
@@ -215,7 +225,8 @@ def start(
         return
     if not yes:
         plan = runs.approve_interactively(plan)
-    output.result(_run_execution(output, plan), title="GenMaster · Production Result")
+    result = _run_execution(output, plan)
+    _execution_result(output, result, title="GenMaster · Production Result")
 
 
 @run_app.command(
@@ -274,7 +285,8 @@ def one_shot(
         "--batch",
         help=(
             "Use Gemini's asynchronous batch API; requires no media resolution. "
-            "Collect with run batch-collect."
+            "Collect with run batch-collect. Exits 1 if the batch is refused or may not have "
+            "arrived."
         ),
     ),
     yes: bool = typer.Option(
@@ -367,7 +379,7 @@ def one_shot(
         )
         with progress:
             result = app_call(output, lambda: runs.execute_one_shot(plan, progress))
-    output.result(result, title="GenMaster · One-shot Result")
+    _execution_result(output, result, title="GenMaster · One-shot Result")
 
 
 @run_app.command(name="list", epilog="\b\nExamples:\n  genmaster run list demo")
@@ -566,7 +578,10 @@ def resume(
     ),
     show_row: str | None = SHOW_ROW,
 ) -> None:
-    """Execute selected jobs of a production run; --dry-run saves only a local preview."""
+    """Execute selected jobs of a production run; --dry-run saves only a local preview.
+
+    Exits 1 when it sends a batch that is refused or may not have arrived.
+    """
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.resume")
     plan = app_call(
@@ -635,7 +650,7 @@ def resume(
         )
         with progress:
             result = app_call(output, lambda: runs.execute_resume(plan, progress))
-    output.result(result, title="GenMaster · Resume Result")
+    _execution_result(output, result, title="GenMaster · Resume Result")
 
 
 def _resume_consent_prompt(plan: runs.ResumeRunPlan) -> str:
