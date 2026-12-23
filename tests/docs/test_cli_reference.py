@@ -1,0 +1,24 @@
+"""The command reference in docs/commands/ matches the installed CLI."""
+
+import importlib.util
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location("cli_reference", ROOT / "scripts/cli_reference.py")
+assert _spec and _spec.loader
+reference = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(reference)
+
+
+def test_every_command_is_documented_once() -> None:
+    assert Counter(reference.documented()) == Counter(reference.commands().keys())
+
+
+def test_generated_blocks_match_the_cli() -> None:
+    stale = [
+        page.name
+        for page in sorted(reference.PAGES.glob("*.md"))
+        if reference.render(page.read_text()) != page.read_text()
+    ]
+    assert not stale, "run `uv run python scripts/cli_reference.py`"

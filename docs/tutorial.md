@@ -6,15 +6,15 @@ decisions, then screen the remaining eight and export the results.
 
 **To follow along for free**, open the [input CSV](assets/abstracts.csv) and the
 [finished workbook](assets/screening.xlsx). All twelve abstracts are invented.
-The [scripted answers](../demo/answers.jsonl) illustrate the workflow and include
+The [scripted answers](https://github.com/rcverse/GenMaster/blob/main/demo/answers.jsonl) illustrate the workflow and include
 judgements worth challenging. The recordings use GenMaster with a local replay server.
 They tell us nothing about a model's accuracy or speed.
 
-**To run it yourself**, follow the [installation instructions](../README.md#getting-started).
+**To run it yourself**, follow the [installation instructions](https://github.com/rcverse/GenMaster/blob/main/README.md#getting-started).
 The terminal commands below use your own Gemini account. Creating a project and
 previewing requests are local. Applying a preview sends data and can cost money.
 Check your provider's pricing and model access first. If you prefer local replay,
-the [demo instructions](../demo/README.md) cover it from a checkout.
+the [demo instructions](https://github.com/rcverse/GenMaster/blob/main/demo/README.md) cover it from a checkout.
 
 ## Prepare the files
 
@@ -47,7 +47,7 @@ the model applied the criteria correctly and kept the reason short.
 
 ## Work with an agent
 
-After [onboarding](../README.md#with-a-coding-agent), give your agent the task.
+After [onboarding](https://github.com/rcverse/GenMaster/blob/main/README.md#with-a-coding-agent), give your agent the task.
 
 > Help me screen abstracts.csv using screen-v2.txt and schema.json. Keep the IDs in the
 > workbook. Let's try the first four papers together before deciding whether to continue.

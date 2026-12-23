@@ -1,0 +1,83 @@
+# The documentation website: docs/ in this repository, published at /GenMaster/docs/.
+# Build and preview it with `uv run --group docs python site/docs/build.py --serve`.
+[project]
+site_name = "GenMaster docs"
+site_url = "https://rcverse.github.io/GenMaster/docs/"
+site_description = "Learn GenMaster, do a specific job with it, and look up any command, setting, file or status."
+docs_dir = "docs"
+site_dir = "site/public/docs"
+strict = true
+nav = [
+  { "Overview" = "index.md" },
+  { "Tutorial" = "tutorial.md" },
+  { "User guide" = "guide.md" },
+  { "Commands" = [
+    { "Setup, workspace and skill" = "commands/workspace.md" },
+    { "Project" = "commands/project.md" },
+    { "Recipe" = "commands/recipe.md" },
+    { "Sample" = "commands/sample.md" },
+    { "Run" = "commands/run.md" },
+  ] },
+  { "CLI reference" = "cli-reference.md" },
+  { "For coding agents" = "for-agents.md" },
+]
+
+[project.extra]
+repository = "https://github.com/rcverse/GenMaster"
+homepage = "https://rcverse.github.io/GenMaster/docs/"
+
+[project.theme]
+language = "en"
+custom_dir = "site/docs/theme"
+font = false
+favicon = "../favicon.svg"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Follow the system's light or dark mode (switch to light)"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Light mode (switch to dark)"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Dark mode (follow the system)"
+
+# Ordinary Markdown only, so every page also reads well on GitHub.
+[project.markdown_extensions]
+tables = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.superfences = {}
+
+# GitHub's own callouts: > [!NOTE], > [!WARNING] and so on.
+[project.plugins.gh-admonitions]
+enabled = true
+
+# Maintainers' notes stay in the repository.
+[project.plugins.exclude]
+glob = ["dev/*"]

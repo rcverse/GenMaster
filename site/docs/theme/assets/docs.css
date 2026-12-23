@@ -1,0 +1,80 @@
+/* The documentation's look: the home page's One Ink (DESIGN.md), set smaller and quieter for reading.
+   Prose is STIX Two Text; headings, navigation and tables are Archivo; mono is what a person types or a
+   machine prints. A command to copy sits on Wash. Recorded output (```console) sits in a dark window. */
+@font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(../../fonts/archivo-latin.woff2) format("woff2"); }
+@font-face { font-family: "STIX Two Text"; font-weight: 400 700; font-display: swap; src: url(../../fonts/stix-two-text-latin.woff2) format("woff2"); }
+@font-face { font-family: "STIX Two Text"; font-weight: 400; font-style: italic; font-display: swap; src: url(../../fonts/stix-two-text-italic-latin.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url(../../fonts/jetbrains-mono-latin.woff2) format("woff2"); }
+
+:root {
+  --sans: Archivo, -apple-system, "Segoe UI", sans-serif; --serif: "STIX Two Text", "Times New Roman", serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --md-text-font: "STIX Two Text"; --md-code-font: "JetBrains Mono";
+  --night: #16191d; --night-text: #ece8de; --night-line: #3a4149;
+}
+[data-md-color-scheme="default"] {
+  --ink: #264263; --body: #1c3249; --quiet: #536b87; --edge: #c4cfdb; --wash: #edf1f5; --paper: #fdfdfc; --tint: #dbe3ec; --added: #e4eefa;
+  --failure: #853e44; --marker: #cfe4fb; --str: #3f5c38; --num: #853e44;
+}
+/* Dark mode is the same ink with the lamp off: Ai Night as the paper, tints of the indigo as the print. */
+[data-md-color-scheme="slate"] {
+  --ink: #d3e0ee; --body: #c9d3df; --quiet: #93a8bf; --edge: #34475d; --wash: #1a2939; --paper: #111c28; --tint: #263a50; --added: #1d3650;
+  --failure: #e0a5aa; --marker: #2b4d70; --str: #a3cc9b; --num: #dfc283; color-scheme: dark;
+}
+[data-md-color-scheme] {
+  --md-default-bg-color: var(--paper); --md-default-fg-color: var(--body); --md-default-fg-color--light: var(--quiet); --md-default-fg-color--lighter: var(--edge); --md-default-fg-color--lightest: var(--edge);
+  --md-primary-fg-color: var(--paper); --md-primary-bg-color: var(--ink); --md-accent-fg-color: var(--ink); --md-accent-fg-color--transparent: var(--wash);
+  --md-typeset-color: var(--body); --md-typeset-a-color: var(--ink); --md-typeset-mark-color: var(--marker); --md-typeset-table-color: var(--edge); --md-typeset-table-color--light: transparent;
+  --md-code-bg-color: var(--wash); --md-code-fg-color: var(--body);
+  --md-code-hl-comment-color: var(--quiet); --md-code-hl-string-color: var(--str); --md-code-hl-number-color: var(--num); --md-code-hl-keyword-color: var(--ink); --md-code-hl-name-color: var(--body);
+  --md-code-hl-function-color: var(--ink); --md-code-hl-constant-color: var(--num); --md-code-hl-special-color: var(--num); --md-code-hl-operator-color: var(--quiet); --md-code-hl-punctuation-color: var(--quiet); --md-code-hl-variable-color: var(--ink); --md-code-hl-generic-color: var(--quiet);
+  --md-shadow-z1: none; --md-shadow-z2: 0 1px 2px rgb(20 35 55 / .3), 0 12px 22px rgb(20 35 55 / .16);
+}
+*, *::before, *::after { border-radius: 0 !important; }
+::selection { background: var(--ink); color: var(--paper); }
+:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 3px; }
+
+/* One line of navigation, as on the home page */
+.md-header { background: var(--paper); border-bottom: 1px solid var(--edge); font-family: var(--sans); color: var(--ink); backdrop-filter: none; }
+.md-logo svg { display: block; height: 23px !important; width: auto !important; fill: revert-layer; }
+[data-md-color-scheme="default"] .on-dark, [data-md-color-scheme="slate"] .on-light { display: none; }
+.md-header__title { font-weight: 600; font-size: .8rem; margin-left: .3rem; }
+.to-home { margin-left: 1rem; font: 600 .78rem var(--sans); color: var(--ink); white-space: nowrap; } .to-home:hover { text-decoration: underline; text-underline-offset: .2em; } @media (max-width: 60em) { .to-home { display: none; } }
+.md-nav, .md-search, .md-footer, .md-path, .md-source { font-family: var(--sans); }
+.md-nav { font-size: .74rem; } .md-nav__link { color: var(--quiet); font-weight: 500; }
+.md-nav__link--active, .md-nav__link:hover { color: var(--ink) !important; background: none !important; } .md-nav__link--active { font-weight: 680; }
+.md-nav__item--section > .md-nav__link, .md-nav--secondary > .md-nav__title { color: var(--ink); font-weight: 700; font-size: .78rem; }
+.md-nav--primary .md-nav__link--active { box-shadow: none; }
+
+/* Reading */
+.md-typeset { font-size: .94rem; line-height: 1.5; letter-spacing: 0; }
+.md-typeset p, .md-typeset ul, .md-typeset ol, .md-typeset blockquote, .md-typeset .admonition { max-width: 33rem; }
+.md-typeset :is(h1, h2, h3, h4) { font-family: var(--sans); color: var(--ink); text-wrap: balance; }
+.md-typeset h1 { font-size: 2.1rem; font-weight: 620; line-height: 1; letter-spacing: -.035em; margin-bottom: 1.1rem; }
+.md-typeset h2 { font-size: 1.32rem; font-weight: 660; line-height: 1.12; letter-spacing: -.025em; margin: 2.3rem 0 .6rem; }
+.md-typeset h3 { font-size: 1.02rem; font-weight: 680; line-height: 1.2; letter-spacing: -.012em; margin: 1.6rem 0 .4rem; }
+.md-typeset h4 { font-size: .9rem; font-weight: 680; margin: 1.2rem 0 .3rem; }
+.md-typeset .headerlink { color: var(--edge); } .md-typeset .headerlink:hover { color: var(--ink); }
+.md-typeset a:not(.headerlink) { text-decoration-thickness: 1px; text-underline-offset: .2em; } .md-typeset a:hover { text-decoration-thickness: 2px; }
+.md-typeset img { border: 1px solid var(--edge); }
+
+/* What is typed, and what a machine printed */
+.md-typeset code { font-size: .8em; font-weight: 450; padding: .1em .3em; font-variant-ligatures: none; }
+.md-typeset pre > code { font-size: .68rem; line-height: 1.6; padding: .7rem .85rem; }
+.md-typeset .language-console { --md-code-bg-color: var(--night); --md-code-fg-color: var(--night-text); --md-code-hl-comment-color: #a5a69f; --md-code-hl-string-color: #a3cc9b; --md-code-hl-number-color: #dfc283; --md-code-hl-keyword-color: #8fc7bd; --md-code-hl-name-color: var(--night-text); --md-code-hl-variable-color: #8fc7bd; --md-code-hl-operator-color: #a5a69f; --md-code-hl-punctuation-color: #a5a69f; --md-code-hl-generic-color: #a5a69f; --md-default-fg-color--light: #a5a69f; }
+.md-typeset .language-console pre > code { background: var(--night); color: var(--night-text); white-space: pre; }
+[data-md-color-scheme="slate"] .language-console pre { outline: 1px solid var(--night-line); }
+
+/* Tables are set in Archivo, like the spreadsheets on the home page */
+.md-typeset table:not([class]) { font-family: var(--sans); font-size: .74rem; line-height: 1.42; border: 0; background: none; }
+.md-typeset table:not([class]) th { color: var(--ink); font-weight: 680; border-bottom: 2px solid var(--ink); padding: .4rem .9rem .4rem 0; min-width: 5rem; vertical-align: bottom; }
+.md-typeset table:not([class]) td { border-top: 0; border-bottom: 1px solid var(--edge); padding: .5rem .9rem .5rem 0; vertical-align: top; }
+.md-typeset table:not([class]) tr:hover { background: none; box-shadow: none; } .md-typeset table code { font-size: .92em; }
+
+/* Callouts: a flat ground and a heading. The words carry the meaning. */
+.md-typeset .admonition { border: 1px solid var(--edge); background: var(--wash); box-shadow: none; font-size: inherit; padding: .7rem .9rem; }
+.md-typeset .admonition-title { font-family: var(--sans); font-weight: 680; color: var(--ink); background: none; padding: 0; margin: 0 0 .2rem; } .md-typeset .admonition-title::before { display: none; }
+.md-typeset :is(.warning, .caution) > .admonition-title { color: var(--failure); }
+
+.md-footer { background: none; color: var(--quiet); border-top: 1px solid var(--edge); } .md-footer-meta { background: none; } .md-footer__title { font-size: .8rem; color: var(--ink); font-weight: 600; }
+@media (max-width: 30em) { .md-typeset h1 { font-size: 1.7rem; } .md-typeset pre > code { font-size: .64rem; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

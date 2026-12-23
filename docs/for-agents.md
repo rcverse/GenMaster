@@ -68,4 +68,4 @@ and [exit status](cli-reference.md#exit-status).
 
 ## Changing GenMaster itself
 
-If you are working on this repository rather than with the tool, follow [AGENTS.md](../AGENTS.md).
+If you are working on this repository rather than with the tool, follow [AGENTS.md](https://github.com/rcverse/GenMaster/blob/main/AGENTS.md).
