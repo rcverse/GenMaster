@@ -14,7 +14,7 @@ modify GenMaster, its repository, the walk's tools, or the evidence.
 
 Your working directory is the walk directory. Run every step from its `user/` folder
 (`cd user && ../rec ...`). Start by reading `RUNBOOK.md` in full and `walk.json`, then do stage R only: review the plan, the
-runbook and the contract (the repository named in `walk.json`: `README.md`,
+runbook and the contract (the repository named in `walk.json`: `README.md`, `docs/guide.md`,
 `docs/cli-reference.md`, the retired evaluation plan (`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive), and every
 command's `--help`). Write `evidence/review.md` as the runbook describes, tell me what you
 propose to change, and stop. Do not run any `rec` step until I approve.

@@ -86,7 +86,7 @@ persisted data and public contracts. They do not need routine provider-policy au
 | Event vocabulary and recovery | `runs/models.py`, `state.py`, `storage.py`: immutable attempts, tail repair, recognized historical events, dispatch barriers | Keep event order and folded/live state equivalent. An event not currently written may still be supported historical data. New cut events keep the backup path and byte count; preserve cut bytes and supported historical metadata. |
 | Batch collection materialization | `runs/batch.py`: direct binding/completion events, set membership, final request ordering | Preserve binding before allocation, immutable received evidence, terminal evidence before collected state, ownership until completion, and interrupted re-entry. Whole-manifest work may remain for bounded real transitions. |
 | Ownership and permissions | Shared batch ownership; failed-row resume through approved previews; resolved replay; batch abandonment attestation; approval before execution | Keep predicates authoritative and presentation derived from them. Simplification does not authorize provider spending or change permission scope. |
-| Documentation ownership | README product truth; CLI reference exact contracts; agent protocol operating consent; this memo review inventory | Link detailed topics instead of replicating prose. Keep proposed plans visibly distinct from implemented behavior. |
+| Documentation ownership | README and user guide product truth; CLI reference exact contracts; agent protocol operating consent; this memo review inventory | Link detailed topics instead of replicating prose. Keep proposed plans visibly distinct from implemented behavior. |
 
 ## Recording a review
 

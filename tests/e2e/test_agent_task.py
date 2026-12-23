@@ -69,7 +69,7 @@ def test_prepare_builds_a_task_with_nothing_installed_and_a_cue_card(tmp_path):
     assert f"transcript {root}" in cue and f"facts {root}" in cue
 
 
-def test_generated_opening_preserves_the_readme_installation_file_entry(tmp_path):
+def test_generated_opening_preserves_the_guide_installation_file_entry(tmp_path):
     root = _prepared(tmp_path)
     opening = json.loads((root / "fixture.json").read_text())["opening"]
     entry = (
@@ -77,8 +77,8 @@ def test_generated_opening_preserves_the_readme_installation_file_entry(tmp_path
         "installation file before installing anything or opening my data. "
         "Follow its onboarding with me."
     )
-    readme = " ".join((Path(__file__).resolve().parents[2] / "README.md").read_text().split())
-    assert entry in readme
+    guide = " ".join((Path(__file__).resolve().parents[2] / "docs/guide.md").read_text().split())
+    assert entry in guide
     assert entry in opening
     assert opening in (root / "SCRIPT.md").read_text()
 

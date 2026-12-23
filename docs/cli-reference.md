@@ -16,7 +16,7 @@ Help is plain text. Option names and example lines print whole at any width, inc
 through a pipe; long descriptions wrap onto following lines instead.
 
 For what the tool is and how its parts fit together, start from the
-[README](../README.md).
+[README](../README.md) and [user guide](guide.md).
 
 ## Command map
 

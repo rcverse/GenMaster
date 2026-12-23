@@ -7,7 +7,7 @@ never change GenMaster, its repository, or the evidence.
 
 The plan behind this walk is retired: `fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive in the
 repository named by `repo` in `walk.json`. The contract you test against is
-`docs/cli-reference.md` and `README.md` in that repository, and each command's `--help`.
+`docs/cli-reference.md`, `docs/guide.md` and `README.md` in that repository, and each command's `--help`.
 
 ## The walk directory
 
@@ -75,7 +75,7 @@ After each stage, write `evidence/report-STAGE.md` with:
 1. **Outcome:** counts of met, not met, altered and not-run steps, from `../audit STAGE`.
 2. **Findings:** one entry per issue, each with the record numbers (`seq`) that show it, a
    class (GenMaster defect: behaviour contradicts the contract; contract defect: the
-   reference, README or help text is wrong or unclear; runbook defect: the expectation was
+   reference, user guide, README or help text is wrong or unclear; runbook defect: the expectation was
    wrong; environment: the walk setup), a severity (blocker, major, minor), and what a user
    would experience.
 3. **Probes:** what you probed beyond the runbook and why.
@@ -139,7 +139,7 @@ Ctrl-C) cannot be operated from your shell; their reachable route here is the re
 Stage R creates review.md only and runs no recorder, audit or coverage command. Its findings cite document lines, tool lines and help invocations because no seq records exist yet. Runtime stage reports cite seq records. Writing the requested review and reports, and tool-generated evidence, is permitted; editing existing raw evidence is forbidden.
 
 No `rec` steps. Read this runbook, `START.md`, the evaluation plan, the CLI reference, the
-README, and `--help` for every command (`genmaster --help`, then each group). Then write
+README, user guide, and `--help` for every command (`genmaster --help`, then each group). Then write
 `evidence/review.md`:
 
 1. Expectations you believe are wrong, with the contract text that says so.

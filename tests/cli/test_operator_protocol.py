@@ -113,9 +113,9 @@ def test_stop_docs_describe_a_request_that_needs_no_process_inspection(document)
 
 
 def test_per_row_recipe_column_is_documented():
-    readme = re.sub(r"\s+", " ", (ROOT / "README.md").read_text())
+    guide = re.sub(r"\s+", " ", (ROOT / "docs/guide.md").read_text())
     reference = re.sub(r"\s+", " ", (ROOT / "docs/cli-reference.md").read_text())
-    assert "docs/cli-reference.md#per-row-recipes" in readme
+    assert "docs/cli-reference.md#per-row-recipes" in guide
     assert "### Per-row recipes" in reference
     assert "project update papers --default-recipe summary --recipe-field recipe" in reference
     assert "Sample runs ignore the column" in reference
@@ -157,12 +157,13 @@ def test_for_agents_points_to_the_packaged_skill():
     assert len(pointer.splitlines()) < 80
     readme = re.sub(r"\s+", " ", (ROOT / "README.md").read_text())
     assert "(#with-a-coding-agent)" in readme
-    assert (
-        "[docs/for-agents.md](https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md)"
-        in readme
+    coding_agent = readme.split("### With a coding agent")[1].split("### From the terminal")[0]
+    assert coding_agent.split("```text ")[1].split(" ```")[0] == (
+        "Read https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md "
+        "and help me install and set up GenMaster."
     )
-    coding_agent = readme[readme.index("### With a coding agent"):readme.index("## Concepts")]
-    assert skill_path in coding_agent and "onboarding" in coding_agent
+    guide = (ROOT / "docs/guide.md").read_text()
+    assert skill_path in guide and "onboarding" in guide
     agents = re.sub(r"\s+", " ", (ROOT / "AGENTS.md").read_text())
     assert "src/genmaster/skills/genmaster/" in agents
     llms = re.sub(r"\s+", " ", (ROOT / "llms.txt").read_text())
@@ -186,7 +187,7 @@ def test_for_agents_fit_check_names_the_skills_limits():
 
 def test_skill_command_contract_is_documented():
     reference = re.sub(r"\s+", " ", (ROOT / "docs/cli-reference.md").read_text())
-    readme = re.sub(r"\s+", " ", (ROOT / "README.md").read_text())
+    guide = re.sub(r"\s+", " ", (ROOT / "docs/guide.md").read_text())
     assert "genmaster skill [--print] [--agent claude|agents] [--force] [--dry-run] [--yes]" in (
         reference
     )
@@ -195,5 +196,5 @@ def test_skill_command_contract_is_documented():
                    "`current`", "`would_replace`", "`force_required`", "`package_path`",
                    "before any write"]:
         assert phrase in reference, phrase
-    assert "genmaster skill --print" in readme
-    assert "docs/cli-reference.md#agent-skill" in readme
+    assert "genmaster skill --print" in guide
+    assert "docs/cli-reference.md#agent-skill" in guide

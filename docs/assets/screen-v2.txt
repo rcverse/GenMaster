@@ -1,0 +1,5 @@
+Screen each study for a systematic review of caffeine and cognitive performance in adults.
+Decide include, exclude or maybe, and give a reason of at most eight words.
+Include only primary studies of human adults that compare caffeine with a control and measure a cognitive outcome.
+Exclude animal studies, reviews, corrections, studies of one person, and studies whose outcome is not cognition.
+Answer maybe when the abstract alone cannot settle it.

@@ -2,10 +2,13 @@
 
 ## Product Truth
 
-`README.md` is the product source of truth for what GenMaster does for users, written for
-people. `docs/cli-reference.md` owns the exact contracts (commands, output, exit statuses, run
-evidence) and must agree with README. If docs and code disagree, README wins unless the user
-explicitly says otherwise; where README gives no detail, the reference is the truth. The operating protocol for an agent
+`README.md` and `docs/guide.md` define the product for users. The README introduces
+the product and the guide owns detailed behaviour. Keep them consistent.
+`docs/cli-reference.md` owns exact commands, output, exit statuses and run evidence.
+When documentation and code disagree, follow the README and guide unless the user
+explicitly says otherwise. Where both are silent, follow the reference.
+
+The operating protocol for an agent
 running the CLI on a user's behalf is the packaged skill at `src/genmaster/skills/genmaster/`
 (read it with `genmaster skill --print`); an agent MUST read and follow it before running
 commands, especially its consent rules around spending and sending data. `docs/for-agents.md`
@@ -24,7 +27,7 @@ owners and the CLI reference.
 
 ## Document Lifecycle
 
-- **Current:** `README.md`, `AGENTS.md`, `llms.txt`, `docs/cli-reference.md`,
+- **Current:** `README.md`, `docs/guide.md`, `docs/tutorial.md`, `AGENTS.md`, `llms.txt`, `docs/cli-reference.md`,
   `docs/for-agents.md`, `docs/dev/maintenance-concerns.md` and the packaged skill. Edit them
   in the same change as the behaviour they describe. Write them as the contract as it stands; what changed
   and why belongs in the commit message.
@@ -182,5 +185,5 @@ the release with the owner and runs the release workflow.
 - Avoid heavy dependencies; prefer the standard library and small proven libraries.
 - If product logic is materially unclear or conflicting, stop and ask. Do not invent workflow
   rules.
-- Keep documentation aligned with implementation: when behavior changes, update `README.md` in
-  the same change.
+- Keep documentation aligned with implementation: when behaviour changes, update
+  `README.md` and the relevant guide sections in the same change.

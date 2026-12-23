@@ -43,9 +43,9 @@ claims about it.
    reaches no single decision stays alone; do not force it into a group.
 5. **Classify each root.**
    - GenMaster defect: the code contradicts the contract.
-   - Contract defect: README, the CLI reference, `--help` or the skill is wrong, unclear or
-     silent where an operator needed an answer. README is product truth: where code and
-     README disagree, the code is the defect unless I say otherwise.
+   - Contract defect: README, the guide, the CLI reference, `--help` or the skill is wrong, unclear or
+     silent where an operator needed an answer. The README and user guide define product behaviour.
+     Where code disagrees with them, the code is the defect unless I say otherwise.
    - Product question: the contract does not decide the behaviour and a reasonable person
      could want either answer. Do not choose; state the options and their consequences.
    - Runbook or tooling defect: the walk expected or measured the wrong thing.
@@ -74,7 +74,7 @@ claims about it.
 
 - Work through the approved roots in the approved order, one root per commit.
 - For each root: write the failing test first and show it failing; make the smallest fix that
-  removes the root, not the symptoms one by one; update README, the CLI reference, the skill
+  removes the root, not the symptoms one by one; update README, the guide, the CLI reference, the skill
   and `llms.txt` in the same commit where behaviour they describe changes; bump the version and
   the skill's `metadata.genmaster-version` together when the change is observable to an
   operating agent.

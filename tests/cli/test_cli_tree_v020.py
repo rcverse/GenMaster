@@ -336,7 +336,7 @@ def test_export_save_override_help_describes_a_run_local_override() -> None:
     assert "later exports of this run" in " ".join(result.stdout.split())
 
 
-def test_key_lookup_order_is_named_in_help_reference_and_readme() -> None:
+def test_key_lookup_order_is_named_in_help_reference_and_guide() -> None:
     # Which variable: the recipe's --api-key-env, else the format default. Where its value
     # comes from: the project's .env first, then the process environment.
     result = CliRunner().invoke(app, ["project", "configure", "--help"])
@@ -350,5 +350,5 @@ def test_key_lookup_order_is_named_in_help_reference_and_readme() -> None:
     for fragment in ("`--api-key-env`", "`GEMINI_API_KEY`", "`OPENAI_API_KEY`",
                      "the project's `.env` first, then the process environment"):
         assert fragment in reference, fragment
-    readme = " ".join((root / "README.md").read_text().split())
-    assert "the project's `.env` first, then the process environment" in readme
+    guide = " ".join((root / "docs/guide.md").read_text().split())
+    assert "the project's `.env` first, then the process environment" in guide

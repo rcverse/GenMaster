@@ -1,10 +1,9 @@
 # GenMaster
 
-> GenMaster does the same AI task on every item in a spreadsheet (one CSV row per item), such
-> as coding survey answers or screening papers, through Gemini or an endpoint that documents
-> OpenAI Responses or Chat Completions. It previews exactly what will be sent before anything is
-> spent, resumes without paying twice for finished items, and records every request and answer
-> in each run's own event log on disk. Install from PyPI: `genmaster`.
+> GenMaster is a Python CLI with a built-in skill for coding agents. It runs an
+> independent LLM task on each CSV item through Gemini, OpenAI Responses or
+> Chat Completions, including compatible endpoints. Preview requests, compare recipes,
+> continue unfinished runs and inspect per-item evidence. Install from PyPI as `genmaster`.
 
 An agent running GenMaster on a user's behalf reads and follows the operator skill before
 inspecting task data, installing GenMaster or running its task commands: in this repository at
@@ -21,7 +20,9 @@ explains how to reach the packaged protocol without installation.
 
 ## User documentation, read after the skill
 
-- [README.md](README.md): what GenMaster is, the quick start, and the user-facing behaviour contract.
+- [README.md](README.md): product overview and starting points.
+- [User guide](docs/guide.md): product behaviour, permissions, settings, recovery and export.
+- [Tutorial](docs/tutorial.md): screen twelve invented research abstracts.
 - [docs/cli-reference.md](docs/cli-reference.md): the command map, output protocol and exit statuses.
 
 ## Develop GenMaster

@@ -76,8 +76,8 @@ def test_recipe_create_help_closes_with_the_provider_documentation_rule() -> Non
     ) in text
 
 
-def test_readme_frames_field_meaning_governed_features_and_pilots() -> None:
-    readme = _flat("README.md")
+def test_guide_frames_field_meaning_governed_features_and_pilots() -> None:
+    guide = _flat("docs/guide.md")
     for fragment in [
         "### Settings and your provider",
         "GenMaster's settings don't control the model directly",
@@ -88,10 +88,10 @@ def test_readme_frames_field_meaning_governed_features_and_pilots() -> None:
         "A provider can ignore a field or a file and still answer normally",
         "Run a few items and read the answers before a large run",
     ]:
-        assert fragment in readme, fragment
-    assert "dispatch-unknown answers" not in readme
-    assert "automatic retries stay inside the attempt they belong to" in readme
-    assert "automatic retries of provably undelivered" not in readme
+        assert fragment in guide, fragment
+    assert "dispatch-unknown answers" not in guide
+    assert "automatic retries stay inside the attempt they belong to" in guide
+    assert "automatic retries of provably undelivered" not in guide
 
 
 def test_reference_defines_handling_named_field_ownership_and_chat_budget_route() -> None:
