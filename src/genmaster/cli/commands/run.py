@@ -258,6 +258,7 @@ def one_shot(
     media_resolution: str | None = recipe_options.MEDIA_RESOLUTION,
     concurrency: int = recipe_options.CONCURRENCY,
     retry_count: int = recipe_options.RETRY_COUNT,
+    timeout_seconds: int = recipe_options.TIMEOUT_SECONDS,
     extra_body: list[str] | None = recipe_options.EXTRA_BODY,
     extra_body_file: list[Path] | None = recipe_options.EXTRA_BODY_FILE,
     strict_schema: bool = recipe_options.STRICT_SCHEMA,
@@ -316,6 +317,7 @@ def one_shot(
             media_resolution=media_resolution,
             concurrency=concurrency,
             retry_count=retry_count,
+            timeout_seconds=timeout_seconds,
             strict_schema=strict_schema,
             extra_body=app_call(
                 output, lambda: recipe_options.parse_extras(extra_body, extra_body_file)

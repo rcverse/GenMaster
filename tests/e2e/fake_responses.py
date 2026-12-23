@@ -15,6 +15,7 @@ import re
 import socketserver
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -79,6 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
 
+        time.sleep(behaviour.get("delay", 0))
         global _COUNTER
         with _LOCK:
             _COUNTER += 1

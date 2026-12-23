@@ -14,7 +14,7 @@ from genmaster.cli import interaction
 from genmaster.cli.app import app
 from tests.e2e.operator_cli import Operator
 
-ENTER, DOWN, SPACE = "\r", "\x1b[B", " "
+ENTER, DOWN, SPACE, BACKSPACE = "\r", "\x1b[B", " ", "\x7f"
 
 
 @pytest.fixture
@@ -79,3 +79,19 @@ def test_setup_asks_again_for_a_blank_project_name(
 
     assert result.exit_code == 0, result.output
     assert [item["project_name"] for item in operator.data("project", "list")] == ["demo"]
+
+
+def test_configuring_generation_offers_the_waiting_time(
+    operator: Operator, answer: Callable[..., Result]
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+
+    # The generation section, its last setting, 900 in place of 120, save.
+    keys = [DOWN * 2 + ENTER, DOWN * 8 + SPACE + ENTER, BACKSPACE * 3 + "900" + ENTER, "y"]
+    result = answer(keys, "recipe", "configure", "demo", "summary")
+
+    assert result.exit_code == 0, result.output
+    assert "Seconds to wait for each answer" in result.output
+    saved = operator.data("recipe", "show", "demo", "summary")
+    assert saved["config"]["generation"]["timeout_seconds"] == 900

@@ -646,6 +646,21 @@ def failure_context(evidence: OperationalError | None, message: str | None) -> E
                     f"`genmaster project configure {project} --section api-key`.",
                 ),
             )
+        if (
+            evidence.dispatch_certainty != "not_sent"
+            and evidence.provider_status_code is None
+            and "timeout" in (evidence.provider_error_type or "").lower()
+        ):
+            return ErrorContext(
+                "The answer did not arrive in time",
+                "GenMaster stopped waiting. The provider may have gone on working, so this row "
+                "may already be charged.",
+                (
+                    "A run keeps the waiting time it started with. To wait longer, use "
+                    "`genmaster recipe update PROJECT RECIPE --timeout-seconds N` and start "
+                    "a new run, which sends every row again.",
+                ),
+            )
     return _operational_error_context(evidence)
 
 

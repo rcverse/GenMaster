@@ -78,6 +78,7 @@ class RecipeUpsertRequest:
     media_resolution: str | None | _NotSet = _GENERATION_UNSET
     concurrency: int | _NotSet = _GENERATION_UNSET
     retry_count: int | _NotSet = _GENERATION_UNSET
+    timeout_seconds: int | _NotSet = _GENERATION_UNSET
     strict_schema: bool | _NotSet = _GENERATION_UNSET
     extra_body: dict[str, Any] | _NotSet = _GENERATION_UNSET
     attachment_path_fields: list[str] | _NotSet = _GENERATION_UNSET
@@ -909,6 +910,8 @@ def _resolve_generation_config(
         current.concurrency = int(cast(int, request.concurrency))
     if request.retry_count is not _GENERATION_UNSET:
         current.retry_count = int(cast(int, request.retry_count))
+    if request.timeout_seconds is not _GENERATION_UNSET:
+        current.timeout_seconds = int(cast(int, request.timeout_seconds))
     if request.strict_schema is not _GENERATION_UNSET:
         current.strict_schema = cast(bool, request.strict_schema)
     if request.extra_body is not _GENERATION_UNSET:

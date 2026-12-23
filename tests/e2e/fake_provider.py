@@ -32,6 +32,7 @@ import re
 import socketserver
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -96,6 +97,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(behaviour.get("status", 500), body, extra=behaviour.get("headers", {}))
             return
 
+        time.sleep(behaviour.get("delay", 0))
         structured = payload.get("response_format", {}).get("type") == "json_schema"
         if behaviour["kind"] == "bad_json":
             content = "this is not json at all"

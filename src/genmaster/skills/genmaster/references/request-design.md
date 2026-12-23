@@ -118,6 +118,11 @@ a difficult judgement may justify discussing reasoning effort, while throughput 
 call for examining concurrency and quotas. Greater effort is not evidence of better answers.
 Leave unrelated settings at their defaults and record the settings the user agrees.
 
+**Slow answers.** GenMaster stops waiting for an answer after 120 seconds, and a row given up on
+may still be charged. When the service documents longer waits, as a cheaper service tier often
+does, propose `--timeout-seconds` with a value above the documented longest wait. It is
+GenMaster's own waiting time, never sent to the provider, and a batch does not use it.
+
 **Budgets are opt-in.** Leave context and output budget overrides unset unless the user asks.
 For a saved recipe, preserve an existing setting unless a change is agreed. If a limit makes
 the task infeasible or an answer is truncated, explain that evidence and ask what the user
@@ -135,7 +140,8 @@ surface/model, then GenMaster's supported extras route and ownership rules. A pr
 feature may need integration that an extra cannot supply. Explain an unsupported requirement
 rather than inventing a flag. Propose only the necessary extra; include any per-row options
 column in the design and disclosure. Extras are provider request-body fields, not client
-transport controls: GenMaster has no header, query or timeout route. Acceptance by an
+transport controls: GenMaster has no header or query route, and `--timeout-seconds` sets its
+waiting time. Acceptance by an
 endpoint is not proof it honoured an extension.
 
 ## Verify the chosen route before proposing unsupported work

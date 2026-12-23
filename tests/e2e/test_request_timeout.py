@@ -1,0 +1,145 @@
+"""How long GenMaster waits for an answer, set on the recipe and tested against slow stand-ins."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from genmaster.project.paths import read_yaml_file
+from genmaster.runs.storage import RunStorage
+from tests.e2e import fake_gemini, fake_provider, fake_responses
+from tests.e2e.operator_cli import Operator
+
+STAND_INS = {
+    "gemini": (fake_gemini, ""),
+    "openai-responses": (fake_responses, "/v1"),
+    "openai-chat": (fake_provider, "/v1"),
+}
+
+
+def recipe_generation(project: Path) -> dict[str, object]:
+    return read_yaml_file(project / "recipes/summary/recipe.yaml")["generation"]
+
+
+@pytest.mark.parametrize("api_format", STAND_INS)
+def test_a_recipe_sets_how_long_each_format_waits(operator: Operator, api_format: str) -> None:
+    stand_in, path = STAND_INS[api_format]
+    stand_in.reset()
+    stand_in.SCRIPT["ROW-1"] = {"kind": "ok", "delay": 1.5}
+    server = stand_in.serve(0)
+    try:
+        operator.project("demo", [["title"], ["ROW-1"]])
+        address = f"http://127.0.0.1:{server.server_address[1]}{path}"
+        extra = ["--api-format", api_format, "--base-url", address, "--timeout-seconds", "1"]
+        assert operator.recipe("demo", "title", extra=extra).exit_code == 0
+        short = operator.run("demo")
+        assert operator.data("run", "status", "demo", short.name)["summary"]["job_counts"] == {
+            "failed_request": 1
+        }
+        operator.ok("recipe", "update", "demo", "summary", "--timeout-seconds", "30")
+        long = operator.run("demo")
+        assert operator.data("run", "status", "demo", long.name)["summary"]["job_counts"] == {
+            "completed": 1
+        }
+    finally:
+        server.shutdown()
+        server.server_close()
+        stand_in.reset()
+
+
+def test_the_waiting_time_is_never_sent(operator: Operator) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title", extra=["--timeout-seconds", "345"]).exit_code == 0
+    operator.run("demo")
+
+    assert "345" not in json.dumps([fake_provider.CALLS, fake_provider.HEADERS])
+
+
+def test_the_preview_names_the_waiting_time_only_when_it_was_changed(operator: Operator) -> None:
+    project = operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    assert "wait" not in operator.ok("run", "start", "demo", "--dry-run").output
+    assert "timeout_seconds" not in recipe_generation(project)
+
+    operator.ok("recipe", "update", "demo", "summary", "--timeout-seconds", "900")
+    assert "waits up to 900 s" in operator.ok("run", "start", "demo", "--dry-run").output
+    assert recipe_generation(project)["timeout_seconds"] == 900
+    # Another update keeps it, and the ordinary value leaves the file as it was.
+    operator.ok("recipe", "update", "demo", "summary", "--concurrency", "2")
+    assert recipe_generation(project)["timeout_seconds"] == 900
+    operator.ok("recipe", "update", "demo", "summary", "--timeout-seconds", "120")
+    assert "timeout_seconds" not in recipe_generation(project)
+
+
+def test_an_unchanged_recipe_leaves_saved_previews_and_runs_as_they_were(
+    operator: Operator,
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo")
+    assert "timeout_seconds" not in RunStorage(run).recipe_config_file("summary").read_text()
+
+    source = operator.write("one.csv", "title\nROW-1\n")
+    command = ["run", "one-shot", "--data", source, "--recipe-name", "summary"]
+    command += operator.recipe_options("title")
+    ordinary = operator.preview(*command)
+    changed = operator.preview(*command, "--timeout-seconds", "300")
+
+    def arguments(plan_id: str) -> dict[str, Any]:
+        saved = operator.workspace / "plans" / f"{plan_id}.jsonl"
+        return json.loads(saved.read_text().splitlines()[0])["arguments"]["definition"]
+
+    assert "timeout_seconds" not in arguments(ordinary)
+    assert arguments(changed)["timeout_seconds"] == 300
+    applied = operator.data("run", "apply", "--id", changed, "--yes")
+    run = Path(applied["run"]["run_path"])
+    assert "timeout_seconds: 300" in RunStorage(run).recipe_config_file("summary").read_text()
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "86401"])
+def test_a_waiting_time_outside_its_range_is_refused(operator: Operator, value: str) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    refused = operator.recipe("demo", "title", extra=["--timeout-seconds", value])
+    assert refused.exit_code != 0
+    assert "timeout_seconds" in refused.output
+
+
+def test_a_row_that_ran_out_of_time_says_how_to_wait_longer(operator: Operator) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "hang"}
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title", extra=["--timeout-seconds", "1"]).exit_code == 0
+    run = operator.run("demo")
+
+    result = operator.ok("run", "inspect", "demo", run.name, "--job", "0001")
+    shown = " ".join(result.output.split())
+    assert "--timeout-seconds" in shown
+    assert "may already be charged" in shown
+
+
+def test_a_batch_keeps_its_own_waiting_time(operator: Operator) -> None:
+    fake_gemini.reset()
+    server = fake_gemini.serve(0)
+    try:
+        operator.project("demo", [["title"], ["ROW-1"]])
+        address = f"http://127.0.0.1:{server.server_address[1]}"
+        extra = ["--api-format", "gemini", "--base-url", address, "--timeout-seconds", "900"]
+        assert operator.recipe("demo", "title", extra=extra).exit_code == 0
+        shown = operator.ok("run", "start", "demo", "--batch", "--dry-run").output
+        plan_id = operator.preview("run", "start", "demo", "--batch")
+        operator.ok("run", "apply", "--id", plan_id, "--yes")
+        limits = {
+            value
+            for call in fake_gemini.CALLS
+            for name, value in call["headers"].items()
+            if name.lower() == "x-server-timeout"
+        }
+    finally:
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()
+
+    assert "waits up to" not in shown
+    assert limits == {"120"}

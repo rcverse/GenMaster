@@ -278,13 +278,18 @@ def sdk_client(*, api_key: str, base_url: str, timeout: float) -> Any:
     """The SDK client both OpenAI formats use, carrying only what the preview shows.
 
     The SDK also adds headers from the shell: account settings, and anything in
-    OPENAI_CUSTOM_HEADERS, which can even replace the key.
+    OPENAI_CUSTOM_HEADERS, which can even replace the key. It reports the timeout in a
+    header too, which is GenMaster's own setting and stays here.
     """
     from openai import OpenAI
 
+    class Client(OpenAI):
+        def _prepare_request(self, request: Any) -> None:
+            request.headers.pop("x-stainless-read-timeout", None)
+
     # The SDK offers no way to decline this variable, and no GenMaster request uses it.
     os.environ.pop("OPENAI_CUSTOM_HEADERS", None)
-    client = OpenAI(
+    client = Client(
         api_key=api_key,
         base_url=base_url,
         timeout=timeout,
@@ -332,7 +337,6 @@ class OpenAIConnector:
     """Connector for the OpenAI Responses wire protocol at its frozen endpoint."""
 
     api_format = "openai-responses"
-    SDK_TIMEOUT_SECONDS = 120.0
 
     def __init__(
         self,
@@ -353,7 +357,7 @@ class OpenAIConnector:
         self._client = sdk_client(
             api_key=self.api_key,
             base_url=self.generation.base_url or DEFAULT_BASE_URL,
-            timeout=self.SDK_TIMEOUT_SECONDS,
+            timeout=self.generation.timeout_seconds,
         )
         return self._client
 

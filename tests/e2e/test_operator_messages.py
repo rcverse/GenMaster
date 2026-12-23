@@ -165,18 +165,15 @@ def test_a_skipped_failure_brought_back_keeps_its_failure_and_its_answer(
 
 
 def test_a_gemini_timeout_does_not_advise_a_setting_that_does_not_exist(
-    operator: Operator, monkeypatch: pytest.MonkeyPatch
+    operator: Operator,
 ) -> None:
-    from genmaster.providers.gemini import GeminiConnector
-
-    monkeypatch.setattr(GeminiConnector, "SDK_TIMEOUT_MILLISECONDS", 300)
     fake_gemini.reset()
     fake_gemini.SCRIPT["ROW-1"] = {"kind": "ok", "delay": 2}
     server = fake_gemini.serve(0)
     try:
         operator.project("demo", [["title"], ["ROW-1"]])
         address = f"http://127.0.0.1:{server.server_address[1]}"
-        gemini = ["--api-format", "gemini", "--base-url", address]
+        gemini = ["--api-format", "gemini", "--base-url", address, "--timeout-seconds", "1"]
         assert operator.recipe("demo", "title", extra=gemini).exit_code == 0
         run = operator.run("demo")
         job = operator.data("run", "inspect", "demo", run.name, "--job", "0001")["inspection"]

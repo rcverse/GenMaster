@@ -2,11 +2,11 @@
 
 Every generation field is classified exactly once. Curated fields are ones GenMaster
 owns: identity (api_format, model, base_url), execution controls (concurrency,
-retry_count, api_key_env), and the common/coordinated controls each format's contract
-must explicitly handle or refuse (max_output_tokens, thinking_level, media_resolution,
-strict_schema). Everything else is pass-through: extra_body. The demoted seed/cache
-keys left the model entirely in the 2026-09-27 contract revision; the raw-YAML audit
-keeps their moved-to-extra_body remedy.
+retry_count, timeout_seconds, api_key_env), and the common/coordinated controls each
+format's contract must explicitly handle or refuse (max_output_tokens, thinking_level,
+media_resolution, strict_schema). Everything else is pass-through: extra_body. The
+demoted seed/cache keys left the model entirely in the 2026-09-27 contract revision; the
+raw-YAML audit keeps their moved-to-extra_body remedy.
 
 This module holds only data declarations and pure helpers. It deliberately imports no
 format module at module level so the connectors can declare their CONTRACT here without
@@ -36,7 +36,9 @@ CURATED_CONTROL_FIELDS: tuple[str, ...] = (
 )
 
 IDENTITY_FIELDS: tuple[str, ...] = ("api_format", "model", "base_url")
-EXECUTION_FIELDS: tuple[str, ...] = ("concurrency", "retry_count", "api_key_env")
+EXECUTION_FIELDS: tuple[str, ...] = (
+    "concurrency", "retry_count", "timeout_seconds", "api_key_env"
+)
 PASS_THROUGH_FIELDS: tuple[str, ...] = ("extra_body",)
 
 # Removed from the curated set on 2026-09-27: pass-through extras now. They are no

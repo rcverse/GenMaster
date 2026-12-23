@@ -203,6 +203,7 @@ def render_recipe_request_review(value: recipes.CreateRecipeRequest) -> None:
                     ("Media resolution", value.definition.media_resolution),
                     ("Concurrency", value.definition.concurrency),
                     ("Retries", value.definition.retry_count),
+                    ("Wait for each answer", f"{value.definition.timeout_seconds} s"),
                     ("Strict schema", value.definition.strict_schema),
                 ],
                 "◉",
@@ -706,6 +707,8 @@ def _settings_line(
         if batch
         else [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
     )
+    if not batch and generation.timeout_seconds != recipes.DEFAULT_TIMEOUT_SECONDS:
+        parts.append(f"waits up to {generation.timeout_seconds} s for each answer")
     for label, setting in (
         ("max output tokens", generation.max_output_tokens),
         ("thinking", generation.thinking_level),
@@ -1416,6 +1419,7 @@ def _generation_rows(
         ("Media resolution", getattr(value, "media_resolution")),
         ("Concurrency", getattr(value, "concurrency")),
         ("Retries", getattr(value, "retry_count")),
+        ("Wait for each answer", f"{getattr(value, 'timeout_seconds')} s"),
         ("Strict schema", getattr(value, "strict_schema")),
         ("Extra body", getattr(value, "extra_body", None) or None),
     ]

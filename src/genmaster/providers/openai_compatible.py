@@ -350,7 +350,6 @@ class OpenAICompatibleConnector:
     """Connector for OpenAI Chat Completions-compatible APIs."""
 
     api_format = "openai-chat"
-    SDK_TIMEOUT_SECONDS = 120.0
 
     def __init__(
         self,
@@ -371,7 +370,7 @@ class OpenAICompatibleConnector:
         self._client = sdk_client(
             api_key=self.api_key,
             base_url=self.generation.base_url or DEFAULT_BASE_URL,
-            timeout=self.SDK_TIMEOUT_SECONDS,
+            timeout=self.generation.timeout_seconds,
         )
         return self._client
 
