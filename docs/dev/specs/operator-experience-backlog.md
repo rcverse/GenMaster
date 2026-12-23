@@ -79,22 +79,6 @@ Paths are under `src/genmaster/` unless stated. **Twice** means reproduced in tw
 **once** in one, and **code** means read only. "Page" names the documentation that carries a warning
 or workaround, to change when the fault is fixed.
 
-### Gemini batch
-
-Checked against a local stand-in only, never against Google.
-
-- **D20.** `run batch-collect` exits 0 after a timeout, a failed collection, a missing key and a 404.
-- **D22.** `--wait` polls for ever on an unknown submission with no matching batch, and the apply output
-  suggests `--wait`. Code.
-- **D23.** Human output never prints the batch's display name, which the abandon statement asks the user
-  to look for, nor the reason for `collection_failed` without `--wait`.
-- **D24.** The preview shows concurrency and retries that a batch does not use. The preview of a resume
-  after a batch shows the batch spelling, but the rows go as separate requests (`app/runs.py:2134`).
-- **D25.** Ctrl-C during submission prints `Run cancelled by user.` without saying that a batch may be
-  live.
-- **D26.** The detailed refusals in `app/runs.py:939-993` cannot be reached, because an earlier check
-  answers first.
-
 ### Messages, states and small faults
 
 - **D27.** Remedies for thinking levels, `max_completion_tokens` and Gemini 2.5 in `cli/present.py`

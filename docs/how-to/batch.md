@@ -19,18 +19,18 @@ Preview, then apply the ID the preview prints:
 
 ```bash
 genmaster run start review --recipe v2 --batch --dry-run
-genmaster run apply --id 414487850d1cad09 --yes
+genmaster run apply --id b687c36f7c5152fc --yes
 ```
 
-The preview says `Sending 12 of 12 rows from source.csv` and `as one Gemini batch`. Its
-`Settings` line shows concurrency and retries, which a batch does not use. The command
+The preview says `Sending 12 of 12 rows from source.csv` and `as one Gemini batch`. The command
 returns once the batch is submitted:
 
 ```console
-$ genmaster run apply --id 414487850d1cad09 --yes
+$ genmaster run apply --id b687c36f7c5152fc --yes
 [...]
 ▶ Batch
   State           submitted
+  Name            genmaster:v2-production-20261223-164440:cfc0c908524b4085962c6b8bdcfe867f
   Provider state  JobState.JOB_STATE_PENDING
   Submitted jobs  12
   Uncertain       no
@@ -38,10 +38,10 @@ $ genmaster run apply --id 414487850d1cad09 --yes
 
 → Next steps
   Collect the batch
-    genmaster run batch-collect review v2-production-20261223-142552 --wait
+    genmaster run batch-collect review v2-production-20261223-164440 --wait
 ```
 
-Exit status is 0 even when the submission failed, so read `State`. A row that GenMaster
+`Name` is what Google's console calls the batch. Exit status is 0 even when the submission failed, so read `State`. A row that GenMaster
 cannot prepare, for example because an attached file is missing, becomes `failed_request`
 and is left out of the batch. If no row can be prepared, the command fails and no batch is made.
 The run still exists, so find it with `run list` and inspect the failures.
@@ -49,32 +49,33 @@ The run still exists, so find it with `run list` and inspect the failures.
 ## Collect
 
 ```bash
-genmaster run batch-collect review v2-production-20261223-142552
-genmaster run batch-collect review v2-production-20261223-142552 --wait
+genmaster run batch-collect review v2-production-20261223-164440
+genmaster run batch-collect review v2-production-20261223-164440 --wait
 ```
 
 Without `--wait`, GenMaster asks Google once, and saves the answers if the batch has
 finished. With `--wait`, it asks every 30 seconds until the batch ends or something needs your
 attention. It waits longer between attempts after a passing error. If the submission is
-[unknown](#submission-unknown) and no batch has been found, `--wait` keeps asking for ever, so leave it
-out or add `--timeout-minutes`.
+[unknown](#submission-unknown), it stops after ten checks that find no batch.
 
 ```console
-$ genmaster run batch-collect review v2-production-20261223-142552 --wait
+$ genmaster run batch-collect review v2-production-20261223-164440 --wait
 Batch poll: submitted (JobState.JOB_STATE_RUNNING)
 Batch poll: collected (JobState.JOB_STATE_SUCCEEDED)
 [...]
-▶ Batch wait
-  Outcome  collected
-  Note     –
+▶ Batch
+  State  collected
+  Name   genmaster:v2-production-20261223-164440:cfc0c908524b4085962c6b8bdcfe867f
+  Wait   collected
+  Note   –
 ```
 
 Add `--timeout-minutes 60` to stop waiting after an hour. Collecting never submits
-anything, so you can run it as often as you like. The screen says that status does not poll
-the provider, but `batch-collect` does ask Google. `run status` reads only your own disk.
+anything, so you can run it as often as you like. `run status` reads only your own disk.
 
-Exit status is 0 even when nothing was collected, for example after a timeout, a failed collection, a
-missing key or an error from Google. A script must read `batch_state` and `wait_result.outcome`.
+With `--wait`, exit status is 0 only when the answers were collected. Without it, exit status is
+also 0 when the batch has not ended yet. It is 1 when Google could not be asked, when the results
+could not be saved, and when the batch ended without results.
 
 Once the state is `collected`, [export the answers](export.md). Some rows can still have failed,
 for instance when an answer was cut off or did not match the schema. [Deal with failed
@@ -92,8 +93,22 @@ it, use Google's console.
 | While the batch is being created | `submitting` | The batch may exist. Run `batch-collect`. |
 | After `submitted`, including during `--wait` | `submitted` | Run `batch-collect` whenever you like. |
 
-Ctrl-C during submission prints `Run cancelled by user.` without saying that a batch may be
-live. Ctrl-C during `--wait` prints nothing and exits with status 130. Closing the terminal
+Ctrl-C during submission says what it left behind, and exits with status 1:
+
+```console
+$ genmaster run apply --id c355c775311b0097 --yes
+[...]
+⚠ Stopped while the batch was being submitted. It may exist at the provider, carry on
+running and be billed; GenMaster cannot cancel it. Its name there is
+genmaster:v2-production-20261223-164515:bf33263475e54337bbeecc3a926fc014.
+
+→ Next steps
+  Run:
+    genmaster run batch-collect review v2-production-20261223-164515 --wait
+[...]
+```
+
+Ctrl-C during `--wait` prints nothing and exits with status 130. Closing the terminal
 ends the process with no message. In all cases, `run status` shows the state you are in.
 
 ## Read the state
@@ -117,7 +132,7 @@ genmaster run resume review RUN --dry-run
 genmaster run apply --id ID --yes
 ```
 
-This sends the rows as separate requests, as a normal run does. The preview does not say so. There
+This sends the rows as separate requests, as a normal run does, and the preview says so. There
 is no way to submit a second batch in the same run.
 
 ### Submission unknown
@@ -127,13 +142,8 @@ may or may not exist. GenMaster never submits it again on its own. Run `batch-co
 looks for the batch by its name, and if it finds exactly one, the state returns to
 `submitted`.
 
-If it finds none, that does not prove none exists. Look in Google's console for the name
-before you do anything else. Human output does not print the name, so ask for it like this:
-
-```bash
-genmaster --output jsonl run status review RUN |
-  jq -r .data.reconciliation.manifest.display_name
-```
+If it finds none, that does not prove none exists. Look in Google's console for the name before
+you do anything else. `run status` and `batch-collect` print it beside `Name`.
 
 If there is no such batch, you may [abandon it](#abandon-a-batch). If GenMaster finds more
 than one batch with that name, it cannot choose and abandoning is refused.
@@ -141,15 +151,16 @@ than one batch with that name, it cannot choose and abandoning is refused.
 ### Collection failed
 
 `collection_failed` means the batch finished, but GenMaster rejected the result file as a
-whole and saved no answers. Run `batch-collect` again, which downloads the file again. The
-reason appears only with `--wait` or `--output jsonl`:
+whole and saved no answers. Run `batch-collect` again, which downloads the file again. `Note`
+gives the reason:
 
 ```console
-$ genmaster run batch-collect review v2-production-20261223-142640 --wait
+$ genmaster run batch-collect review v2-production-20261223-164513
 [...]
-▶ Batch wait
-  Outcome  terminal_failure
-  Note     Batch result line 3 is blank.
+▶ Batch
+  State  collection_failed
+  Name   genmaster:v2-production-20261223-164513:918492eebec341f4b24b8a647ee0838b
+  Note   Batch result line 3 is blank.
 ```
 
 The downloaded file is kept as `batch/batch_results.jsonl` in the run folder, unless it was
@@ -190,7 +201,7 @@ genmaster run resume review RUN --abandon-batch --dry-run
 genmaster run apply --id ID --yes
 ```
 
-The preview shows the statement you are agreeing to. Applying it always needs `--yes`.
+The preview shows the batch's name and the statement you are agreeing to. Applying it always needs `--yes`.
 
 > [!WARNING]
 > Abandoning does not cancel anything at Google. If the batch exists, or its results were

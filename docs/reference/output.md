@@ -95,7 +95,8 @@ state such as `expired` after its rows have been sent, so read `job_counts` and
 `next_action` too. [Statuses and retries](statuses.md) explains each value.
 
 `wait_result.outcome` is `collected`, `terminal_failure`, `timeout`, `unresolved`,
-`permanent_failure` or `no_batch`. `reconciliation.reconciled` is true when at least one
+`permanent_failure` or `no_batch`. `unresolved` means that waiting longer cannot help: read `note`
+and the batch state. `reconciliation.reconciled` is true when at least one
 check of the batch succeeded during the command. It does not mean the batch finished.
 
 ## Errors
@@ -117,7 +118,7 @@ An `error` record has `code` and `message`. It may have `details`, `next_steps`,
 | `recipe_not_found`, `recipe_already_exists` | Recipe name. |
 | `run_not_found` | Run name or label. |
 | `sample_set_not_found`, `sample_set_already_exists` | Sample set name. |
-| `interrupted` | A second Ctrl-C ended a run. |
+| `interrupted` | A second Ctrl-C ended a run, or Ctrl-C stopped a batch submission. |
 | `unexpected_error` | Something GenMaster did not plan for. |
 
 A failed row is not an error record. It is a `job_failed` progress record and a count in
@@ -151,12 +152,16 @@ still be billed.
 | --- | --- |
 | `0` | The command did its job. Rows may still have failed. |
 | `1` | The command failed, or was cancelled by a second Ctrl-C or at a prompt. |
+| `1` | `run batch-collect` could not get the answers. See below. |
 | `2` | The command line was wrong, such as an unknown option or a missing argument. |
 | `130` | Ctrl-C during `run batch-collect --wait`. |
 
 Status `0` also covers a dry run, a run stopped by the first Ctrl-C or `SIGTERM`, a batch
-that failed to submit, a wait that timed out, and answering no at a prompt. It is never
-proof that rows succeeded.
+that failed to submit, and answering no at a prompt. It is never proof that rows succeeded.
+
+`run batch-collect --wait` exits 0 only when `wait_result.outcome` is `collected`. Without
+`--wait`, it also exits 0 when the batch has not ended. In every other case it exits 1, and it
+still prints its `result` record.
 
 ## Export files
 

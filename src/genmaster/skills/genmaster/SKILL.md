@@ -157,8 +157,9 @@ the same decisions with `run status`, `run inspect --job`, a resume preview, `ru
 ## Read a result by its state and counts, not its exit code
 
 Exit 0 means the command ran, not that the work is done: a dry run, a run drained by its first
-interrupt, a timed-out wait and a failed batch submission all exit 0. `run_state: complete` means the requests
-finished, not that the user's task is done; `incomplete` means rows are still pending and none
+interrupt and a failed batch submission all exit 0. `run batch-collect` exits 1 when it got no
+answers, a timed-out wait included; read its result before calling that a failure.
+`run_state: complete` means the requests finished, not that the user's task is done; `incomplete` means rows are still pending and none
 failed, as after a pilot. Report partial work as partial, give counts by
 state, and name the next decision that belongs to the user.
 

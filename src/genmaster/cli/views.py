@@ -88,7 +88,9 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
         _render_resolution_job(target, value)
     else:
         if isinstance(value, runs.RunStatusResult) and value.reconciliation.manifest is not None:
-            target.note("Job counts reflect local evidence. Status does not poll the provider.")
+            checked = value.reconciliation
+            if not checked.reconciled and checked.note is None:
+                target.note("Job counts reflect local evidence. Status does not poll the provider.")
             if value.summary.next_action in {"batch-collect", "resume"}:
                 target.next_steps(
                     runs.batch_screen_steps(
@@ -238,7 +240,10 @@ def _plan_groups(value: object) -> list[KvGroup]:
         rows.append(("Run", f"{value.run_name} (new)"))
         return [
             KvGroup("Run", rows, "▶"),
-            *(_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes),
+            *(
+                _recipe_group(item.recipe_name, _recipe_facts(item, batch=value.batch_requested))
+                for item in value.recipes
+            ),
         ]
     if isinstance(value, runs.WrapperRunPlan):
         sending = f"{value.row_count} of {value.source_row_count} rows from {value.source_csv.name}"
@@ -257,7 +262,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         )
         return [
             KvGroup("One-shot run", rows, "▶"),
-            _recipe_group(value.recipe_name, _recipe_facts(value)),
+            _recipe_group(value.recipe_name, _recipe_facts(value, batch=value.batch_requested)),
         ]
     if isinstance(value, samples.SampleRunPlan):
         recipes_count = len(value.recipe_names)
@@ -298,12 +303,17 @@ def _plan_groups(value: object) -> list[KvGroup]:
         ]
         if value.target_job_ids:
             resume_rows.append(("", f"jobs {_job_ranges(value.target_job_ids)}"))
+            if value.batch_requested:
+                resume_rows.append(("", "as one Gemini batch"))
+            elif value.batch_display_name:
+                resume_rows.append(("", "as separate requests, not as a batch"))
         resume_rows.extend(_unsendable_lines(value.unsendable_rows))
         if value.batch_action:
             resume_rows.extend(
                 [
                     ("Batch action", value.batch_action),
                     ("Batch state", value.expected_batch_state),
+                    ("Batch name", value.batch_display_name),
                     ("Attestation", value.abandonment_attestation),
                 ]
             )
@@ -518,7 +528,10 @@ def _applied_plan_groups(
     else:
         names = [value.run_name]
         items = value.recipes if isinstance(value, runs.ProductionRunPlan) else [value]
-        groups = [_recipe_group(item.recipe_name, _recipe_facts(item)) for item in items]
+        groups = [
+            _recipe_group(item.recipe_name, _recipe_facts(item, batch=value.batch_requested))
+            for item in items
+        ]
     status = "already applied; applying it again sends nothing"
     return [KvGroup("Applied preview", [("Status", status), ("Run", format_list(names))], "▶"),
             *groups]
@@ -541,6 +554,7 @@ def _resume_recipe_groups(value: runs.ResumeRunPlan) -> list[KvGroup]:
                 credential_checked=value.credential_checked,
                 request_fields=value.request_fields.get(name, []),
                 schema_warnings=value.schema_warnings.get(name, []),
+                batch=value.batch_requested,
             ),
         )
         for name, generation in value.generations.items()
@@ -578,10 +592,13 @@ class _RecipeFacts:
     credential_checked: bool
     request_fields: Sequence[str]
     schema_warnings: Sequence[str]
+    batch: bool = False
 
 
 def _recipe_facts(
     item: runs.ProductionRecipePlan | samples.SampleRecipePlan | runs.WrapperRunPlan,
+    *,
+    batch: bool = False,
 ) -> _RecipeFacts:
     return _RecipeFacts(
         generation=item.generation,
@@ -596,6 +613,7 @@ def _recipe_facts(
         credential_checked=item.credential_checked,
         request_fields=item.request_fields,
         schema_warnings=item.schema_warnings,
+        batch=batch,
     )
 
 
@@ -633,7 +651,8 @@ def _recipe_group(name: str, facts: _RecipeFacts) -> KvGroup:
     rows.append(("Sends", sends))
     rows.extend(_asking_rows(prompt_roles, prompt_mode))
     rows.append(("Answer", "JSON, checked against the schema" if structured_output else "text"))
-    rows.append(("Settings", _settings_line(generation, provider_options_field)))
+    if settings := _settings_line(generation, provider_options_field, batch=facts.batch):
+        rows.append(("Settings", settings))
     if request_fields:
         rows.append(("Request", format_list(list(request_fields))))
     if schema_warnings:
@@ -675,9 +694,14 @@ def _asking_rows(roles: PromptRoles | None, mode: str | None) -> list[tuple[str,
 
 
 def _settings_line(
-    generation: runs.RecipeGenerationConfig, provider_options_field: str | None
+    generation: runs.RecipeGenerationConfig, provider_options_field: str | None, *, batch: bool
 ) -> str:
-    parts = [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
+    # The batch service paces its own work, so neither setting applies to a batch.
+    parts = (
+        []
+        if batch
+        else [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
+    )
     for label, setting in (
         ("max output tokens", generation.max_output_tokens),
         ("thinking", generation.thinking_level),
@@ -865,6 +889,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     "Batch",
                     [
                         ("State", value.batch.state),
+                        ("Name", value.batch.display_name),
                         ("Provider state", value.batch.provider_state),
                         ("Submitted jobs", value.batch.submitted_job_count),
                         ("Uncertain", value.batch.uncertain),
@@ -919,28 +944,15 @@ def _result_groups(value: object) -> list[KvGroup]:
                 "▣",
             ),
         ]
-        if value.wait_result is not None:
-            groups.append(
-                KvGroup(
-                    "Batch wait",
-                    [
-                        ("Outcome", value.wait_result.outcome),
-                        ("Note", value.wait_result.note),
-                    ],
-                    "▶",
-                )
-            )
-        elif value.reconciliation.manifest is not None:
-            groups.append(
-                KvGroup(
-                    "Batch",
-                    [
-                        ("State", value.reconciliation.manifest.state),
-                        ("Note", value.reconciliation.note),
-                    ],
-                    "▶",
-                )
-            )
+        if (manifest := value.reconciliation.manifest) is not None:
+            batch_rows: list[tuple[str, object]] = [
+                ("State", manifest.state),
+                ("Name", manifest.display_name),
+            ]
+            if value.wait_result is not None:
+                batch_rows.append(("Wait", value.wait_result.outcome))
+            batch_rows.append(("Note", value.reconciliation.note or manifest.last_error))
+            groups.append(KvGroup("Batch", batch_rows, "▶"))
         return groups
     if isinstance(value, runs.ResumeRunResult):
         return [

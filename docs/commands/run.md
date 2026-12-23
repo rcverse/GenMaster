@@ -172,7 +172,7 @@ genmaster run batch-collect PROJECT RUN [OPTIONS]
 
 | Option | What it does |
 | --- | --- |
-| `--wait` | Poll a submitted Gemini batch until it reconciles or reaches a terminal state. |
+| `--wait` | Poll until the batch is collected, ends or needs your attention. Exits 0 only when it was collected. |
 | `--timeout-minutes MINUTES` | Bound `--wait` polling to this many minutes; timeout retains provider ownership. Omit for unbounded waiting. An in-flight SDK call uses its transport timeout. |
 
 <!-- /cli -->

@@ -128,7 +128,8 @@ the same check), or for a collection failure (after the user accepts losing the 
 `run resume PROJECT RUN --abandon-batch --dry-run`, and its approved application with `--yes`.
 Propose it only after collection has been tried.
 
-`timeout` from a wait means the provider still owns the batch, not that it failed.
+`timeout` from a wait means the provider still owns the batch, not that it failed. `unresolved`
+means waiting longer cannot help: read the note, then follow the table.
 
 After a batch ends in any state other than `collected`, `run_state` keeps reporting that
 batch state even when resumed rows later complete. Read the job counts and `next_action`

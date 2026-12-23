@@ -36,6 +36,8 @@ an upload file-name marker to an initiate-time HTTP error. ``BATCH_CREATE_ERROR`
 rejects batch creation with an HTTP error before creating any provider batch;
 ``BATCH_CREATE_DROP`` creates the batch and then closes the connection without a
 reply, the lost-reply case a client cannot tell from a failed create.
+``BATCH_CREATE_DELAY`` waits that many seconds before creating the batch, so a test can
+interrupt the client in between.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ import re
 import socketserver
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
@@ -102,6 +105,7 @@ BATCH_STATES: list[str] = [
 RESULT_LINE_OVERRIDES: dict[str, str] = {}
 BATCH_CREATE_ERROR: dict[str, Any] | None = None
 BATCH_CREATE_DROP = False
+BATCH_CREATE_DELAY = 0.0
 BATCH_LIST_PAGE_SIZE = 100
 BATCH_LIST_HIDDEN_POLLS = 0
 
@@ -340,6 +344,7 @@ class Handler(BaseHTTPRequestHandler):
                 BATCH_CREATE_ERROR.get("message", "injected batch create rejection"),
             )
             return
+        time.sleep(BATCH_CREATE_DELAY)
         batch = payload.get("batch", {})
         input_config = batch.get("inputConfig", {})
         with _LOCK:
@@ -583,10 +588,11 @@ def reset() -> None:
     """Clear scripted behaviours, recorded calls, and all stored state."""
 
     global RECORD_PATH, BATCH_LIST_PAGE_SIZE, BATCH_LIST_HIDDEN_POLLS, BATCH_CREATE_ERROR
-    global BATCH_CREATE_DROP
+    global BATCH_CREATE_DROP, BATCH_CREATE_DELAY
     with _LOCK:
         BATCH_CREATE_ERROR = None
         BATCH_CREATE_DROP = False
+        BATCH_CREATE_DELAY = 0.0
         BATCH_LIST_PAGE_SIZE = 100
         BATCH_LIST_HIDDEN_POLLS = 0
         SCRIPT.clear()

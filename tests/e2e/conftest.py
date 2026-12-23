@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.e2e import fake_provider
+from tests.e2e import fake_gemini, fake_provider
 from tests.e2e.operator_cli import Operator
 
 
@@ -39,3 +39,24 @@ def operator(tmp_path: Path) -> Iterator[Operator]:
         server.shutdown()
         server.server_close()
         fake_provider.reset()
+
+
+@pytest.fixture
+def batch_run(operator: Operator) -> Iterator[Path]:
+    """A run of project `demo` whose Gemini batch is with the (stand-in) provider."""
+    fake_gemini.reset()
+    fake_gemini.BATCH_STATES[:] = ["JOB_STATE_RUNNING"] * 50
+    server = fake_gemini.serve(0)
+    try:
+        operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+        address = f"http://127.0.0.1:{server.server_address[1]}"
+        gemini = ["--api-format", "gemini", "--base-url", address]
+        assert operator.recipe("demo", "title", extra=gemini).exit_code == 0
+        plan_id = operator.preview("run", "start", "demo", "--batch")
+        applied = operator.data("run", "apply", "--id", plan_id, "--yes")
+        assert applied["batch"]["state"] == "submitted"
+        yield Path(applied["run_path"])
+    finally:
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()

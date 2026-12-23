@@ -315,7 +315,7 @@ def test_one_shot_accepts_the_options_column_on_gemini(tmp_path: Path, monkeypat
 
 @pytest.mark.parametrize(
     ("api_format", "match"),
-    [("gemini", "provider_options_field"), ("openai-chat", "Gemini")],
+    [("gemini", "provider_options_field"), ("openai-chat", "gemini API format")],
 )
 def test_one_shot_batch_with_the_options_column_never_proceeds(
     tmp_path: Path, monkeypatch, api_format: str, match: str

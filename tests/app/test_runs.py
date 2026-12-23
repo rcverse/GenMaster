@@ -2173,7 +2173,7 @@ def test_execute_project_batch_run_refuses_a_mixed_recipe_run_before_creating_it
         )
     )
 
-    with pytest.raises(ValueError, match=r"Batch runs need one recipe.*2"):
+    with pytest.raises(ValueError, match=r"runs one recipe.*2 \(review, summary\)"):
         execute_project_batch_run(plan)
 
     assert not (project_root / "runs" / plan.run_name).exists()

@@ -326,7 +326,7 @@ def test_one_shot_batch_rejects_openai_format(tmp_path: Path) -> None:
     )
 
     assert result.exit_code == 1
-    assert "Gemini" in result.stdout
+    assert "gemini API format" in result.stdout
 
 
 def test_recipe_update_keeps_a_hand_edited_options_field(tmp_path: Path) -> None:

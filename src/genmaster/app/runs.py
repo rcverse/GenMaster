@@ -8,7 +8,7 @@ import os
 import shutil
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
@@ -20,6 +20,7 @@ from genmaster.app import plans
 from genmaster.app.errors import (
     ACTIVE_OR_UNCERTAIN_BATCH,
     AMBIGUOUS_RUN,
+    INTERRUPTED,
     INVALID_REQUEST,
     MISSING_KEY,
     PARTIAL_EXPORT_REQUIRED,
@@ -566,6 +567,10 @@ class ResumeRunPlan:
     batch_action: str | None = None
     expected_batch_state: str | None = None
     abandonment_attestation: str | None = None
+    # Set when this run went through a batch: its name in the provider's console.
+    batch_display_name: str | None = None
+    # Whether these rows go as a batch; a resume after one sends them separately.
+    batch_requested: bool = False
     # Rows this preview would send that will fail first, and cost nothing.
     unsendable_rows: list[UnsendableRow] = field(default_factory=list)
     # The preview was applied before: this describes that work, and applying it sends nothing.
@@ -598,6 +603,9 @@ class BatchReconciliation:
 
 BATCH_WAIT_POLL_SECONDS = 30.0
 BATCH_WAIT_BACKOFF_MAX_SECONDS = 300.0
+# A batch can take minutes to appear in the provider's list. One still missing after this many
+# checks in a row needs a person to look, not more waiting.
+BATCH_WAIT_UNMATCHED_CHECKS = 10
 _BATCH_WAIT_TRANSIENT_ERRORS = (
     ProviderTransientError,
     ProviderAmbiguousError,
@@ -781,6 +789,8 @@ class BatchResultView:
     uncertain: bool
 
     operational_error: OperationalError | None = None
+    # The name to look for in the provider's console.
+    display_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -819,6 +829,16 @@ class RunStatusResult:
     resolution_message: str
     reconciliation: BatchReconciliation
     wait_result: BatchWaitResult | None = None
+
+    @property
+    def collection_fell_short(self) -> bool:
+        """Whether collecting ended without the answers or a batch still worth checking again."""
+        if self.wait_result is not None:
+            return self.wait_result.outcome != "collected"
+        manifest = self.reconciliation.manifest
+        return not self.reconciliation.reconciled or (
+            manifest is not None and manifest.state in _BATCH_WAIT_TERMINAL_FAILURE_STATES
+        )
 
 
 @dataclass(frozen=True)
@@ -975,57 +995,41 @@ def _preflight_previewed_keys(
         )
 
 
-def ensure_batch_supported(
-    *,
+def ensure_batch_possible(
     generation: RecipeGenerationConfig,
-    remedy_command: str,
+    *,
+    provider_options_field: str | None,
+    sync_remedy: str,
+    used_recipes: Sequence[RecipeRowBreakdown] = (),
 ) -> None:
-    """Reject an unsupported batch recipe before any run artifact exists."""
+    """Refuse a batch the service cannot carry, naming what stands in the way."""
 
+    if missing := [entry.recipe_name for entry in used_recipes if not entry.is_known]:
+        raise ValueError(
+            f"Some rows name a recipe that does not exist: {', '.join(sorted(missing))}. "
+            "Correct those cells before starting a batch."
+        )
+    # A batch manifest carries one model and one API format.
+    if len(used_recipes) > 1:
+        names = ", ".join(sorted(entry.recipe_name for entry in used_recipes))
+        raise ValueError(
+            f"A batch runs one recipe, and these rows use {len(used_recipes)} ({names}). "
+            f"Run synchronously instead: {sync_remedy}."
+        )
     if generation.api_format != "gemini":
         raise ValueError(
-            "Batch runs require the gemini API format, but this run uses "
-            f"{generation.api_format!r}. Run synchronously instead: {remedy_command}."
+            "Batch runs require the gemini API format, but this recipe uses "
+            f"{generation.api_format!r}. Run synchronously instead: {sync_remedy}."
         )
     if generation.media_resolution is not None:
         raise ValueError(
-            "Batch runs cannot carry media_resolution: the generateContent wire shape has no "
-            f"equivalent for {generation.media_resolution!r}. Clear it, or run synchronously "
-            f"instead: {remedy_command}."
+            f"Batch runs cannot carry media_resolution, and this recipe sets it to "
+            f"{generation.media_resolution!r}. Clear it, or run synchronously instead: "
+            f"{sync_remedy}."
         )
-    ensure_batch_extras_supported(
-        generation.extra_body, remedy_command=remedy_command
-    )
-
-
-def ensure_batch_single_recipe(
-    *,
-    project_root: Path,
-    recipe_name: str,
-    remedy_command: str,
-) -> None:
-    """Refuse batch runs that resolve to more than one recipe.
-
-    BatchManifest carries one model and one api_format, which is why this is a
-    refusal rather than a fan-out. Per-group batches are a separate feature.
-    """
-
-    row_count = count_csv_rows(ProjectPaths.for_root(project_root).source_csv)
-    resolution = run_service.resolve_row_recipes(
-        project_root,
-        default_recipe=recipe_name,
-        selected_row_indices=list(range(row_count)),
-        run_type="production",
-    )
-    if resolution.recipe_field is None:
-        return
-    if len(resolution.known) <= 1 and not resolution.unknown:
-        return
-    used = sorted(set(resolution.known) | set(resolution.unknown))
-    raise ValueError(
-        f"Batch runs need one recipe; this run resolves to {len(used)} "
-        f"({', '.join(used)}). Run it synchronously instead: {remedy_command}. "
-        "Per-group batches are a separate feature."
+    ensure_batch_extras_supported(generation.extra_body, remedy_command=sync_remedy)
+    ensure_batch_provider_options_supported(
+        provider_options_field=provider_options_field, remedy_command=sync_remedy
     )
 
 
@@ -1122,19 +1126,15 @@ def _plan_existing_project_run(
         and recipe_config.generation.api_format == "gemini"
         and recipe_config.generation.media_resolution is None
     )
-    if batch_requested and not batch_eligible:
-        raise ValueError("Batch execution requires one Gemini recipe without media_resolution.")
     if batch_requested:
-        sync_remedy = (
-            f"genmaster run start {project_config.project.name} --recipe {resolved_recipe} "
-            "--dry-run"
-        )
-        ensure_batch_extras_supported(
-            recipe_config.generation.extra_body, remedy_command=sync_remedy
-        )
-        ensure_batch_provider_options_supported(
+        ensure_batch_possible(
+            recipe_config.generation,
             provider_options_field=recipe_config.input.provider_options_field,
-            remedy_command=sync_remedy,
+            sync_remedy=(
+                f"genmaster run start {project_config.project.name} --recipe {resolved_recipe} "
+                "--dry-run"
+            ),
+            used_recipes=recipe_breakdown,
         )
     run_name = f"{resolved_recipe}-production-{utc_timestamp()}"
     return ProductionRunPlan(
@@ -1381,24 +1381,13 @@ def execute_project_batch_run(
     """Create a production run and submit it as one provider batch."""
 
     recipe_config = load_recipe_config(plan.project_root, plan.recipe_name)
-    ensure_batch_supported(
-        generation=recipe_config.generation,
-        remedy_command=(
-            f"genmaster run start {plan.project_name} --recipe {plan.recipe_name} --dry-run"
-        ),
-    )
-    ensure_batch_provider_options_supported(
+    ensure_batch_possible(
+        recipe_config.generation,
         provider_options_field=recipe_config.input.provider_options_field,
-        remedy_command=(
+        sync_remedy=(
             f"genmaster run start {plan.project_name} --recipe {plan.recipe_name} --dry-run"
         ),
-    )
-    ensure_batch_single_recipe(
-        project_root=plan.project_root,
-        recipe_name=plan.recipe_name,
-        remedy_command=(
-            f"genmaster run start {plan.project_name} --recipe {plan.recipe_name} --dry-run"
-        ),
+        used_recipes=plan.recipe_breakdown,
     )
     verify_generation_preflight(
         generation=recipe_config.generation,
@@ -1423,9 +1412,10 @@ def execute_project_batch_run(
         env_path=plan.project_root / ".env",
     )
     run_manifest = RunManifest.model_validate(read_run_record(run_root))
-    result = submit_batch_run(
-        run_root, _as_batch_connector(connector_factory(run_manifest.recipe_name))
-    )
+    with _explaining_interrupted_submission(run_root):
+        result = submit_batch_run(
+            run_root, _as_batch_connector(connector_factory(run_manifest.recipe_name))
+        )
     return BatchRunSubmission(
         run_root=run_root,
         run_name=run_root.name,
@@ -1434,8 +1424,37 @@ def execute_project_batch_run(
     )
 
 
+@contextmanager
+def _explaining_interrupted_submission(run_root: Path):
+    """Turn Ctrl-C into what it left behind: a batch may already exist at the provider."""
+    try:
+        yield
+    except KeyboardInterrupt:
+        manifest = load_batch_manifest(RunPaths.for_root(run_root))
+        project = run_root.parents[1].name
+        if manifest is None or manifest.state in {"preparing", "prepared"}:
+            message = (
+                "Stopped before the batch was created. Nothing is running at the provider, and "
+                "the run can continue from here."
+            )
+        else:
+            message = (
+                "Stopped while the batch was being submitted. It may exist at the provider, "
+                "carry on running and be billed; GenMaster cannot cancel it. "
+                f"Its name there is {manifest.display_name}."
+            )
+        raise AppError(
+            INTERRUPTED,
+            message,
+            details={"project": project, "run": run_root.name},
+            next_steps=batch_screen_steps(project, manifest)
+            if manifest is not None
+            else [f"genmaster run resume {project} {run_root.name} --dry-run"],
+        ) from None
+
+
 def _as_batch_connector(connector: ProviderConnector) -> BatchProviderConnector:
-    # ensure_batch_supported has already pinned the frozen config to the gemini
+    # ensure_batch_possible has already pinned the frozen config to the gemini
     # API format, whose connector implements the provider-neutral batch protocol.
     return cast("BatchProviderConnector", connector)
 
@@ -1553,6 +1572,7 @@ def wait_for_batch_run(
 
     backoff = BATCH_WAIT_POLL_SECONDS
     successful_pass = False
+    unmatched_checks = 0
     while True:
         if deadline is not None and time.monotonic() >= deadline:
             return BatchWaitResult(
@@ -1646,7 +1666,15 @@ def wait_for_batch_run(
                 note=manifest.last_error,
                 operational_error=manifest.operational_error,
             )
-        # Live at the provider, or uncertain with zero matches: poll again.
+        unmatched_checks = unmatched_checks + 1 if manifest.state == "submission_unknown" else 0
+        if unmatched_checks >= BATCH_WAIT_UNMATCHED_CHECKS:
+            return BatchWaitResult(
+                outcome="unresolved",
+                reconciled=successful_pass,
+                manifest=manifest,
+                note=f"{manifest.last_error} Checked {unmatched_checks} times.",
+            )
+        # Live at the provider, or not listed there yet: poll again.
         pause(BATCH_WAIT_POLL_SECONDS)
 
 
@@ -2165,10 +2193,9 @@ def plan_resume_run_jobs(
             provider_options_field=batch_config.input.provider_options_field,
             remedy_command=sync_remedy,
         )
-    batch_shape = run_manifest.execution_mode == "batch" and batch_action != "abandon"
     previews = {
         name: frozen_recipe_request_preview(
-            run_root, config, rows=rows_by_recipe[name], batch=batch_shape,
+            run_root, config, rows=rows_by_recipe[name], batch=batch_action == "submit",
         )
         for name, config in frozen_configs.items()
     }
@@ -2233,7 +2260,8 @@ def plan_resume_run_jobs(
         batch_action=batch_action,
         expected_batch_state=batch.state if batch_action and batch else None,
         abandonment_attestation=attestation,
-
+        batch_display_name=batch.display_name if batch else None,
+        batch_requested=batch_action == "submit",
     )
 
 
@@ -2285,7 +2313,8 @@ def _execute_resume_jobs(
                 )
             )
             if plan.batch_action == "submit":
-                _submit_batch_run(plan.run_root, connector)
+                with _explaining_interrupted_submission(plan.run_root):
+                    _submit_batch_run(plan.run_root, connector)
             else:
                 assert plan.expected_batch_state is not None
                 _abandon_batch_run(
@@ -2558,20 +2587,12 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
     project_root = request.workspace_root / "projects" / f"project-{name_suffix}"
     run_name = f"{request.recipe_name}-production-{name_suffix}"
     batch_eligible = generation.api_format == "gemini" and generation.media_resolution is None
-    if request.batch and not batch_eligible:
-        raise AppError(
-            INVALID_REQUEST,
-            "Batch execution requires Gemini without media_resolution.",
-        )
     if request.batch:
-        sync_remedy = "omit --batch and preview this one-shot again"
         try:
-            ensure_batch_extras_supported(
-                generation.extra_body, remedy_command=sync_remedy
-            )
-            ensure_batch_provider_options_supported(
+            ensure_batch_possible(
+                generation,
                 provider_options_field=definition.provider_options_field,
-                remedy_command=sync_remedy,
+                sync_remedy="omit --batch and preview this one-shot again",
             )
         except ValueError as exc:
             raise _expected_app_error(exc) from exc
@@ -2717,13 +2738,10 @@ def _execute_one_shot(
     """Materialize and execute an approved one-shot plan."""
 
     if plan.batch_requested:
-        sync_remedy = "omit --batch and preview this one-shot again"
-        ensure_batch_extras_supported(
-            plan.generation.extra_body, remedy_command=sync_remedy
-        )
-        ensure_batch_provider_options_supported(
+        ensure_batch_possible(
+            plan.generation,
             provider_options_field=plan.provider_options_field,
-            remedy_command=sync_remedy,
+            sync_remedy="omit --batch and preview this one-shot again",
         )
     callback = _execution_progress_callback("one-shot", progress_callback)
     try:
@@ -2758,9 +2776,10 @@ def _execute_one_shot(
         connector = _prepare_run_execution(run_root, env_path=plan.project_root / ".env")
         if plan.batch_requested:
             manifest = RunManifest.model_validate(read_run_record(run_root))
-            submission = submit_batch_run(
-                run_root, _as_batch_connector(connector(manifest.recipe_name))
-            )
+            with _explaining_interrupted_submission(run_root):
+                submission = submit_batch_run(
+                    run_root, _as_batch_connector(connector(manifest.recipe_name))
+                )
             processed = [request.job_id for request in submission.manifest.requests]
             processed.extend(
                 job_id for job_id in submission.failed_request_job_ids if job_id not in processed
@@ -3220,6 +3239,7 @@ def _production_result(
             last_error=batch_manifest.last_error,
             operational_error=batch_manifest.operational_error,
             uncertain=batch_manifest.state in {"submitting", "submission_unknown"},
+            display_name=batch_manifest.display_name,
         )
         if batch_manifest is not None
         else None
@@ -3591,10 +3611,17 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
         RunPaths.for_root(run_root), allow_retired_api_formats=True
     )
     frozen_rows = _frozen_rows_by_recipe(run_root)
+    snapshot = RunStorage(run_root).snapshot()
+    # Only the resume that submitted the batch sent its rows as one.
+    submitted = any(
+        event.event == "batch_state_changed"
+        and event.data.get("state") == "submitting"
+        and event.recorded_at >= receipt["approved_at"]
+        for event in snapshot.events
+    )
     previews = {
         name: frozen_recipe_request_preview(
-            run_root, config, rows=frozen_rows.get(name, []),
-            batch=manifest.execution_mode == "batch",
+            run_root, config, rows=frozen_rows.get(name, []), batch=submitted
         )
         for name, config in configs.items()
     }
@@ -3620,6 +3647,8 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
                                 for name, config in configs.items()},
         request_fields={name: preview["request_fields"] for name, preview in previews.items()},
         schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
+        batch_display_name=snapshot.batch.display_name if snapshot.batch else None,
+        batch_requested=submitted,
         empty_target_reason=("This plan was already applied; no requests dispatched."),
         applied=True,
         credential_checked=False,

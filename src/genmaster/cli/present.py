@@ -670,6 +670,8 @@ def app_error_context(error: AppError) -> ErrorContext | None:
 
 
 def error_next_steps(error: AppError) -> list[str]:
+    if error.next_steps:
+        return error.next_steps
     details = error.details
     project = str(details.get("project", "PROJECT"))
     run = str(details.get("run", "RUN"))

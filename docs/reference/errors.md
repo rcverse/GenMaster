@@ -72,7 +72,9 @@ Nothing has been sent when you see these.
 | `Multiple sample sets exist; choose one explicitly.` | No default sample set. | Add `--sample-set NAME`. |
 | `Sample set 'NAME' no longer matches the project's data` | The data changed after the set was made. | Create a new sample set. |
 | `Batch runs do not support --limit` | A batch sends every row. | Drop `--limit`, or run without `--batch`. |
-| `Batch execution requires one Gemini recipe without media_resolution.` | The recipe cannot use Gemini batch. | See [Use Gemini batch](../how-to/batch.md). |
+| `Batch runs require the gemini API format` | The recipe uses another format. | Run without `--batch`. |
+| `Batch runs cannot carry media_resolution` | Gemini batch has no such setting. | Clear it, or run without `--batch`. |
+| `A batch runs one recipe` | The recipe column picks several. | Run without `--batch`. |
 | `Batch runs cannot carry generation.extra_body` or `per-row provider options` | Gemini batch takes no extras. | Remove them, or run without `--batch`. |
 | `Saved plan 'ID' is missing` or `Invalid plan ID` | Wrong ID or wrong workspace. | Preview again, or give the right `--workspace`. |
 | `Previewed intent changed; preview again with --dry-run before spending.` and other `intent changed` or `changed after planning` messages | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |

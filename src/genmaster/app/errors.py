@@ -8,6 +8,7 @@ from genmaster.operational import OperationalError
 
 ErrorDetail: TypeAlias = str | int | float | bool | None | list[str] | dict[str, int]
 
+INTERRUPTED = "interrupted"
 INVALID_REQUEST = "invalid_request"
 ACTIVE_OR_UNCERTAIN_BATCH = "active_or_uncertain_batch"
 AMBIGUOUS_RUN = "ambiguous_run"
@@ -34,9 +35,11 @@ class AppError(ValueError):
         *,
         details: dict[str, ErrorDetail] | None = None,
         operational_error: OperationalError | None = None,
+        next_steps: list[str] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.details = details or {}
         self.operational_error = operational_error
+        self.next_steps = next_steps or []

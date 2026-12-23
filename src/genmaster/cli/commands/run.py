@@ -429,7 +429,10 @@ def batch_collect(
     wait: bool = typer.Option(
         False,
         "--wait",
-        help="Poll a submitted Gemini batch until it reconciles or reaches a terminal state.",
+        help=(
+            "Poll until the batch is collected, ends or needs your attention. "
+            "Exits 0 only when it was collected."
+        ),
     ),
     timeout_minutes: float | None = typer.Option(
         None,
@@ -440,7 +443,11 @@ def batch_collect(
         ),
     ),
 ) -> None:
-    """Fetch and collect existing Gemini batch work; never submit or generate."""
+    """Fetch and collect existing Gemini batch work; never submit or generate.
+
+    Exits 1 when the provider could not be asked, the results could not be saved, or the
+    batch ended without results. A batch that has not ended exits 0 without --wait.
+    """
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.batch-collect")
     callback = output.writer.progress if output.writer is not None else render_batch_wait_event
@@ -453,6 +460,8 @@ def batch_collect(
         ),
     )
     output.result(result, title="GenMaster · Batch Collection")
+    if result.collection_fell_short:
+        raise typer.Exit(code=1)
 
 
 @run_app.command(
