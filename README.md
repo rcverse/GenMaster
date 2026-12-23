@@ -1,109 +1,165 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rcverse/GenMaster/main/docs/assets/banner-dark.png">
+  <img alt="GenMaster: batch LLM jobs without writing another script. A spreadsheet of study titles, with a decision and a reason added to each row." src="https://raw.githubusercontent.com/rcverse/GenMaster/main/docs/assets/banner-light.png">
+</picture>
+
 # GenMaster
 
-GenMaster is a Python CLI with a built-in skill for coding agents. It helps you run the same LLM task across hundreds or thousands of items without writing a new processing script for every task.
+A Python command-line tool that runs one LLM task over every row of a CSV or every file in a folder,
+with a preview before you pay, validated answers, and a record of each request on your own disk.
 
-Use it to screen research papers, code survey responses, classify support tickets or extract information from documents. Bring your own API key for Gemini, OpenAI or a compatible endpoint, and export the results to Excel, CSV or JSONL.
+[![PyPI version](https://img.shields.io/pypi/v/genmaster)](https://pypi.org/project/genmaster/)
+[![Python versions](https://img.shields.io/pypi/pyversions/genmaster)](https://pypi.org/project/genmaster/)
+[![CI](https://github.com/rcverse/GenMaster/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rcverse/GenMaster/actions/workflows/ci.yml)
+[![Licence](https://img.shields.io/pypi/l/genmaster?label=licence)](https://github.com/rcverse/GenMaster/blob/main/LICENSE)
 
-**The [agent skill](https://github.com/rcverse/GenMaster/tree/main/src/genmaster/skills/genmaster)** lets you work in natural language. Describe what you want to accomplish, and your agent helps you develop the instructions, define the output format, test them on real examples and review the answers with you. It asks before reading your data and before spending on API requests.
+[Documentation](https://rcverse.github.io/GenMaster/docs/) |
+[Tutorial](https://rcverse.github.io/GenMaster/docs/tutorial/) |
+[Command reference](https://rcverse.github.io/GenMaster/docs/commands/run/) |
+[Set it up with your coding agent](#with-a-coding-agent)
 
-**The CLI** provides a reusable execution pipeline. Preview what will be sent, compare prompts or models on the same sample, and process items concurrently. GenMaster validates structured answers, retries eligible failures automatically and records every attempt. You can inspect individual requests and responses, decide how to handle failed items, and resume interrupted runs without resending completed work.
+It is for work such as screening papers, coding survey answers, sorting support tickets or pulling
+fields out of PDFs: the same question, asked of hundreds or thousands of independent rows.
 
-[Get started with your coding agent](#with-a-coding-agent) · [Use the CLI directly](#from-the-terminal) · [Tutorial](docs/tutorial.md) · [User guide](docs/guide.md)
+## Install
 
-## Example
+GenMaster needs Python 3.12 or later on macOS or Linux, or WSL on Windows. You bring an API key for
+Gemini, OpenAI or a compatible service.
 
-Suppose you have a spreadsheet of research abstracts and want to screen them for a systematic review.
+### From the terminal
 
-**Your instructions**
-
-> Screen each study for a systematic review of caffeine and cognitive performance in adults.
->
-> Include only primary studies of human adults that compare caffeine with a control and measure a cognitive outcome. Exclude animal studies, reviews, corrections, studies of one person, and studies whose outcome is not cognition.
->
-> Decide include, exclude or maybe, and give a reason of at most eight words. Answer maybe when the abstract alone cannot settle it.
-
-**Your results**
-
-GenMaster sends each title and abstract independently to your chosen model. The [schema](docs/assets/schema.json) defines the two columns added to the exported workbook.
-
-| Title | Decision | Reason |
-|---|---|---|
-| Caffeine and working memory: an RCT | include | Adult RCT with placebo. |
-| Coffee and a PhD: a seven-year self-study (n = 1) | exclude | A study of one person. |
-| Espresso and maze performance in rats | exclude | Animal study. |
-| Caffeine and reaction time (p = 0.051) | include | Adult trial with placebo. |
-
-*Invented abstracts and scripted answers. Original IDs and abstract text omitted for brevity.*
-
-[Follow the complete example, from source data to exported workbook →](docs/tutorial.md)
-
-## Getting started
+```bash
+uv tool install genmaster    # or: pipx install genmaster
+genmaster setup              # asks for your data, instructions, model and key; sends nothing
+```
 
 ### With a coding agent
 
-Copy this instruction into a coding agent that can work with local files and run terminal commands.
+GenMaster comes with a skill that teaches a coding agent to run it, and to ask you before it reads
+your data or sends anything. Give your agent this:
 
 ```text
 Read https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md
 and help me install and set up GenMaster.
 ```
 
-Your agent will read the skill and walk you through installation and setup. Once you're ready, describe your task in ordinary language.
+## Example
 
-### From the terminal
-
-Requires Python 3.12+ on macOS, Linux or Windows with WSL.
-
-Install with [uv](https://docs.astral.sh/uv/):
+Which of these twelve abstracts belong in a review of caffeine and cognitive performance? The recipe
+names the instructions, the columns to send, the shape of the answer and the model:
 
 ```bash
-uv tool install genmaster
+genmaster project create review --data abstracts.csv
+genmaster recipe create review v2 --prompt-mode default \
+  --prompt-instructions screen-v2.txt --field title --field abstract \
+  --structured-output --schema schema.json --api-format gemini \
+  --model gemini-3.1-flash-lite --api-key-env GEMINI_API_KEY --concurrency 2
 ```
 
-Or use `pipx install genmaster` or `pip install genmaster`.
+Preview the first four rows. Nothing is sent:
 
-Start in a new folder containing your data and instructions, then launch guided setup:
+```console
+$ genmaster run start review --recipe v2 --limit 4 --dry-run
+◆ GenMaster · Run Preview
+
+▶ Run
+  Sending  4 of 12 rows from source.csv (the first 4)
+  Run      v2-production-20261223-141915 (new)
+
+◉ Recipe · v2
+  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key       ✓ GEMINI_API_KEY found in your environment
+  Sends     fields title, abstract · no files
+  Asking    instructions system_prompt.txt
+  Answer    JSON, checked against the schema
+  Settings  2 at a time · up to 3 retries
+  Request   response_format=json (schema: schema.json), store=false
+[...]
+genmaster --workspace ~/caffeine-review/genmaster run apply --id 2130513bea4d4a9f
+```
+
+Apply that preview, read the four answers, then send the other eight rows of the same run and export:
 
 ```bash
-genmaster setup
+genmaster run apply --id 2130513bea4d4a9f --yes
+genmaster run resume review v2-production-20261223-141915 --scope pending --dry-run
+genmaster run apply --id 261879b9288ae710 --yes
+genmaster run export review v2-production-20261223-141915
 ```
 
-For a project named `review` and a recipe named `v2`, preview the first four items without sending anything:
+The workbook has your columns, followed by one for each property in the schema:
 
-```bash
-genmaster run start review --recipe v2 --limit 4 --dry-run
-```
+| id | title | decision | reason |
+|---|---|---|---|
+| 1 | Caffeine and working memory: an RCT | include | Adult RCT with placebo. |
+| 2 | Coffee and a PhD: a seven-year self-study (n = 1) | exclude | A study of one person. |
+| 3 | Espresso and maze performance in rats | exclude | Animal study. |
+| 11 | Thinking you had coffee | maybe | Nobody actually had caffeine. |
+
+The abstracts are invented. The output was recorded from GenMaster 0.2.0 against a local server that
+gives scripted answers, so it says nothing about a model's accuracy. The
+[tutorial](https://rcverse.github.io/GenMaster/docs/tutorial/) has the files and every step.
+
+## How it works
+
+**A recipe is the saved setup.** It holds the prompt, the columns to send, the model and how to run
+it, as plain files in your project. To try another wording or another model, make a second recipe and
+[compare the two](https://rcverse.github.io/GenMaster/docs/how-to/compare/) on the same sample of rows,
+side by side in one workbook.
+
+**A preview comes before the spending.** `--dry-run` shows how many rows would go, which columns, to which
+service and with which settings, and prints an ID. Applying the ID runs it. If the data, prompt or
+settings have changed since, GenMaster refuses. Applying the same ID twice sends nothing twice.
+
+**A run survives interruptions.** Requests go out several at a time. Finished rows stay finished if you
+press Ctrl-C or lose power, and you can send the rest later. GenMaster repeats a request by itself only
+when it never left your computer, or when the provider replied 429, or 503 with a time to try again.
+Timeouts and other failures wait for
+[your decision](https://rcverse.github.io/GenMaster/docs/how-to/failures/), because you may already
+have paid for them.
+
+**Everything is on disk.** Each run keeps frozen copies of the recipe and the rows, and an append-only
+`events.jsonl` with every request, answer and decision. There is no database, account or server.
 
 ## What it supports
 
 | Feature | Options |
 |---|---|
-| Input | CSV files, folders and file attachments, including PDFs, images and audio |
-| API formats | Gemini, OpenAI Responses and OpenAI Chat Completions, including compatible endpoints |
-| Answers | Free text or structured output validated against a JSON schema |
-| Execution | Concurrent requests and asynchronous Gemini batch processing |
-| Export | Excel (`.xlsx`), CSV and JSONL |
+| API formats | `gemini`, `openai-responses` and `openai-chat`, at Google, OpenAI or any service that documents one of these formats |
+| Input | CSV, or a folder with one row for each file. Rows can attach PDFs, images, audio and other files your provider accepts |
+| Answers | Text, or JSON checked against your JSON Schema |
+| Execution | Concurrent requests, or Google's asynchronous batch service |
+| Export | Excel, CSV and JSON Lines |
+| Automation | Every step without prompts, with JSON Lines output for scripts and agents |
 
-GenMaster works best when each item can be processed independently. Tasks that require reasoning across an entire collection, such as identifying shared themes across interviews or finding duplicate records, need a different approach.
+## Limits
 
-## Data and costs
+- Each request holds one row. GenMaster cannot find themes across rows, remove duplicates or compare
+  one row with another.
+- It checks the shape of an answer, not whether the answer is right. Read a sample yourself.
+- It does not estimate cost. It records the tokens your provider reports.
+- There is no conversation, tool use, image or audio output, or switching between providers.
+- The workspace holds your data and the answers unencrypted. Keep it private.
 
-GenMaster runs locally. Your workspace holds a copy of your CSV, instructions, settings and execution records. You can return to it from another agent conversation or directly from the terminal.
-
-You pay your model provider directly. The selected data and instructions are sent to that provider. If you use a coding agent, anything it reads may also go to its own model provider.
-
-Keep your workspace private. Never paste an API key into a chat. Enter it through GenMaster's terminal prompts or configure it through an environment variable.
+[Data, cost and limits](https://rcverse.github.io/GenMaster/docs/data-and-cost/) says exactly what is
+sent, what can be charged and what is repeated.
 
 ## Documentation
 
-- [Tutorial](docs/tutorial.md) — screen twelve research abstracts from start to finish.
-- [User guide](docs/guide.md) — prepare data, configure models, compare approaches, manage runs and recover from failures.
-- [CLI reference](docs/cli-reference.md) — commands, configuration, output formats and execution records.
-- [For coding agents](docs/for-agents.md) — entry point for agents operating GenMaster on your behalf.
+- [Install and first run](https://rcverse.github.io/GenMaster/docs/install/)
+- [How GenMaster works](https://rcverse.github.io/GenMaster/docs/concepts/)
+- How to [write a recipe](https://rcverse.github.io/GenMaster/docs/how-to/recipe/),
+  [get structured answers](https://rcverse.github.io/GenMaster/docs/how-to/structured-answers/),
+  [connect a provider](https://rcverse.github.io/GenMaster/docs/how-to/provider/) and
+  [run it from a script](https://rcverse.github.io/GenMaster/docs/how-to/scripts/)
+- Look up [settings](https://rcverse.github.io/GenMaster/docs/reference/settings/),
+  [statuses](https://rcverse.github.io/GenMaster/docs/reference/statuses/),
+  [files](https://rcverse.github.io/GenMaster/docs/reference/files/) and
+  [errors](https://rcverse.github.io/GenMaster/docs/reference/errors/)
 
 ## Development
 
-From a checkout:
+GenMaster is in beta. From a checkout:
 
 ```bash
 uv sync
@@ -112,6 +168,8 @@ uv run ruff check
 uv run pyright
 ```
 
-The default test suite makes no paid model calls. See [AGENTS.md](AGENTS.md) for development guidelines.
+The tests make no paid model calls. [AGENTS.md](https://github.com/rcverse/GenMaster/blob/main/AGENTS.md)
+describes the architecture and the rules for changes. Report problems in
+[Issues](https://github.com/rcverse/GenMaster/issues).
 
-Released under the [MIT licence](LICENSE).
+Released under the [MIT licence](https://github.com/rcverse/GenMaster/blob/main/LICENSE).

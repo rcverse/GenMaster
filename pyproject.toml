@@ -41,7 +41,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/rcverse/GenMaster"
-Documentation = "https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md"
+Documentation = "https://rcverse.github.io/GenMaster/docs/"
 Issues = "https://github.com/rcverse/GenMaster/issues"
 
 [project.scripts]
