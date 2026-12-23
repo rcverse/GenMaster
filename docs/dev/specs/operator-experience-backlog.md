@@ -1,10 +1,10 @@
 # Operator experience: what the website and documentation work exposed
 
-Status: in progress on the branch `product-fixes`. [Decisions](#decisions) lists what the owner has
-agreed; anything else here still needs a decision. Findings were checked against 0.2.0 on 23 December 2026 with a local
-stand-in and throwaway workspaces, so nothing was sent to a provider. The first part is about
-what a user needs to see. [Defects and mismatches](#defects-and-mismatches) lists faults found by
-running every command for the documentation.
+Status: a first round of fixes is on the branch `product-fixes`; this file holds what is left.
+[Decisions](#decisions) lists what the owner has agreed; anything else here still needs a decision.
+Findings were checked against 0.2.0 on 23 December 2026 with a local stand-in and throwaway
+workspaces, so nothing was sent to a provider. The first part is about what a user needs to see.
+[Defects](#defects) lists faults found by running every command for the documentation.
 
 ## The question
 
@@ -72,35 +72,16 @@ On the page, a reader followed one idea across sections only once it kept one na
 - `tests/test_skill_content.py` has 750 lines that mostly pin phrases. It protects consent
   rules well, but it cannot show whether users understand the cards.
 
-## Defects and mismatches
+## Defects
 
 Found on 23 December 2026 by running every command against local stand-ins and reading the code.
-Paths are under `src/genmaster/` unless stated. **Twice** means reproduced in two separate sessions,
-**once** in one, and **code** means read only. "Page" names the documentation that carries a warning
-or workaround, to change when the fault is fixed.
-
-### Messages, states and small faults
+These are the ones still open.
 
 - **D35.** CSV exports write text that begins with `=` or `@` unchanged, so a spreadsheet may run it.
 - **D36.** `project update` cannot clear a setting, `--display-name` replaces every saved name, and a
   saved column order makes later single-column options fail.
 - **D37.** An installed skill that no longer matches the package gives no warning, and no command
   uninstalls it.
-
-### Help and documentation against behaviour
-
-The documentation describes what 0.2.0 does. Help text is unchanged.
-
-| ID | Help or earlier documentation | Behaviour |
-|---|---|---|
-| M2 | Any failed answer can be accepted with a reason | A structured answer that failed its check never can |
-| M3 | A partial export can be confirmed at the terminal, also in the export's own message | `run export` never asks |
-| M4 | `run resume --job` targets rows "instead of the scope" | The scope still applies, and `--rerun-resolved` ignores the scope |
-| M5 | `run status --watch` is for a "human terminal only" | Without a terminal it loops silently unless `--no-input` or JSONL is set |
-| M6 | `project show` shows saved settings and recent runs, and `sample-set show` its rows | Only JSONL output does |
-| M7 | `--prompt-mode customized` uses "one template", and per-row options are "openai formats only" in guided setup | It takes two templates, and the options work with all three formats |
-| M8 | The first Ctrl-C stops a run gently | After `run stop` or the ten-failure stop, the first Ctrl-C ends it at once. Code |
-| M9 | `run apply --id ID --yes` is the only way to spend, in the skill | A rule for agents. `--yes` on a sending command also spends |
 
 ## Candidates, in suggested order
 
@@ -113,18 +94,16 @@ The documentation describes what 0.2.0 does. Help text is unchanged.
 4. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
 5. **Smaller items:** a status column for rows without an answer; an adjustable request timeout;
-   fewer empty lines in `recipe.yaml`; the default model (`gemini-3.8-flash` today).
+   fewer empty lines in `recipe.yaml`; the default model (`gemini-3.8-flash` today);
+   an error status when a batch submission fails, which `run batch-collect` already gives.
 
 ## Decisions
 
 Agreed on 23 December 2026:
 
 - **Names:** labels change, saved field names do not.
-- **M2 stands:** correct the help. **M3 changes:** `run export` asks at a terminal.
-- **D30:** `run accept` brings back a skipped row that already has an answer.
-- **Order:** the batch, message and help faults come next.
-- **Not in this round:** the candidates above, D35, D36 and D37. The adjustable request timeout comes
-  first in the next one, because a slow Gemini tier can time out after it is charged.
+- **Next round:** the candidates above, D35, D36 and D37. The adjustable request timeout
+  comes first, because a slow Gemini tier can time out after it is charged.
 
 Compare the current and revised skill on the same few tasks.
 `tests/e2e/agent_eval.py` already prepares fixtures and grades evidence. Running agents uses quota,

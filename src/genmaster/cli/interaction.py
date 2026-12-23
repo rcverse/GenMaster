@@ -305,6 +305,12 @@ def stdin_is_interactive() -> bool:
     return sys.stdin.isatty()
 
 
+def stdout_is_terminal() -> bool:
+    """True when a person can watch a screen being redrawn."""
+
+    return sys.stdout.isatty()
+
+
 def _min_count_validator(min_count: int) -> Callable[[list[str]], bool | str]:
     def validate(values: list[str]) -> bool | str:
         if len(values) < min_count:

@@ -162,5 +162,5 @@ Sample runs cannot be resumed or resolved. Preview a new one, as [Compare recipe
 sample](compare.md#if-something-goes-wrong) explains. For a batch that Google still holds, see
 [Use Gemini batch](batch.md).
 
-An export is refused while a row that is not skipped has no chosen answer. To export what you
-have, add `--allow-partial`. See [Export and join answers](export.md).
+An export asks first while a row that is not skipped has no chosen answer. A script has to add
+`--allow-partial`. See [Export and join answers](export.md).

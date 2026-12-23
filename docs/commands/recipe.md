@@ -25,7 +25,7 @@ genmaster recipe create PROJECT NAME [OPTIONS]
 
 | Option | What it does |
 | --- | --- |
-| `--prompt-mode MODE` | Prompt assembly: default uses instructions plus optional suffix; customized uses one template with {field} placeholders. One of `default`, `customized`. **Required.** |
+| `--prompt-mode MODE` | Prompt assembly: default uses instructions plus optional suffix; customized uses a user template, and optionally an instruction template, with {field} placeholders. One of `default`, `customized`. **Required.** |
 | `--prompt-instructions FILE` | Literal instructions required in default; optional instruction template in customized. |
 | `--prompt-user FILE` | Optional literal suffix in default; required complete user template in customized. |
 | `--field COLUMN` | Repeatable CSV field included in the generated prompt; omit for no selected fields. |

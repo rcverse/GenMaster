@@ -90,8 +90,7 @@ sources.
    `Add instruction template file?` and the file.
 5. `Choose CSV fields for each prompt`: select at least one with the space bar
 6. `Which columns hold files to attach?`
-7. `Per-row provider options column (openai formats only)`. Despite the wording, it works with all
-   three formats.
+7. `Per-row provider options column`
 8. `Customize generation settings?`, default no
 9. `API format`, if you said yes
 10. `Structured JSON output?`. If yes, `Schema mode` and `Schema file`, then for some formats

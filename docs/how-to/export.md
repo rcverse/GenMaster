@@ -12,9 +12,9 @@ $ genmaster run export review screening
 
 ▣ Export
   Project  review
-  Run      v2-production-20261223-141915
+  Run      v2-production-20261223-171209
   Path     ~/caffeine-review/genmaster/projects/review/runs/v2-production-2026122
-           3-141915/exports/v2-production-20261223-141915-export-20261223-141921.xlsx
+           3-171209/exports/v2-production-20261223-171209-export-20261223-171214.xlsx
   Partial  no
   Rows     completed 12
   State    complete
@@ -77,20 +77,19 @@ can be replaced but not removed.
 
 ## Export part of a run
 
-A run with pending or failed rows is refused:
+If rows are pending or failed, the command says how many and asks whether to export the ones with
+answers. Where it cannot ask, it refuses:
 
 ```console
-$ genmaster run export review v2-production-20261223-141915
+$ genmaster run export review v2-production-20261223-171209
 ◆ GenMaster · Error
 
-⚠ Partial export detected (pending=8, failed=0). Re-run with --allow-partial or confirm the
-partial export.
+⚠ Partial export detected (pending=8, failed=0). Re-run with --allow-partial.
 [...]
 ```
 
-Add `--allow-partial` to export the rows that have answers. The command does not ask you to
-confirm. Rows without an answer are left out entirely, with no placeholder and no status
-column.
+Add `--allow-partial` to export the rows that have answers without being asked. Rows without an
+answer are left out entirely, with no placeholder and no status column.
 
 [Skipped rows](failures.md) are always left out, and the export is not called partial.
 After skipping one row of a finished run, the export reports:

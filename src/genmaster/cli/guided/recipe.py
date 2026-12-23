@@ -480,7 +480,7 @@ def _select_options_field(headers: list[str], current: str | None) -> str | None
     """
 
     value = interaction.select_one(
-        "Per-row provider options column (openai formats only)",
+        "Per-row provider options column",
         [
             interaction.ChoiceItem("", "None"),
             *[interaction.ChoiceItem(header, header) for header in headers],

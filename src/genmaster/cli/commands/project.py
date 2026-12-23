@@ -90,7 +90,10 @@ def show(
     ctx: typer.Context,
     project: str = typer.Argument(..., help="Project name to inspect."),
 ) -> None:
-    """Show a project, saved settings, recipes, sample sets, and recent runs."""
+    """Show a project's folder, defaults, recipes and sample sets.
+
+    --output jsonl adds the saved export and logging settings and the recent runs.
+    """
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.show")
     result = app_call(output, lambda: projects.show_project(context.workspace_root, project))

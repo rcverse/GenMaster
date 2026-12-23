@@ -329,9 +329,10 @@ class RunProgressRenderer:
                 "" if inflight == 0
                 else f" finishing {inflight} request{'' if inflight == 1 else 's'} already sent;"
             )
+            quitting = "" if inflight == 0 else " Ctrl-C now quits without their answers."
             block.add_row(
                 Text(
-                    f"{SYMBOLS['warning']} Stopped:{finishing} unsent rows stay pending.",
+                    f"{SYMBOLS['warning']} Stopped:{finishing} unsent rows stay pending.{quitting}",
                     style="gm.warning",
                 )
             )

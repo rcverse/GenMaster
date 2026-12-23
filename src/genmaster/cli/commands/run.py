@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal, cast
 
@@ -9,6 +10,7 @@ import typer
 
 from genmaster.app import answers, recipes, runs
 from genmaster.app.recipes import RecipeDefinition
+from genmaster.cli import interaction
 from genmaster.cli.commands import _recipe_options as recipe_options
 from genmaster.cli.commands._shared import (
     SHOW_ROW,
@@ -384,14 +386,14 @@ def status(
     project: str = typer.Argument(..., help="Project containing the run."),
     run: str = typer.Argument(..., help="Run name or unique label."),
     watch: bool = typer.Option(
-        False, "--watch", help="Observe local status until you quit; human terminal only."
+        False, "--watch", help="Redraw local status every second until Ctrl-C; needs a terminal."
     ),
 ) -> None:
     """Show a production or sample run's local state without contacting the provider."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.status")
     if watch:
-        if context.no_input:
+        if context.no_input or not interaction.stdout_is_terminal():
             output.fail(
                 runs.AppError(
                     "invalid_request",
@@ -532,13 +534,15 @@ def resume(
         None, "--limit", metavar="N", min=1, help="Bound this invocation to at most N jobs."
     ),
     job: list[str] | None = typer.Option(
-        None, "--job", metavar="JOB", help="Repeatable job id to target instead of the scope."
+        None, "--job", metavar="JOB", help=(
+            "Repeatable job id; narrows the selection to these jobs. --scope still applies."
+        ),
     ),
     rerun_resolved: bool = typer.Option(
         False,
         "--rerun-resolved",
         help=(
-            "Replay completed, accepted, or skipped jobs intentionally; can bill again. "
+            "Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. "
             "Execution still requires --yes."
         ),
     ),
@@ -664,7 +668,11 @@ def accept(
         ..., "--reason", metavar="TEXT", help="Operator reason recorded with the selection."
     ),
 ) -> None:
-    """Accept one immutable attempt as a production job's selected output."""
+    """Accept one immutable attempt as a production job's selected output.
+
+    It sends nothing, and brings back a skipped job. A structured answer that failed its
+    check cannot be accepted, whatever the reason.
+    """
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.accept")
     result = app_call(
@@ -688,7 +696,7 @@ def skip(
         ..., "--reason", metavar="TEXT", help="Operator reason recorded for the skipped job."
     ),
 ) -> None:
-    """Skip one production-run job with an operator reason."""
+    """Skip one production-run job with an operator reason, at once and without asking."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.skip")
     result = app_call(
@@ -720,7 +728,10 @@ def export(
     allow_partial: bool = typer.Option(
         False,
         "--allow-partial",
-        help="Grant permission to export while required jobs are incomplete or failed.",
+        help=(
+            "Export while rows are pending or failed, leaving them out. Without it, a terminal "
+            "asks and a script is refused."
+        ),
     ),
     source_column: list[str] | None = typer.Option(
         None, "--source-column", metavar="COLUMN", help="Repeatable source column to include."
@@ -762,7 +773,20 @@ def export(
         save_override,
         format.value,
     )
-    result = app_call(output, lambda: runs.export_run(request))
+    try:
+        result = runs.export_run(request)
+    except runs.AppError as error:
+        if error.code != runs.PARTIAL_EXPORT_REQUIRED or output.headless:
+            output.fail(error)
+        counts = error.details
+        if not typer.confirm(
+            f"Export {counts['export_ready_jobs']} of {counts['required_jobs']} rows? "
+            f"{counts['pending_jobs']} pending and {counts['failed_jobs']} failed are left out.",
+            default=False,
+        ):
+            output.result(ExecutionCancelledResult(), title="GenMaster · Export")
+            return
+        result = app_call(output, lambda: runs.export_run(replace(request, allow_partial=True)))
     output.result(result, title="GenMaster · Export Result")
 
 

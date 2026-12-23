@@ -79,7 +79,7 @@ genmaster run one-shot [OPTIONS]
 | --- | --- |
 | `--data CSV` | CSV source to run; normal project/run artifacts are still created. **Required.** |
 | `--recipe-name NAME` | Name for the generated recipe. **Required.** |
-| `--prompt-mode MODE` | Prompt assembly: default uses instructions plus optional suffix; customized uses one template with {field} placeholders. One of `default`, `customized`. **Required.** |
+| `--prompt-mode MODE` | Prompt assembly: default uses instructions plus optional suffix; customized uses a user template, and optionally an instruction template, with {field} placeholders. One of `default`, `customized`. **Required.** |
 | `--prompt-instructions FILE` | Literal instructions required in default; optional instruction template in customized. |
 | `--prompt-user FILE` | Optional literal suffix in default; required complete user template in customized. |
 | `--field COLUMN` | Repeatable CSV field included in the generated prompt; omit for no selected fields. |
@@ -147,7 +147,7 @@ genmaster run status PROJECT RUN [OPTIONS]
 
 | Option | What it does |
 | --- | --- |
-| `--watch` | Observe local status until you quit; human terminal only. |
+| `--watch` | Redraw local status every second until Ctrl-C; needs a terminal. |
 
 <!-- /cli -->
 
@@ -155,7 +155,8 @@ Shows the run's state, the rows by status, whether a command is sending it and h
 export. It contacts no provider. [Statuses and retries](../reference/statuses.md) defines the
 states. It reads a sample run by its full name.
 
-`--watch` redraws every second until Ctrl-C, even after the run ends. Use it only at a terminal.
+`--watch` redraws every second until Ctrl-C, even after the run ends. It is refused where there is
+no terminal to draw on.
 
 ## genmaster run batch-collect
 
@@ -226,8 +227,8 @@ genmaster run resume PROJECT RUN [OPTIONS]
 | --- | --- |
 | `--scope SCOPE` | Select unresolved work: unfinished or pending. Resolved jobs require `--rerun-resolved`. One of `unfinished`, `pending`. Default: `unfinished`. |
 | `--limit N` | Bound this invocation to at most N jobs. |
-| `--job JOB` | Repeatable job id to target instead of the scope. |
-| `--rerun-resolved` | Replay completed, accepted, or skipped jobs intentionally; can bill again. Execution still requires `--yes`. |
+| `--job JOB` | Repeatable job id; narrows the selection to these jobs. `--scope` still applies. |
+| `--rerun-resolved` | Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. Execution still requires `--yes`. |
 | `--abandon-batch` | Abandon and authorize re-spend with `--yes`. For submission_unknown, attest in the provider console that no live batch has this display name. For collection_failed, attest that provider work succeeded and you abandon its results and pay again. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local resume preview without writing attempts or spending. |
@@ -312,7 +313,7 @@ genmaster run export PROJECT RUN [OPTIONS]
 | Option | What it does |
 | --- | --- |
 | `--format FORMAT` | Export artifact format; selection and readiness rules are the same for all formats. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`. |
-| `--allow-partial` | Grant permission to export while required jobs are incomplete or failed. |
+| `--allow-partial` | Export while rows are pending or failed, leaving them out. Without it, a terminal asks and a script is refused. |
 | `--source-column COLUMN` | Repeatable source column to include. |
 | `--generated-column COLUMN` | Repeatable generated column to include. |
 | `--column-order COLUMN` | Repeatable output column order. |
@@ -322,7 +323,8 @@ genmaster run export PROJECT RUN [OPTIONS]
 <!-- /cli -->
 
 Writes the answers beside your source columns into a new file under the run's `exports/` folder.
-Rows without an answer block the export unless you add `--allow-partial`. The command never asks.
+If some rows have no answer, it asks at a terminal whether to export the ones that do. A script has
+to add `--allow-partial`.
 [Export and join answers](../how-to/export.md) covers formats and columns.
 
 ## genmaster run label

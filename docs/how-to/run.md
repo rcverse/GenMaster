@@ -121,8 +121,8 @@ tokens your provider reported and the next action. To follow a run from a second
 `--watch`. It redraws every second until you press Ctrl-C, which leaves the run working. It is
 for a person at a terminal, so a script should call `run status` without it.
 
-While a run is sending, a row that is waiting for its answer is counted as `failed_request`.
-Wait for the run to end before you judge the counts. Label a run when it is not sending.
+While a run is sending, a row that is waiting for its answer is counted as `sending`. Label a run
+when it is not sending.
 
 ## Run the rest
 
@@ -143,7 +143,8 @@ Press **Ctrl-C once**. GenMaster sends nothing new, waits for the requests alrea
 their answers. The rest stay pending.
 
 ```console
-⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending.
+⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending. Ctrl-C now quits
+without their answers.
 ```
 
 From another terminal, `genmaster run stop review screening` does the same and returns when the

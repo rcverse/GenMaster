@@ -73,7 +73,7 @@ def show_sample_set(
     project: str = typer.Argument(..., help="Project that owns the sample set."),
     name: str = typer.Argument(..., help="Sample-set name to inspect."),
 ) -> None:
-    """Show a locked sample set and its selected rows."""
+    """Show a locked sample set's size and files; --output jsonl adds which rows it holds."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "sample-set.show")
     result = app_call(

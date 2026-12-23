@@ -21,7 +21,7 @@ errors are plain text even with `--output jsonl`.
 Each line is one JSON object:
 
 ```json
-{"protocol":"genmaster/v3","command":"run.export","event":"error","data":{"code":"partial_export_required","message":"Partial export detected (pending=0, failed=1). Re-run with --allow-partial or confirm the partial export.","details":{"pending_jobs":0,"failed_jobs":1,"skipped_jobs":0,"required_jobs":3,"export_ready_jobs":2},"next_steps":["genmaster run export PROJECT RUN --allow-partial"]}}
+{"protocol":"genmaster/v3","command":"run.export","event":"error","data":{"code":"partial_export_required","message":"Partial export detected (pending=0, failed=1). Re-run with --allow-partial.","details":{"pending_jobs":0,"failed_jobs":1,"skipped_jobs":0,"required_jobs":3,"export_ready_jobs":2},"next_steps":["genmaster run export PROJECT RUN --allow-partial"]}}
 ```
 
 `command` is the command name with dots, such as `run.start` or `project.create`. Within

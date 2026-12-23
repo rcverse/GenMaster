@@ -16,7 +16,7 @@ PROMPT_MODE = typer.Option(
         metavar="{default|customized}",
         help=(
             "Prompt assembly: default uses instructions plus optional suffix; customized uses "
-            "one template with {field} placeholders."
+            "a user template, and optionally an instruction template, with {field} placeholders."
         ),
     )
 
