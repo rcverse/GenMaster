@@ -525,6 +525,11 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Workspace", value.project_root),
                     ("Source", value.source_file),
                     ("Scanned files", value.scanned_file_count),
+                    *(
+                        [("Hidden files left out", value.hidden_file_count)]
+                        if value.hidden_file_count
+                        else []
+                    ),
                 ],
             )
         ]

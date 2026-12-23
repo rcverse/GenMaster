@@ -16,7 +16,12 @@ from genmaster.app.errors import (
     AppError,
 )
 from genmaster.csv_input import load_source_rows, read_csv_headers
-from genmaster.file_input import ATTACHMENT_COLUMN, FOLDER_SOURCE_FIELDS, scan_folder_rows
+from genmaster.file_input import (
+    ATTACHMENT_COLUMN,
+    FOLDER_SOURCE_FIELDS,
+    count_hidden_files,
+    scan_folder_rows,
+)
 from genmaster.project.env_file import remove_project_env_key, write_project_env_key
 from genmaster.project.models import ProjectConfig, RecipeGenerationConfig
 from genmaster.project.paths import (
@@ -91,6 +96,7 @@ class ProjectResult:
     project_root: Path
     source_file: Path | None = None
     scanned_file_count: int | None = None
+    hidden_file_count: int | None = None
 
 
 @dataclass(frozen=True)
@@ -176,6 +182,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
         raise AppError(INVALID_REQUEST, "--recursive is valid only with a directory source.")
 
     scanned_file_count: int | None = None
+    hidden_file_count: int | None = None
     copy_source: Path | None = None
     if request.data_path is not None:
         source = request.data_path.expanduser()
@@ -183,6 +190,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
             rows = scan_folder_rows(source, recursive=request.recursive)
             fieldnames = FOLDER_SOURCE_FIELDS
             scanned_file_count = len(rows)
+            hidden_file_count = count_hidden_files(source, recursive=request.recursive)
         elif source.is_file() and source.suffix.lower() == ".csv":
             fieldnames = read_csv_headers(source)
             rows = load_source_rows(source)
@@ -242,6 +250,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
         project_root=project_root,
         source_file=ProjectPaths.for_root(project_root).source_csv,
         scanned_file_count=scanned_file_count,
+        hidden_file_count=hidden_file_count,
     )
 
 

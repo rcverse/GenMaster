@@ -13,8 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from click.testing import Result
-from typer.testing import CliRunner
+from typer.testing import CliRunner, Result
 
 from genmaster.cli.app import app
 from tests.e2e import fake_provider
@@ -379,3 +378,73 @@ def test_openai_account_settings_for_openai_itself_are_named_in_the_preview(
     assert sent["OpenAI-Organization"] == "org-from-shell"
     assert sent["OpenAI-Project"] == "proj-from-shell"
     assert "X-Extra" not in sent
+
+
+@pytest.mark.parametrize("api_format", ["gemini", "openai-chat", "openai-responses"])
+@pytest.mark.parametrize(
+    ("address", "reason"),
+    [
+        ("http://example.com/v1", "HTTPS"),
+        ("example.com/v1", "HTTPS"),
+        ("https://example.com/v1?api-version=1", "query string"),
+        ("https://example.com/v1#part", "query string"),
+    ],
+)
+def test_an_unsafe_or_unusable_address_is_refused_in_every_format(
+    operator: Operator, api_format: str, address: str, reason: str
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+
+    refused = operator.recipe(
+        "demo", "title", extra=["--api-format", api_format, "--base-url", address]
+    )
+
+    assert refused.exit_code == 1
+    assert reason in refused.output
+
+
+def test_an_address_accepted_by_an_earlier_version_is_refused_before_sending(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GenMaster 0.2.0 let the gemini format use plain HTTP to any host."""
+    # Reaches this computer, and is not one of the loopback addresses the rule allows.
+    address = f"http://0.0.0.0:{operator.port}/v1"
+    monkeypatch.setenv("NO_PROXY", "*")
+    operator.project("demo", [["title"], ["ROW-1"]])
+    with monkeypatch.context() as earlier:
+        earlier.setattr("genmaster.providers.registry.validate_endpoint_rules", lambda *_: None)
+        assert operator.recipe("demo", "title", extra=["--base-url", address]).exit_code == 0
+        run = operator.run("demo")
+        saved = operator.preview("run", "start", "demo")
+    sent = len(fake_provider.CALLS)
+
+    for command in (
+        ["run", "start", "demo", "--dry-run"],
+        ["run", "apply", "--id", saved, "--yes"],
+        ["run", "resume", "demo", run.name, "--rerun-resolved", "--dry-run"],
+    ):
+        assert "HTTPS" in operator.data(*command)["message"], command
+    assert len(fake_provider.CALLS) == sent == 1
+    operator.ok("run", "export", "demo", run.name)
+
+
+@pytest.mark.parametrize("recursive", [False, True])
+def test_a_folder_source_leaves_hidden_files_out_and_says_so(
+    operator: Operator, recursive: bool
+) -> None:
+    folder = operator.root / "papers"
+    (folder / ".git").mkdir(parents=True)
+    (folder / "sub/.cache").mkdir(parents=True)
+    for name in ("a.pdf", ".env", ".DS_Store", ".git/config", "sub/b.pdf", "sub/.cache/c.pdf"):
+        (folder / name).write_text("content")
+
+    options = ["--recursive"] if recursive else []
+    created = operator.data("project", "create", "demo", "--data", folder, *options)
+
+    source = Path(created["source_file"]).read_text()
+    attached = [Path(row["attachment"]).name for row in csv.DictReader(source.splitlines())]
+    assert attached == (["a.pdf", "b.pdf"] if recursive else ["a.pdf"])
+    assert created["scanned_file_count"] == len(attached)
+    assert created["hidden_file_count"] == (4 if recursive else 2)
+    shown = operator.ok("project", "create", "again", "--data", folder, *options)
+    assert "Hidden files left out" in shown.output

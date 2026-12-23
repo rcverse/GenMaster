@@ -37,18 +37,13 @@ held `a.pdf`, `b.txt`, a hidden file and a subfolder. The paths are shortened he
 ```console
 $ cat genmaster/projects/scans/inputs/source.csv
 id,attachment
-0001,~/scans/papers/.DS_Store
-0002,~/scans/papers/a.pdf
-0003,~/scans/papers/b.txt
+0001,~/scans/papers/a.pdf
+0002,~/scans/papers/b.txt
 ```
 
-Subfolders are left out unless you add `--recursive`.
-
-> [!IMPORTANT]
-> Hidden files become rows too, including `.DS_Store` on macOS and any `.env` in the folder.
-> A recipe that attaches the `attachment` column sends them to your provider. Before you run,
-> open `inputs/source.csv` and delete the lines you do not want sent, or make the project from
-> a folder that holds only the files you mean to process.
+Subfolders are left out unless you add `--recursive`. Hidden files and folders, whose names start
+with a dot, are always left out, and the command says how many files that was. To send one, list
+it in a CSV of your own.
 
 The files themselves are not copied. The CSV holds their full paths, so leave them where they
 are. To send them, name the column in your recipe with `--attachment-field attachment`.

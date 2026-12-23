@@ -102,7 +102,6 @@ or workaround, to change when the fault is fixed.
 | D10 | After `--rerun-resolved` fails on a completed row, the export carries the earlier answer and reports `Partial no`. | Rerun a completed row against a failing stand-in, then export | `runs/state.py:58` | once | `how-to/export.md` |
 | D11 | A schema property named like a CSV column passes creation, preview and the run. Only `run export` refuses, after the answers are paid for. | Schema property `title` with a `title` column | `runs/export.py:354` | once | `how-to/structured-answers.md` |
 | D12 | Two runs of one recipe applied in the same second collide. The second fails, but its plan is recorded as applied to the other run, and replaying it reports that run as its own. | Apply two saved previews at once | `app/runs.py:1107` | once | `how-to/scripts.md` |
-| D13 | A folder source turns hidden files into rows, including `.DS_Store` and `.env`, which would then be attached and sent. | `project create P --data FOLDER` | `file_input.py` | once | `how-to/data.md` |
 
 ### The preview says less, or other, than what happens
 
