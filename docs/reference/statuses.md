@@ -85,7 +85,7 @@ GenMaster repeats a request in three cases only:
 | Delay | 1, 2, 4 seconds and so on, doubling up to 30. |
 | `Retry-After` | If longer than the delay, GenMaster waits that long. There is no upper limit. |
 | 429 | Every row waits before its next request, even after this row has no retries left. |
-| Stop during a wait | The waiting row becomes `failed_request`. It is not sent again. |
+| Stop during a wait | A row waiting for its own retry becomes `failed_request`. A row not yet sent stays `pending`. |
 
 A failed upload of a Gemini attachment is not repeated. Nor is a timeout or a validation failure.
 

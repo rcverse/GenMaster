@@ -108,8 +108,9 @@ it, as plain files in your project. To try another wording or another model, mak
 side by side in one workbook.
 
 **A preview comes before the spending.** `--dry-run` shows how many rows would go, which columns, to which
-service and with which settings, and prints an ID. Applying the ID runs it. If the data, prompt or
-settings have changed since, GenMaster refuses. Applying the same ID twice sends nothing twice.
+service and with which settings, and prints an ID. Applying the ID runs it. If the CSV, prompt or
+settings have changed since, GenMaster refuses. Attached files are the exception, because they are read
+when they are sent. Applying the same ID twice sends nothing twice.
 
 **A run survives interruptions.** Requests go out several at a time. Finished rows stay finished if you
 press Ctrl-C or lose power, and you can send the rest later. GenMaster repeats a request by itself only
@@ -118,7 +119,7 @@ Timeouts and other failures wait for
 [your decision](https://rcverse.github.io/GenMaster/docs/how-to/failures/), because you may already
 have paid for them.
 
-**Everything is on disk.** Each run keeps frozen copies of the recipe and the rows, and an append-only
+**Everything is on disk.** Each run keeps frozen copies of the recipe and the CSV rows, and an append-only
 `events.jsonl` with every request, answer and decision. There is no database, account or server.
 
 ## What it supports

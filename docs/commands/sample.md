@@ -33,7 +33,8 @@ data.
 
 A sample set cannot be changed or deleted by a command. To choose different rows, create another
 one under a new name. It is tied to the project's data as it was at that moment. If
-`inputs/source.csv` changes, the set can no longer be used for new runs.
+`inputs/source.csv` changes, the set can no longer be used for new runs. A preview does not notice
+this. Applying it fails and uses up the ID, so create a new set first.
 
 It writes `sample_set.yaml`, with the seed and the positions of the chosen rows, and `subset.csv`,
 with the rows themselves, to `projects/PROJECT/inputs/sample_sets/NAME/`.

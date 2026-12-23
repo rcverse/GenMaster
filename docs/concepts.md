@@ -35,8 +35,10 @@ The **workspace** is a folder called `genmaster`. GenMaster looks for one in the
 and then in each folder above it, and creates one when you make your first project. The command
 `genmaster workspace` tells you which one it found.
 
-A **project** keeps its own copy of your data. If you change your original file afterwards, the
-project does not notice. That is deliberate: a run can always show which data it used.
+A **project** keeps its own copy of your CSV. If you change your original afterwards, the project does
+not notice, so a run can always show which rows it used. Files named in attachment columns, including
+the files of a folder project, are not copied. Keep them where they are and unchanged. GenMaster reads
+them when it sends, and records a fingerprint of each one.
 
 Everything is on your own disk in files you can read. There is no account and no server.
 [Files and run records](reference/files.md) lists every file.

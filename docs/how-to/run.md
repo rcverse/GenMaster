@@ -62,8 +62,11 @@ genmaster run apply --id 2130513bea4d4a9f --yes
 > An ID works once, and running it again sends nothing. Adding `--yes` to `run start` itself has
 > no such protection, so running that command twice pays twice.
 
-If your data, recipe or instructions changed after the preview, GenMaster refuses the ID. Preview
-again. While the run works, a progress panel counts succeeded, failed and queued rows. At the
+If your CSV, recipe or instructions changed after the preview, GenMaster refuses the ID. Preview
+again. Attached files are the exception. They are read when they are sent, so a file you change after
+the preview is sent as changed.
+
+While the run works, a progress panel counts succeeded, failed and queued rows. At the
 end the result shows `completed 4 · pending 8`. All twelve rows belong to this run, and eight are
 waiting.
 
@@ -141,7 +144,8 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 The key must be set in your shell, because there is no project to hold it yet. Apply the preview
 as above. The result prints the new project's name, which you use in later commands. With
-`--limit`, all rows are copied into the run and the rest stay pending. Every option is listed
-under [Run commands](../commands/run.md#genmaster-run-one-shot).
+`--limit`, all rows are copied into the run and the rest stay pending, although this preview
+counts only the rows it will send. Every option is listed under [Run
+commands](../commands/run.md#genmaster-run-one-shot).
 
 When the run is complete, [export the answers](export.md).

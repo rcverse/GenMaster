@@ -54,8 +54,10 @@ genmaster run batch-collect review v2-production-20261223-142552 --wait
 ```
 
 Without `--wait`, GenMaster asks Google once, and saves the answers if the batch has
-finished. With `--wait`, it asks every 30 seconds until the batch ends or something needs
-your attention. It waits longer between attempts after a passing error.
+finished. With `--wait`, it asks every 30 seconds until the batch ends or something needs your
+attention. It waits longer between attempts after a passing error. If the submission is
+[unknown](#submission-unknown) and no batch has been found, `--wait` keeps asking for ever, so leave it
+out or add `--timeout-minutes`.
 
 ```console
 $ genmaster run batch-collect review v2-production-20261223-142552 --wait
@@ -76,7 +78,7 @@ missing key or an error from Google. A script must read `batch_state` and `wait_
 
 Once the state is `collected`, [export the answers](export.md). Some rows can still have failed,
 for instance when an answer was cut off or did not match the schema. [Deal with failed
-rows](failures.md) covers them. Resuming them sends them one at a time, not as another batch.
+rows](failures.md) covers them. Resuming them sends separate requests, not another batch.
 
 ## Closing the terminal or pressing Ctrl-C
 
@@ -115,7 +117,7 @@ genmaster run resume review RUN --dry-run
 genmaster run apply --id ID --yes
 ```
 
-This sends the rows one at a time, as a normal run does. The preview does not say so. There
+This sends the rows as separate requests, as a normal run does. The preview does not say so. There
 is no way to submit a second batch in the same run.
 
 ### Submission unknown
@@ -156,7 +158,7 @@ not valid text. If collecting keeps failing, you can abandon the batch and pay a
 ### Failed, cancelled or expired
 
 The batch has ended and no results are downloaded. The rows stay `pending`. Preview a
-resume, as under [Submission failed](#submission-failed), to send them one at a time. The
+resume, as under [Submission failed](#submission-failed), to send them as separate requests. The
 preview may say `Possibly billed 0` of your rows. That reflects GenMaster's records, not
 Google's bill, so check the console.
 
@@ -173,9 +175,9 @@ those rows means a new run, which may pay for them twice.
 
 ## Abandon a batch
 
-Abandoning gives up on the batch and sends the unfinished rows again, one at a time, in the
-same command. It is allowed in two cases: `collection_failed`, and `submission_unknown`
-after `batch-collect` has found no matching batch.
+Abandoning gives up on the batch and sends the unfinished rows again, as separate requests, in the
+same command. It is allowed in two cases: `collection_failed`, and `submission_unknown` after
+`batch-collect` has found no matching batch.
 
 ```bash
 genmaster run resume review RUN --abandon-batch --dry-run

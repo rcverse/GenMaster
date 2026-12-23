@@ -64,7 +64,7 @@ and `observed_at` instead.
 | --- | --- |
 | `run start`, `run resume` | `run_name`, `run_state`, `job_counts`, `next_action`, `execution_stop` |
 | `run start` also | `batch_state`, `batch_uncertain`, `batch`, `request_reused` |
-| `run resume` also | `executed`, `batch_action`, `empty_target_reason`, `operational_error` |
+| `run resume` also | `request_reused`, `executed`, `batch_action`, `empty_target_reason`, `operational_error` |
 | `run one-shot` | The same fields under `data.run` |
 | `sample run` | `runs`, each with `run_name` and `job_counts`, and `comparison_path` |
 | `run status` | `summary.run_state`, `summary.job_counts`, `summary.next_action`, `export_status` |
@@ -77,10 +77,11 @@ and `observed_at` instead.
 `run apply` returns the shape of the command whose preview it applies. A `plan` record from
 a preview has `plan_id`, which is what `run apply --id` takes.
 
-Read the `plan` record before you approve it. For each recipe it has `credential_configured` and
+Read the `plan` record before you approve it. It has `credential_configured` and
 `credential_source`, which say whether a key was found and where, `request_fields`, and
-`schema_warnings` in strict mode. A resume also has `possibly_billed_count`,
-`failure_reason_counts` and `replay_counts`.
+`schema_warnings` in strict mode. A start or sample plan gives them for each entry of `recipes`. A
+one-shot plan has them directly in `data`, and a resume plan has them there too, by recipe name. A
+resume also has `possibly_billed_count`, `failure_reason_counts` and `replay_counts`.
 
 `job_counts` lists only statuses that have rows. `run_state` is `complete`, `incomplete`,
 `needs_resolution`, `running` or a batch state. A run that went through a batch can keep a
@@ -101,7 +102,7 @@ An `error` record has `code` and `message`. It may have `details`, `next_steps`,
 | --- | --- |
 | `invalid_request` | The request is not allowed, or permission is missing. |
 | `missing_key` | No key is set for a recipe. |
-| `needs_terminal` | A guided command was run without a terminal. |
+| `needs_terminal` | A guided command was run without a terminal. `run resolve` gives `invalid_request` instead. |
 | `partial_export_required` | Rows are pending or failed and `--allow-partial` was not given. |
 | `active_or_uncertain_batch` | A Gemini batch holds the rows. |
 | `ambiguous_run` | A label matches several runs. |

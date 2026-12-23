@@ -38,8 +38,9 @@ files. `run batch-collect` contacts Google to fetch results.
 
 ## What stays on your disk
 
-The workspace holds a copy of your data, the exact text of every request, every answer, and any key
-you saved. None of it is encrypted. Treat the folder as you would treat the data itself.
+The workspace holds a copy of your CSV, the exact text of every request, every answer, and any key
+you saved. Attached files stay where they are and are not copied. None of it is encrypted. Treat
+the folder as you would treat the data itself.
 
 When GenMaster creates a workspace it adds a `.gitignore` that keeps the data, the runs and the key
 out of version control. If the folder already had a `.gitignore`, GenMaster leaves it alone, so
