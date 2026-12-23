@@ -33,12 +33,14 @@ $ genmaster run start mixed --recipe summary --dry-run
 ◆ GenMaster · Run Preview
 
 ▶ Run
-  Sending  5 of 5 rows from source.csv
-           recipe chosen per row by column recipe; blank cells use summary
-           summary: 3 rows (0 named)
-           nosuch: 1 rows (1 named), no such recipe
-           reviews: 1 rows (1 named)
-  Run      summary-production-20261223-142216 (new)
+  Sending    5 of 5 rows from source.csv
+             recipe chosen per row by column recipe; blank cells use summary
+             summary: 3 rows (0 named)
+             nosuch: 1 rows (1 named), no such recipe
+             reviews: 1 rows (1 named)
+  Will fail  1 row, without being sent
+             0004: the project has no recipe named nosuch
+  Run        summary-production-20261223-171546 (new)
 [...]
 ```
 
@@ -51,8 +53,8 @@ $ genmaster run start mixed --recipe summary --dry-run
 - A [sample run](compare.md) ignores the column, so that compared recipes see the same rows.
 - [Gemini batch](batch.md) needs a single recipe and refuses a run that resolves to more.
 
-To stop choosing by row, run `genmaster project configure mixed --section defaults`, choose
-**Clear** for the recipe column and **Keep current** for the other two.
+To stop choosing by row, run `genmaster project configure mixed --section defaults`, tick the recipe
+column and choose **Clear**.
 
 ## Change provider settings for one row
 

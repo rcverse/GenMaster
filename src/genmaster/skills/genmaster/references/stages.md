@@ -172,9 +172,9 @@ Estimate duration from the pilot's elapsed time scaled to the row count, and say
 ## Monitor without touching the provider
 
 `run status PROJECT RUN` reads local state: run state, counts by job status, next action.
-While the run is executing it shows `run_state: running` and `next_action: wait`. A row with a
-durable dispatch and no terminal report can project as `failed_request` with
-`possibly_billed: true`; treat it as in flight and read status again after the execution ends.
+While the run is executing it shows `run_state: running` and `next_action: wait`, and a row
+waiting for its answer counts as `sending`. If the process that sent it dies, the row reads as
+`failed_request` with `possibly_billed: true`.
 `run inspect PROJECT RUN --job JOB` shows the attempt's dispatch evidence. To stop a synchronous
 run, `run stop PROJECT RUN` drains in-flight requests and waits for the run to release its lock;
 finished rows are kept.
