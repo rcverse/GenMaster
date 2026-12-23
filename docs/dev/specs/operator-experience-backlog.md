@@ -1,7 +1,7 @@
 # Operator experience: what the website and documentation work exposed
 
-Status: backlog for a dedicated thread. Nothing here is approved; each change needs the
-owner's decision. Findings were checked against 0.2.0 on 23 December 2026 with a local
+Status: in progress on the branch `product-fixes`. [Decisions](#decisions) lists what the owner has
+agreed; anything else here still needs a decision. Findings were checked against 0.2.0 on 23 December 2026 with a local
 stand-in and throwaway workspaces, so nothing was sent to a provider. The first part is about
 what a user needs to see. [Defects and mismatches](#defects-and-mismatches) lists faults found by
 running every command for the documentation.
@@ -92,11 +92,6 @@ Paths are under `src/genmaster/` unless stated. **Twice** means reproduced in tw
 **once** in one, and **code** means read only. "Page" names the documentation that carries a warning
 or workaround, to change when the fault is fixed.
 
-### Fix first: money, data or secrets
-
-| ID | Fault | Reproduce | Where | Evidence | Page |
-|---|---|---|---|---|---|
-
 ### The preview says less, or other, than what happens
 
 These add to candidate 3 below.
@@ -151,6 +146,8 @@ Checked against a local stand-in only, never against Google.
   saved column order makes later single-column options fail.
 - **D37.** An installed skill that no longer matches the package gives no warning, and no command
   uninstalls it.
+- **D38.** `recipe duplicate` to a taken name advises `--to`, which does not exist. The new name is a
+  positional argument (`project/service.py`). Once.
 
 ### Help and documentation against behaviour
 
@@ -168,8 +165,6 @@ The documentation describes what 0.2.0 does. Help text is unchanged.
 | M9 | `run apply --id ID --yes` is the only way to spend, in the skill | A rule for agents. `--yes` on a sending command also spends |
 
 ## Candidates, in suggested order
-
-D1 to D13 come before these: they can cost a user money, answers or a secret.
 
 1. **Show one finished request in the preview.** For example `--show-row ID`, printing the
    assembled prompt, file names and schema. Row text is the user's data, so it must stay opt-in,
@@ -191,24 +186,25 @@ D1 to D13 come before these: they can cost a user money, answers or a secret.
 Items 1 and 2 come first because they fill the two empty rows in the table above, and because
 the skill can only be simplified once the CLI shows these things itself.
 
-## Questions for the owner
+## Decisions
 
-- Is showing the finished request worth a new flag, given that the command surface is settled?
-- Should an agent see row text in a preview by default when the user has already allowed reading?
-- Do field names in saved recipes change, or only the labels people see?
-- For M1, M2 and M3, should the code change to what the guide used to promise, or does the behaviour
-  stand? If it stands, correct `AGENTS.md`, the help and the messages.
+Agreed on 23 December 2026:
 
-## How to start
+- **Finished request:** `--show-row` on previews. It is display only and never saved in the preview
+  file. An agent uses it once the user has allowed reading, not by default.
+- **Answers beside rows:** `run inspect --answers`, not a new command. It also covers one-recipe
+  sample runs.
+- **Names:** labels change, saved field names do not.
+- **M2 stands:** correct the help. **M3 changes:** `run export` asks at a terminal.
+- **D30:** `run accept` brings back a skipped row that already has an answer.
+- **Order:** the preview faults with candidates 1 to 3, then the batch, message and help faults.
+- **Not in this round:** candidates 4 to 8, D35, D36 and D37. The adjustable request timeout comes
+  first in the next one, because a slow Gemini tier can time out after it is charged.
 
-1. Read this file, `AGENTS.md`, the packaged skill, and `deferred-work.md` for overlaps (A7, C4
-   and the sample-run reader). Start with D1 to D13. Each needs a failing test first, and a change to
-   the page named beside it.
-2. Settle the questions above before writing code.
-3. Prototype items 1 and 2 as printed output only, using the caffeine example, and judge them
-   with the owner.
-4. Compare the current and revised skill on the same few tasks. `tests/e2e/agent_eval.py`
-   already prepares fixtures and grades evidence. Running agents uses quota, so ask first.
+Prototype candidates 1 and 2 as printed output on the caffeine example, and judge them with the
+owner, before building them. Compare the current and revised skill on the same few tasks.
+`tests/e2e/agent_eval.py` already prepares fixtures and grades evidence. Running agents uses quota,
+so ask first.
 
 ## Limits of this evidence
 
