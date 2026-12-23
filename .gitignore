@@ -25,3 +25,6 @@ __pycache__/
 .impeccable/mocks/
 .impeccable/review/
 .impeccable/fonts/
+
+# Documentation working notes: investigation, progress and tool trials
+/.docs-work/
