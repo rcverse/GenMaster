@@ -62,8 +62,8 @@ uses the project's default recipe, or the most recently created one. `--limit N`
 rows and keeps the rest pending in the same run.
 
 A run copies the rows and the recipe, so later edits do not change it. `--yes` without a saved
-preview has no protection against running twice. Run names are exact to the second, so start runs
-of one recipe one at a time.
+preview has no protection against running twice. A run started in the same second as another of its
+recipe gets `-2` at the end of its name.
 
 ## genmaster run one-shot
 

@@ -1390,7 +1390,7 @@ def execute_project_batch_run(
     )
     return BatchRunSubmission(
         run_root=run_root,
-        run_name=plan.run_name,
+        run_name=run_root.name,
         manifest=result.manifest,
         failed_request_job_ids=result.failed_request_job_ids,
     )

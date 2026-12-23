@@ -151,10 +151,8 @@ happened. If the ID was never applied, the command fails with `Permission requir
 nothing. It never sends rows that are still waiting. For those, preview `run resume`. Use a saved
 preview rather than `--yes` on `run start`.
 
-Never start two runs of one recipe in the same second. Run names are made from the time, so
-the second fails with `Run '...' already exists.` Start them one at a time. If it has
-happened, make a new preview. Do not apply the failed ID again, because it reports the
-other run as its own.
+Take the run's name from the result, not from the preview. Names are made from the time, so a run
+started in the same second as another of its recipe gets `-2` added.
 
 ## Keys in CI
 

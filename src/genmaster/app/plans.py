@@ -378,6 +378,14 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                 "Applied plan has missing run artifacts; replay cannot create replacements. "
                 "Inspect remaining artifacts, then preview new work separately."
             )
+        if command in {"run.start", "run.one-shot"}:
+            owner = read_run_record(Path(root)).get("plan_id")
+            if owner != plan_id:
+                raise ValueError(
+                    f"Plan {plan_id!r} never sent anything. Two runs started in the same second, "
+                    f"and an earlier GenMaster recorded this one against {Path(root).name}, which "
+                    "belongs to the other. Preview again with --dry-run."
+                )
     return trace
 
 

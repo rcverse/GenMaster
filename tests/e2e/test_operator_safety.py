@@ -671,3 +671,49 @@ def test_a_project_whose_batch_is_lost_can_be_deleted_without_paying(
     operator.ok("project", "reset", "demo", "--force")
 
     assert not batch_run.exists()
+
+
+def _runs(project_root: Path) -> list[str]:
+    return sorted(path.name for path in (project_root / "runs").iterdir() if path.is_dir())
+
+
+def test_two_runs_started_in_the_same_second_are_both_created(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    monkeypatch.setattr("genmaster.app.runs.utc_timestamp", lambda: "20261223-120000")
+    saved = [operator.preview("run", "start", "demo") for _ in range(2)]
+
+    names = [
+        operator.data("run", "apply", "--id", plan_id, "--yes")["run_name"] for plan_id in saved
+    ]
+    names.append(operator.data("run", "start", "demo", "--yes")["run_name"])
+
+    first = "summary-production-20261223-120000"
+    assert names == [first, f"{first}-2", f"{first}-3"]
+    assert _runs(root) == names
+    assert len(fake_provider.CALLS) == 3
+    for plan_id, name in zip(saved, names, strict=False):
+        assert operator.data("run", "apply", "--id", plan_id)["run_name"] == name
+    operator.ok("run", "export", "demo", names[1])
+
+
+def test_an_id_recorded_against_another_previews_run_is_not_reported_as_applied(
+    operator: Operator,
+) -> None:
+    """GenMaster 0.2.0 wrote this record when two runs started in the same second."""
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    lost = operator.preview("run", "start", "demo")
+    run = operator.run("demo")
+    record = {"event": "applied", "id": lost, "at": "2026-12-23T12:00:00Z", "route": "yes",
+              "runs": [str(run.resolve())]}
+    with (operator.workspace / "plans" / f"{lost}.jsonl").open("a") as handle:
+        handle.write(json.dumps(record) + "\n")
+
+    for command in (["run", "apply", "--id", lost], ["run", "apply", "--id", lost, "--yes"]):
+        refused = operator.data(*command)
+        assert "never sent anything" in refused["message"]
+        assert run.name in refused["message"]
+    assert len(fake_provider.CALLS) == 1

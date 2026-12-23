@@ -8,7 +8,7 @@ import os
 import shutil
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from shutil import copy2
 from typing import Any, Literal
@@ -270,9 +270,20 @@ def create_run_once(
                 "The previously matched keyed run no longer exists. "
                 "Preview a new creation with --dry-run and apply it after approval."
             )
+        # Names come from a clock with one-second steps, so settle on a free one here, under
+        # the lock, before anything records where this run will be.
+        request = replace(request, run_name=_free_run_name(request))
         if before_publish:
             before_publish(request.project_root / "runs" / request.run_name)
         return RunCreation(_create_run(request), True)
+
+
+def _free_run_name(request: RunCreateRequest) -> str:
+    paths = ProjectPaths.for_root(request.project_root)
+    name, counter = request.run_name, 2
+    while paths.run_root(name).exists():
+        name, counter = f"{request.run_name}-{counter}", counter + 1
+    return name
 
 
 def create_run(request: RunCreateRequest) -> Path:

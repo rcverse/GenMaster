@@ -78,7 +78,7 @@ Nothing has been sent when you see these.
 | `Previewed intent changed; preview again with --dry-run before spending.` and other `intent changed` or `changed after planning` messages | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |
 | `Saved preview uses` a retired format name, shape or arguments | The preview is from an older version. | Preview again. |
 | `Applied plan has missing run artifacts` | The preview was applied and its run folder has since gone. | Find out what happened to the run before you send again. |
-| `Run 'NAME' already exists.` | Two runs of one recipe started in the same second. | Check `run list`, then preview again. |
+| `Plan 'ID' never sent anything.` | GenMaster 0.2.0 started two runs in the same second and kept only one. | Preview again. |
 
 ## While rows are being sent
 

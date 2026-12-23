@@ -98,7 +98,6 @@ or workaround, to change when the fault is fixed.
 |---|---|---|---|---|---|
 | D9 | An XLSX export, the default, cuts cells at 32,767 characters and drops control characters without a warning. | Answer longer than the limit | `runs/export.py:507` | once | `how-to/export.md`, `data-and-cost.md` |
 | D10 | After `--rerun-resolved` fails on a completed row, the export carries the earlier answer and reports `Partial no`. | Rerun a completed row against a failing stand-in, then export | `runs/state.py:58` | once | `how-to/export.md` |
-| D12 | Two runs of one recipe applied in the same second collide. The second fails, but its plan is recorded as applied to the other run, and replaying it reports that run as its own. | Apply two saved previews at once | `app/runs.py:1107` | once | `how-to/scripts.md` |
 
 ### The preview says less, or other, than what happens
 
