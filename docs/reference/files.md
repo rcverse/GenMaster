@@ -5,7 +5,7 @@ them, says which you may edit and shows how to read what was sent and what came 
 
 ## The workspace
 
-This is the workspace of the [tutorial](../tutorial.md) after its production run and two sample
+This is the workspace of [Your first run](../tutorial.md) after its production run and two sample
 runs, with some repeated files left out:
 
 ```text
@@ -50,20 +50,31 @@ A project may also have `.env`, and a Gemini batch run has a `batch/` folder.
 | --- | --- | --- | --- |
 | `.gitignore` | Rules that keep keys, data, runs and previews out of Git. Written once, never replaced. | Yes | Removing a rule can commit your key or data. |
 | `plans/ID.jsonl` | One saved preview, and whether it was applied. | No | A deleted preview cannot be applied or looked up by its ID. |
-| `project.yaml` | The project's [settings](settings.md). | Yes | Unknown keys are dropped at the next update. A syntax error in one file stops `project list` for all. |
+| `project.yaml` | The project's [settings](settings.md#projectyaml). | Yes | Unknown keys are dropped at the next update. A syntax error in one file stops `project list` for all. |
 | `.env` | Keys, one `NAME=value` per line. | Yes | A removed key has to be set again. |
-| `inputs/source.csv` | The project's copy of your data. | With care | Read the notes below this table. |
+| `inputs/source.csv` | The project's copy of your data. | With care | Read the notes under this table. |
 | `sample_set.yaml` | The seed, the chosen row positions and a fingerprint of the data. | No | The set chooses other rows or cannot be read. |
 | `subset.csv` | A copy of the chosen rows, for you to read. | No | Sample runs take rows from `source.csv`, so an edit here changes nothing. |
-| `recipes/NAME/` | `recipe.yaml`, prompt files and schema. | Yes | Later runs use the change. An unknown key in `recipe.yaml` is refused. |
+| `recipe.yaml` | One recipe's [settings](settings.md#recipeyaml), in `recipes/NAME/`. | Yes | Later runs use the change. An unknown key is refused. |
+| `recipes/NAME/` | The recipe's prompt files and schema, beside `recipe.yaml`. | Yes | Later runs use the change. |
 | `run.json` | The run's name, type, recipe, data fingerprint and first approval. | No | The run can no longer be read. |
 | `jobs.jsonl` | One line for each row the run froze, with every column. | No | The run can no longer be read or resumed. |
 | `events.jsonl` | Every request, answer and decision. | No | Answers are lost, or the run is refused. |
+| `events.jsonl.torn-DATE-TIME` | A kept copy of a [damaged last line](#damaged-or-incomplete-last-lines). | No need | Only the copy is lost. |
 | `frozen/` | The recipe, prompts and schema the run used. | No | `status`, `inspect`, `export` and `resume` refuse the run. |
-| `run.log` | A readable log, in local time. | No need | Only the log is lost. |
-| `exports/` | The files made by [export](../how-to/export.md). | Yes | Nothing else depends on them. Export again. |
-| `compare/` | Comparison workbooks and a manifest for each. | Yes | Nothing else depends on them. |
-| `.genmaster.lock` | Stops two commands writing at once. It stays after a run. | No | Never delete it to get past a lock error. |
+| `run.log` | A readable log, in local time. `logging.file_path` can rename it. | No need | Only the log is lost. |
+| `batch_input.jsonl` | The requests of a [Gemini batch](../how-to/batch.md), in `batch/`, with your row data. | No | A batch that is not yet submitted may not be able to continue. |
+| `batch_results.jsonl` | The result file downloaded from Google, in `batch/`. | No | You lose the copy of what Google returned. |
+| `exports/` | The files made by [export](../how-to/export.md), named `RUN-export-DATE-TIME`. | Yes | Nothing else depends on them. Export again. |
+| `comparison.xlsx` | A [comparison](../how-to/compare.md) workbook, in `compare/DATE-TIME/`. | Yes | Nothing else depends on it. |
+| `compare_manifest.json` | The record of one comparison, beside its workbook. | No need | Only the record is lost. |
+| `.genmaster.lock` | Stops two commands writing at once. | No | Read the note under this table. |
+| `.genmaster.stop` | A request from `run stop`. It exists while the stop is waiting. | No | The stop request is lost. |
+| `GENMASTER.md` | A coding agent's [own record](../how-to/agent.md), in your task folder. GenMaster does not write it. | With care | The next agent session loses what was agreed. |
+
+`.genmaster.lock` stays in a project or run folder after the command ends. The file alone blocks
+nothing, because the operating system releases the lock when the process exits, even after a crash.
+Never delete it to get past a lock error: the error means another command is still running.
 
 Changing `source.csv` affects later runs only, since each run has its own rows. It also has
 these effects:
@@ -75,9 +86,6 @@ these effects:
 
 You edit this file to add rows to a project made with `--column` or `--empty-source`.
 
-Two other files can appear in a run folder. `.genmaster.stop` exists while `run stop` is
-waiting. `events.jsonl.torn-DATE-TIME` is a kept copy of a damaged last line.
-
 `run.json` is written when the run is made and never changed. Labels, later approvals and anything
 else that happens to the run go to `events.jsonl`, so the `label`, `execution_mode` and
 `execution_stop` in `run.json` can be out of date. Ask [`run
@@ -88,7 +96,7 @@ status`](../commands/run.md#genmaster-run-status) for the current state.
 A preview made with `--dry-run` is one file in `plans/`, named by its ID. Its first line is a
 `previewed` record with the command, its arguments, a fingerprint of what would be sent and the
 preview itself. Applying it adds an `applied` record with the time and the run folders. That
-record is why an ID sends only once. See [Preview, run and resume](../how-to/run.md).
+record is why an ID sends only once. See [Try a few rows](../how-to/try.md#approve).
 
 ## events.jsonl
 
@@ -128,6 +136,27 @@ lines. Each line is one JSON object with these keys:
 
 Each `dispatched` line is one call to the provider. Count these, not rows or attempts, when you
 want to know how many requests were made.
+
+### Evidence for `possibly_billed`
+
+`possibly_billed` says that the provider may have charged for an attempt. `run inspect PROJECT RUN
+--job ID` shows it for each attempt of one row:
+
+```bash
+genmaster run inspect review screening --job 0005
+```
+
+It is worked out from the lines of `events.jsonl`, so this file holds the evidence. Read the
+`dispatched`, `response_received`, `finished` and `recovered` lines of the attempt:
+
+```bash
+jq -c 'select(.job_id=="0005") | {attempt_id, event, data}' events.jsonl
+```
+
+An attempt that got an answer back is possibly billed. So is one that was dispatched and has no
+clear result, as after a crash, a timeout or a server error. A request that was never sent is not,
+and nor is one the provider declined with a 4xx reply other than 408, 409 or 425. [Statuses and retries](statuses.md#outcomes) lists each
+case.
 
 ### One row from start to finish
 

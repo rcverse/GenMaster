@@ -15,7 +15,7 @@ GenMaster sends requests only to the provider named in the recipe. Each request 
   [extra request fields](how-to/provider.md#pass-other-fields-with-extras) you added.
 
 The preview lists the columns, the service and the settings. To see the finished request for one row
-as well, with all its text, add [`--show-row`](how-to/run.md#see-one-finished-request).
+as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request).
 
 With the `gemini` format, attached files are uploaded to Google's Files API before the request.
 GenMaster asks Google to delete them afterwards. If that fails, they stay until Google expires

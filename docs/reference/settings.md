@@ -1,4 +1,4 @@
-# Project and recipe settings
+# Settings
 
 Every project has a `project.yaml`, and every recipe a `recipe.yaml`. This page lists each key,
 its default and the command that changes it.
@@ -51,7 +51,7 @@ want to keep.
 ## recipe.yaml
 
 It is at `genmaster/projects/PROJECT/recipes/NAME/recipe.yaml`, beside copies of the prompt and
-schema files. This is the [tutorial](../tutorial.md) recipe:
+schema files. This is the recipe of [Your first run](../tutorial.md):
 
 ```yaml
 recipe:
@@ -104,7 +104,7 @@ options belong to `update`.
 | `schema.schema_mode` | `schema-in-request` or `schema-in-prompt` | `schema-in-request` | `--schema-mode` | |
 | `schema.schema_file` | the schema | empty | `--schema` | `--no-structured-output` |
 | `generation.api_format` | `gemini`, `openai-responses` or `openai-chat` | `gemini` | `--api-format` | |
-| `generation.model` | model name | see below | `--model` | |
+| `generation.model` | model name | `gemini-3.8-flash`, `gemini` only | `--model` | |
 | `generation.base_url` | address of the service | the provider's own | `--base-url` | `--clear-base-url` |
 | `generation.api_key_env` | variable holding the key | required | `--api-key-env` | |
 | `generation.max_output_tokens` | longest answer, 1 or more | not sent | `--max-output-tokens` | `--clear-max-output-tokens` |
@@ -115,23 +115,23 @@ options belong to `update`.
 | `generation.strict_schema` | ask for strict schema enforcement | `false` | `--strict-schema` | `--no-strict-schema` |
 | `generation.extra_body` | extra request fields | `{}` | `--extra-body`, `--extra-body-file` | `--extra-body '{}'` |
 
-The default model applies to `gemini` only. It is the one `genmaster recipe create --help`
-prints, at present `gemini-3.8-flash`. The other formats need `--model`. The level settings
+The default model is the one `genmaster recipe create --help` prints, and applies to `gemini`
+only. The other formats need `--model`. The level settings
 accept any non-empty text, and `"none"` is sent as a value.
 
 ## Settings by API format
 
 The request field each setting becomes. A refused setting stops the recipe being saved.
-`concurrency` and `retry_count` are used by GenMaster and never sent.
+`generation.concurrency` and `generation.retry_count` are used by GenMaster and never sent.
 
 | Setting | gemini | openai-responses | openai-chat |
 |---|---|---|---|
-| `max_output_tokens` | `generation_config.max_output_tokens` | `max_output_tokens` | `max_tokens` |
-| `thinking_level` | `generation_config.thinking_level` | `reasoning.effort` | `reasoning_effort` |
-| `media_resolution` | `resolution` on image, video and PDF parts | refused | refused |
-| `strict_schema` | refused | `text.format.strict` | `response_format.json_schema.strict` |
-| schema, in request | `response_format` | `text.format` | `response_format` |
-| instructions | `system_instruction` | `instructions` | a `system` message |
+| `generation.max_output_tokens` | `generation_config.max_output_tokens` | `max_output_tokens` | `max_tokens` |
+| `generation.thinking_level` | `generation_config.thinking_level` | `reasoning.effort` | `reasoning_effort` |
+| `generation.media_resolution` | `resolution` on image, video and PDF parts | refused | refused |
+| `generation.strict_schema` | refused | `text.format.strict` | `response_format.json_schema.strict` |
+| `schema.schema_file`, sent in the request | `response_format` | `text.format` | `response_format` |
+| `prompt.system_prompt_file`, the instructions | `system_instruction` | `instructions` | a `system` message |
 
 The `gemini` and `openai-responses` formats also send `store: false`. It asks the provider not
 to keep the request and is no guarantee. `openai-chat` and [Gemini batch](../how-to/batch.md)
@@ -140,39 +140,22 @@ send no `store` field. Gemini batch spells the thinking field
 
 ## Extras that are refused
 
-GenMaster checks extras when you save the recipe, and again for each row's [own
-extras](../how-to/per-row.md). It refuses these:
+Extras are the request fields in `generation.extra_body`. GenMaster checks them when you save the
+recipe, and again for each row's [own extras](../how-to/per-row.md). "yes" means the format refuses
+the field.
 
-| Refused | gemini | openai-responses | openai-chat |
-|---|---|---|---|
-| `extra_headers`, `extra_query`, `extra_body`, `timeout` | yes | yes | yes |
-| `tools` | yes | yes | yes |
-| `model` | yes | yes | yes |
-| `input` | yes | yes | |
-| `system_instruction` | yes | | |
-| `instructions` | | yes | |
-| `messages` | | | yes |
-| `store` | yes | yes | |
-| `stream`, unless `false` | yes | yes | yes |
-| `background`, unless `false` | yes | yes | |
-| `tool_choice`, `parallel_tool_calls`, `stream_options` | | yes | yes |
-| `functions`, `function_call`, `modalities`, `audio` | | | yes |
-| `n`, unless `1` | | | yes |
-| `conversation`, `previous_response_id`, `prompt` | | yes | |
-| `agent`, `agent_config`, `previous_interaction_id` | yes | | |
-| `environment`, `cached_content`, `webhook_config` | yes | | |
-
-For `gemini`, these are refused too: `response_mime_type`, any `response_modalities` other than
-`["text"]`, and `tool_choice`, `image_config`, `speech_config` or `video_config` inside
-`generation_config`.
-
+| Extra | gemini | openai-responses | openai-chat | Allowed when |
+|---|---|---|---|---|
+| `extra_headers` | yes | yes | yes | |\n| `extra_query` | yes | yes | yes | |\n| `extra_body` | yes | yes | yes | |\n| `timeout` | yes | yes | yes | |\n| `tools` | yes | yes | yes | |\n| `model` | yes | yes | yes | |\n| `input` | yes | yes | | |\n| `system_instruction` | yes | | | |\n| `instructions` | | yes | | |\n| `messages` | | | yes | |\n| `store` | yes | yes | | |\n| `stream` | yes | yes | yes | `false` |\n| `background` | yes | yes | | `false` |\n| `tool_choice` | | yes | yes | |\n| `parallel_tool_calls` | | yes | yes | |\n| `stream_options` | | yes | yes | |\n| `functions` | | | yes | |\n| `function_call` | | | yes | |\n| `modalities` | | | yes | |\n| `audio` | | | yes | |\n| `n` | | | yes | `1` |\n| `conversation` | | yes | | |\n| `previous_response_id` | | yes | | |\n| `prompt` | | yes | | |\n| `agent` | yes | | | |\n| `agent_config` | yes | | | |\n| `previous_interaction_id` | yes | | | |\n| `environment` | yes | | | |\n| `cached_content` | yes | | | |\n| `webhook_config` | yes | | | |\n| `response_mime_type` | yes | | | |\n| `response_modalities` | yes | | | `["text"]` |\n| `generation_config.tool_choice` | yes | | | |\n| `generation_config.image_config` | yes | | | |\n| `generation_config.speech_config` | yes | | | |\n| `generation_config.video_config` | yes | | | |\n
 Some extras are refused only in combination with a setting:
 
-- A thinking field while `thinking_level` is set, or a length field while `max_output_tokens`
-  is set.
-- Both `max_tokens` and `max_completion_tokens`.
-- A response format while the schema goes in the request. At other times only the plain JSON
-  object mode is allowed, never a schema.
+- A thinking field while `generation.thinking_level` is set, or a length field while
+  `generation.max_output_tokens` is set.
+- Both `max_tokens` and `max_completion_tokens` in `openai-chat`.
+- A response format, `response_format` or `text.format`, while the schema goes in the request. At
+  other times a schema is still refused. `gemini` then allows one entry,
+  `{"type": "text", "mime_type": "application/json"}`, and the OpenAI formats allow the `text` and
+  `json_object` types.
 - In the OpenAI formats, `prompt_cache_options.prewarm` and
   `prompt_cache_options.comparison_response_id`.
 

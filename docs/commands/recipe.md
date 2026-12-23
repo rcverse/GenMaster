@@ -1,16 +1,19 @@
-# Recipe commands
+# `genmaster recipe`
 
 A recipe is the saved setup for a run: the prompt, the columns to send, the model and how to run
-it. For how to write one, see [Write a recipe](../how-to/recipe.md).
+it. These commands create, read, change and copy recipes. For the job in order, see [Write a
+recipe](../how-to/recipe.md).
 
-None of these commands sends anything to a provider or reads your API key. Each recipe is a
-folder, `projects/PROJECT/recipes/NAME/`, holding `recipe.yaml` and copies of its prompt and
-schema files.
+Each recipe is a folder, `projects/PROJECT/recipes/NAME/`, holding `recipe.yaml` and copies of its
+prompt and schema files. No command on this page sends anything to a provider or reads your API
+key.
 
 No command removes a recipe, because runs refer to the recipe they came from. To replace one,
 create another under a new name.
 
 ## `genmaster recipe create`
+
+Saves a new recipe in a project: its prompt, columns, model and settings.
 
 <!-- cli: genmaster recipe create -->
 
@@ -72,18 +75,21 @@ genmaster recipe create review v2 --prompt-mode default \
 
 <!-- /cli -->
 
-The files you name are copied into the recipe as `system_prompt.txt`, `user_suffix.txt`,
-`prompt.txt` and `schema.json`. Later edits to your originals are not seen. `--api-key-env` is
-required, although the table above does not mark it. Columns must exist in the project's data.
-An existing name is refused.
+**Result.** A recipe folder. The files you name are copied into it as `system_prompt.txt`,
+`user_suffix.txt`, `prompt.txt` and `schema.json`. Later edits to your originals are not seen.
 
-The settings are checked against the API format before anything is saved. See
-[Connect a provider](../how-to/provider.md) for formats, models and extra fields,
-[Get structured answers](../how-to/structured-answers.md) for the schema options and
-[Vary the recipe by row](../how-to/per-row.md) for `--provider-options-field`. The saved file is
-described in [Project and recipe settings](../reference/settings.md).
+`--api-key-env` is required, although the table above does not mark it. Columns must exist in the
+project's data. An existing name is refused. The settings are checked against the API format
+before anything is saved.
+
+See also: [Write a recipe](../how-to/recipe.md), [Connect a model](../how-to/provider.md) for
+formats, models and extra fields, [Get structured answers](../how-to/structured-answers.md) for
+the schema options, [Vary the recipe by row](../how-to/per-row.md) for
+`--provider-options-field`, [Settings](../reference/settings.md) for the saved file.
 
 ## `genmaster recipe list`
+
+Lists a project's recipes.
 
 <!-- cli: genmaster recipe list -->
 
@@ -105,9 +111,13 @@ genmaster recipe list review
 
 <!-- /cli -->
 
-Prints each recipe's name, prompt mode, model and whether its answers are structured.
+**Result.** Each recipe's name, prompt mode, model and whether its answers are structured.
+
+See also: [`recipe show`](#genmaster-recipe-show) for one recipe.
 
 ## `genmaster recipe show`
+
+Shows one recipe's settings and file names.
 
 <!-- cli: genmaster recipe show -->
 
@@ -130,10 +140,15 @@ genmaster recipe show review v2
 
 <!-- /cli -->
 
-Prints every setting and the names of the recipe's files. It does not print the text of the
+**Result.** Every setting and the names of the recipe's files. It does not print the text of the
 prompt or schema.
 
+See also: [Try a few rows](../how-to/try.md#see-one-finished-request) to read the finished request
+for a row, [Settings](../reference/settings.md).
+
 ## `genmaster recipe update`
+
+Changes the settings or files of a saved recipe.
 
 <!-- cli: genmaster recipe update -->
 
@@ -173,11 +188,11 @@ genmaster recipe update review v2 --concurrency 2
 
 | Answers | What it does |
 | --- | --- |
-| `--structured-output` / `--no-structured-output` | Enable or disable structured output; `--schema` supplies its schema. Default: `--no-structured-output`. |
+| `--structured-output` / `--no-structured-output` | Enable or disable structured output; `--schema` supplies its schema. |
 | `--schema PATH` | Replace the structured-output JSON schema. |
 | `--schema-mode MODE` | Change schema delivery mode; omission preserves the saved value. One of `schema-in-request`, `schema-in-prompt`. |
 | `--clear-schema` | Clear the saved schema; cannot be combined with `--schema`. |
-| `--strict-schema` / `--no-strict-schema` | Enable or disable strict structured-schema requests. Default: `--no-strict-schema`. |
+| `--strict-schema` / `--no-strict-schema` | Enable or disable strict structured-schema requests. |
 
 | Provider | What it does |
 | --- | --- |
@@ -202,9 +217,12 @@ genmaster recipe update review v2 --concurrency 2
 
 <!-- /cli -->
 
-Options you leave out stay as they are, and the result is checked as a new recipe would be.
-Repeatable column options and extras replace what was saved. Setting and clearing the same
-thing in one command is refused.
+**Result.** The recipe folder holds the change. Existing runs keep the recipe they started with.
+
+Options you leave out stay as they are. That includes `--structured-output` and
+`--strict-schema`: leaving them out keeps the saved value. The result is checked as a new recipe
+would be. Repeatable column options and extras replace what was saved. Setting and clearing the
+same thing in one command is refused.
 
 Some changes need a second option:
 
@@ -215,10 +233,14 @@ Some changes need a second option:
 | Turn them off on a strict recipe | `--no-strict-schema` |
 | Change API format | `--model` and `--api-key-env`; with a saved base URL, `--base-url` or `--clear-base-url` |
 
-Turning structured answers off with `--no-structured-output` removes the saved schema. Existing
-runs keep the recipe they started with.
+Turning structured answers off with `--no-structured-output` removes the saved schema.
+
+See also: [Write a recipe](../how-to/recipe.md), [`recipe duplicate`](#genmaster-recipe-duplicate)
+to keep the old version.
 
 ## `genmaster recipe duplicate`
+
+Copies a recipe's settings and files under a new name.
 
 <!-- cli: genmaster recipe duplicate -->
 
@@ -242,10 +264,16 @@ genmaster recipe duplicate review v2 v3
 
 <!-- /cli -->
 
-Copies a recipe's settings and files under a new name and leaves the source unchanged. The
-target must not exist. A source recipe that would no longer pass the checks is not copied.
+**Result.** A new recipe folder. The source is unchanged.
+
+The target must not exist. A source recipe that would no longer pass the checks is not copied.
+
+See also: [`recipe update`](#genmaster-recipe-update), [Compare
+recipes](../how-to/compare.md).
 
 ## `genmaster recipe configure`
+
+Creates a recipe, or edits it if the name exists, by asking questions.
 
 <!-- cli: genmaster recipe configure -->
 
@@ -268,9 +296,10 @@ genmaster recipe configure review v2
 
 <!-- /cli -->
 
-Creates the recipe, or edits it if the name exists, by asking questions in a terminal. It shows
-the result and asks before saving. It cannot set extra fields. Use [`recipe
-update`](#genmaster-recipe-update) with `--extra-body`.
+**Result.** The saved recipe. It needs a terminal, and it shows the result and asks before saving.
 
 The file lists show files in the current folder. When editing, choose a section and then the
-fields to change, using the space bar to tick each one.
+fields to change, using the space bar to tick each one. It cannot set extra fields. Use [`recipe
+update`](#genmaster-recipe-update) with `--extra-body`.
+
+See also: [Write a recipe](../how-to/recipe.md), [`setup`](workspace.md#genmaster-setup).

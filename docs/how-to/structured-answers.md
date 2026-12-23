@@ -1,14 +1,17 @@
 # Get structured answers
 
-Use a schema when you want the same named parts from every row, such as a decision and a
-reason, and not free text. Each answer must then be a JSON object that fits your schema.
-GenMaster checks it on your computer and gives each property its own column in the export. You
-need a [project](data.md) and an [instruction file](recipe.md).
+At the end you have answers with the same named parts in every row, such as a decision and a reason.
+Each answer is a JSON object that fits your schema, GenMaster checks it on your computer, and each
+property gets its own column in the export. Use this when you want to sort, count or filter the
+answers instead of reading free text.
+
+It changes step 2, [Write a recipe](recipe.md), and the columns you get at step 6,
+[Export the answers](export.md). You need a [project](data.md) and an [instruction file](recipe.md).
 
 ## Write the schema and turn it on
 
 A schema is a [JSON Schema](https://json-schema.org/) in a `.json` file. This is
-[schema.json](../assets/schema.json) from the [tutorial](../tutorial.md):
+[schema.json](../assets/schema.json) from [Your first run](../tutorial.md):
 
 ```json
 {
@@ -29,6 +32,15 @@ genmaster recipe create review v2 --prompt-mode default \
   --prompt-instructions screen-v2.txt --field title --field abstract \
   --structured-output --schema schema.json --api-key-env GEMINI_API_KEY
 ```
+
+Then preview a few rows, as in [Try a few rows](try.md). This sends nothing:
+
+```bash
+genmaster run start review --recipe v2 --limit 4 --dry-run
+```
+
+The preview's `Answer` line reads `JSON, checked against the schema`. After you apply it, read the
+answers against their rows.
 
 The recipe keeps its own copy of the schema, so give the file again after you change it.
 `--no-structured-output` turns the check off and removes the copy.
@@ -96,22 +108,6 @@ $ genmaster run start review --recipe strict --limit 3 --dry-run
 
 Warnings do not block the run. Fix them, or turn strict mode off with `--no-strict-schema`.
 
-## When an answer fails
-
-The row gets the status `failed_validation`. The raw answer is kept in the run, the export does
-not include it, and GenMaster does not send the row again by itself. The provider may still
-charge for it. An answer cut off by a length limit fails too. `genmaster run inspect PROJECT RUN` gives
-the reason:
-
-```text
-0007: failed_validation · Structured output failed schema validation: 'probably' is not
-one of ['include', 'exclude', 'maybe'] (path: decision)
-```
-
-You cannot accept a structured answer that failed. [Deal with failed rows](failures.md) shows
-how to send a row again or skip it. A resumed run keeps its original schema, so to change the
-schema, update the recipe and start a new run. Try a few rows first with `--limit`.
-
 ## How properties become columns
 
 Each property at the top level of the schema is one export column, in the schema's order. A
@@ -125,3 +121,28 @@ do not want your own column in the export, save the columns you do want instead:
 ```bash
 genmaster project update review --source-column id --source-column abstract
 ```
+
+## When it goes wrong
+
+### An answer fails the check
+
+The row gets the status `failed_validation`. The raw answer is kept in the run, the export does not
+include it, and GenMaster does not send the row again by itself. The provider may still charge for
+it. An answer cut off by a length limit fails too. `genmaster run inspect PROJECT RUN` gives the
+reason:
+
+```text
+0007: failed_validation · Structured output failed schema validation: 'probably' is not
+one of ['include', 'exclude', 'maybe'] (path: decision)
+```
+
+- You cannot accept a structured answer that failed. [Deal with failed rows](failures.md) shows
+  how to send a row again or skip it.
+- A resumed run keeps its original schema. To change the schema, update the recipe and start a new
+  run. Try a few rows first with `--limit`.
+- The preview is refused because a property has the name of one of your columns. See
+  [How properties become columns](#how-properties-become-columns).
+
+The exact options are under [`recipe create`](../commands/recipe.md#genmaster-recipe-create),
+[`recipe update`](../commands/recipe.md#genmaster-recipe-update) and
+[`project update`](../commands/project.md#genmaster-project-update).

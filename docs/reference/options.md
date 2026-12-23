@@ -8,8 +8,6 @@ others go after it.
 
 ## `--abandon-batch`
 
-Form: `--abandon-batch`.
-
 In [`run resume`](../commands/run.md#genmaster-run-resume): Abandon and authorize re-spend with `--yes`. For submission_unknown, attest in the provider console that no live batch has this display name. For collection_failed, attest that provider work succeeded and you abandon its results and pay again.
 
 ## `--agent`
@@ -20,13 +18,9 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Install for one agent on
 
 ## `--allow-partial`
 
-Form: `--allow-partial`.
-
 In [`run export`](../commands/run.md#genmaster-run-export): Export while rows are pending or failed, leaving them out. Without it, a terminal asks and a script is refused.
 
 ## `--answers`
-
-Form: `--answers`.
 
 In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show answers beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data.
 
@@ -64,69 +58,47 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaf
 
 ## `--batch`
 
-Form: `--batch`.
-
 In [`run start`](../commands/run.md#genmaster-run-start): Use Gemini's asynchronous batch API for every row; collect results with run batch-collect.
 
 In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Use Gemini's asynchronous batch API; requires no media resolution. Collect with run batch-collect.
 
 ## `--clear-attachment-fields`
 
-Form: `--clear-attachment-fields`.
-
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear attachment columns; cannot be combined with `--attachment-field`.
 
 ## `--clear-base-url`
-
-Form: `--clear-base-url`.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the saved provider base URL.
 
 ## `--clear-fields`
 
-Form: `--clear-fields`.
-
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear selected fields; cannot be combined with `--field`.
 
 ## `--clear-max-output-tokens`
-
-Form: `--clear-max-output-tokens`.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the maximum-output-token limit.
 
 ## `--clear-media-resolution`
 
-Form: `--clear-media-resolution`.
-
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the media resolution.
 
 ## `--clear-prompt-instructions`
-
-Form: `--clear-prompt-instructions`.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Remove optional customized instructions; default instructions are required.
 
 ## `--clear-prompt-user`
 
-Form: `--clear-prompt-user`.
-
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Remove the optional default user suffix.
 
 ## `--clear-provider-options-field`
-
-Form: `--clear-provider-options-field`.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the per-row provider options column; cannot be combined with `--provider-options-field`.
 
 ## `--clear-schema`
 
-Form: `--clear-schema`.
-
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the saved schema; cannot be combined with `--schema`.
 
 ## `--clear-thinking-level`
-
-Form: `--clear-thinking-level`.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the reasoning level.
 
@@ -188,8 +160,6 @@ In [`run export`](../commands/run.md#genmaster-run-export): Repeatable output he
 
 ## `--dry-run`
 
-Form: `--dry-run`.
-
 In [`skill`](../commands/workspace.md#genmaster-skill): Show what would be installed without writing anything.
 
 In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../commands/run.md#genmaster-run-start), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Save a local preview without writing run artifacts or spending.
@@ -199,8 +169,6 @@ In [`run apply`](../commands/run.md#genmaster-run-apply): Recheck without saving
 In [`run resume`](../commands/run.md#genmaster-run-resume): Save a local resume preview without writing attempts or spending.
 
 ## `--empty-source`
-
-Form: `--empty-source`.
 
 In [`project create`](../commands/project.md#genmaster-project-create): Create an empty source with only the generated id and attachment columns; choose one source mode.
 
@@ -238,8 +206,6 @@ In [`project update`](../commands/project.md#genmaster-project-update): Relative
 
 ## `--force`
 
-Form: `--force`.
-
 In [`skill`](../commands/workspace.md#genmaster-skill): Grant permission to replace an installed skill that differs.
 
 In [`project reset`](../commands/project.md#genmaster-project-reset), [`project remove`](../commands/project.md#genmaster-project-remove): Grant destructive permission; required with `--no-input`.
@@ -265,8 +231,6 @@ Form: `--id ID`.
 In [`run apply`](../commands/run.md#genmaster-run-apply): Saved preview ID in this workspace. **Required.**
 
 ## `--install-completion`
-
-Form: `--install-completion`.
 
 In [`genmaster`](../commands/workspace.md#global-options): Install completion for the current shell.
 
@@ -312,8 +276,6 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change the 
 
 ## `--no-input`
 
-Form: `--no-input`.
-
 In [`genmaster`](../commands/workspace.md#global-options): Disable prompts without granting spend or destructive permission.
 
 ## `--output`
@@ -329,8 +291,6 @@ Form: `--percent PERCENT`.
 In [`sample-set create`](../commands/sample.md#genmaster-sample-set-create): Select PERCENT of rows (0 < PERCENT <= 100); mutually exclusive with `--rows`.
 
 ## `--print`
-
-Form: `--print`.
 
 In [`skill`](../commands/workspace.md#genmaster-skill): Print the skill with absolute reference paths; installs nothing.
 
@@ -396,13 +356,9 @@ In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name for the gen
 
 ## `--recursive`
 
-Form: `--recursive`.
-
 In [`project create`](../commands/project.md#genmaster-project-create): Include nested files; valid only when `--data` names a directory.
 
 ## `--rerun-resolved`
-
-Form: `--rerun-resolved`.
 
 In [`run resume`](../commands/run.md#genmaster-run-resume): Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. Execution still requires `--yes`.
 
@@ -433,8 +389,6 @@ Form: `--sample-set NAME`.
 In [`sample run`](../commands/sample.md#genmaster-sample-run): Sample set to use; omit to use the project's default or resolved selection.
 
 ## `--save-override`
-
-Form: `--save-override`.
 
 In [`run export`](../commands/run.md#genmaster-run-export): Save these selections for later exports of this run only.
 
@@ -474,8 +428,6 @@ In [`sample-set create`](../commands/sample.md#genmaster-sample-set-create): See
 
 ## `--show-completion`
 
-Form: `--show-completion`.
-
 In [`genmaster`](../commands/workspace.md#global-options): Show completion for the current shell, to copy it or customize the installation.
 
 ## `--show-row`
@@ -498,7 +450,7 @@ Form: `--strict-schema` / `--no-strict-schema`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Request strict schema enforcement; only relevant to structured output. Default: `--no-strict-schema`.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Enable or disable strict structured-schema requests. Default: `--no-strict-schema`.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Enable or disable strict structured-schema requests.
 
 ## `--structured-output`
 
@@ -506,7 +458,7 @@ Form: `--structured-output` / `--no-structured-output`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Enable or disable structured output; `--schema` supplies its schema. Default: `--no-structured-output`.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Enable or disable structured output; `--schema` supplies its schema.
 
 ## `--thinking-level`
 
@@ -524,19 +476,13 @@ In [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect): Bound 
 
 ## `--version`
 
-Form: `--version`.
-
 In [`genmaster`](../commands/workspace.md#global-options): Print the installed GenMaster version and exit.
 
 ## `--wait`
 
-Form: `--wait`.
-
 In [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect): Poll until the batch is collected, ends or needs your attention. Exits 0 only when it was collected.
 
 ## `--watch`
-
-Form: `--watch`.
 
 In [`run status`](../commands/run.md#genmaster-run-status): Redraw local status every second until Ctrl-C; needs a terminal.
 
@@ -547,8 +493,6 @@ Form: `--workspace PATH`.
 In [`genmaster`](../commands/workspace.md#global-options): GenMaster workspace directory. It contains the projects directory.
 
 ## `--yes`
-
-Form: `--yes`.
 
 In [`skill`](../commands/workspace.md#genmaster-skill): Grant permission to install; required headlessly.
 

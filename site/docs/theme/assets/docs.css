@@ -66,20 +66,23 @@
 .md-typeset h1 + p { font-size: 1.16rem; line-height: 1.34; max-width: 35rem; }
 .md-typeset h2 { font-size: clamp(1.45rem, 2.4vw, 1.8rem); font-weight: 640; line-height: 1.04; letter-spacing: -.033em; margin: 3.1rem 0 .75rem; }
 .md-typeset h3 { font-size: 1.1rem; font-weight: 680; line-height: 1.15; letter-spacing: -.018em; margin: 1.9rem 0 .45rem; }
+/* One option after another, in the list of all options */
+.md-typeset h2[id^="-"] { font-size: 1.25rem; margin: 2rem 0 .3rem; } .md-typeset h2[id^="-"] ~ p { font: 400 .8rem/1.45 var(--sans); max-width: 40rem; margin: .4em 0; }
 .md-typeset h4 { font-size: .92rem; font-weight: 680; margin: 1.3rem 0 .3rem; }
 .md-typeset :is(h1, h2, h3, h4) code { font: 700 .82em/1.15 var(--mono); letter-spacing: -.045em; color: inherit; background: none; padding: 0; overflow-wrap: anywhere; }
 .md-typeset .headerlink { color: var(--edge); } .md-typeset .headerlink:hover { color: var(--ink); }
 .md-typeset a:not(.headerlink) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; } .md-typeset a:hover { text-decoration-thickness: 2px !important; }
 .md-typeset img { border: 1px solid var(--edge); }
 .md-typeset :is(ul, ol) li { margin-bottom: .22em; } .md-typeset :is(ul, ol) li:has(> p) { margin-bottom: .6em; }
-/* The words to catch: a pale blue highlighter over bold text in a sentence */
-.md-typeset p > strong, .md-typeset li > strong { font-weight: 600; padding: .06em .2em .1em; margin: 0 -.2em; background: var(--pen) 0 55% / 100% 86% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-[data-md-color-scheme="slate"] .md-typeset :is(p, li) > strong:not(.lead) { background: var(--marker); }
+/* The words to catch: a pale blue highlighter over bold text in a sentence. In a list, bold only names the item. */
+.md-typeset p > strong { font-weight: 600; padding: .06em .2em .1em; margin: 0 -.2em; background: var(--pen) 0 55% / 100% 86% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+[data-md-color-scheme="slate"] .md-typeset p > strong:not(.lead) { background: var(--marker); }
+.md-typeset li strong { font: 680 .95em var(--sans); color: var(--ink); background: none !important; padding: 0; margin: 0; }
 /* The one run-in heading of a reference entry */
 .md-typeset p > strong.lead { font: 680 .9rem var(--sans); color: var(--ink); background: none; padding: 0; margin: 0 .2em 0 0; }
 /* A name in a sentence: a command, option, status or file. It is never something to run. */
 .md-typeset code { font-size: .8em; font-weight: 450; padding: .1em .3em; background: var(--wash); font-variant-ligatures: none; }
-.md-typeset a code { color: inherit; } .md-typeset code.whole { white-space: nowrap; }
+.md-typeset a code { color: inherit; } .md-typeset .whole { white-space: nowrap; }
 
 /* A terminal: the command on the bar, what it printed beneath */
 .term { margin: 1.1rem 0 1.4rem; background: var(--night); color: var(--night-dim); box-shadow: var(--window); outline: 1px solid var(--night-line); }
@@ -99,13 +102,16 @@
 .md-typeset pre > code { font-size: .68rem; line-height: 1.6; padding: .7rem .85rem; background: none; }
 .md-typeset .highlight .filename { margin: 0; padding: .4rem .85rem; border-bottom: 1px solid var(--edge); background: none; font: 700 .7rem var(--mono); color: var(--ink); }
 
+/* A named file of plain words, such as a prompt, is read and not scanned: serif italic, as on the home page */
+.md-typeset .language-text:has(.filename) pre > code { white-space: pre-wrap; font: italic 400 .92rem/1.4 var(--serif); }
+
 /* Tables are set in Archivo, like the spreadsheets on the home page */
 .md-typeset table, .md-typeset table:not([class]) { font-family: var(--sans); font-size: .76rem; line-height: 1.4; border: 0; background: none; }
 .md-typeset .md-typeset__table { padding: 0; margin: 0; } .md-typeset__scrollwrap { margin: 1.1rem 0; }
 .md-typeset table th { text-align: left !important; color: var(--ink); font-weight: 680; border-bottom: 2px solid var(--ink); padding: .4rem 1.1rem .4rem 0 !important; min-width: 4rem; vertical-align: bottom; background: none; }
 .md-typeset table td { border-top: 0 !important; border-bottom: 1px solid var(--edge); padding: .5rem 1.1rem .5rem 0 !important; vertical-align: top; }
 .md-typeset table tr:hover { background: none; box-shadow: none; } .md-typeset table code { font-size: .92em; } .md-typeset tr[id] td:first-child code, .md-typeset td:first-child a code, .md-typeset .job td code { background: none; padding: 0; font-weight: 600; color: var(--ink); }
-.md-typeset td:first-child code, .md-typeset .job td code { white-space: nowrap; } .md-typeset tr:target { background: var(--added) !important; scroll-margin-top: 5rem; }
+.md-typeset .job td code { white-space: nowrap; } .md-typeset td:first-child code { overflow-wrap: break-word; } .md-typeset td:first-child:has(code:not(.whole)) { width: 38%; } .md-typeset tr:target { background: var(--added) !important; scroll-margin-top: 5rem; }
 .md-typeset .facts { width: 100%; } .facts th { border-bottom: 0 !important; padding-bottom: 0 !important; font-size: .7rem; width: 33%; } .facts td { padding-top: .1rem !important; border: 0 !important; }
 
 /* The job in six steps, on the overview */
@@ -125,7 +131,7 @@
 .md-typeset :is(.warning, .caution) > .admonition-title { color: var(--failure); }
 
 .as-text { margin-top: 3rem !important; font: 500 .74rem var(--sans); color: var(--quiet); } .md-typeset .as-text a { color: inherit; }
-.md-footer { background: none; color: var(--quiet); border-top: 1px solid var(--edge); } .md-footer-meta { background: none; } .md-footer__title { font-size: 1.15rem; letter-spacing: -.025em; color: var(--ink); font-weight: 640; } .md-footer__direction { font-size: .7rem; }
+.md-footer-meta__inner, .md-footer__inner { padding-inline: var(--pad) !important; } .md-footer { background: none; color: var(--quiet); border-top: 1px solid var(--edge); } .md-footer-meta { background: none; } .md-footer__title { font-size: 1.15rem; letter-spacing: -.025em; color: var(--ink); font-weight: 640; } .md-footer__direction { font-size: .7rem; }
 .elsewhere { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: 0; font: 600 .74rem var(--sans); } .elsewhere a { color: var(--ink); } .elsewhere a:hover { text-decoration: underline; text-underline-offset: .2em; }
 
 @media (max-width: 76.2344em) {
@@ -140,7 +146,7 @@
   .term, .md-typeset .highlight { margin-inline: calc(var(--pad) * -.55); } .term pre { font-size: .66rem; } .copy { width: 3.1rem; }
   /* A table becomes a list: the term, then what it says. */
   .md-typeset .md-typeset__table:has(table:not(.wide)), .md-typeset table:not(.wide) { display: block; }
-  .md-typeset table:not(.wide) :is(thead, tbody, tr, th, td) { display: block; min-width: 0; width: auto !important; } .md-typeset td:first-child code { white-space: normal; overflow-wrap: anywhere; }
+  .md-typeset table:not(.wide) :is(thead, tbody, tr, th, td) { display: block; min-width: 0; width: auto !important; } .md-typeset td:first-child code { white-space: normal; overflow-wrap: anywhere; } .md-typeset td:first-child:has(code) { width: auto !important; }
   .md-typeset table:not(.wide) thead tr { border-bottom: 2px solid var(--ink); } .md-typeset table:not(.wide) th:not(:first-child) { display: none; } .md-typeset table:not(.wide) th { border: 0; }
   .md-typeset table:not(.wide) tr { border-bottom: 1px solid var(--edge); padding: .45rem 0; } .md-typeset table:not(.wide) td { border: 0 !important; padding: .1rem 0 !important; }
   .md-typeset td[data-column]:not(:first-child)::before, .md-typeset .facts td::before { content: attr(data-column) ": "; font-weight: 680; color: var(--ink); } .md-typeset .facts thead { display: none; }

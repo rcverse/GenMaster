@@ -82,7 +82,7 @@ def _description(option: Any) -> str:
         parts.append("One of " + ", ".join(f"`{choice}`" for choice in choices) + ".")
     if option.required:
         parts.append("**Required.**")
-    elif option.is_flag and option.secondary_opts:
+    elif option.is_flag and option.secondary_opts and option.default is not None:
         chosen = option.opts if option.default else option.secondary_opts
         parts.append(f"Default: `{chosen[0]}`.")
     elif not option.is_flag and option.default not in (None, (), []):
@@ -185,7 +185,9 @@ def option_list() -> str:
             found.setdefault(name, {}).setdefault(_description(option), []).append(path)
     lines: list[str] = []
     for name in sorted(found):
-        lines += ["", f"## `{name}`", "", f"Form: {spelled[name]}."]
+        lines += ["", f"## `{name}`"]
+        if spelled[name] != f"`{name}`":
+            lines += ["", f"Form: {spelled[name]}."]
         for text, paths in found[name].items():
             where = ", ".join(f"[`{_short(p)}`]({_home(p)})" for p in paths)
             lines += ["", f"In {where}: {text}"]

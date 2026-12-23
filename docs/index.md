@@ -21,12 +21,11 @@ with one thing.
 Type `genmaster` before each command. [`genmaster setup`](commands/workspace.md#genmaster-setup) does
 steps 1 to 3 for you by asking questions. `--dry-run` shows a preview, and `run apply` sends it.
 
-Two things are true at every step:
+**Nothing is sent until you approve it.** At every step, a preview shows which rows and columns would
+go, and to which service. It sends nothing and costs nothing.
 
-- **Nothing is sent until you approve it.** A preview shows which rows and columns would go, and to
-  which service. It sends nothing and costs nothing.
-- **Every row you send is recorded.** The request, the answer and any failure stay in plain files on
-  your own disk.
+**Every row you send is recorded.** The request, the answer and any failure stay in plain files on
+your own disk.
 
 ## Start here
 

@@ -1,8 +1,8 @@
 # Work with a coding agent
 
-A coding agent can do the terminal work of a GenMaster task while you make the decisions. This
-page tells you how to start, what the agent asks you, what stays with you and what protects you
-if it gets something wrong.
+A coding agent can do the terminal work of all [six steps](../index.md#the-job-in-six-steps) while you
+make the decisions. This page tells you how to start, what the agent asks you, what stays with you and
+what protects you if it gets something wrong.
 
 ## Start
 
@@ -66,7 +66,7 @@ The skill tells the agent to take one decision at a time, in this order.
   genmaster --workspace PATH project configure PROJECT --section api-key
   ```
 
-  [Connect a provider](provider.md) covers the other way, an environment variable.
+  [Connect a model](provider.md) covers the other way, an environment variable.
 - **The choice of provider and model**, and whether your data may be sent there at all.
   Remove names and other identifying details before the agent or the provider sees them.
 - **The answers.** A schema checks their shape. Only you can tell whether they are right.
@@ -93,17 +93,18 @@ You can also take over in the terminal at any point:
 
 ```bash
 genmaster --workspace PATH run list PROJECT
-genmaster --workspace PATH run status PROJECT RUN
-genmaster --workspace PATH run resolve PROJECT
 ```
+
+[All commands](../reference/commands.md) says what each of the others does. `run status` shows how a run
+stands, and `run resolve` takes you through rows that failed.
 
 `GENMASTER.md` is written by the agent, not by GenMaster. It does not record what you do in the
 terminal, so tell the agent when you come back.
 
 > [!IMPORTANT]
 > If a send fails in a way you cannot explain, or its output is lost, do not run it again. Look
-> at `run list` first. `genmaster run apply --id ID` without `--yes` shows what a preview has
-> already created. If it asks whether to send, answer no. That preview was never applied.
+> at `run list` first. `genmaster run apply --id ID --dry-run` shows what a preview has already made. It
+> never sends anything.
 
 ## What protects you
 
@@ -133,10 +134,15 @@ Your agent's own permission prompts are a further check. Read the commands they 
 ## Save the skill for your agents
 
 With the skill saved, later sessions know how to use GenMaster without the instruction above.
-It writes into your home folder. See what it would write, then approve:
+It writes into your home folder. See what it would write:
 
 ```bash
 genmaster skill --dry-run
+```
+
+Then approve:
+
+```bash
 genmaster skill --yes
 ```
 

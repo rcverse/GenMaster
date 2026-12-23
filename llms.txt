@@ -20,12 +20,56 @@ explains how to reach the packaged protocol without installation.
 
 ## User documentation, read after the skill
 
+Every page below is Markdown at the listed path, both in the repository and under
+https://rcverse.github.io/GenMaster/.
+
 - [README.md](README.md): product overview and starting points.
-- [How GenMaster works](docs/concepts.md): recipes, previews, runs and records.
-- [Data, cost and limits](docs/data-and-cost.md): what is sent, billed and retried, and what GenMaster cannot do.
-- [How-to pages](docs/how-to/): data, recipes, structured answers, providers, comparing, running, failures, batch, export and scripts.
-- [Tutorial](docs/tutorial.md): screen twelve invented research abstracts.
-- [CLI reference](docs/cli-reference.md): an index of commands, settings, statuses, files, output formats and exit statuses.
+
+### Start
+
+- [Overview](docs/index.md): what GenMaster does and the job in six steps.
+- [Install](docs/install.md): install, upgrade and uninstall.
+- [Your first run](docs/tutorial.md): screen twelve invented research abstracts from start to export.
+- [Work with a coding agent](docs/how-to/agent.md): what you say, what the agent does and where you approve.
+
+### The job, step by step
+
+- [1. Bring your data](docs/how-to/data.md): CSV files, folders and attached files.
+- [2. Write a recipe](docs/how-to/recipe.md): the prompt, the columns to send and what the model receives.
+- [3. Connect a model](docs/how-to/provider.md): API formats, keys, endpoints and provider settings.
+- [4. Try a few rows](docs/how-to/try.md): preview, approve and read the first answers.
+- [5. Run the rest](docs/how-to/run.md): send the waiting rows, watch, stop and recover after a crash.
+- [6. Export the answers](docs/how-to/export.md): workbook, CSV or JSONL, choosing columns and joining on your ID.
+
+### When you need more
+
+- [Get structured answers](docs/how-to/structured-answers.md): answers checked against a JSON Schema.
+- [Compare recipes](docs/how-to/compare.md): try several recipes on the same sample.
+- [Deal with failed rows](docs/how-to/failures.md): send failed rows again, skip them or choose another answer.
+- [Vary the recipe by row](docs/how-to/per-row.md): a different recipe or provider setting for some rows.
+- [Use Gemini batch](docs/how-to/batch.md): submit, collect and give up a batch.
+- [Run it from a script](docs/how-to/scripts.md): unattended use with JSONL records.
+
+### Understand
+
+- [How GenMaster works](docs/concepts.md): projects, recipes, runs, jobs and attempts, and what is frozen.
+- [Data, cost and limits](docs/data-and-cost.md): what is sent, billed, retried and stored, and what GenMaster cannot do.
+
+### Reference
+
+- [All commands](docs/reference/commands.md): every command, whether it sends rows and changes files.
+- [All options](docs/reference/options.md): every option and the commands that take it.
+- [genmaster setup, workspace, skill](docs/commands/workspace.md): these commands and the options that go before any command.
+- [genmaster project](docs/commands/project.md): create, show, change and delete projects.
+- [genmaster recipe](docs/commands/recipe.md): create, show, change and copy recipes.
+- [genmaster sample](docs/commands/sample.md): sample sets, sample runs and comparisons.
+- [genmaster run](docs/commands/run.md): start, apply, resume, inspect, export and the other run commands.
+- [Settings](docs/reference/settings.md): every line of `project.yaml` and `recipe.yaml`.
+- [Statuses and retries](docs/reference/statuses.md): job and run statuses, what is retried and what a resume selects.
+- [Files and run records](docs/reference/files.md): the workspace folder, saved previews and event records.
+- [Output and exit statuses](docs/reference/output.md): exit statuses, JSONL records and fields, error codes and export layouts.
+- [Errors and fixes](docs/reference/errors.md): error messages with cause and remedy.
+- [Glossary](docs/reference/glossary.md): the words these pages use.
 
 ## Develop GenMaster
 

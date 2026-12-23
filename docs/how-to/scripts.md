@@ -1,13 +1,22 @@
 # Run it from a script
 
-Every GenMaster task can run without a terminal, for example in a scheduled task or in CI.
-This page gives one complete script and the rules that keep it from sending more than you
-meant. A [coding agent](agent.md) is different. It follows its own instructions and asks
-you to approve each preview.
+At the end you have a script that makes a project, previews, sends, checks and exports with nobody
+at the keyboard. Use it for a scheduled task or in CI. It changes who approves at steps 4 and 5,
+[Try a few rows](try.md) and [Run the rest](run.md): `--yes` in the script stands in for you.
+
+Only [`setup`](../commands/workspace.md#genmaster-setup),
+[`recipe configure`](../commands/recipe.md#genmaster-recipe-configure),
+[`project configure`](../commands/project.md#genmaster-project-configure),
+[`run resolve`](../commands/run.md#genmaster-run-resolve) and the `--watch` option of
+[`run status`](../commands/run.md#genmaster-run-status) need a person at a terminal, and the last
+column of [All commands](../reference/commands.md) shows which commands work in a script.
+
+A [coding agent](agent.md) is different. It follows its own instructions and asks you to approve
+each preview.
 
 ## A complete script
 
-The script creates a project, previews, sends the rows, checks them and exports. It expects
+The script expects
 `papers.csv`, with `id` and `title` columns, and `instructions.txt` beside it.
 
 > [!IMPORTANT]
@@ -81,55 +90,56 @@ Not every row has an answer. Look at run summary-production-20261223-180140.
 ## Run it every night
 
 The script above works once, because `project create` refuses a name that exists. A project also
-never picks up later changes to your CSV. So give each night its own project. Name it by date and use
-that name wherever the script says `papers`:
+never picks up later changes to your CSV. So give each night its own project. Name it by date and
+use that name wherever the script says `papers`:
 
 ```bash
 project="papers-$(date +%F)"
 ```
 
 This also protects you. If the job starts twice on one day, the second start is refused before
-anything is sent. Give each night's project only the rows you want sent, since every row in it is sent
-and may be paid for.
+anything is sent. Give each night's project only the rows you want sent, since every row in it is
+sent and may be paid for.
 
-`cron` starts jobs in your home folder with very few settings. At the top of the script, go to its own
-folder and say where the programs are:
+`cron` starts jobs in your home folder with very few settings. At the top of the script, go to its
+own folder and say where the programs are:
 
 ```bash
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 ```
 
-`command -v genmaster` and `command -v jq` print where yours are. The key has to reach the job too, for
-example from a file that only you can read. See [Keys in CI](#keys-in-ci).
+`command -v genmaster` and `command -v jq` print where yours are. The key has to reach the job too,
+for example from a file that only you can read. See [Keys in CI](#keys-in-ci).
 
-## Global options
+## Global options and permission
 
-Put these before the command. `genmaster run list papers --output jsonl` is a usage error.
+Global options go before the command, so `genmaster run list papers --output jsonl` is a usage
+error. A script uses these:
 
-| Option | What it does |
-| --- | --- |
-| `--workspace PATH` | Names the workspace, so the result does not depend on the current folder. |
-| `--output jsonl` | Prints one JSON record per line. It also never prompts. |
-| `--no-input` | Never prompts. You need it only with the default human output. |
+- [`--workspace PATH`](../reference/options.md#-workspace) names the workspace, so the result does
+  not depend on the current folder.
+- [`--output jsonl`](../reference/options.md#-output) prints one JSON record per line. It also never
+  prompts.
+- [`--no-input`](../reference/options.md#-no-input) never prompts. You need it only with the default
+  human output.
 
-## Permission flags
+Neither `--output jsonl` nor `--no-input` grants permission. A command that needs a flag and does
+not get it exits 1, and the error names the flag:
 
-Neither `--output jsonl` nor `--no-input` grants permission. A command that needs a flag
-and does not get it exits 1, and the error names the flag.
-
-| Flag | What it allows |
-| --- | --- |
-| `--yes` | Sending data and spending. Also installing the agent skill. |
-| `--allow-partial` | Exporting a run that has pending or failed rows. |
-| `--force` | Deleting with `project reset` or `project remove`. Replacing an installed skill. |
+- [`--yes`](../reference/options.md#-yes) allows sending data and spending. It also allows
+  installing the agent skill.
+- [`--allow-partial`](../reference/options.md#-allow-partial) allows exporting a run that has
+  pending or failed rows.
+- [`--force`](../reference/options.md#-force) allows deleting with `project reset` or
+  `project remove`, and replacing an installed skill.
 
 ## Read the results
 
 Each line is one record. The last line is always a `result` or an `error`, and it is the one to
 read. Commands that send data print a `plan` record first, then `progress` records. Log lines go
-to stderr, so do not merge it into the records with `2>&1`. [Output and export
-formats](../reference/output.md) lists the records and fields.
+to stderr, so do not merge it into the records with `2>&1`. [Output and exit
+statuses](../reference/output.md) lists the records and fields.
 
 The exit status says whether the command ran. It does not say whether the rows succeeded. A
 run with failed rows, or one stopped early by a signal, still exits 0. Check `run_state`
@@ -140,16 +150,30 @@ resend needs a new preview and `--yes`.
 
 | If the script repeats | What happens |
 | --- | --- |
-| `project create` or `recipe create` | It refuses, because the name exists. |
+| `project create` | It refuses, because the name exists. |
+| `recipe create` | It refuses, because the name exists. |
 | `run start --dry-run` | It saves another preview with a new ID. Nothing is sent. |
-| `run apply --id` with the same ID | Nothing is sent. You get the run that the first apply made. |
-| `run start --yes`, without a preview | All rows are sent and paid for again. |
+| `run apply --id` | With the same ID, nothing is sent. You get the run that the first apply made. |
+| `run start --yes` | Without a preview, all rows are sent and paid for again. |
 | `run export` | It writes a new file. |
 
-So a script that lost its output can run `run apply --id ID` again, without `--yes`, to learn what
-happened. If the ID was never applied, the command fails with `Permission required.` and sends
-nothing. It never sends rows that are still waiting. For those, preview `run resume`. Use a saved
-preview rather than `--yes` on `run start`.
+Use a saved preview rather than `--yes` on `run start`.
+
+## Check whether a preview was applied
+
+A script that lost its output, or was killed, checks the preview before it does anything else:
+
+```bash
+genmaster run apply --id ID --dry-run
+```
+
+This rechecks the preview and sends nothing. If it was applied, the output says `already applied;
+applying it again sends nothing` and names the run. With `--output jsonl`, read `applied` in the
+`plan` record: it is `true` or `false`.
+
+To get the recorded result of an applied preview, run `run apply --id ID` without `--yes`. From a
+script, a preview that was never applied then fails with `Permission required.` and sends nothing.
+Neither form sends rows that are still waiting. For those, preview `run resume`.
 
 Take the run's name from the result, not from the preview. Names are made from the time, so a run
 started in the same second as another of its recipe gets `-2` added.
@@ -159,4 +183,18 @@ started in the same second as another of its recipe gets `-2` added.
 GenMaster reads the key from the environment variable named by `--api-key-env`. Set that
 variable from your CI system's secret store. No option takes the key itself, so it stays
 out of your script. A key saved in the project's `.env` file wins over the environment. See
-[Connect a provider](provider.md).
+[Connect a model](provider.md).
+
+## When it goes wrong
+
+- **The script stops at `project create`.** The name is taken. See [Run it every
+  night](#run-it-every-night).
+- **A command exits 1 and asks for a flag.** It needs your permission. Add the flag only if you
+  mean it.
+- **The command succeeds but rows failed.** Read `run_state` and `job_counts`, then see [Deal with
+  failed rows](failures.md).
+
+The exact entries are under [`run start`](../commands/run.md#genmaster-run-start),
+[`run apply`](../commands/run.md#genmaster-run-apply),
+[`run export`](../commands/run.md#genmaster-run-export) and
+[Errors and fixes](../reference/errors.md).

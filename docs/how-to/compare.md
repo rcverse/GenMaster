@@ -1,8 +1,12 @@
-# Compare recipes on a sample
+# Compare recipes
 
-Use this when you have two or more versions of a recipe and want to see their answers side by
-side: two sets of instructions, two models, or two settings. GenMaster runs each recipe on the
-same rows and writes one workbook. It does not score the answers. You read them and decide.
+At the end you have one workbook with the answers of two or more recipes side by side, on the same
+rows. Use this when you want to choose between two sets of instructions, two models or two settings.
+GenMaster does not score the answers. You read them and decide.
+
+It adds to step 4, [Try a few rows](try.md), before you [run the rest](run.md). You need a project,
+the recipes to compare and a [key](provider.md). To make a second version of a recipe, see
+[Keep two versions side by side](recipe.md#keep-two-versions-side-by-side).
 
 ## Choose the rows once
 
@@ -21,9 +25,7 @@ To see which rows were picked, open `subset.csv` in the folder the command print
 
 ## Preview and run
 
-These commands compare two recipes called `v1` and `v2`. To make a second version of a recipe, see
-[Keep two versions side by side](recipe.md#keep-two-versions-side-by-side). Name every recipe you
-want to compare:
+These commands compare two recipes called `v1` and `v2`. Name every recipe you want to compare:
 
 ```console
 $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-run
@@ -104,15 +106,15 @@ Use the full run names. The runs must come from the same sample set.
 
 ## If something goes wrong
 
-**The data changed.** A sample set belongs to the exact data it was drawn from. If you edit
-`inputs/source.csv` afterwards, create a new sample set before you preview. The preview does not
-warn you, and applying it fails.
+- **The data changed.** A sample set belongs to the exact data it was drawn from. If you edit
+  `inputs/source.csv` afterwards, create a new sample set before you preview. The preview does not
+  warn you, and applying it fails.
+- **Some rows failed.** A sample run cannot be resumed. Fix the cause, then preview a new sample
+  run. Every row in it is sent again.
+- **You stopped it with Ctrl-C.** The requests already sent are finished and saved. The workbook is
+  still written, with `[PENDING]` for the rows that were not sent.
 
-**Some rows failed.** A sample run cannot be resumed. Fix the cause, then preview a new sample
-run. Every row in it is sent again.
-
-**You stopped it with Ctrl-C.** The requests already sent are finished and saved. The workbook is
-still written, with `[PENDING]` for the rows that were not sent.
-
-When you have settled on a recipe, [run it on all your data](run.md). Every option is listed
-under [Sample commands](../commands/sample.md).
+When you have settled on a recipe, [run it on all your data](run.md). The exact entries are
+[`sample-set create`](../commands/sample.md#genmaster-sample-set-create),
+[`sample run`](../commands/sample.md#genmaster-sample-run) and
+[`sample compare`](../commands/sample.md#genmaster-sample-compare).

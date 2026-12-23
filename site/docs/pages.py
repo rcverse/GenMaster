@@ -27,9 +27,11 @@ WORDS = re.compile(r"""(\s+|"[^"]*"|'[^']*'|[^\s"']+)""")
 GROUPS = {"project", "recipe", "sample", "sample-set", "run"}
 FORM = re.compile(r"genmaster( [a-z-]+)*( \[?[A-Z][A-Z ]*\]?)*\n?")
 # Words in a command that the reader replaces with their own.
-PUT_YOUR_OWN = {"ID", "RUN", "PROJECT", "RECIPE", "JOB", "ATTEMPT", "N"}
-# An option or a status in a sentence, which should not be broken over two lines.
-SHORT = re.compile(r"<code>([^\s<]{1,28})</code>")
+PUT_YOUR_OWN = {"ID", "RUN", "PROJECT", "RECIPE", "JOB", "ATTEMPT", "N", "MODEL", "PATH",
+                "NAME", "FORMAT", "COLUMN"}
+# A name short enough to stay on one line, in a sentence and as the first cell of a table row.
+SHORT = re.compile(r"<code>([^\s<]{1,28}|[^<]{1,20})</code>|(?<=<td>)<code>([^<]{1,34})</code>")
+OPTION = re.compile(r"(?<![\w-])(--[a-z][a-z-]*)")
 WORD = re.compile(r"<tr>\s*<td[^>]*>([^<]+)</td>(.*?)</tr>", re.DOTALL)
 ROW = re.compile(r"<tr>\s*<td[^>]*>(<code[^>]*>.*?)</td>(.*?)</tr>", re.DOTALL)
 SOURCE = "https://github.com/rcverse/GenMaster/blob/main/"
@@ -202,7 +204,9 @@ def finish(root: Path, public: Path) -> None:
         text = built.read_text()
         start, end = text.index("<article"), text.index("</article>")
         body = BLOCK.sub(_window, text[start:end])
-        body = SHORT.sub(r'<code class="whole">\1</code>', body)
+        body = SHORT.sub(lambda m: f'<code class="whole">{m[1] or m[2]}</code>', body)
+        body = re.sub(r"<code>[^<]*</code>", lambda m: OPTION.sub(
+            r'<span class="whole">\1</span>', m[0]), body)
         body = _rows(body, address, search["items"])
         body = re.sub(r"<table>.*?</table>", _label, body, flags=re.DOTALL)
         body = body.replace("<p><strong>Result.</strong>", f"<p>{LEAD}Result.</strong>")

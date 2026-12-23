@@ -1,9 +1,12 @@
 # Deal with failed rows
 
-A run finished with failures, or its state is `needs_resolution`. This page shows how to find the
-cause and then send the row again, choose an answer or leave the row out. A coding agent can do
-the looking for you, but the decisions that cost money stay yours. See [Work with a coding
-agent](agent.md).
+A run finished with failures, or its state is `needs_resolution`. At the end of this page every
+failed row is settled: it has an answer you chose, or you have left it out on purpose. A coding
+agent can do the looking for you, but the decisions that cost money stay yours. See [Work with a
+coding agent](agent.md).
+
+An answer that passed its checks and is wrong is not a failure. For that, see [If the answers are
+wrong](try.md#if-the-answers-are-wrong).
 
 The examples come from a run over twelve abstracts against a local stand-in that was scripted to
 fail four of them.
@@ -84,7 +87,14 @@ $ genmaster run resume review screening --dry-run
 ```
 
 The default scope, `unfinished`, selects pending rows and failed rows that have no chosen answer.
-To send only some of them, add `--job 0003 --job 0005`. Then apply the ID the preview prints:
+There is no scope for failed rows alone. If rows are also pending and you want to resend only the
+failed ones, name each of them with `--job`, using the job IDs that `run inspect` lists:
+
+```bash
+genmaster run resume review screening --job 0003 --job 0005 --job 0007 --job 0010 --dry-run
+```
+
+Then apply the ID the preview prints:
 
 ```bash
 genmaster run apply --id ID --yes
@@ -158,9 +168,23 @@ This guided command needs a person at a terminal. It groups rows into pending, r
 validation failures and alternate selections, then offers to inspect, resume, accept, skip or
 leave each one. It asks before it acts, and the default answer is no. Skipped rows are not listed.
 
-Sample runs cannot be resumed or resolved. Preview a new one, as [Compare recipes on a
-sample](compare.md#if-something-goes-wrong) explains. For a batch that Google still holds, see
+Sample runs cannot be resumed or resolved. Preview a new one, as [Compare
+recipes](compare.md#if-something-goes-wrong) explains. For a batch that Google still holds, see
 [Use Gemini batch](batch.md).
 
 An export asks first while a row that is not skipped has no chosen answer. A script has to add
-`--allow-partial`. See [Export and join answers](export.md).
+`--allow-partial`. See [Export the answers](export.md).
+
+## When it goes wrong
+
+- **The same rows fail again.** Read the error with `run inspect --job`. If the cause is in the
+  recipe, a resume cannot help, so start a new run.
+- **The computer lost power or the process was killed.** See [After a crash or a power
+  cut](run.md#after-a-crash-or-a-power-cut).
+- **A message you do not recognise.** Look it up in [Errors and fixes](../reference/errors.md).
+
+Every option is under [`run inspect`](../commands/run.md#genmaster-run-inspect),
+[`run resume`](../commands/run.md#genmaster-run-resume),
+[`run accept`](../commands/run.md#genmaster-run-accept),
+[`run skip`](../commands/run.md#genmaster-run-skip) and
+[`run resolve`](../commands/run.md#genmaster-run-resolve).
