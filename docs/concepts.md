@@ -1,7 +1,7 @@
 # How GenMaster works
 
-GenMaster sends each row of your data to a language model on its own, with the same instructions, and
-puts the answers back beside the rows. This page explains the things that [the six
+GenMaster sends each row of your data to a language model on its own, with the same instructions,
+and puts the answers back beside the rows. This page explains the things that [the six
 steps](index.md#the-job-in-six-steps) leave on your disk, and why they are separate.
 
 ## One picture
@@ -16,8 +16,8 @@ workspace                  the genmaster folder
             └── attempt    one try at it: the request and what came back
 ```
 
-A project can hold many recipes and many runs. Steps 1 to 3 make the project and a recipe with a key it
-can use. Step 4 makes a run, step 5 adds to it, and step 6 writes its answers to a file.
+A project can hold many recipes and many runs. Steps 1 to 3 make the project and a recipe with a
+key it can use. Step 4 makes a run, step 5 adds to it, and step 6 writes its answers to a file.
 
 ## The recipe
 
@@ -43,18 +43,18 @@ and then in each folder above it, and creates one when you make your first proje
 `genmaster workspace` tells you which one it found.
 
 A project keeps its own copy of your CSV. If you change your original afterwards, the project does
-not notice, so a run can always show which rows it used. Files named in attachment columns, including
-the files of a folder project, are not copied. Keep them where they are and unchanged. GenMaster reads
-them when it sends, and records a fingerprint of each one.
+not notice, so a run can always show which rows it used. Files named in attachment columns,
+including the files of a folder project, are not copied. Keep them where they are and unchanged.
+GenMaster reads them when it sends, and records a fingerprint of each one.
 
 Everything is on your own disk in files you can read. There is no account and no server.
 [Files and run records](reference/files.md) lists every file.
 
 ## A run is a record
 
-A run is one execution of a recipe over the rows of a project. When a run starts, GenMaster copies the
-recipe and the rows into it. **You can edit the recipe the next minute, and the run still holds exactly
-what it used.** To use an edited recipe, you start a new run.
+A run is one execution of a recipe over the rows of a project. When a run starts, GenMaster copies
+the recipe and the rows into it. **You can edit the recipe the next minute, and the run still
+holds exactly what it used.** To use an edited recipe, you start a new run.
 
 Inside a run, each row is a job with a number such as `0004`. Each time GenMaster tries a job
 it records an attempt: the request, the answer and whether the answer passed its checks. An
@@ -65,11 +65,11 @@ You can leave rows for later. If you send four rows of twelve, the other eight s
 same run, and you can send them tomorrow. If your computer stops halfway, the finished rows are
 still finished. [Run the rest](how-to/run.md) covers both.
 
-GenMaster names a run after its recipe and the time, such as `v2-production-20261223-175940`. The word
-`production` tells it apart from a sample run. It does not mean that the run is final.
+GenMaster names a run after its recipe and the time, such as `v2-production-20261223-175940`. The
+word `production` tells it apart from a sample run. It does not mean that the run is final.
 
-A sample set is a fixed selection of rows, and a sample run is a run over one. It exists to [compare
-recipes](how-to/compare.md), so it cannot be resumed or exported.
+A sample set is a fixed selection of rows, and a sample run is a run over one. It exists to
+[compare recipes](how-to/compare.md), so it cannot be resumed or exported.
 
 ## Preview first, then approve
 

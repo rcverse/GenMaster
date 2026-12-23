@@ -1,10 +1,10 @@
 # Use Gemini batch
 
 At the end you have an answer for each row, collected later from Google's asynchronous batch
-service. Choose it when your recipe uses the `gemini` format, you have already tried the recipe on a
-few rows, and you do not need the answers now. Once Google has the batch, you can close the
-terminal. GenMaster does not estimate cost, so check Google's pricing for batch and normal requests
-yourself.
+service. Choose it when your recipe uses the `gemini` format, you have already tried the recipe on
+a few rows, and you do not need the answers now. Once Google has the batch, you can close the
+terminal. GenMaster does not estimate cost, so check Google's pricing for batch and normal
+requests yourself.
 
 It replaces step 5, [Run the rest](run.md): you submit a new run as one batch and collect it, then
 [export the answers](export.md) as usual.
@@ -46,8 +46,8 @@ $ genmaster run apply --id b687c36f7c5152fc --yes
 `Name` is what Google's console calls the batch. Exit status is 0 even when the submission failed,
 so read `State`. A row that GenMaster cannot prepare, for example because an attached file is
 missing, becomes `failed_request` and is left out of the batch. If no row can be prepared, the
-command fails and no batch is made. The run still exists, so find it with `run list` and inspect the
-failures.
+command fails and no batch is made. The run still exists, so find it with `run list` and inspect
+the failures.
 
 ## Collect
 
@@ -215,8 +215,8 @@ same command. It is allowed in three cases: `collection_failed`, `submission_unk
 is there after all.
 
 To delete the project instead, use [`project reset` or `project
-remove`](../commands/project.md#genmaster-project-reset). In these three cases they are allowed, and
-cost nothing.
+remove`](../commands/project.md#genmaster-project-reset). In these three cases they are allowed,
+and cost nothing.
 
 ```bash
 genmaster run resume review RUN --abandon-batch --dry-run

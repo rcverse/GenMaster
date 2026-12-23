@@ -23,7 +23,7 @@ The script expects
 > `--yes` in a script approves the preview before anyone has read it. Try the recipe by
 > hand first, and check what data the script will be given.
 
-```bash
+```bash title="screen.sh"
 #!/usr/bin/env bash
 # Needs jq, and OPENAI_API_KEY set in the environment.
 set -euo pipefail
@@ -119,10 +119,10 @@ error. A script uses these:
 
 - [`--workspace PATH`](../reference/options.md#-workspace) names the workspace, so the result does
   not depend on the current folder.
-- [`--output jsonl`](../reference/options.md#-output) prints one JSON record per line. It also never
-  prompts.
-- [`--no-input`](../reference/options.md#-no-input) never prompts. You need it only with the default
-  human output.
+- [`--output jsonl`](../reference/options.md#-output) prints one JSON record per line. It also
+  never prompts.
+- [`--no-input`](../reference/options.md#-no-input) never prompts. You need it only with the
+  default human output.
 
 Neither `--output jsonl` nor `--no-input` grants permission. A command that needs a flag and does
 not get it exits 1, and the error names the flag:

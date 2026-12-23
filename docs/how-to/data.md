@@ -1,8 +1,8 @@
 # Bring your data
 
-Step 1 of 6. At the end you have a project: a folder that holds its own copy of your data. GenMaster
-works from a CSV with a header row, and each item you want processed is one row. You need GenMaster
-[installed](../install.md).
+Step 1 of 6. At the end you have a project: a folder that holds its own copy of your data.
+GenMaster works from a CSV with a header row, and each item you want processed is one row. You
+need GenMaster [installed](../install.md).
 
 ## Create a project from a CSV
 
@@ -146,6 +146,6 @@ one is missing.
 - **A preview says the source has no rows yet.** Add rows to the project's `inputs/source.csv`.
 
 Each message is listed in [Errors and
-fixes](../reference/errors.md#installing-setting-up-and-projects). Every option is under [`genmaster
-project create`](../commands/project.md#genmaster-project-create), and [`genmaster project
-show`](../commands/project.md#genmaster-project-show) shows what a project holds.
+fixes](../reference/errors.md#installing-setting-up-and-projects). Every option is under
+[`genmaster project create`](../commands/project.md#genmaster-project-create), and [`genmaster
+project show`](../commands/project.md#genmaster-project-show) shows what a project holds.

@@ -18,7 +18,7 @@ The words these pages use, with one meaning each. The step numbers are those of 
 | Freeze | To copy the recipe and rows into a run, so that later edits do not affect it. Happens when a run starts, step 4. |
 | Gemini batch | Google's service for many requests that can wait for their answers. An option of step 4. See [Use Gemini batch](../how-to/batch.md). |
 | Instructions | The file that says what to do with every row. You write it in step 2. |
-| Job | One row's work inside a run, with a number such as `0004`. See it with [`run status`](../commands/run.md#genmaster-run-status). |
+| Job | One row's work inside a run, with a number such as `0004`. See one with [`run inspect --job`](../commands/run.md#genmaster-run-inspect). |
 | Label | A short name you give a run, with [`run label`](../commands/run.md#genmaster-run-label). |
 | Pending | Not sent yet. Step 5 sends what is pending. |
 | Plan ID | The code a saved preview prints, which `run apply --id` takes. |

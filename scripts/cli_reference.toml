@@ -112,7 +112,7 @@ does = "Choose which attempt is a row's answer."
 sends = "No."
 cost = "No."
 writes = "Your choice and reason, into the run."
-example = "genmaster run accept review screening JOB ATTEMPT --reason \"Reason is one word too long\""
+example = "genmaster run accept review screening 0004 attempt_001 --reason \"First answer matches\""
 
 [commands."run skip"]
 does = "Leave a row out of the run and its export."
@@ -310,6 +310,11 @@ cost = "No."
 writes = "A new folder under `compare/`, with the workbook and a list of its runs."
 example = """genmaster sample compare review --run v1-sample-20261223-175948-863981 \\
   --run v2-sample-20261223-175948-863981"""
+
+# For an argument that has no help text of its own.
+[arguments]
+project = "Project containing the run."
+run = "Run name or unique label."
 
 # Commands with more than six options show them in these groups, in this order.
 [[groups]]

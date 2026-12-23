@@ -71,8 +71,8 @@ Nothing has been sent when you see these.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `No recipes exist yet.` | Wrong name, or none made. | `genmaster recipe list PROJECT` |
-| `Recipe 'NAME' does not exist.` | Wrong name, or none made. | `genmaster recipe list PROJECT` |
+| `No recipes exist yet.` | The project has no recipe. | Make one with `genmaster recipe create` or `genmaster recipe configure`. |
+| `Recipe 'NAME' does not exist.` | Wrong name. | `genmaster recipe list PROJECT` |
 | `Cannot start a run: VAR is not set` | No key for this recipe. | Set the variable, or `genmaster project configure PROJECT --section api-key`. |
 | `Cannot resume jobs: VAR is not set` | No key for this recipe. | Set the variable, or `genmaster project configure PROJECT --section api-key`. |
 | `Multiple sample sets exist; choose one explicitly.` | No default sample set. | Add `--sample-set NAME`. |
@@ -84,7 +84,7 @@ Nothing has been sent when you see these.
 | `Batch runs cannot carry generation.extra_body` | Gemini batch takes no extras. | Remove them, or run without `--batch`. |
 | `per-row provider options` | Gemini batch takes no extras. | Remove them, or run without `--batch`. |
 | `Saved plan 'ID' is missing` | Wrong ID or wrong workspace. | Preview again, or give the right `--workspace`. |
-| `Invalid plan ID` | Wrong ID or wrong workspace. | Preview again, or give the right `--workspace`. |
+| `Invalid plan ID` | The ID is not 16 characters from 0-9 and a-f. | Copy the ID that the preview printed after `--id`. |
 | `Previewed intent changed; preview again with --dry-run before spending.` | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |
 | `intent changed` | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |
 | `changed after planning` | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |
@@ -111,7 +111,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Attempt has dispatch evidence but no terminal report` | The process was killed while a request was out. It may be billed. | Preview a resume. See [After a crash or a power cut](../how-to/run.md#after-a-crash-or-a-power-cut). |
 | `Stopped before an automatic retry.` | You stopped the run during a wait. | Resume when ready. |
 | `Provider returned an unsupported result mode` | The reply was not a text answer, for example a tool call. | Check the model and any extras. |
-| `no usable text` | The reply was not a text answer, for example a tool call. | Check the model and any extras. |
+| `no usable text` | The reply had no text. | Check the model and any extras. |
 | `Attached source file is missing` | The file in the cell is not there. | Put the file back, then resume. |
 | `This row has nothing to send` | The recipe sends only files, and the row has none. | Skip the row, or add its file to the data of a new project. |
 | `Attachment path must be absolute` | A relative path in a cell. | A run keeps its cells. Fix the CSV in a new project, or skip the row. |
@@ -123,7 +123,8 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Execution stopped after repeated failures` | Ten rows failed in a row, so no more were started. | Read the latest error with `run inspect --job` before sending more. |
 
 `run inspect --job` adds advice to a rejected request. `Provider refused the key` follows a 401 or
-403. `Provider rejected the request` means GenMaster has nothing to add to the provider's own message.
+403. `Provider rejected the request` means GenMaster has nothing to add to the provider's own
+message.
 
 ## Running, stopping and deciding
 
@@ -133,7 +134,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `The run lock is held by` | Another command is working on the run. | Wait, or `genmaster run stop PROJECT RUN`. Never delete the lock file. |
 | `did not acknowledge the stop request` | The running process did not answer in time. | Press Ctrl-C in its terminal. |
 | `Run 'NAME' does not exist in project` | Wrong name or label. | `genmaster run list PROJECT` |
-| `No production runs exist yet.` | Wrong name or label. | `genmaster run list PROJECT` |
+| `No production runs exist yet.` | The project has no run. Sample runs do not count. | Preview one with `genmaster run start PROJECT --dry-run`. |
 | `Run label 'NAME' matches multiple production runs` | The command needs one run. | Give the full run name. |
 | `Multiple production runs exist` | The command needs one run. | Give the full run name. |
 | `is a sample run. Only run status and run inspect read sample runs` | Sample runs cannot be resumed, exported or changed. | Preview a new sample run. |
@@ -154,8 +155,8 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Unknown generated columns` | An option, or a choice saved earlier, names a column this run does not have. | Give the column options again, `--column-order` included. See [Export the answers](../how-to/export.md#save-your-choice). |
 | `Unknown column_order entries` | An option, or a choice saved earlier, names a column this run does not have. | Give the column options again, `--column-order` included. See [Export the answers](../how-to/export.md#save-your-choice). |
 | `JSONL export requires distinct output names` | Two columns would get one key. | Change `--display-name`. |
-| `Compare requires at least two sample runs.` | The runs cannot be compared. | Name two sample runs of one sample set. |
-| `must use the same` | The runs cannot be compared. | Name two sample runs of one sample set. |
+| `Compare requires at least two sample runs.` | Fewer than two `--run` options. | Name two sample runs of one sample set. |
+| `must use the same` | The runs come from different sample sets or data. | Name two sample runs of one sample set. |
 | `has an active or uncertain batch` | Google may still hold the rows. | `genmaster run batch-collect PROJECT RUN` |
 | `--abandon-batch requires a batch that failed to collect` | The batch is in a state that cannot be given up. | Collect first. See [Use Gemini batch](../how-to/batch.md). |
 

@@ -1,7 +1,8 @@
 # Run the rest
 
-Step 5 of 6. At the end the run has an answer for every row you chose to send. You need a run that
-you have [tried on a few rows](try.md) and whose answers you have read.
+Step 5 of 6. At the end every row you chose to send has an answer, or is marked as failed so that
+you can [deal with it](failures.md). You need a run that you have [tried on a few rows](try.md)
+and whose answers you have read.
 
 ## Send the waiting rows
 
@@ -77,8 +78,8 @@ Ctrl-C, which leaves the run working. It is for a person at a terminal, so a scr
 genmaster run status review screening --watch
 ```
 
-While a run is sending, a row that is waiting for its answer is counted as `sending`. Give a run its
-label when it is not sending.
+While a run is sending, a row that is waiting for its answer is counted as `sending`. Give a run
+its label when it is not sending.
 
 ## Stop safely
 
@@ -140,9 +141,9 @@ $ genmaster run status review v2-production-20261223-183446
 [...]
 ```
 
-`Local execution  no` means that nothing is sending the run. The state is `needs_resolution` if any
-row is failed, and `incomplete` if rows are only pending. To see what happened to one interrupted
-row, and whether it may have cost money, inspect it by its job ID:
+`Local execution  no` means that nothing is sending the run. The state is `needs_resolution` if
+any failed row has no chosen answer, and `incomplete` if rows are only pending. To see what
+happened to one interrupted row, and whether it may have cost money, inspect it by its job ID:
 
 ```bash
 genmaster run inspect review RUN --job JOB
@@ -190,7 +191,7 @@ genmaster run apply --id ID --yes
 ```
 
 A sample run cannot be continued, so preview a new one. For a Gemini batch, see
-[what an interruption leaves](batch.md).
+[what an interruption leaves](batch.md#closing-the-terminal-or-pressing-ctrl-c).
 
 ## When ten rows fail in a row
 

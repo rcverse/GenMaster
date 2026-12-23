@@ -1,9 +1,9 @@
 # Your first run
 
-Take one small job through all six steps and finish with a workbook. Does caffeine improve cognitive
-performance in adults? Before reading any papers in full, you have to decide which ones belong in the
-review. You write that decision down once, try it on four abstracts, check the answers, then run the
-other eight.
+Take one small job through all six steps and finish with a workbook. Does caffeine improve
+cognitive performance in adults? Before reading any papers in full, you have to decide which ones
+belong in the review. You write that decision down once, try it on four abstracts, check the
+answers, then run the other eight.
 
 The twelve abstracts are invented. The output on this page is real. It was recorded with a
 local stand-in that gives scripted answers, so it says nothing about how well a real
@@ -17,7 +17,9 @@ model does. Your own answers will differ.
 ## Prepare the files
 
 You need GenMaster [installed](install.md) and a Gemini API key. Make a new folder, save these
-three files in it, and open a terminal there. On GitHub, use the button named Download raw file.
+three files in it, and open a terminal there. Choose a place with no `genmaster` folder in it or
+in any folder above it, because GenMaster would use that one. On GitHub, use the button named
+Download raw file.
 
 | File | What it is |
 |---|---|
@@ -77,9 +79,10 @@ comes back in the export.
 ## 3. Connect a model
 
 The recipe names the model, and `--api-key-env` names the variable that holds your key. If
-`GEMINI_API_KEY` is already set in your shell, carry on. Otherwise store it in the project. The command
-asks for the value and hides what you type, so the key never appears in your shell history. Never put
-a key in a command or paste it into a chat.
+`GEMINI_API_KEY` is already set in your shell, carry on. Otherwise store it in the project. In the
+command below, choose `Store key`, type the key, which stays hidden, and **answer yes to** `Apply
+API key change?`. Pressing Enter there means no, and the key is not saved. Never put a key in a
+command or paste it into a chat.
 
 ```bash
 genmaster project configure review --section api-key
@@ -183,8 +186,8 @@ about that.
 The schema has checked that every decision is one of the three allowed words. It cannot check
 that the decision is right. That is your part.
 
-Had an answer been wrong, you would change the instructions in a copy of the recipe and try the same
-four again. [If the answers are wrong](how-to/try.md#if-the-answers-are-wrong) shows how.
+Had an answer been wrong, you would change the instructions in a copy of the recipe and try the
+same four again. [If the answers are wrong](how-to/try.md#if-the-answers-are-wrong) shows how.
 
 ## 5. Run the rest
 

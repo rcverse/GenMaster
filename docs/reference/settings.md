@@ -146,7 +146,43 @@ the field.
 
 | Extra | gemini | openai-responses | openai-chat | Allowed when |
 |---|---|---|---|---|
-| `extra_headers` | yes | yes | yes | |\n| `extra_query` | yes | yes | yes | |\n| `extra_body` | yes | yes | yes | |\n| `timeout` | yes | yes | yes | |\n| `tools` | yes | yes | yes | |\n| `model` | yes | yes | yes | |\n| `input` | yes | yes | | |\n| `system_instruction` | yes | | | |\n| `instructions` | | yes | | |\n| `messages` | | | yes | |\n| `store` | yes | yes | | |\n| `stream` | yes | yes | yes | `false` |\n| `background` | yes | yes | | `false` |\n| `tool_choice` | | yes | yes | |\n| `parallel_tool_calls` | | yes | yes | |\n| `stream_options` | | yes | yes | |\n| `functions` | | | yes | |\n| `function_call` | | | yes | |\n| `modalities` | | | yes | |\n| `audio` | | | yes | |\n| `n` | | | yes | `1` |\n| `conversation` | | yes | | |\n| `previous_response_id` | | yes | | |\n| `prompt` | | yes | | |\n| `agent` | yes | | | |\n| `agent_config` | yes | | | |\n| `previous_interaction_id` | yes | | | |\n| `environment` | yes | | | |\n| `cached_content` | yes | | | |\n| `webhook_config` | yes | | | |\n| `response_mime_type` | yes | | | |\n| `response_modalities` | yes | | | `["text"]` |\n| `generation_config.tool_choice` | yes | | | |\n| `generation_config.image_config` | yes | | | |\n| `generation_config.speech_config` | yes | | | |\n| `generation_config.video_config` | yes | | | |\n
+| `extra_headers` | yes | yes | yes | |
+| `extra_query` | yes | yes | yes | |
+| `extra_body` | yes | yes | yes | |
+| `timeout` | yes | yes | yes | |
+| `tools` | yes | yes | yes | |
+| `model` | yes | yes | yes | |
+| `input` | yes | yes | | |
+| `system_instruction` | yes | | | |
+| `instructions` | | yes | | |
+| `messages` | | | yes | |
+| `store` | yes | yes | | |
+| `stream` | yes | yes | yes | `false` |
+| `background` | yes | yes | | `false` |
+| `tool_choice` | | yes | yes | |
+| `parallel_tool_calls` | | yes | yes | |
+| `stream_options` | | yes | yes | |
+| `functions` | | | yes | |
+| `function_call` | | | yes | |
+| `modalities` | | | yes | |
+| `audio` | | | yes | |
+| `n` | | | yes | `1` |
+| `conversation` | | yes | | |
+| `previous_response_id` | | yes | | |
+| `prompt` | | yes | | |
+| `agent` | yes | | | |
+| `agent_config` | yes | | | |
+| `previous_interaction_id` | yes | | | |
+| `environment` | yes | | | |
+| `cached_content` | yes | | | |
+| `webhook_config` | yes | | | |
+| `response_mime_type` | yes | | | |
+| `response_modalities` | yes | | | `["text"]` |
+| `generation_config.tool_choice` | yes | | | |
+| `generation_config.image_config` | yes | | | |
+| `generation_config.speech_config` | yes | | | |
+| `generation_config.video_config` | yes | | | |
+
 Some extras are refused only in combination with a setting:
 
 - A thinking field while `generation.thinking_level` is set, or a length field while

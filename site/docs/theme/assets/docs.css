@@ -138,9 +138,11 @@
   /* The menu on a phone: solid paper */
   .md-sidebar--primary, .md-sidebar--primary .md-sidebar__scrollwrap, .md-nav--primary { background: var(--paper) !important; backdrop-filter: none !important; }
   .md-nav__title .md-logo { display: none; }
-  .md-header__inner, .md-main__inner { padding-inline: 0; }
+  .md-header__inner, .md-main__inner { padding-inline: 0; } .to-home:last-child { margin-right: 1rem; }
+  .md-header .md-logo { display: block; margin: 0 .2rem !important; padding: .3rem 0 !important; order: 1; } .md-header__title { order: 2; } .md-header__title ~ * { order: 3; }
 }
 @media (max-width: 44.98em) {
+  .md-header__title { visibility: hidden; }
   .md-typeset h1 + p { font-size: 1.05rem; }
   .md-typeset .steps-strip ol { gap: .3rem; grid-template-columns: repeat(6, auto); } .steps-strip span { display: none; } .steps-strip [aria-current] { white-space: nowrap; } .steps-strip [aria-current] span { display: inline; }
   .term, .md-typeset .highlight { margin-inline: calc(var(--pad) * -.55); } .term pre { font-size: .66rem; } .copy { width: 3.1rem; }
@@ -149,6 +151,7 @@
   .md-typeset table:not(.wide) :is(thead, tbody, tr, th, td) { display: block; min-width: 0; width: auto !important; } .md-typeset td:first-child code { white-space: normal; overflow-wrap: anywhere; } .md-typeset td:first-child:has(code) { width: auto !important; }
   .md-typeset table:not(.wide) thead tr { border-bottom: 2px solid var(--ink); } .md-typeset table:not(.wide) th:not(:first-child) { display: none; } .md-typeset table:not(.wide) th { border: 0; }
   .md-typeset table:not(.wide) tr { border-bottom: 1px solid var(--edge); padding: .45rem 0; } .md-typeset table:not(.wide) td { border: 0 !important; padding: .1rem 0 !important; }
-  .md-typeset td[data-column]:not(:first-child)::before, .md-typeset .facts td::before { content: attr(data-column) ": "; font-weight: 680; color: var(--ink); } .md-typeset .facts thead { display: none; }
+  .md-typeset td[data-column]:not(:first-child)::before, .md-typeset .facts td::before { content: attr(data-column) ": "; font: 680 .76rem var(--sans); color: var(--ink); } .md-typeset .facts thead { display: none; }
 }
+@media (max-width: 22em) { .md-typeset .whole { white-space: normal; overflow-wrap: anywhere; } .md-logo svg { height: 19px !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

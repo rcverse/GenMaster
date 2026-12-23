@@ -1,7 +1,7 @@
 # All commands
 
-Every command, in the order of the job. Each links to its full entry, with its options and an example.
-For an option you have seen somewhere, look in [All options](options.md).
+Every command, in the order of the job. Each links to its full entry, with its options and an
+example. For an option you have seen somewhere, look in [All options](options.md).
 
 A command that sends data asks first. `--dry-run` shows what would be sent and sends nothing.
 

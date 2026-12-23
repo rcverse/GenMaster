@@ -41,8 +41,8 @@ The exact layout of each is in [Output and exit statuses](../reference/output.md
 By default you get every column of your data, then the answer. An answer is one `response_text`
 column, or one column for each top-level property of your schema.
 
-`--source-column` picks your columns and `--generated-column` picks answer columns. Repeat an option
-for each column.
+`--source-column` picks your columns and `--generated-column` picks answer columns. Repeat an
+option for each column.
 
 ```bash
 genmaster run export review screening --format csv --source-column id \
@@ -57,7 +57,7 @@ id,screen_decision,reason
 1,maybe,Scripted stand-in answer.
 ```
 
-Each of the two options narrows its own side only:
+Each of the two options narrows its own side only. When no [choice is saved](#save-your-choice):
 
 | You give | The file has |
 |---|---|
@@ -74,8 +74,8 @@ genmaster run export review screening --format csv \
 
 Keep your ID column too if you will join the file to your data.
 
-`--column-order` sets the exact columns and their order, so a column you leave out of it is dropped.
-`--display-name OLD=NEW` changes a heading.
+`--column-order` sets the exact columns and their order, so a column you leave out of it is
+dropped. `--display-name OLD=NEW` changes a heading.
 
 ## Save your choice
 
@@ -128,13 +128,14 @@ partial. After skipping one row of a finished run, the export reports:
 
 ## Join on your ID and count
 
-GenMaster adds no row number or key of its own. Keep a column with a unique ID in your data, include
-it in the export, and join on it in your spreadsheet or program. The column does not have to be sent
-to the model. Rows come out in the order of your data, with gaps where rows are left out.
+GenMaster adds no row number or key of its own. Keep a column with a unique ID in your data,
+include it in the export, and join on it in your spreadsheet or program. The column does not have
+to be sent to the model. Rows come out in the order of your data, with gaps where rows are left
+out.
 
 Check the join before you use it. This script compares the IDs in two CSV files:
 
-```python
+```python title="check_ids.py"
 import csv, sys
 
 def ids(path):
@@ -166,8 +167,8 @@ change the export.
 - The CSV is UTF-8 without a byte order mark. If accented letters look wrong, import it and choose
   UTF-8.
 - If you rerun a finished row with `--rerun-resolved` and the new attempt fails, the export keeps
-  the earlier answer and is not partial. The result lists those rows under `Earlier answers`, and so
-  does `run status`. The file itself does not mark them.
+  the earlier answer and is not partial. The result lists those rows under `Earlier answers`, and
+  so does `run status`. The file itself does not mark them.
 
 ## When it goes wrong
 

@@ -201,8 +201,9 @@ In a terminal it asks first. Elsewhere it needs `--force`.
 > `reset` deletes every answer and the record of what you were billed for. Copy any export you
 > want to keep.
 
-It deletes nothing while a run is still sending or the provider may still hold a Gemini batch,
-even with `--force`. The message names the run and the command to use first:
+It deletes nothing while a run is still sending or a Gemini batch still has to be collected,
+even with `--force`. A batch that you [may abandon](../how-to/batch.md#abandon-a-batch) does not
+stop it. The message names the run and the command to use first:
 [stop the run](../how-to/run.md#stop-safely) or [collect the batch](../how-to/batch.md).
 
 See also: [`project remove`](#genmaster-project-remove),
@@ -245,8 +246,9 @@ In a terminal it asks first. Elsewhere it needs `--force`.
 > `remove` deletes every answer and the record of what you were billed for. Copy any export you
 > want to keep.
 
-It deletes nothing while a run is still sending or the provider may still hold a Gemini batch,
-even with `--force`. The message names the run and the command to use first:
+It deletes nothing while a run is still sending or a Gemini batch still has to be collected,
+even with `--force`. A batch that you [may abandon](../how-to/batch.md#abandon-a-batch) does not
+stop it. The message names the run and the command to use first:
 [stop the run](../how-to/run.md#stop-safely) or [collect the batch](../how-to/batch.md).
 
 See also: [`project reset`](#genmaster-project-reset), which keeps the data and recipes.

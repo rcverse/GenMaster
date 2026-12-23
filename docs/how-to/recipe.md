@@ -1,7 +1,8 @@
 # Write a recipe
 
-Step 2 of 6. At the end you have a recipe: a saved setup that holds the instructions, the columns to
-send, the model and how to run it. You need a [project](data.md). Creating a recipe sends nothing.
+Step 2 of 6. At the end you have a recipe: a saved setup that holds the instructions, the columns
+to send, the model and how to run it. You need a [project](data.md). Creating a recipe sends
+nothing.
 
 ## Write the instructions
 
@@ -96,8 +97,8 @@ Answer in one sentence.
   A row with no file then has nothing to send, and fails without a request.
 
 To read the finished text for one row before you send anything, [preview it with
-`--show-row`](try.md#see-one-finished-request). After a run has sent a row, its exact text is in the
-run's `events.jsonl`, in the `system_instruction` and `request_text` of each `prepared` event.
+`--show-row`](try.md#see-one-finished-request). After a run has sent a row, its exact text is in
+the run's `events.jsonl`, in the `system_instruction` and `request_text` of each `prepared` event.
 
 ## Write your own template
 
@@ -173,8 +174,8 @@ It prints every setting and the names of the recipe's files. It never prints the
 key. To read the text, open the files in `genmaster/projects/review/recipes/v2/`. `genmaster recipe
 list review` names the recipes.
 
-You can also create or edit a recipe by answering questions, with `genmaster recipe configure review
-v2`. A coding agent [writes the recipe with you](agent.md) and shows you the result.
+You can also create or edit a recipe by answering questions, with `genmaster recipe configure
+review v2`. A coding agent [writes the recipe with you](agent.md) and shows you the result.
 
 ## When it goes wrong
 
@@ -183,10 +184,12 @@ v2`. A coding agent [writes the recipe with you](agent.md) and shows you the res
   removes a recipe, because runs refer to it.
 - **A customised prompt is refused.** A column in braces is not named with `--field`, or a literal
   brace is not doubled.
-- **A setting or an extra is refused.** The API format has no such setting. See [Settings by API
-  format](../reference/settings.md#settings-by-api-format).
+- **A setting or an extra is refused.** Either the API format has no such setting, or the extra is
+  a request field that GenMaster sets or does not allow. See [Settings by API
+  format](../reference/settings.md#settings-by-api-format) and [Extras that are
+  refused](../reference/settings.md#extras-that-are-refused).
 
-The messages are listed in [Errors and fixes](../reference/errors.md#recipes). Every option is under
-[`genmaster recipe create`](../commands/recipe.md#genmaster-recipe-create) and
-[`genmaster recipe update`](../commands/recipe.md#genmaster-recipe-update), and each line of
-`recipe.yaml` is in [Settings](../reference/settings.md#recipeyaml).
+The messages are listed in [Errors and fixes](../reference/errors.md#recipes). Every option is
+under [`genmaster recipe create`](../commands/recipe.md#genmaster-recipe-create) and [`genmaster
+recipe update`](../commands/recipe.md#genmaster-recipe-update), and each line of `recipe.yaml` is
+in [Settings](../reference/settings.md#recipeyaml).

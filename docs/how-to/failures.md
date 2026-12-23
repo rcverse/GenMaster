@@ -169,7 +169,7 @@ validation failures and alternate selections, then offers to inspect, resume, ac
 leave each one. It asks before it acts, and the default answer is no. Skipped rows are not listed.
 
 Sample runs cannot be resumed or resolved. Preview a new one, as [Compare
-recipes](compare.md#if-something-goes-wrong) explains. For a batch that Google still holds, see
+recipes](compare.md#when-it-goes-wrong) explains. For a batch that Google still holds, see
 [Use Gemini batch](batch.md).
 
 An export asks first while a row that is not skipped has no chosen answer. A script has to add

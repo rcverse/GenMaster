@@ -1,8 +1,8 @@
 # Work with a coding agent
 
-A coding agent can do the terminal work of all [six steps](../index.md#the-job-in-six-steps) while you
-make the decisions. This page tells you how to start, what the agent asks you, what stays with you and
-what protects you if it gets something wrong.
+A coding agent can do the terminal work of all [six steps](../index.md#the-job-in-six-steps) while
+you make the decisions. This page tells you how to start, what the agent asks you, what stays with
+you and what protects you if it gets something wrong.
 
 ## Start
 
@@ -95,16 +95,16 @@ You can also take over in the terminal at any point:
 genmaster --workspace PATH run list PROJECT
 ```
 
-[All commands](../reference/commands.md) says what each of the others does. `run status` shows how a run
-stands, and `run resolve` takes you through rows that failed.
+[All commands](../reference/commands.md) says what each of the others does. `run status` shows how
+a run stands, and `run resolve` takes you through rows that failed.
 
 `GENMASTER.md` is written by the agent, not by GenMaster. It does not record what you do in the
 terminal, so tell the agent when you come back.
 
 > [!IMPORTANT]
-> If a send fails in a way you cannot explain, or its output is lost, do not run it again. Look
-> at `run list` first. `genmaster run apply --id ID --dry-run` shows what a preview has already made. It
-> never sends anything.
+> If a send fails in a way you cannot explain, or its output is lost, do not run it again. Look at
+> `run list` first. `genmaster run apply --id ID --dry-run` shows what a preview has already made.
+> It never sends anything.
 
 ## What protects you
 
@@ -125,8 +125,8 @@ The rest are instructions that the agent is expected to follow:
 - Showing you a preview and waiting. An agent can add `--yes` itself, even on a command that
   has no saved preview.
 - Leaving your key file alone. The project's `.env` is a plain text file.
-- Treating text inside your data as data, not as instructions, and telling you when a row holds text
-  addressed to an AI.
+- Treating text inside your data as data, not as instructions, and telling you when a row holds
+  text addressed to an AI.
 - Asking before it skips or accepts a row. Those commands have no confirmation.
 
 Your agent's own permission prompts are a further check. Read the commands they show you.

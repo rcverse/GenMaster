@@ -1,8 +1,8 @@
 # GenMaster documentation
 
 GenMaster runs the same task on every row of your data with a language model, one request for each
-row, and puts the answers back beside the rows. People use it to screen papers, code survey answers,
-sort support tickets and pull facts out of documents.
+row, and puts the answers back beside the rows. People use it to screen papers, code survey
+answers, sort support tickets and pull facts out of documents.
 
 ## The job in six steps
 
@@ -18,21 +18,22 @@ with one thing.
 | [5. Run the rest](how-to/run.md) | [`run resume --dry-run`](commands/run.md#genmaster-run-resume), then [`run apply`](commands/run.md#genmaster-run-apply) | The same run, complete. |
 | [6. Export the answers](how-to/export.md) | [`run export`](commands/run.md#genmaster-run-export) | A file with the answers beside your rows. |
 
-Type `genmaster` before each command. [`genmaster setup`](commands/workspace.md#genmaster-setup) does
-steps 1 to 3 for you by asking questions. `--dry-run` shows a preview, and `run apply` sends it.
+Type `genmaster` before each command. [`genmaster setup`](commands/workspace.md#genmaster-setup)
+does steps 1 to 3 for you by asking questions. `--dry-run` shows a preview, and `run apply` sends
+it.
 
-**Nothing is sent until you approve it.** At every step, a preview shows which rows and columns would
-go, and to which service. It sends nothing and costs nothing.
+**Nothing is sent until you approve it.** Before a command sends any rows, a preview shows which
+rows and columns would go, and to which service. The preview sends nothing and costs nothing.
 
 **Every row you send is recorded.** The request, the answer and any failure stay in plain files on
 your own disk.
 
 ## Start here
 
-- [Install GenMaster](install.md), then follow [Your first run](tutorial.md): twelve abstracts, a trial
-  on four, the answers checked, the rest run and exported.
-- [Work with a coding agent](how-to/agent.md) if you would rather describe the task and let an agent
-  type the commands. The steps, the files and your approval stay the same.
+- [Install GenMaster](install.md), then follow [Your first run](tutorial.md): twelve abstracts, a
+  trial on four, the answers checked, the rest run and exported.
+- [Work with a coding agent](how-to/agent.md) if you would rather describe the task and let an
+  agent type the commands. The steps, the files and your approval stay the same.
 - [How GenMaster works](concepts.md) explains projects, recipes and runs.
   [Data, cost and limits](data-and-cost.md) says what is sent, what you can be charged for and what
   GenMaster cannot do.
@@ -54,9 +55,9 @@ You can also type any of these into the search.
 
 ## For coding agents
 
-An agent that runs GenMaster for someone reads the operating instructions first. They come with the
-program, as `genmaster skill --print`, and [For coding agents](for-agents.md) says how to reach them
-before it is installed. These pages explain the product and do not replace them.
+An agent that runs GenMaster for someone reads the operating instructions first. They come with
+the program, as `genmaster skill --print`, and [For coding agents](for-agents.md) says how to
+reach them before it is installed. These pages explain the product and do not replace them.
 
 Every page is also plain Markdown at the same address, such as `how-to/run.md` for `how-to/run/`.
 [llms.txt](https://rcverse.github.io/GenMaster/llms.txt) lists them all.

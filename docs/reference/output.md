@@ -95,7 +95,7 @@ Records from a run have these fields.
 | `run_name` | The run. |
 | `run_type` | `production`, `one-shot`, `resume` or `sample`. |
 | `total_jobs` | How many rows this command set out to send. |
-| `completed_jobs` | How many of them have finished. |
+| `completed_jobs` | How many of the rows this command set out to send have finished. |
 | `job_id` | The row, or null when the record is about the whole run. |
 | `job_status` | The row's status. |
 | `failure_detail` | Why a row failed, or why GenMaster is waiting. |
@@ -136,23 +136,25 @@ them in `data` too, by recipe name.
 | `unsendable_rows` | Every plan | Each row that will fail before it is sent, with `row`, `recipe_name` and `reason`. |
 | `shown_requests` | With `--show-row` | One for each recipe that would send the row, with `instructions`, `message`, `files` and `schema`. The saved preview does not hold them. |
 | `possibly_billed_count` | `run resume` | How many of the rows to be sent may already have been billed. |
-| `failure_reason_counts` | `run resume` | How many of them failed for each reason. |
+| `failure_reason_counts` | `run resume` | How many of the rows to be sent failed before, for each reason. |
 | `replay_counts` | `run resume` | Counts of the rows that would be sent again. |
 
 ## Fields in result records
 
 The second column gives the command, and where the field sits when it is not directly in `data`.
+The result of `run one-shot` holds every field of `run start` under `data.run`. The result of
+`run apply` has the shape of the command whose preview it applied.
 
 | Field | In which command's result | Meaning |
 | --- | --- | --- |
 | `run_name` | Run commands. `data.summary` in `run status`, `data.run` in `one-shot`, `data.runs` in `sample run` | The run's full name. |
-| `run_state` | `run start`, `resume`, `accept`, `skip`, `export`. `data.summary` in `run status`, `data.run` in `one-shot`, each entry of `run list` | `complete`, `incomplete`, `needs_resolution`, `running` or a batch state. |
-| `job_counts` | As `run_state`, and `sample run` (`data.runs`) and `run inspect` (`data.inspection`) | Rows by status. Lists only statuses that have rows. |
-| `next_action` | `run start`, `resume`, `accept`, `skip`, `export`. `data.summary` in `run status` | What to do with the run next. |
+| `run_state` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | `complete`, `incomplete`, `needs_resolution`, `running` or a batch state. |
+| `job_counts` | `run start`, `run resume`, `run export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot`, each entry of `data.runs` in `sample run`, `data.inspection` in `run inspect` without `--job` | Rows by status. Lists only statuses that have rows. |
+| `next_action` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | What to do with the run next. |
 | `execution_stop` | `run start`, `resume`, and each entry of `sample run` | Why the command stopped sending rows early. |
-| `batch_state` | `run start`. `data.summary` in `run status` | The state of the run's Gemini batch. |
+| `batch_state` | `run start`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | The state of the run's Gemini batch. |
 | `batch_uncertain` | `run start` | Whether it is unknown that the batch was submitted. |
-| `batch` | `run start` | The batch, after `--batch`. |
+| `batch` | `run start` | Details of the Gemini batch, such as its state, name and last error. Null for an ordinary run. |
 | `request_reused` | `run start`, `run resume`, `sample run` | The request had already been carried out, so its work was reused. |
 | `executed` | `run resume`, a dry run, a declined send | Whether anything was carried out. |
 | `cancelled` | A declined prompt | You answered no. |
@@ -161,18 +163,19 @@ The second column gives the command, and where the field sits when it is not dir
 | `operational_error` | `run resume` | What is known about a provider or batch failure. |
 | `runs` | `sample run` | One entry for each sample run. |
 | `comparison_path` | `sample run` | The comparison workbook. |
+| `workbook_path` | `sample compare` | The comparison workbook. |
 | `summary` | `run status`, `run batch-collect` | The run's state and counts. |
 | `export_status` | `run status`, `run batch-collect` | How ready the run is to export. |
 | `reconciliation` | `run status`, `run batch-collect`, `run inspect` | What checking a batch found. `reconciled` is true when at least one check succeeded. It does not mean the batch finished. |
 | `wait_result` | `run batch-collect --wait` | How the wait ended, in `outcome`. |
 | `possibly_billed` | `run inspect --job`, each entry of `data.inspection.attempts` | The attempt may have been billed. |
-| `retry_safety` | `run inspect --job`, each attempt | Whether sending again is safe. |
+| `retry_safety` | `run inspect --job`, each attempt | Whether sending again is safe: `retryable`, `requires_approval`, `not_retryable` or `unavailable`. The field of the same name in [`operational_error`](#operational_error) has other values. |
 | `provider_report` | `run inspect --job`, each attempt | What the provider said about the call, such as the model and token use. |
-| `provider_mismatches` | `run inspect --job`, each attempt | Where that differs from what was asked. |
+| `provider_mismatches` | `run inspect --job`, each attempt | Where the provider's report differs from what was asked, such as another model. |
 | `row_count` | `run inspect --answers` | Rows in the run. |
 | `answered_rows` | `run inspect --answers` | Rows with an answer. |
 | `tallies` | `run inspect --answers` | For an answer column with few values, how often each occurs. |
-| `rows` | `run inspect --answers` | The rows, each with the next seven fields. |
+| `rows` | `run inspect --answers` | The rows. Each has `job_id`, `status`, `source_row_data`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
 | `job_id` | `run inspect --answers` (each row), `run accept`, `run skip` | The row's job number. |
 | `status` | `run inspect --answers`, each row | The job's status. |
 | `source_row_data` | `run inspect --answers`, each row | The row of your data. |
@@ -185,8 +188,8 @@ The second column gives the command, and where the field sits when it is not dir
 | `export_path` | `run export` | The file that was written. |
 | `partial` | `run export` | Some rows are not in the file. |
 | `earlier_answer_job_ids` | `run export` | Rows exported with the answer from before a failed attempt. |
-| `shortened_cells` | `run export` | XLSX cells cut to Excel's length limit. |
-| `cleaned_cells` | `run export` | XLSX cells with control characters removed. |
+| `shortened_cells` | `run export`, `sample run`, `sample compare` | XLSX cells cut to Excel's length limit. |
+| `cleaned_cells` | `run export`, `sample run`, `sample compare` | XLSX cells with control characters removed. |
 | `problem` | `project list`, each entry | Why that project could not be read. |
 
 `wait_result.outcome` is `collected`, `terminal_failure`, `timeout`, `unresolved`,
@@ -252,7 +255,7 @@ permission.
 | `run` | The run, or null. |
 | `job` | The job, or null. |
 | `attempt` | The attempt, or null. |
-| `job_ids` | The jobs, when it happened to several. |
+| `job_ids` | Always an empty list at present. |
 | `required_permission` | `--abandon-batch --yes` when abandoning is the way on. Otherwise null. |
 | `operation` | What GenMaster was doing, when known. |
 | `batch_state` | The batch's state, when known. |

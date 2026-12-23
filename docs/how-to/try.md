@@ -1,8 +1,8 @@
 # Try a few rows
 
-Step 4 of 6. At the end you have a run with a few answers that you have read, so you know whether the
-recipe works before you pay for every row. You need a [project](data.md), a [recipe](recipe.md) and a
-[key](provider.md).
+Step 4 of 6. At the end you have a run with a few answers that you have read, so you know whether
+the recipe works before you pay for every row. You need a [project](data.md), a
+[recipe](recipe.md) and a [key](provider.md).
 
 ## Preview
 
@@ -30,8 +30,8 @@ Spending requires the user's approval of this plan. To run exactly this:
 genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
-The address in this example is a local stand-in that gives scripted answers. A preview does not show
-a price.
+The address in this example is a local stand-in that gives scripted answers. A preview does not
+show a price.
 
 Read three lines before you go on:
 
@@ -71,9 +71,10 @@ A panel counts the rows while they are sent. Then you get the result:
 **The other rows wait in the same run.** All twelve belong to it and eight are pending, so
 `incomplete` is what you want here.
 
-An ID works once, and applying it again sends nothing. If the data, the recipe or its files changed
-after the preview, GenMaster refuses the ID and you preview again. Attached files are the exception.
-They are read when they are sent, so a file you change after the preview is sent as changed.
+An ID works once, and applying it again sends nothing. If the data, the recipe or its files
+changed after the preview, GenMaster refuses the ID and you preview again. Attached files are the
+exception. They are read when they are sent, so a file you change after the preview is sent as
+changed.
 
 ## Give the run a label
 
@@ -110,16 +111,16 @@ $ genmaster run inspect review screening --answers
   8 rows have not been sent yet.
 ```
 
-Read each answer against its row. GenMaster can check that an answer has the right shape. It cannot
-check that the answer is right. Each abstract is cut to one line here, and `--job 0004` shows one row
-and its answer in full.
+Read each answer against its row. GenMaster can check that an answer has the right shape. It
+cannot check that the answer is right. Each abstract is cut to one line here, and `--job 0004`
+shows one row and its answer in full.
 
 If the answers are good, [run the rest](run.md).
 
 ## If the answers are wrong
 
-An answer can pass every check and still be wrong. Then the instructions need to change. Save them as
-a new file and put them in a copy of the recipe:
+An answer can pass every check and still be wrong. Then the instructions need to change. Save them
+as a new file and put them in a copy of the recipe:
 
 ```bash
 genmaster recipe duplicate review v2 v3
@@ -132,16 +133,16 @@ Then try the same rows again:
 genmaster run start review --recipe v3 --limit 4 --dry-run
 ```
 
-This makes a new run, so you pay for the four rows again. Do not resume the first run for this, because
-a run keeps the instructions it began with. You can leave that run as it is. Its unsent rows cost
-nothing.
+This makes a new run, so you pay for the four rows again. Do not resume the first run for this,
+because a run keeps the instructions it began with. You can leave that run as it is. Its unsent
+rows cost nothing.
 
 [Compare recipes](compare.md) tests two versions side by side on the same rows.
 
 ## See one finished request
 
-A preview names the columns and the prompt files. Add `--show-row` with a row number to read what the
-provider would get for that row, with every word in place:
+A preview names the columns and the prompt files. Add `--show-row` with a row number to read what
+the provider would get for that row, with every word in place:
 
 ```console
 $ genmaster run start review --recipe v2 --dry-run --show-row 2
@@ -184,10 +185,10 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
   --model gemini-3.1-flash-lite --api-key-env GEMINI_API_KEY --limit 2 --dry-run
 ```
 
-The key must be set in your shell, because there is no project to hold it yet. Apply the preview as
-above. The result prints the new project's name, which you use in later commands. With `--limit`, all
-rows are copied into the run and the rest stay pending, although this preview counts only the rows it
-will send.
+The key must be set in your shell, because there is no project to hold it yet. Apply the preview
+as above. The result prints the new project's name, which you use in later commands. With
+`--limit`, all rows are copied into the run and the rest stay pending, although this preview
+counts only the rows it will send.
 
 ## What each line of a preview means
 
@@ -206,14 +207,15 @@ will send.
 
 ## When it goes wrong
 
-- **The key line shows no key.** The apply would stop. [Connect a model](provider.md) shows how to save
-  one.
-- **Rows show `failed_request` or `failed_validation`.** The first means the request did not succeed.
-  The second means an answer came back and failed its checks. See [Deal with failed rows](failures.md).
+- **The key line shows no key.** The apply would stop. [Connect a model](provider.md) shows how to
+  save one.
+- **Rows show `failed_request` or `failed_validation`.** The first means the request did not
+  succeed. The second means an answer came back and failed its checks. See [Deal with failed
+  rows](failures.md).
 - **The run stopped early.** Ten rows in a row failed. See [When ten rows fail in a
   row](run.md#when-ten-rows-fail-in-a-row).
-- **You ran `run start --yes` twice.** `--yes` on `run start` skips the saved preview, so the second
-  command made a second run and paid again. Preview first, and this cannot happen.
+- **You ran `run start --yes` twice.** `--yes` on `run start` skips the saved preview, so the
+  second command made a second run and paid again. Preview first, and this cannot happen.
 
 Every option is under [`genmaster run start`](../commands/run.md#genmaster-run-start),
 [`genmaster run apply`](../commands/run.md#genmaster-run-apply) and

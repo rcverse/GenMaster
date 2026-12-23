@@ -14,17 +14,17 @@ GenMaster sends requests only to the provider named in the recipe. Each request 
 - the model settings, and any
   [extra request fields](how-to/provider.md#pass-other-fields-with-extras) you added.
 
-The preview lists the columns, the service and the settings. To see the finished request for one row
-as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request).
+The preview lists the columns, the service and the settings. To see the finished request for one
+row as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request).
 
 With the `gemini` format, attached files are uploaded to Google's Files API before the request.
 GenMaster asks Google to delete them afterwards. If that fails, they stay until Google expires
 them. The two OpenAI formats send files inside the request. In every case, the provider's own terms
 decide what it keeps.
 
-If your shell sets `OPENAI_ORG_ID` or `OPENAI_PROJECT_ID`, a request to OpenAI's own address carries
-them, because they decide which account pays. The preview names them on its `Request` line. They
-never go to another company's address. GenMaster ignores `OPENAI_CUSTOM_HEADERS`.
+If your shell sets `OPENAI_ORG_ID` or `OPENAI_PROJECT_ID`, a request to OpenAI's own address
+carries them, because they decide which account pays. The preview names them on its `Request`
+line. They never go to another company's address. GenMaster ignores `OPENAI_CUSTOM_HEADERS`.
 
 GenMaster has no server of its own. If you work with a coding agent, whatever the agent reads may
 also go to the company that runs the agent's model. That is separate from what GenMaster sends.
@@ -38,10 +38,10 @@ The workspace holds a copy of your CSV, the exact text of every request, every a
 you saved. Attached files stay where they are and are not copied. None of it is encrypted. Treat
 the folder as you would treat the data itself.
 
-When GenMaster creates a workspace it adds a `.gitignore` that keeps the data, the runs and the key
-out of version control. If the folder already had a `.gitignore`, GenMaster leaves it alone, so
-check yours. Keep the workspace on a local disk, not on a network share or in a folder that syncs to
-a cloud service.
+When GenMaster creates a workspace it adds a `.gitignore` that keeps the data, the runs and the
+key out of version control. If the folder already had a `.gitignore`, GenMaster leaves it alone,
+so check yours. Keep the workspace on a local disk, not on a network share or in a folder that
+syncs to a cloud service.
 
 ## What you can be charged for
 
@@ -57,10 +57,10 @@ provider's prices, run a few rows, and look at the token counts in `run status` 
 | Resume | One for each row selected, including failed rows you may already have paid for |
 | Gemini batch | Every row of a new run, including rows you tried in an earlier run |
 
-A failed row can still cost money. If the connection drops or the provider takes too long, the model
-may have done the work and only the answer was lost. GenMaster marks such a row as possibly billed,
-and the preview of a resume counts them. An answer that fails your schema was also received, so
-expect to pay for it.
+A failed row can still cost money. If the connection drops or the provider takes too long, the
+model may have done the work and only the answer was lost. GenMaster marks such a row as possibly
+billed, and the preview of a resume counts them. An answer that fails your schema was also
+received, so expect to pay for it.
 
 ## What is repeated automatically
 
@@ -80,9 +80,9 @@ After ten rows in a row fail, for any reason, a run stops sending new ones.
 
 ## How repeats are prevented
 
-Each saved preview can be applied once. Running the same `run apply` command again shows the earlier
-result and sends nothing. A resume leaves completed rows alone unless you ask for them with
-`--rerun-resolved`.
+Each saved preview can be applied once. Running the same `run apply` command again shows the
+earlier result and sends nothing. A resume leaves completed rows alone unless you ask for them
+with `--rerun-resolved`.
 
 Adding `--yes` straight to `run start`, `run one-shot`, `run resume` or `sample run` has no such
 protection. If you run the command twice, you pay twice.
@@ -97,8 +97,8 @@ protection. If you run the command twice, you pay twice.
 - **Produce images or audio.** It can send them. The answer is always text.
 - **Switch provider by itself.** If one fails, GenMaster does not try another.
 - **Tell you the price.** It records the tokens the provider reports.
-- **Keep very long text in Excel.** An Excel cell holds 32,767 characters. An Excel export cuts the rest and
-  tells you how many cells it cut. CSV and JSON Lines keep it all.
+- **Keep very long text in Excel.** An Excel cell holds 32,767 characters. An Excel export cuts
+  the rest and tells you how many cells it cut. CSV and JSON Lines keep it all.
 - **Give the same answer twice.** Models vary, and a provider can change the model behind a name. A
   run records what was asked and what came back, which is not the same as being repeatable.
 - **Use a provider's batch service, except Google's.** [Use Gemini batch](how-to/batch.md) covers

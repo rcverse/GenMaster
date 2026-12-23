@@ -4,10 +4,11 @@ A run is one execution of a recipe over the rows of a project. These commands st
 and export runs. For the job in order, see [Try a few rows](../how-to/try.md) and [Run the
 rest](../how-to/run.md).
 
-Where a command takes `RUN`, give the run's name or its label. A label shared by two runs is refused.
+Where a command takes `RUN`, give the run's name or its label. A label shared by two runs is
+refused.
 
-A command exits with status 0 when it did what you asked, and with 1 when it was refused or could not
-finish. A failed row does not change the exit status. [Exit
+A command exits with status 0 when it did what you asked, and with 1 when it was refused or could
+not finish. A failed row does not change the exit status. [Exit
 statuses](../reference/output.md#exit-statuses) has the exceptions.
 
 ## `genmaster run start`
@@ -43,12 +44,12 @@ genmaster run start review --recipe v2 --limit 4 --dry-run
 
 <!-- /cli -->
 
-**Result.** A run named `RECIPE-production-DATE-TIME`, with the time in UTC. A run started in the same
-second as another of its recipe gets `-2` at the end of its name. The run copies the rows and the
-recipe, so later edits do not change it.
+**Result.** A run named `RECIPE-production-DATE-TIME`, with the time in UTC. A run started in the
+same second as another of its recipe gets `-2` at the end of its name. The run copies the rows and
+the recipe, so later edits do not change it.
 
-Without `--recipe`, it uses the project's default recipe, or the most recently created one. `--limit
-N` sends the first N rows and keeps the rest pending in the same run.
+Without `--recipe`, it uses the project's default recipe, or the most recently created one.
+`--limit N` sends the first N rows and keeps the rest pending in the same run.
 
 > [!IMPORTANT]
 > `--yes` without a saved preview has no protection against running twice. Preview with `--dry-run`
@@ -83,20 +84,21 @@ genmaster run apply --id ID --yes
 
 <!-- /cli -->
 
-**Result.** The run, or the resumed rows, that the preview described. `ID` is what the preview printed
-after `--id`. It can come from `run start`, `run one-shot`, `run resume` or `sample run`. Use the same
-workspace.
+**Result.** The run, or the resumed rows, that the preview described. `ID` is what the preview
+printed after `--id`. It can come from `run start`, `run one-shot`, `run resume` or `sample run`.
+Use the same workspace.
 
-On a terminal you can leave out `--yes` and answer the question. Elsewhere `--yes` is required, and
+On a terminal you can leave out `--yes` and answer the question, except for a preview that
+abandons a batch. Elsewhere `--yes` is required, and
 the line a preview prints there includes it.
 
 GenMaster checks the data, recipe, prompt files, schema and chosen rows again, and refuses if they
-changed. An ID works once. Applying it again, or previewing it with `--dry-run`, shows the run it made
-and sends nothing. The contents of attached files are read when they are sent, so the preview does not
-cover them.
+changed. An ID works once. Applying it again, or previewing it with `--dry-run`, shows the run it
+made and sends nothing. The contents of attached files are read when they are sent, so the preview
+does not cover them.
 
-See also: [Try a few rows](../how-to/try.md#approve), [Files and run records](../reference/files.md)
-for where previews are kept.
+See also: [Try a few rows](../how-to/try.md#approve), [Files and run
+records](../reference/files.md) for where previews are kept.
 
 ## `genmaster run inspect`
 
@@ -128,12 +130,12 @@ genmaster run inspect review screening --answers
 
 <!-- /cli -->
 
-**Result.** Without `--job`, the run and the rows that need attention. With `--job`, each attempt of one
-row, including whether it was possibly billed.
+**Result.** Without `--job`, the run and the rows that need attention. With `--job`, each attempt
+of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
-sent, with the start of each column the recipe uses. Add `--job` for one row and its answer in full. A
-row without a usable answer shows its status, and with `--job` the text that came back.
+sent, with the start of each column the recipe uses. Add `--job` for one row and its answer in
+full. A row without a usable answer shows its status, and with `--job` the text that came back.
 
 It reads production and sample runs.
 
@@ -169,11 +171,11 @@ genmaster run status review screening
 
 <!-- /cli -->
 
-**Result.** The run's state, the rows by status, whether a command is sending it and how much is ready
-to export. It reads a sample run by its full name.
+**Result.** The run's state, the rows by status, whether a command is sending it and how much is
+ready to export. It reads a sample run by its full name.
 
-`--watch` redraws every second until Ctrl-C, even after the run ends. It is refused where there is no
-terminal to draw on.
+`--watch` redraws every second until Ctrl-C, even after the run ends. It is refused where there is
+no terminal to draw on.
 
 See also: [Statuses and retries](../reference/statuses.md) for what each state means.
 
@@ -232,8 +234,8 @@ genmaster run label review RUN screening
 <!-- /cli -->
 
 **Result.** Spaces at either end are removed, an empty label clears it, and two runs can share one
-label. Sample runs cannot be labelled. While the run is sending, the command waits ten seconds and then
-fails.
+label. Sample runs cannot be labelled. While the run is sending, the command waits ten seconds and
+then fails.
 
 ## `genmaster run resume`
 
@@ -283,8 +285,8 @@ selects.
 > completed, accepted and skipped rows.
 
 A run made under older rules for model settings refuses to send. The message names the parameter
-contract version and begins `was frozen under parameter contract`. You can still inspect and export it.
-To send rows, start a new run from the recipe.
+contract version and begins `was frozen under parameter contract`. You can still inspect and
+export it. To send rows, start a new run from the recipe.
 
 See also: [Run the rest](../how-to/run.md), [Deal with failed rows](../how-to/failures.md).
 
@@ -308,14 +310,14 @@ genmaster run stop review screening
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` |  |
-| `RUN` |  |
+| `PROJECT` | Project containing the run. |
+| `RUN` | Run name or unique label. |
 
 <!-- /cli -->
 
 **Result.** It waits for the requests already sent, whose answers are saved. The other rows stay
-pending. It prints `Stopped no` if nothing holds the run. It acts on production runs only and does not
-cancel a Gemini batch at Google.
+pending. It prints `Stopped no` if nothing holds the run. It acts on production runs only and does
+not cancel a Gemini batch at Google.
 
 See also: [Stop safely](../how-to/run.md#stop-safely).
 
@@ -344,8 +346,8 @@ genmaster run resolve review screening
 
 <!-- /cli -->
 
-**Result.** The rows you settled. It needs a person at a terminal. Without `RUN` it asks you to choose
-one.
+**Result.** The rows you settled. It needs a person at a terminal. Without `RUN` it asks you to
+choose one.
 
 See also: [Deal with failed rows](../how-to/failures.md).
 
@@ -364,7 +366,7 @@ genmaster run accept PROJECT RUN JOB ATTEMPT [OPTIONS]
 ```
 
 ```bash
-genmaster run accept review screening JOB ATTEMPT --reason "Reason is one word too long"
+genmaster run accept review screening 0004 attempt_001 --reason "First answer matches"
 ```
 
 | Argument | What it is |
@@ -380,8 +382,8 @@ genmaster run accept review screening JOB ATTEMPT --reason "Reason is one word t
 
 <!-- /cli -->
 
-**Result.** The row counts as resolved and its chosen answer is exported. A reason is required, and you
-should write one that is not empty. `run inspect --job` shows the attempt IDs.
+**Result.** The row counts as resolved and its chosen answer is exported. A reason is required,
+and you should write one that is not empty. `run inspect --job` shows the attempt IDs.
 
 See also: [Choose a different answer](../how-to/failures.md#choose-a-different-answer) for which
 attempts can be accepted.
@@ -416,8 +418,9 @@ genmaster run skip review screening JOB --reason "Duplicate paper"
 
 <!-- /cli -->
 
-**Result.** It acts at once, even on a completed row. Always give a reason that is not empty. If the row
-has an answer you can accept, the skip prints the `run accept` command that brings it back at no cost.
+**Result.** It acts at once, even on a completed row. Always give a reason that is not empty. If
+the row has an answer you can accept, the skip prints the `run accept` command that brings it back
+at no cost.
 
 See also: [Leave a row out](../how-to/failures.md#leave-a-row-out).
 
@@ -456,8 +459,8 @@ genmaster run export review screening
 
 <!-- /cli -->
 
-**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no answer, it
-asks at a terminal whether to export the ones that do. A script has to add `--allow-partial`.
+**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no answer,
+it asks at a terminal whether to export the ones that do. A script has to add `--allow-partial`.
 
 See also: [Export the answers](../how-to/export.md) for formats and columns.
 
@@ -532,11 +535,12 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 <!-- /cli -->
 
-**Result.** A new project named `project-DATE-TIME`, a recipe and a run. The preview creates nothing.
+**Result.** A new project named `project-DATE-TIME`, a recipe and a run. The preview creates
+none of them.
 
-`--recipe-name` here differs from `--recipe` on `run start`. `--recipe` selects a recipe that exists.
-`--recipe-name` names the recipe this command creates. The key named by `--api-key-env` must be in your
-shell, because the project does not exist yet.
+`--recipe-name` here differs from `--recipe` on `run start`. `--recipe` selects a recipe that
+exists. `--recipe-name` names the recipe this command creates. The key named by `--api-key-env`
+must be in your shell, because the project does not exist yet.
 
 See also: [Start from a CSV in one command](../how-to/try.md#start-from-a-csv-in-one-command).
 
@@ -570,7 +574,7 @@ genmaster run batch-collect review RUN --wait
 
 <!-- /cli -->
 
-**Result.** With `--wait` it keeps asking until the batch ends or the time limit passes. It then exits
-with 0 only when the results were collected.
+**Result.** With `--wait` it keeps asking until the batch ends or the time limit passes. It then
+exits with 0 only when the results were collected.
 
 See also: [Use Gemini batch](../how-to/batch.md) for the states of a batch and each exit status.

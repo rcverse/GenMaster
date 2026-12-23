@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 BLOCK = re.compile(
-    r'<div class="language-(bash|console|text)[^"]*">(?:<span class="filename">.*?</span>)?'
+    r'<div class="language-(bash|console|text)[^"]*">'
     r"<pre>(.*?)</pre></div>", re.DOTALL)
 WORDS = re.compile(r"""(\s+|"[^"]*"|'[^']*'|[^\s"']+)""")
 GROUPS = {"project", "recipe", "sample", "sample-set", "run"}

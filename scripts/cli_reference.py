@@ -136,7 +136,8 @@ def block(path: str, command: Any) -> str:
         "", "```text", usage, "```", "", "```bash", facts["example"], "```"]
     if arguments:
         lines += _table("Argument", "What it is", [
-            (f"`{a.name.upper()}`", _prose(a.help) + ("" if a.required else " Optional."))
+            (f"`{a.name.upper()}`", _prose(a.help or FACTS["arguments"][a.name])
+             + ("" if a.required else " Optional."))
             for a in arguments])
     for name, chosen in _grouped(options):
         lines += _table(name, "What it does", [(_option(o), _description(o)) for o in chosen])

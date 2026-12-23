@@ -1,7 +1,8 @@
 # Connect a model
 
 Step 3 of 6. At the end your recipe names the provider and model you want, and GenMaster can find
-the key for it. Nothing in this step sends your rows.
+the key for it. Choosing a model and saving a key send nothing. The optional [test on three
+rows](#try-three-rows-first) does, after you approve it.
 
 You write the [recipe](recipe.md) first because it holds the name of the variable your key goes
 under. The command that saves a key reads that name from the recipe.
@@ -22,10 +23,10 @@ command needs a terminal:
 genmaster project configure review --section api-key
 ```
 
-Choose `Store key`, type the key, which stays hidden, and answer yes to `Apply API key change?`. The
-answer is no unless you say otherwise. If the variable the recipe names, such as `GEMINI_API_KEY`,
-is already set in your shell, you can skip this. If your recipes name different variables, the
-command first asks which recipe.
+Choose `Store key`, type the key, which stays hidden, and answer yes to `Apply API key change?`.
+The answer is no unless you say otherwise. If the variable the recipe names, such as
+`GEMINI_API_KEY`, is already set in your shell, you can skip this. If your recipes name different
+variables, the command first asks which recipe.
 
 A preview then shows whether a key was found. This recorded one found it in the shell:
 
@@ -57,10 +58,8 @@ offered. [Gemini batch](batch.md) works only with `gemini`.
 ## Keys
 
 Each recipe names one environment variable with `--api-key-env`. GenMaster reads it from the
-project's `.env` file, and if it is not there, from your shell. So you have two ways to give a
-key: export the variable as you usually do, or store it with `genmaster project configure PROJECT
---section api-key` once a recipe exists. No option takes the key itself. The stored file is plain
-text in the project folder.
+project's `.env` file, and if it is not there, from your shell. No option takes the key itself.
+The stored file is plain text in the project folder.
 
 Use a different variable for each service. A recipe that points at another company while
 naming `OPENAI_API_KEY` sends that company your OpenAI key.
@@ -79,7 +78,8 @@ naming `OPENAI_API_KEY` sends that company your OpenAI key.
      --base-url https://api.example.com/v1 --api-key-env EXAMPLE_API_KEY
    ```
 
-4. Save its key:
+4. Save its key. When the command asks which recipe, choose `other`, so that the key is stored as
+   `EXAMPLE_API_KEY`:
 
    ```bash
    genmaster project configure review --section api-key
@@ -138,8 +138,8 @@ does not take, convert the files or choose another provider.
   charged.
 - `--media-resolution` is for images, video and PDFs with `gemini` only.
 
-[`recipe update`](../commands/recipe.md#genmaster-recipe-update) has a `--clear-` option for each of
-these.
+[`recipe update`](../commands/recipe.md#genmaster-recipe-update) has a `--clear-` option for each
+of these.
 
 ## Pass other fields with extras
 
@@ -181,8 +181,8 @@ reply disagrees with what was sent. When the answers look right, [run the rest](
 
 ## When it goes wrong
 
-- **The preview's `Key` line shows no key.** The recipe's variable is not in the project's `.env` or
-  your shell. Check its name with `genmaster recipe show review v2`, then save the key.
+- **The preview's `Key` line shows no key.** The recipe's variable is not in the project's `.env`
+  or your shell. Check its name with `genmaster recipe show review v2`, then save the key.
 - **`Create a recipe before storing its API key.`** Do [step 2](recipe.md) first.
 - **`Storing a key needs the user's own terminal`.** The command cannot ask you here, for instance
   when an agent runs it. Run it in your own terminal, or set the variable in your shell.

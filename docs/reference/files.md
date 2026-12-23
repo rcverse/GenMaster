@@ -50,7 +50,7 @@ A project may also have `.env`, and a Gemini batch run has a `batch/` folder.
 | --- | --- | --- | --- |
 | `.gitignore` | Rules that keep keys, data, runs and previews out of Git. Written once, never replaced. | Yes | Removing a rule can commit your key or data. |
 | `plans/ID.jsonl` | One saved preview, and whether it was applied. | No | A deleted preview cannot be applied or looked up by its ID. |
-| `project.yaml` | The project's [settings](settings.md#projectyaml). | Yes | Unknown keys are dropped at the next update. A syntax error in one file stops `project list` for all. |
+| `project.yaml` | The project's [settings](settings.md#projectyaml). | Yes | Unknown keys are dropped at the next update. After a syntax error, commands on that project are refused, and `project list` shows the problem beside its name. |
 | `.env` | Keys, one `NAME=value` per line. | Yes | A removed key has to be set again. |
 | `inputs/source.csv` | The project's copy of your data. | With care | Read the notes under this table. |
 | `sample_set.yaml` | The seed, the chosen row positions and a fingerprint of the data. | No | The set chooses other rows or cannot be read. |
@@ -72,7 +72,8 @@ A project may also have `.env`, and a Gemini batch run has a `batch/` folder.
 | `.genmaster.stop` | A request from `run stop`. It exists while the stop is waiting. | No | The stop request is lost. |
 | `GENMASTER.md` | A coding agent's [own record](../how-to/agent.md), in your task folder. GenMaster does not write it. | With care | The next agent session loses what was agreed. |
 
-`.genmaster.lock` stays in a project or run folder after the command ends. The file alone blocks
+`.genmaster.lock` stays in a workspace, project or run
+folder after the command ends. The file alone blocks
 nothing, because the operating system releases the lock when the process exits, even after a crash.
 Never delete it to get past a lock error: the error means another command is still running.
 
@@ -81,8 +82,8 @@ these effects:
 
 - Sample sets made from the old data are refused.
 - Previews of new runs saved before the change are refused.
-- A recipe that names a column you renamed or removed can send rows without that column or its
-  file. Keep the column names your recipes use.
+- A preview is refused when a recipe names a column you renamed or removed. Keep the column names
+  your recipes use.
 
 You edit this file to add rows to a project made with `--column` or `--empty-source`.
 
@@ -135,7 +136,7 @@ lines. Each line is one JSON object with these keys:
 | `converted_job_state`, `storage_converted` | An older run was converted. | Conversion details |
 
 Each `dispatched` line is one call to the provider. Count these, not rows or attempts, when you
-want to know how many requests were made.
+want to know how many requests were made. A Gemini batch has no `dispatched` lines.
 
 ### Evidence for `possibly_billed`
 
@@ -146,8 +147,9 @@ want to know how many requests were made.
 genmaster run inspect review screening --job 0005
 ```
 
-It is worked out from the lines of `events.jsonl`, so this file holds the evidence. Read the
-`dispatched`, `response_received`, `finished` and `recovered` lines of the attempt:
+It is worked out from the lines of `events.jsonl`, so this file holds the evidence. From the run
+folder, read the `dispatched`, `response_received`, `finished` and `recovered` lines of the
+attempt:
 
 ```bash
 jq -c 'select(.job_id=="0005") | {attempt_id, event, data}' events.jsonl
@@ -155,8 +157,8 @@ jq -c 'select(.job_id=="0005") | {attempt_id, event, data}' events.jsonl
 
 An attempt that got an answer back is possibly billed. So is one that was dispatched and has no
 clear result, as after a crash, a timeout or a server error. A request that was never sent is not,
-and nor is one the provider declined with a 4xx reply other than 408, 409 or 425. [Statuses and retries](statuses.md#outcomes) lists each
-case.
+and nor is one the provider declined with a 4xx reply other than 408, 409 or 425. [Statuses and
+retries](statuses.md#outcomes) lists each case.
 
 ### One row from start to finish
 
@@ -182,9 +184,9 @@ when the request was prepared, not by their contents.
 Run these with [`jq`](https://jqlang.org) from the run folder. The path of the run folder is in
 the output of `run status --output jsonl` and at the end of each run.
 
-In a run made by `run start` or `run one-shot`, job `0012` is the twelfth row of the project's data,
-not counting the header. In a sample run it is the twelfth row of the sample. To find a row by an ID
-of your own, look in `jobs.jsonl`:
+In a run made by `run start` or `run one-shot`, job `0012` is the twelfth row of the project's
+data, not counting the header. In a sample run it is the twelfth row of the sample. To find a row
+by an ID of your own, look in `jobs.jsonl`:
 
 ```console
 $ jq -r 'select(.source_row_data.id=="12") | .job_id' jobs.jsonl

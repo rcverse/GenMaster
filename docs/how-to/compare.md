@@ -1,8 +1,8 @@
 # Compare recipes
 
 At the end you have one workbook with the answers of two or more recipes side by side, on the same
-rows. Use this when you want to choose between two sets of instructions, two models or two settings.
-GenMaster does not score the answers. You read them and decide.
+rows. Use this when you want to choose between two sets of instructions, two models or two
+settings. GenMaster does not score the answers. You read them and decide.
 
 It adds to step 4, [Try a few rows](try.md), before you [run the rest](run.md). You need a project,
 the recipes to compare and a [key](provider.md). To make a second version of a recipe, see
@@ -42,8 +42,8 @@ $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-r
 > and a production run later sends those eight rows again.
 
 Below the first lines, the preview describes each recipe in turn. Check that they differ only
-where you meant them to. If you are comparing instructions, the model and settings should match. Add
-`--show-row 1` to read the first row's finished request for each recipe.
+where you meant them to. If you are comparing instructions, the model and settings should match.
+Add `--show-row 1` to read the first row's finished request for each recipe.
 
 Apply the preview with the ID it prints:
 
@@ -104,7 +104,7 @@ genmaster sample compare review --run v1-sample-20261223-175948-863981 \
 
 Use the full run names. The runs must come from the same sample set.
 
-## If something goes wrong
+## When it goes wrong
 
 - **The data changed.** A sample set belongs to the exact data it was drawn from. If you edit
   `inputs/source.csv` afterwards, create a new sample set before you preview. The preview does not
