@@ -114,9 +114,9 @@ genmaster run skip review screening 0007 \
   --reason "Answer outside the three choices; screen by hand"
 ```
 
-A skip happens at once, with no confirmation. Always give a reason that is not empty. A skipped
-row is left out of the export, so note which rows you must handle by hand. To bring it back, you
-have to send it again with `--job 0007 --rerun-resolved`.
+A skip happens at once, with no confirmation, and needs a reason. A skipped row is left out of the
+export, so note which rows you must handle by hand. To bring it back, you have to send it again
+with `--job 0007 --rerun-resolved`.
 
 ## Choose a different answer
 

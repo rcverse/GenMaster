@@ -449,7 +449,8 @@ def skip_run_job(run_root: Path, job_id: str, *, reason: str) -> None:
 
 
 def _skip_run_job(run_root: Path, job_id: str, *, reason: str) -> None:
-
+    if not reason.strip():
+        raise ValueError("Skipping a row needs a reason. Say why with --reason TEXT.")
     paths = RunPaths.for_root(run_root)
     _ensure_batch_mutation_allowed(paths)
     recover_incomplete_attempts(paths)

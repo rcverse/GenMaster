@@ -96,7 +96,6 @@ or workaround, to change when the fault is fixed.
 
 | ID | Fault | Reproduce | Where | Evidence | Page |
 |---|---|---|---|---|---|
-| D1 | An empty skip reason is written before it is refused. The run can no longer be read, and `run list` and `project show` fail for the whole project. Deleting the last line of `events.jsonl` repairs it. | `run skip P RUN 0002 --reason ""`, then `run status P RUN` | `runs/state.py:274` refuses on reading; the check belongs before the write | twice | `reference/errors.md`, `how-to/failures.md` |
 | D2 | `genmaster skill --yes` reports success and leaves a skill that links to itself when `~/.claude/skills` links to `~/.agents/skills`, or `~/.claude` to `~/.agents`. The skill's own onboarding runs this command. | Make that link in a throwaway `HOME`, then install | `app/skills.py:160,178` | twice | `how-to/agent.md`, `commands/workspace.md`, `reference/errors.md` |
 | D3 | A schema `$ref` that points nowhere is accepted. Every row is sent and answered, then the run ends with `Unexpected error: can't set attribute` and no usable answers. | Schema property `{"$ref": "#/$defs/nope"}` | `schema.py:88` | twice | `how-to/structured-answers.md` |
 | D4 | A `$ref` to a web address makes GenMaster fetch it, once for each row. | `$ref` to a local HTTP server | `schema.py` | twice | `how-to/structured-answers.md`, `data-and-cost.md` |

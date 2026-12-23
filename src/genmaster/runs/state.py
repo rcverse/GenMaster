@@ -270,10 +270,11 @@ def fold_events(
             job.override_active = outcome == "failed_validation"
             job.override_reason = reason if job.override_active else None
         elif event.event == "skipped":
-            if job is None or not data.get("reason"):
-                raise ValueError("Skip needs a job and reason.")
+            if job is None:
+                raise ValueError("Skip needs a job.")
             job.status = "skipped"
-            job.last_error = data["reason"]
+            # GenMaster 0.2.0 could record an empty reason; the run stays readable.
+            job.last_error = data.get("reason") or None
         elif event.event == "converted_job_state":
             if job is None or event.origin != "converted":
                 raise ValueError("Converted state requires converter provenance and a job.")

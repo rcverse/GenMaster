@@ -139,29 +139,3 @@ configuration. The same advice appears for a wrong key, so read the provider's m
 | `Malformed record in` or `Invalid event sequence` | A record file is damaged before its last line. | Keep a copy of the run folder. There is no repair command. |
 | `Missing published run.json` | The run folder is incomplete. | Keep it. Check what was sent before starting again. |
 | `Unconverted directory run` | A pre-release version wrote the run. | This version cannot read it. |
-| `Skip needs a job and reason.` | A row was skipped with an empty reason. | Repair it as below. |
-
-### A run damaged by an empty skip reason
-
-`run skip` needs a reason that is not empty. An empty one, `--reason ""`, is written to the run
-and then refused every time the run is read. `run status`, `run list`, `project show` and
-applying previews can all fail with `Skip needs a job and reason.`
-
-To repair it:
-
-1. Stop anything that is using the run.
-2. Go to the run folder, `projects/PROJECT/runs/RUN` in your workspace.
-3. Copy the log: `cp events.jsonl events.jsonl.backup`
-4. Look at the last line: `tail -n 1 events.jsonl`
-5. Continue only if it has `"event": "skipped"` and `"data": {"reason": ""}`.
-6. Delete that one line.
-
-```bash
-# macOS
-sed -i '' '$d' events.jsonl
-# Linux
-sed -i '$d' events.jsonl
-```
-
-Then run `genmaster run status PROJECT RUN`. Skip the row again with a real reason if you still
-want to. If the bad line is not the last one, leave the file as it is and keep your copy.
