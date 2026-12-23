@@ -41,7 +41,7 @@
 .to-home { margin-left: 1rem; font: 600 .78rem var(--sans); color: var(--ink); white-space: nowrap; } .to-home:hover { text-decoration: underline; text-underline-offset: .2em; } @media (max-width: 60em) { .to-home { display: none; } }
 .md-nav, .md-search, .md-footer, .md-path, .md-source { font-family: var(--sans); }
 .md-nav { font-size: .74rem; } .md-nav__link { color: var(--quiet); font-weight: 500; }
-.md-nav__link--active, .md-nav__link:hover { color: var(--ink) !important; background: none !important; } .md-nav__link--active { font-weight: 680; }
+.md-nav__link--active, .md-nav__link:hover { color: var(--ink) !important; background: none !important; } .md-nav__link--active { font-weight: 700 !important; }
 .md-nav__item--section > .md-nav__link, .md-nav--secondary > .md-nav__title { color: var(--ink); font-weight: 700; font-size: .78rem; }
 .md-nav--primary .md-nav__link--active { box-shadow: none; }
 
@@ -56,6 +56,8 @@
 .md-typeset .headerlink { color: var(--edge); } .md-typeset .headerlink:hover { color: var(--ink); }
 .md-typeset a:not(.headerlink) { text-decoration-thickness: 1px; text-underline-offset: .2em; } .md-typeset a:hover { text-decoration-thickness: 2px; }
 .md-typeset img { border: 1px solid var(--edge); }
+
+.md-typeset :is(ul, ol) li { margin-bottom: .22em; } .md-typeset :is(ul, ol) li:has(> p) { margin-bottom: .6em; }
 
 /* What is typed, and what a machine printed */
 .md-typeset code { font-size: .8em; font-weight: 450; padding: .1em .3em; font-variant-ligatures: none; }
