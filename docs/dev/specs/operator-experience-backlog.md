@@ -72,10 +72,10 @@ On the page, a reader followed one idea across sections only once it kept one na
 ## Defects
 
 Found on 23 December 2026 by running every command against local stand-ins and reading the code.
-These are the ones still open.
+This is the one still open.
 
-- **D37.** An installed skill that no longer matches the package gives no warning, and no command
-  uninstalls it.
+- **D39.** A column whose name contains `=` cannot be given a new heading: `--display-name` splits
+  at the first `=`. Found on 24 December 2026.
 
 ## Candidates, in suggested order
 
@@ -88,14 +88,15 @@ These are the ones still open.
 4. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
 5. **Smaller items:** a status column for rows without an answer; fewer empty lines in
-   `recipe.yaml`; the default model (`gemini-3.8-flash` today).
+   `recipe.yaml`; the default model (`gemini-3.8-flash` today); a longer waiting time for a run
+   that has already started, whose timed-out rows can otherwise only be sent again in a new run.
 
 ## Decisions
 
 Agreed on 23 December 2026:
 
 - **Names:** labels change, saved field names do not.
-- **Next round:** the candidates above and D37.
+- **Next round:** the candidates above.
 
 Compare the current and revised skill on the same few tasks.
 `tests/e2e/agent_eval.py` already prepares fixtures and grades evidence. Running agents uses quota,

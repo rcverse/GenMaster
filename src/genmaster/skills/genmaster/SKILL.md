@@ -111,7 +111,7 @@ If the version differs from this skill's
 `metadata.genmaster-version`, this copy is stale: tell the user, then read and follow the skill
 that ships with the installed CLI, `genmaster skill --print`. Offer to update the installed
 copy; with their agreement, preview with `genmaster skill --dry-run` and replace it with
-`--force --yes`. For command syntax and behaviour, trust the installed command's `--help`.
+`--force --yes`. `genmaster workspace` also names an installed copy that differs. For command syntax and behaviour, trust the installed command's `--help`.
 This skill governs your consent and spending procedure.
 
 ## Discover command syntax and service support where they are owned

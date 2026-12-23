@@ -1,4 +1,4 @@
-"""Read or install the packaged operator skill."""
+"""Read, install or remove the packaged operator skill."""
 
 from __future__ import annotations
 
@@ -33,7 +33,8 @@ def skill(
         "--agent",
         help=(
             "Install for one agent only: claude (a real copy in ~/.claude/skills) or agents "
-            "(~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink."
+            "(~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. "
+            "With --remove, the one agent to remove it for."
         ),
     ),
     print_: bool = typer.Option(
@@ -41,17 +42,29 @@ def skill(
         "--print",
         help="Print the skill with absolute reference paths; installs nothing.",
     ),
+    remove: bool = typer.Option(
+        False,
+        "--remove",
+        help=(
+            "Delete the installed skill: only a copy or link that GenMaster installed, after "
+            "showing what would go."
+        ),
+    ),
     force: bool = typer.Option(
-        False, "--force", help="Grant permission to replace an installed skill that differs."
+        False,
+        "--force",
+        help="Grant permission to replace or remove an installed skill that differs.",
     ),
     dry_run: bool = typer.Option(
-        False, "--dry-run", help="Show what would be installed without writing anything."
+        False,
+        "--dry-run",
+        help="Show what would be installed or removed, and whether an installed copy differs.",
     ),
     yes: bool = typer.Option(
-        False, "--yes", help="Grant permission to install; required headlessly."
+        False, "--yes", help="Grant permission to install or remove; required headlessly."
     ),
 ) -> None:
-    """Read the GenMaster operator skill, or install it for coding agents."""
+    """Read the GenMaster operator skill, or install or remove it for coding agents."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "skill")
     if print_:
@@ -59,6 +72,7 @@ def skill(
             flag
             for flag, given in (
                 ("--agent", agent is not None),
+                ("--remove", remove),
                 ("--force", force),
                 ("--dry-run", dry_run),
                 ("--yes", yes),
@@ -80,9 +94,11 @@ def skill(
             typer.echo(text.text, nl=not text.text.endswith("\n"))
         return
 
-    plan = app_call(
-        output, lambda: skills.plan_install(agent.value if agent else None, Path.home())
-    )
+    chosen = agent.value if agent else None
+    if remove:
+        _remove(output, chosen, force=force, dry_run=dry_run, yes=yes)
+        return
+    plan = app_call(output, lambda: skills.plan_install(chosen, Path.home()))
     output.plan(plan, title=TITLE)
     if dry_run:
         output.result(DryRunResult(), title=TITLE)
@@ -97,3 +113,20 @@ def skill(
         output.result(CancelledResult(), title=TITLE)
         return
     output.result(app_call(output, lambda: skills.apply_install(plan, force=force)), title=TITLE)
+
+
+def _remove(
+    output: CommandOutput, agent: skills.SkillAgent | None, *, force: bool, dry_run: bool, yes: bool
+) -> None:
+    plan = app_call(output, lambda: skills.plan_removal(agent, Path.home()))
+    output.plan(plan, title=TITLE)
+    if dry_run:
+        output.result(DryRunResult(), title=TITLE)
+        return
+    app_call(output, lambda: skills.require_removal_force(plan, force=force))
+    if any(target.state != "keep" for target in plan.targets) and not require_permission(
+        output, granted=yes, prompt="Delete the GenMaster skill shown above?", flag="--yes"
+    ):
+        output.result(CancelledResult(), title=TITLE)
+        return
+    output.result(app_call(output, lambda: skills.apply_removal(plan, force=force)), title=TITLE)

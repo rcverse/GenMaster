@@ -67,4 +67,5 @@ TerminalResult = Union[
     samples.ComparisonResult,
     skills.SkillText,
     skills.SkillInstallResult,
+    skills.SkillRemovalResult,
 ]

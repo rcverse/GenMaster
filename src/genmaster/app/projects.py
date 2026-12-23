@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
 from shutil import copy2, rmtree
@@ -17,6 +17,7 @@ from genmaster.app.errors import (
     RECIPE_NOT_FOUND,
     AppError,
 )
+from genmaster.app.skills import SkillDifference, installed_differences
 from genmaster.csv_input import load_source_rows, read_csv_headers
 from genmaster.file_input import (
     ATTACHMENT_COLUMN,
@@ -124,6 +125,8 @@ class WorkspaceStatus:
     workspace_root: Path
     exists: bool
     project_count: int | None  # None when the workspace does not exist on disk
+    # Installed copies of the operator skill that are not this version's.
+    skill_differences: list[SkillDifference] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -264,12 +267,12 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
 def workspace_status(workspace_root: Path) -> WorkspaceStatus:
     """Inspect the resolved workspace without creating or modifying anything."""
 
-    if not workspace_root.is_dir():
-        return WorkspaceStatus(workspace_root=workspace_root, exists=False, project_count=None)
+    exists = workspace_root.is_dir()
     return WorkspaceStatus(
         workspace_root=workspace_root,
-        exists=True,
-        project_count=len(_workspace_project_names(workspace_root)),
+        exists=exists,
+        project_count=len(_workspace_project_names(workspace_root)) if exists else None,
+        skill_differences=installed_differences(Path.home()),
     )
 
 
