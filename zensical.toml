@@ -8,18 +8,43 @@ docs_dir = "docs"
 site_dir = "site/public/docs"
 strict = true
 nav = [
-  { "Overview" = "index.md" },
-  { "Tutorial" = "tutorial.md" },
-  { "User guide" = "guide.md" },
-  { "Commands" = [
-    { "Setup, workspace and skill" = "commands/workspace.md" },
-    { "Project" = "commands/project.md" },
-    { "Recipe" = "commands/recipe.md" },
-    { "Sample" = "commands/sample.md" },
-    { "Run" = "commands/run.md" },
+  { "Start" = [
+    { "Overview" = "index.md" },
+    { "Install and first run" = "install.md" },
+    { "Tutorial" = "tutorial.md" },
   ] },
-  { "CLI reference" = "cli-reference.md" },
-  { "For coding agents" = "for-agents.md" },
+  { "Understand" = [
+    { "How GenMaster works" = "concepts.md" },
+    { "Data, cost and limits" = "data-and-cost.md" },
+  ] },
+  { "Do a job" = [
+    { "Work with a coding agent" = "how-to/agent.md" },
+    { "Prepare data and files" = "how-to/data.md" },
+    { "Write a recipe" = "how-to/recipe.md" },
+    { "Get structured answers" = "how-to/structured-answers.md" },
+    { "Connect a provider" = "how-to/provider.md" },
+    { "Compare recipes" = "how-to/compare.md" },
+    { "Preview, run and resume" = "how-to/run.md" },
+    { "Deal with failed rows" = "how-to/failures.md" },
+    { "Vary the recipe by row" = "how-to/per-row.md" },
+    { "Use Gemini batch" = "how-to/batch.md" },
+    { "Export and join answers" = "how-to/export.md" },
+    { "Run it from a script" = "how-to/scripts.md" },
+  ] },
+  { "Look up" = [
+    { "Setup, workspace and skill commands" = "commands/workspace.md" },
+    { "Project commands" = "commands/project.md" },
+    { "Recipe commands" = "commands/recipe.md" },
+    { "Sample commands" = "commands/sample.md" },
+    { "Run commands" = "commands/run.md" },
+    { "Project and recipe settings" = "reference/settings.md" },
+    { "Statuses and retries" = "reference/statuses.md" },
+    { "Files and run records" = "reference/files.md" },
+    { "Output and export formats" = "reference/output.md" },
+    { "Errors and fixes" = "reference/errors.md" },
+    { "Glossary" = "reference/glossary.md" },
+    { "For coding agents" = "for-agents.md" },
+  ] },
 ]
 
 [project.extra]

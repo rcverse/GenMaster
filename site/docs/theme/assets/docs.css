@@ -64,6 +64,8 @@
 .md-typeset .language-console pre > code { background: var(--night); color: var(--night-text); white-space: pre; }
 [data-md-color-scheme="slate"] .language-console pre { outline: 1px solid var(--night-line); }
 
+.md-typeset .md-code__nav { background: var(--md-code-bg-color); }
+
 /* Tables are set in Archivo, like the spreadsheets on the home page */
 .md-typeset table:not([class]) { font-family: var(--sans); font-size: .74rem; line-height: 1.42; border: 0; background: none; }
 .md-typeset table:not([class]) th { color: var(--ink); font-weight: 680; border-bottom: 2px solid var(--ink); padding: .4rem .9rem .4rem 0; min-width: 5rem; vertical-align: bottom; }
@@ -79,8 +81,8 @@
 }
 
 /* Callouts: a flat ground and a heading. The words carry the meaning. */
-.md-typeset .admonition { border: 1px solid var(--edge); background: var(--wash); box-shadow: none; font-size: inherit; padding: .7rem .9rem; }
-.md-typeset .admonition-title { font-family: var(--sans); font-weight: 680; color: var(--ink); background: none; padding: 0; margin: 0 0 .2rem; } .md-typeset .admonition-title::before { display: none; }
+.md-typeset .admonition { border: 1px solid var(--edge); background: var(--wash); box-shadow: none; font-size: inherit; padding: .7rem .9rem; } .md-typeset .admonition > :last-child { margin-bottom: 0; } .md-typeset .admonition-title + p { margin-top: 0; }
+.md-typeset .admonition-title { font-family: var(--sans); font-weight: 680; color: var(--ink); background: none; padding: 0 !important; margin: 0 0 .2rem !important; } .md-typeset .admonition-title::before { display: none; }
 .md-typeset :is(.warning, .caution) > .admonition-title { color: var(--failure); }
 
 .md-footer { background: none; color: var(--quiet); border-top: 1px solid var(--edge); } .md-footer-meta { background: none; } .md-footer__title { font-size: .8rem; color: var(--ink); font-weight: 600; }

@@ -1,0 +1,115 @@
+# Compare recipes on a sample
+
+Use this when you have two or more versions of a recipe and want to see their answers side by
+side: two sets of instructions, two models, or two settings. GenMaster runs each recipe on the
+same rows and writes one workbook. It does not score the answers. You read them and decide.
+
+## Choose the rows once
+
+A sample set is a selection of rows that is saved and then never changes, so every recipe you try
+later meets the same rows.
+
+```bash
+genmaster sample-set create review pilot --rows 8 --seed 20
+```
+
+GenMaster picks eight rows at random. The seed makes the choice repeatable: the same seed on the
+same data picks the same rows. Without `--seed` the choice is random and cannot be repeated.
+Use `--percent 10` in place of `--rows` for a share of the data.
+
+To see which rows were picked, open `subset.csv` in the folder the command prints.
+
+## Preview and run
+
+Name every recipe you want to compare:
+
+```console
+$ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-run
+◆ GenMaster · Sample Preview
+
+▶ Sample
+  Sending  8 rows of sample set pilot to 2 recipes (16 requests)
+           then a workbook comparing v1, v2
+[...]
+```
+
+> [!IMPORTANT]
+> Every recipe is sent every row in the sample. Two recipes over eight rows is 16 paid requests,
+> and a production run later sends those eight rows again.
+
+Below the first lines, the preview describes each recipe in turn. Check that they differ only
+where you meant them to. If you are comparing instructions, the model and settings should match.
+
+Apply the preview with the ID it prints:
+
+```bash
+genmaster run apply --id ac2435c36bfd9469 --yes
+```
+
+```console
+◆ GenMaster · Apply Result
+
+▶ Sample
+  Project     review
+  Sample set  pilot
+  Comparison  ~/caffeine-review/genmaster/projects/review/compare/20261223-141925
+              /comparison.xlsx
+
+◉ v1
+  Rows  completed 8
+  Run   v1-sample-20261223-141922-978140
+
+◉ v2
+  Rows  completed 8
+  Run   v2-sample-20261223-141922-978140
+```
+
+The recipes run one after the other, not at the same time.
+
+## Read the workbook
+
+The `Comparison` sheet has one line per row of the sample. Your own columns come first, named
+`source:title` and so on, then each recipe's answer in columns named after the recipe. These are
+four lines from the caffeine review, where `v1` asks for a decision and `v2` also states the
+criteria:
+
+| source:title | v1:decision | v2:decision |
+|---|---|---|
+| Coffee and a PhD: a seven-year self-study (n = 1) | include | exclude |
+| Espresso and maze performance in rats | exclude | exclude |
+| A systematic review of systematic reviews | maybe | exclude |
+| Thinking you had coffee | include | maybe |
+
+Start with the rows where the recipes disagree. For each one, ask which answer you would have
+given, and which sentence in the instructions led to it. A row that both recipes get wrong
+usually means the instructions leave something out.
+
+A recipe that failed on a row shows `[FAILED_REQUEST]` or `[FAILED_VALIDATION]` there. The other
+sheets hold each recipe's answers on their own.
+
+## Compare sample runs you already have
+
+You can add a recipe later without paying for the others again. Run it alone on the same sample
+set, then build a new workbook from the saved runs. This reads local files only.
+
+```bash
+genmaster sample compare review --run v1-sample-20261223-141922-978140 \
+  --run v2-sample-20261223-141922-978140
+```
+
+Use the full run names. The runs must come from the same sample set.
+
+## If something goes wrong
+
+**The data changed.** A sample set belongs to the exact data it was drawn from. If you edit
+`inputs/source.csv` afterwards, create a new sample set before you preview. The preview does not
+warn you, and applying it fails.
+
+**Some rows failed.** A sample run cannot be resumed. Fix the cause, then preview a new sample
+run. Every row in it is sent again.
+
+**You stopped it with Ctrl-C.** The requests already sent are finished and saved. The workbook is
+still written, with `[PENDING]` for the rows that were not sent.
+
+When you have settled on a recipe, [run it on all your data](run.md). Every option is listed
+under [Sample commands](../commands/sample.md).
