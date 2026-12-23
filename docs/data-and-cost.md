@@ -21,6 +21,10 @@ GenMaster asks Google to delete them afterwards. If that fails, they stay until 
 them. The two OpenAI formats send files inside the request. In every case, the provider's own terms
 decide what it keeps.
 
+If your shell sets `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID` or `OPENAI_CUSTOM_HEADERS`, their values go
+with every request in the two OpenAI formats, whichever company's service you use, and the preview
+does not show them. Unset them before you use a service other than OpenAI.
+
 GenMaster has no server of its own. If you work with a coding agent, whatever the agent reads may
 also go to the company that runs the agent's model. That is separate from what GenMaster sends.
 

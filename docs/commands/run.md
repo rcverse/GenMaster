@@ -1,5 +1,16 @@
 # Run commands
 
+A run is one execution of a recipe over the rows of a project. For the everyday job, see
+[Preview, run and resume](../how-to/run.md). For failures, see
+[Deal with failed rows](../how-to/failures.md).
+
+Only `run apply`, `run start`, `run one-shot`, `run resume` and `run resolve` can send data for new
+answers, and each needs approval. `run batch-collect` contacts Google to fetch results. The other
+commands work on local files.
+
+Where a command takes `RUN`, give the run's name or its label. A label shared by two runs is
+refused.
+
 ## genmaster run apply
 
 <!-- cli: genmaster run apply -->
@@ -15,6 +26,14 @@ genmaster run apply [OPTIONS]
 | `--dry-run` | Recheck without saving or consuming. |
 
 <!-- /cli -->
+
+Runs the preview saved by `--dry-run` on `run start`, `run one-shot`, `run resume` or
+`sample run`. Use the same workspace. On a terminal you can leave out `--yes` and answer the
+question. Elsewhere `--yes` is required, although the line a preview prints does not include it.
+
+GenMaster checks the data, recipe, prompt files, schema and chosen rows again, and refuses if they
+changed. An ID works once. Applying it again shows the run it made and sends nothing. The contents
+of attached files are read when they are sent, so the preview does not cover them.
 
 ## genmaster run start
 
@@ -37,6 +56,14 @@ genmaster run start PROJECT [OPTIONS]
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
 
 <!-- /cli -->
+
+Creates a run named `RECIPE-production-DATE-TIME`, with the time in UTC. Without `--recipe`, it
+uses the project's default recipe, or the most recently created one. `--limit N` sends the first N
+rows and keeps the rest pending in the same run.
+
+A run copies the rows and the recipe, so later edits do not change it. `--yes` without a saved
+preview has no protection against running twice. Run names are exact to the second, so start runs
+of one recipe one at a time.
 
 ## genmaster run one-shot
 
@@ -78,6 +105,13 @@ genmaster run one-shot [OPTIONS]
 
 <!-- /cli -->
 
+Takes a CSV and recipe settings in one command. It creates a new project named
+`project-DATE-TIME`, a recipe and a run. The preview creates nothing.
+
+`--recipe-name` here differs from `--recipe` on `run start`. `--recipe` selects a recipe that
+exists. `--recipe-name` names the recipe this command creates. The key named by `--api-key-env`
+must be in your shell, because the project does not exist yet.
+
 ## genmaster run list
 
 <!-- cli: genmaster run list -->
@@ -91,6 +125,9 @@ genmaster run list PROJECT
 | `PROJECT` | Project whose production runs to list. |
 
 <!-- /cli -->
+
+Shows every run of the project except sample runs, with its label, state, next action and the
+tokens your provider reported.
 
 ## genmaster run status
 
@@ -110,6 +147,12 @@ genmaster run status PROJECT RUN [OPTIONS]
 | `--watch` | Observe local status until you quit; human terminal only. |
 
 <!-- /cli -->
+
+Shows the run's state, the rows by status, whether a command is sending it and how much is ready to
+export. It contacts no provider. [Statuses and retries](../reference/statuses.md) defines the
+states. It reads a sample run by its full name.
+
+`--watch` redraws every second until Ctrl-C, even after the run ends. Use it only at a terminal.
 
 ## genmaster run batch-collect
 
@@ -131,6 +174,10 @@ genmaster run batch-collect PROJECT RUN [OPTIONS]
 
 <!-- /cli -->
 
+Asks Google for the results of a [Gemini batch](../how-to/batch.md) run and saves them. With
+`--wait` it keeps asking until the batch ends or the time limit passes. See that page for the
+states and exit status.
+
 ## genmaster run inspect
 
 <!-- cli: genmaster run inspect -->
@@ -149,6 +196,10 @@ genmaster run inspect PROJECT RUN [OPTIONS]
 | `--job JOB` | Inspect one job id instead of the whole run. |
 
 <!-- /cli -->
+
+Without `--job`, shows the run and lists the rows that need attention. With `--job`, shows each
+attempt of one row, including whether it was possibly billed. It changes nothing and does not print
+the answers. The answers are in `events.jsonl` in the run folder.
 
 ## genmaster run resume
 
@@ -175,6 +226,18 @@ genmaster run resume PROJECT RUN [OPTIONS]
 
 <!-- /cli -->
 
+Sends more of an existing run, with the recipe copied into that run.
+[Statuses and retries](../reference/statuses.md#what-a-resume-selects) says which rows each option
+selects.
+
+> [!IMPORTANT]
+> Failed rows are selected by default and can cost money again. `--rerun-resolved` also adds
+> completed, accepted and skipped rows.
+
+A run made under older rules for model settings refuses to send. The message names the parameter
+contract version and begins `was frozen under parameter contract`. You can still inspect and export
+it. To send rows, start a new run from the recipe.
+
 ## genmaster run accept
 
 <!-- cli: genmaster run accept -->
@@ -196,6 +259,10 @@ genmaster run accept PROJECT RUN JOB ATTEMPT [OPTIONS]
 
 <!-- /cli -->
 
+Makes one attempt the chosen answer for a job. It sends nothing. A reason is required, and you
+should write one that is not empty. [Deal with failed rows](../how-to/failures.md#choose-a-different-answer)
+says which attempts can be accepted.
+
 ## genmaster run skip
 
 <!-- cli: genmaster run skip -->
@@ -215,6 +282,10 @@ genmaster run skip PROJECT RUN JOB [OPTIONS]
 | `--reason TEXT` | Operator reason recorded for the skipped job. **Required.** |
 
 <!-- /cli -->
+
+Leaves a job out of the run and its export. It acts at once, even on a completed job. Always give a
+reason that is not empty. To bring the job back you have to send it again with
+`run resume --job JOB --rerun-resolved`.
 
 ## genmaster run export
 
@@ -241,6 +312,10 @@ genmaster run export PROJECT RUN [OPTIONS]
 
 <!-- /cli -->
 
+Writes the answers beside your source columns into a new file under the run's `exports/` folder.
+Rows without an answer block the export unless you add `--allow-partial`. The command never asks.
+[Export and join answers](../how-to/export.md) covers formats and columns.
+
 ## genmaster run label
 
 <!-- cli: genmaster run label -->
@@ -257,6 +332,10 @@ genmaster run label PROJECT RUN LABEL
 
 <!-- /cli -->
 
+Gives a run a short name you can use in other commands. Spaces at either end are removed, an empty
+label clears it, and two runs can share one label. Sample runs cannot be labelled. While the run is
+sending, the command waits ten seconds and then fails.
+
 ## genmaster run stop
 
 <!-- cli: genmaster run stop -->
@@ -272,6 +351,10 @@ genmaster run stop PROJECT RUN
 
 <!-- /cli -->
 
+Asks the command that is sending a run, in another terminal or in the background, to stop. It works
+like one Ctrl-C and waits for the requests already sent. It prints `Stopped no` if nothing holds
+the run. It acts on production runs only and does not cancel a Gemini batch at Google.
+
 ## genmaster run resolve
 
 <!-- cli: genmaster run resolve -->
@@ -286,3 +369,6 @@ genmaster run resolve PROJECT [RUN]
 | `RUN` | Optional run name or unique label; omit to choose from production runs. Optional. |
 
 <!-- /cli -->
+
+A guided way to work through pending and failed rows. It needs a person at a terminal. Without
+`RUN` it asks you to choose one.
