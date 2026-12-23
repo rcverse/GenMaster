@@ -70,6 +70,14 @@
 .md-typeset table:not([class]) td { border-top: 0; border-bottom: 1px solid var(--edge); padding: .5rem .9rem .5rem 0; vertical-align: top; }
 .md-typeset table:not([class]) tr:hover { background: none; box-shadow: none; } .md-typeset table code { font-size: .92em; }
 
+.md-typeset td:first-child code { white-space: nowrap; }
+/* On a phone, a two-column table becomes a list: the term, then its description. */
+@media (max-width: 44em) {
+  .md-typeset table:not([class]):not(:has(th:nth-child(3))) :is(tr, th, td) { display: block; min-width: 0; }
+  .md-typeset table:not([class]):not(:has(th:nth-child(3))) :is(td:first-child, th:first-child) { border-bottom: 0; padding-bottom: 0; }
+  .md-typeset table:not([class]):not(:has(th:nth-child(3))) td:last-child { padding-top: .2rem; }
+}
+
 /* Callouts: a flat ground and a heading. The words carry the meaning. */
 .md-typeset .admonition { border: 1px solid var(--edge); background: var(--wash); box-shadow: none; font-size: inherit; padding: .7rem .9rem; }
 .md-typeset .admonition-title { font-family: var(--sans); font-weight: 680; color: var(--ink); background: none; padding: 0; margin: 0 0 .2rem; } .md-typeset .admonition-title::before { display: none; }

@@ -12,8 +12,9 @@ tests/docs/test_cli_reference.py fails when a block is out of date or a command 
 """
 
 import re
+from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import typer
 
@@ -38,34 +39,49 @@ def commands() -> dict[str, Any]:
     return found
 
 
-def _names(option: Any) -> str:
-    return " / ".join(f"`{name}`" for name in [*option.opts, *option.secondary_opts])
+def _choices(option: Any) -> list[str]:
+    annotation = option.type_descriptor.annotation
+    for candidate in [annotation, *get_args(annotation)]:
+        if isinstance(candidate, type) and issubclass(candidate, Enum):
+            return [str(member.value) for member in candidate]
+    metavar = option.metavar or ""
+    return metavar.strip("{}").split("|") if metavar.startswith("{") else []
 
 
-def _value(option: Any) -> str:
+def _option(option: Any) -> str:
+    """How the option is typed. A choice's values are listed in its description."""
     if option.is_flag:
-        return ""
-    metavar = option.metavar or option.name.upper()
-    return " or ".join(f"`{choice}`" for choice in metavar.strip("{}<>").split("|"))
+        return " / ".join(f"`{name}`" for name in [*option.opts, *option.secondary_opts])
+    if _choices(option) or not option.metavar:
+        value = "PATH" if option.name == "workspace" else option.name.split("_")[-1]
+    else:
+        value = option.metavar.strip("<>")
+    return f"`{option.opts[0]} {value.upper()}`"
 
 
-def _default(option: Any) -> str:
+def _prose(text: str | None) -> str:
+    """Help text, with the option names in it set as code."""
+    return re.sub(r"(?<![\w`-])(--[a-z][a-z-]*[a-z])", r"`\1`", (text or "").strip())
+
+
+def _description(option: Any) -> str:
+    parts = [_prose(option.help)]
+    if choices := _choices(option):
+        parts.append("One of " + ", ".join(f"`{choice}`" for choice in choices) + ".")
     if option.required:
-        return "required"
-    if option.default in (None, (), []):
-        return ""
-    if option.is_flag:
-        if option.secondary_opts:
-            return f"`{(option.opts if option.default else option.secondary_opts)[0]}`"
-        return "on" if option.default else ""
-    return f"`{option.default}`"
+        parts.append("**Required.**")
+    elif option.is_flag and option.secondary_opts:
+        chosen = option.opts if option.default else option.secondary_opts
+        parts.append(f"Default: `{chosen[0]}`.")
+    elif not option.is_flag and option.default not in (None, (), []):
+        default = option.default
+        parts.append(f"Default: `{default.value if isinstance(default, Enum) else default}`.")
+    return " ".join(parts)
 
 
-def _table(head: list[str], rows: list[list[str]]) -> list[str]:
-    keep = [i for i in range(len(head)) if any(row[i] for row in rows)]
-    lines = [[head[i] for i in keep], ["---"] * len(keep)]
-    lines += [[row[i].replace("|", "\\|") for i in keep] for row in rows]
-    return ["", *("| " + " | ".join(cells) + " |" for cells in lines)]
+def _table(head: str, rows: list[tuple[str, str]]) -> list[str]:
+    cells = [(head, "What it does" if head == "Option" else "What it is"), ("---", "---"), *rows]
+    return ["", *(f"| {left} | {right.replace('|', chr(92) + '|')} |" for left, right in cells)]
 
 
 def block(path: str, command: Any) -> str:
@@ -79,12 +95,11 @@ def block(path: str, command: Any) -> str:
         usage = " ".join([path, *named, *(["[OPTIONS]"] if options else [])])
     lines = ["```text", usage, "```"]
     if arguments:
-        rows = [[f"`{a.name.upper()}`", "" if a.required else "optional", a.help or ""]
-                for a in arguments]
-        lines += _table(["Argument", "Needed", "What it is"], rows)
+        lines += _table("Argument", [
+            (f"`{a.name.upper()}`", _prose(a.help) + ("" if a.required else " Optional."))
+            for a in arguments])
     if options:
-        rows = [[_names(o), _value(o), _default(o), o.help or ""] for o in options]
-        lines += _table(["Option", "Value", "Default", "What it does"], rows)
+        lines += _table("Option", [(_option(o), _description(o)) for o in options])
     return "\n".join(lines)
 
 

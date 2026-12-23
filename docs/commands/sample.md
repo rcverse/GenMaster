@@ -13,11 +13,11 @@ genmaster sample-set create PROJECT NAME [OPTIONS]
 | `PROJECT` | Project whose source rows to select. |
 | `NAME` | New sample-set name. |
 
-| Option | Value | What it does |
-| --- | --- | --- |
-| `--rows` | `N` | Select exactly N rows; mutually exclusive with --percent. |
-| `--percent` | `PERCENT` | Select PERCENT of rows (0 < PERCENT <= 100); mutually exclusive with --rows. |
-| `--seed` | `N` | Seed row selection for reproducible samples. |
+| Option | What it does |
+| --- | --- |
+| `--rows N` | Select exactly N rows; mutually exclusive with `--percent`. |
+| `--percent PERCENT` | Select PERCENT of rows (0 < PERCENT <= 100); mutually exclusive with `--rows`. |
+| `--seed N` | Seed row selection for reproducible samples. |
 
 <!-- /cli -->
 
@@ -62,12 +62,12 @@ genmaster sample run PROJECT [OPTIONS]
 | --- | --- |
 | `PROJECT` | Project to sample. |
 
-| Option | Value | What it does |
-| --- | --- | --- |
-| `--sample-set` | `NAME` | Sample set to use; omit to use the project's default or resolved selection. |
-| `--recipe` | `NAME` | Repeatable recipe to run; omit to use the project's recipe selection. |
-| `--yes` |  | Grant permission to execute provider requests; required headlessly. |
-| `--dry-run` |  | Save a local preview without writing run artifacts or spending. |
+| Option | What it does |
+| --- | --- |
+| `--sample-set NAME` | Sample set to use; omit to use the project's default or resolved selection. |
+| `--recipe NAME` | Repeatable recipe to run; omit to use the project's recipe selection. |
+| `--yes` | Grant permission to execute provider requests; required headlessly. |
+| `--dry-run` | Save a local preview without writing run artifacts or spending. |
 
 <!-- /cli -->
 
@@ -83,8 +83,8 @@ genmaster sample compare PROJECT [OPTIONS]
 | --- | --- |
 | `PROJECT` | Project containing the sample runs. |
 
-| Option | Value | Default | What it does |
-| --- | --- | --- | --- |
-| `--run` | `NAME` | required | Repeatable sample-run name; provide the runs to compare. |
+| Option | What it does |
+| --- | --- |
+| `--run NAME` | Repeatable sample-run name; provide the runs to compare. **Required.** |
 
 <!-- /cli -->

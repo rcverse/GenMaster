@@ -8,14 +8,14 @@
 genmaster [GLOBAL OPTIONS] COMMAND
 ```
 
-| Option | Value | Default | What it does |
-| --- | --- | --- | --- |
-| `--version` |  |  | Print the installed GenMaster version and exit. |
-| `--workspace` | `WORKSPACE` |  | GenMaster workspace directory. It contains the projects directory. |
-| `--output` | `OUTPUT` | `OutputFormat.HUMAN` | Output format: human or jsonl. |
-| `--no-input` |  |  | Disable prompts without granting spend or destructive permission. |
-| `--install-completion` |  |  | Install completion for the current shell. |
-| `--show-completion` |  |  | Show completion for the current shell, to copy it or customize the installation. |
+| Option | What it does |
+| --- | --- |
+| `--version` | Print the installed GenMaster version and exit. |
+| `--workspace PATH` | GenMaster workspace directory. It contains the projects directory. |
+| `--output OUTPUT` | Output format: human or jsonl. One of `human`, `jsonl`. Default: `human`. |
+| `--no-input` | Disable prompts without granting spend or destructive permission. |
+| `--install-completion` | Install completion for the current shell. |
+| `--show-completion` | Show completion for the current shell, to copy it or customize the installation. |
 
 <!-- /cli -->
 
@@ -37,13 +37,13 @@ genmaster setup
 genmaster skill [OPTIONS]
 ```
 
-| Option | Value | What it does |
-| --- | --- | --- |
-| `--agent` | `AGENT` | Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. |
-| `--print` |  | Print the skill with absolute reference paths; installs nothing. |
-| `--force` |  | Grant permission to replace an installed skill that differs. |
-| `--dry-run` |  | Show what would be installed without writing anything. |
-| `--yes` |  | Grant permission to install; required headlessly. |
+| Option | What it does |
+| --- | --- |
+| `--agent AGENT` | Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. One of `claude`, `agents`. |
+| `--print` | Print the skill with absolute reference paths; installs nothing. |
+| `--force` | Grant permission to replace an installed skill that differs. |
+| `--dry-run` | Show what would be installed without writing anything. |
+| `--yes` | Grant permission to install; required headlessly. |
 
 <!-- /cli -->
 
