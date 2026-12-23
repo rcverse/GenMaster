@@ -21,9 +21,11 @@ explains how to reach the packaged protocol without installation.
 ## User documentation, read after the skill
 
 - [README.md](README.md): product overview and starting points.
-- [User guide](docs/guide.md): product behaviour, permissions, settings, recovery and export.
+- [How GenMaster works](docs/concepts.md): recipes, previews, runs and records.
+- [Data, cost and limits](docs/data-and-cost.md): what is sent, billed and retried, and what GenMaster cannot do.
+- [How-to pages](docs/how-to/): data, recipes, structured answers, providers, comparing, running, failures, batch, export and scripts.
 - [Tutorial](docs/tutorial.md): screen twelve invented research abstracts.
-- [docs/cli-reference.md](docs/cli-reference.md): the command map, output protocol and exit statuses.
+- [CLI reference](docs/cli-reference.md): an index of commands, settings, statuses, files, output formats and exit statuses.
 
 ## Develop GenMaster
 

@@ -1,4 +1,4 @@
-"""Execute the guide's bounded path with a dummy key and local connector."""
+"""Execute the install page's bounded path with a dummy key and local connector."""
 
 import json
 import re
@@ -14,10 +14,10 @@ from genmaster.cli.guided import configure
 from genmaster.providers.models import ProviderResponse
 
 
-def test_guide_credential_to_export_path(tmp_path, monkeypatch):
-    text = (Path(__file__).parents[2] / "docs/guide.md").read_text()
-    quick_start = text.split("## Quick start\n", 1)[1].split("### Other setup routes", 1)[0]
-    blocks = re.findall(r"```bash\n(.*?)```", quick_start, re.S)
+def test_install_page_credential_to_export_path(tmp_path, monkeypatch):
+    text = (Path(__file__).parents[2] / "docs/install.md").read_text()
+    first_run = text.split("## Set up with commands\n", 1)[1].split("## Upgrade or remove", 1)[0]
+    blocks = re.findall(r"```bash\n(.*?)```", first_run, re.S)
     setup = next(block for block in blocks if block.startswith("mkdir genmaster-demo"))
     subprocess.run(["bash"], input=setup, text=True, cwd=tmp_path, check=True)
     monkeypatch.chdir(tmp_path / "genmaster-demo")

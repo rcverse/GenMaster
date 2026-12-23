@@ -2,11 +2,16 @@
 
 ## Product Truth
 
-`README.md` and `docs/guide.md` define the product for users. The README introduces
-the product and the guide owns detailed behaviour. Keep them consistent.
-`docs/cli-reference.md` owns exact commands, output, exit statuses and run evidence.
-When documentation and code disagree, follow the README and guide unless the user
-explicitly says otherwise. Where both are silent, follow the reference.
+`README.md` and the pages in `docs/` define the product for users. The README introduces the
+product. `docs/concepts.md`, `docs/data-and-cost.md` and `docs/how-to/` own detailed behaviour.
+`docs/commands/` and `docs/reference/` own exact commands, settings, statuses, files, output and
+exit statuses. Keep them consistent. When documentation and code disagree, follow the README and
+the behaviour pages unless the user explicitly says otherwise. Where they are silent, follow the
+reference pages.
+
+`docs/guide.md` and `docs/cli-reference.md` are index pages. Released versions, `docs/for-agents.md`
+and two error messages link to their headings, so keep the headings and put content on the page
+that owns it.
 
 The operating protocol for an agent
 running the CLI on a user's behalf is the packaged skill at `src/genmaster/skills/genmaster/`
@@ -14,7 +19,7 @@ running the CLI on a user's behalf is the packaged skill at `src/genmaster/skill
 commands, especially its consent rules around spending and sending data. `docs/for-agents.md`
 is the entry page for an agent that reaches the repository. It checks fit, has the agent read
 the skill from the repository before installing anything, and hands off to the skill's
-onboarding; the operating protocol itself lives only in the skill. Keep the reference and the skill in sync with behavior. A change an
+onboarding; the operating protocol itself lives only in the skill. Keep the reference pages and the skill in sync with behavior. A change an
 operating agent can observe (commands, flags, fields, states, remedies, skill text) reaches
 users in the next release, under a new version. Leave the version to the release workflow
 (`.github/workflows/release.yml`): it bumps the package version and writes it into the skill's
@@ -23,12 +28,12 @@ users in the next release, under a new version. Leave the version to the release
 Keep the operator skill provider- and adapter-neutral, including its references and examples.
 Teach discovery through installed help and targeted official API/SDK documentation for the
 user's chosen service; exact provider mappings and capability rules belong to their code
-owners and the CLI reference.
+owners and the reference pages.
 
 ## Document Lifecycle
 
-- **Current:** `README.md`, `docs/guide.md`, `docs/tutorial.md`, `AGENTS.md`, `llms.txt`, `docs/cli-reference.md`,
-  `docs/for-agents.md`, `docs/dev/maintenance-concerns.md` and the packaged skill. Edit them
+- **Current:** `README.md`, every page in `docs/` outside `docs/dev/`, `AGENTS.md`, `llms.txt`,
+  `docs/dev/maintenance-concerns.md` and the packaged skill. Edit them
   in the same change as the behaviour they describe. Write them as the contract as it stands; what changed
   and why belongs in the commit message.
 - **Direction:** `docs/dev/specs/` holds specs, plans, memos and deferred notes for work not yet
@@ -45,6 +50,25 @@ owners and the CLI reference.
   first commit, and commit hashes cited from that time, live in the owner's private archive
   repository. Read them as history; older material uses the retired `Profile`/`Session`
   vocabulary.
+
+## Documentation Site
+
+`docs/`, without `docs/dev/`, is published beside the home page at
+https://rcverse.github.io/GenMaster/docs/. `zensical.toml` holds the page list and
+`site/docs/theme/` the look, which follows `DESIGN.md`.
+
+```text
+uv run --group docs python site/docs/build.py --serve    # build everything and preview it
+uv run python scripts/cli_reference.py                   # after a change to a command or option
+```
+
+- The build stops on a broken link or heading. Links to files outside `docs/` are full GitHub URLs.
+- In `docs/commands/`, the text between `<!-- cli: ... -->` and `<!-- /cli -->` is generated from the
+  CLI. Tests fail when it is out of date, when a command has no entry, and when any page shows a
+  command or option that does not exist.
+- Each fact has one owning page. Other pages link to it.
+- Use Markdown that GitHub also renders. Mark commands to type as `bash` and recorded output as
+  `console`. Record output from GenMaster against a local stand-in, never write it by hand.
 
 ## Core Model
 
@@ -131,8 +155,8 @@ Structured output is per recipe/run and requires schema compatibility plus runti
 ## CLI Changes
 
 The command surface is a settled product contract. A new command or flag needs a clear product
-reason, tests through the real CLI path, and a README update. Before declaring a CLI/config change
-done, check that the config surface, runtime usage, persistence artifacts, and README agree.
+reason, tests through the real CLI path, and an update to the pages that describe it. Before declaring a CLI/config change
+done, check that the config surface, runtime usage, persistence artifacts, and documentation agree.
 
 ## Error Messages
 
@@ -186,4 +210,4 @@ the release with the owner and runs the release workflow.
 - If product logic is materially unclear or conflicting, stop and ask. Do not invent workflow
   rules.
 - Keep documentation aligned with implementation: when behaviour changes, update
-  `README.md` and the relevant guide sections in the same change.
+  the page that owns the fact, and `README.md` if it mentions it, in the same change.

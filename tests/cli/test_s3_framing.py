@@ -76,35 +76,32 @@ def test_recipe_create_help_closes_with_the_provider_documentation_rule() -> Non
     ) in text
 
 
-def test_guide_frames_field_meaning_governed_features_and_pilots() -> None:
-    guide = _flat("docs/guide.md")
+def test_provider_page_frames_field_meaning_governed_features_and_pilots() -> None:
+    page = _flat("docs/how-to/provider.md")
     for fragment in [
-        "### Settings and your provider",
-        "GenMaster's settings don't control the model directly",
+        "## Settings and your provider",
+        "GenMaster's settings do not control the model directly",
         "describes that field",
         "offers the same control under another name or shape",
         "says the field is ignored, or never mentions it",
-        "Structured output and attachments are different",
-        "A provider can ignore a field or a file and still answer normally",
-        "Run a few items and read the answers before a large run",
+        "use [schema-in-prompt](structured-answers.md)",
+        "A provider can ignore a field or an attached file and still answer normally",
+        "## Try three rows first",
     ]:
-        assert fragment in guide, fragment
-    assert "dispatch-unknown answers" not in guide
-    assert "automatic retries stay inside the attempt they belong to" in guide
-    assert "automatic retries of provably undelivered" not in guide
+        assert fragment in page, fragment
+    assert "Automatic retries stay inside one attempt" in _flat("docs/reference/statuses.md")
 
 
-def test_reference_defines_handling_named_field_ownership_and_chat_budget_route() -> None:
-    reference = _flat("docs/cli-reference.md")
+def test_settings_page_names_request_fields_and_the_chat_budget_route() -> None:
+    settings = _flat("docs/reference/settings.md")
     for fragment in [
-        '"handled" means "written to this field"',
-        "field names, not intent",
-        "If a Chat endpoint rejects `max_tokens`",
-        "leave `generation.max_output_tokens` unset",
-        "`max_completion_tokens` under `generation.extra_body`",
+        "The request field each setting becomes",
+        "A field passing here does not mean the provider uses it",
+        "`generation_config.max_output_tokens` | `max_output_tokens` | `max_tokens`",
     ]:
-        assert fragment in reference, fragment
-    assert "Every other model accepts all four levels" not in reference
+        assert fragment in settings, fragment
+    provider = _flat("docs/how-to/provider.md")
+    assert "wants `max_completion_tokens` and rejects `max_tokens`" in provider
 
     maintenance = _flat("docs/dev/maintenance-concerns.md")
     assert "Response, outcome and report mappings" in maintenance

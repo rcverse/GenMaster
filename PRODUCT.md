@@ -55,9 +55,10 @@ Results go back into spreadsheets and analysis tools.
 Public surfaces:
 
 - `README.md` (GitHub and PyPI): introduction, compact example, two ways to start, limits.
-- `docs/guide.md`: detailed behaviour, choices and limits. With the README, the product truth.
+- `docs/concepts.md`, `docs/data-and-cost.md`, `docs/how-to/`: detailed behaviour, choices and limits.
+  With the README, the product truth.
 - `docs/tutorial.md`: the complete worked example with downloadable files.
-- `docs/cli-reference.md`: exact commands, output, exit statuses and run evidence.
+- `docs/commands/`, `docs/reference/`: exact commands, settings, statuses, files, output and errors.
 - `docs/for-agents.md`: entry page for a coding agent reaching the repository.
 - `site/`: the website, https://rcverse.github.io/GenMaster/. It shows what a recipe is, what GenMaster
   does with one, and how to start.
@@ -81,7 +82,7 @@ Public surfaces:
   `site/record.py` and `site/save_recipes.py` against a local stand-in.
   `.github/workflows/pages.yml` publishes it when a change to it reaches `main`.
 - README images must use absolute URLs pinned to a release tag so PyPI can display them.
-- Every public surface stays within the claims the README and guide support.
+- Every public surface stays within the claims the README and documentation support.
 
 ## Brand Commitments
 

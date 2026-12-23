@@ -15,6 +15,8 @@ history (`git log --diff-filter=D --name-only -- docs/`).
 
 ## README and package page
 
-- The README keeps a text heading until a release contains a banner. PyPI needs an absolute
-  image address pinned to that release's tag. The banner artwork belongs to the owner.
+- **Pin the banner at the next release.** The README loads `docs/assets/banner-light.png` and
+  `banner-dark.png` from `main`, because no release tag contains them yet. PyPI keeps each
+  release's README for good, so the release commit should point both addresses at its own tag.
+  `site/banner.py` draws them. The banner artwork belongs to the owner.
 - The new README reaches PyPI with the next release.
