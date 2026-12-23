@@ -18,7 +18,14 @@ def test_every_command_is_documented_once() -> None:
 def test_generated_blocks_match_the_cli() -> None:
     stale = [
         page.name
-        for page in sorted(reference.PAGES.glob("*.md"))
+        for page in reference.pages()
         if reference.render(page.read_text()) != page.read_text()
     ]
     assert not stale, "run `uv run python scripts/cli_reference.py`"
+
+
+def test_the_command_list_has_every_command_once() -> None:
+    listed = [f"genmaster {name}" for step in reference.FACTS["steps"] for name in step["commands"]]
+    assert Counter([*listed, "genmaster"]) == Counter(reference.commands().keys())
+    known = {name.removeprefix("genmaster ") for name in reference.commands()}
+    assert set(reference.FACTS["commands"]) == known

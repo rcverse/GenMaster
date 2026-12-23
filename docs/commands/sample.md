@@ -6,12 +6,20 @@ recipes and compares the answers. For the job these commands do together, see
 
 Only `sample run` can send data or cost money. The other commands read and write local files.
 
-## genmaster sample-set create
+## `genmaster sample-set create`
 
 <!-- cli: genmaster sample-set create -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | A sample set, with the chosen rows and seed. |
+
 ```text
 genmaster sample-set create PROJECT NAME [OPTIONS]
+```
+
+```bash
+genmaster sample-set create review pilot --rows 8
 ```
 
 | Argument | What it is |
@@ -39,12 +47,20 @@ this. Applying it fails and uses up the ID, so create a new set first.
 It writes `sample_set.yaml`, with the seed and the positions of the chosen rows, and `subset.csv`,
 with the rows themselves, to `projects/PROJECT/inputs/sample_sets/NAME/`.
 
-## genmaster sample-set list
+## `genmaster sample-set list`
 
 <!-- cli: genmaster sample-set list -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | Nothing. |
+
 ```text
 genmaster sample-set list PROJECT
+```
+
+```bash
+genmaster sample-set list review
 ```
 
 | Argument | What it is |
@@ -55,12 +71,20 @@ genmaster sample-set list PROJECT
 
 Prints the name, the way the rows were chosen and the number of rows for each set.
 
-## genmaster sample-set show
+## `genmaster sample-set show`
 
 <!-- cli: genmaster sample-set show -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | Nothing. |
+
 ```text
 genmaster sample-set show PROJECT NAME
+```
+
+```bash
+genmaster sample-set show review pilot
 ```
 
 | Argument | What it is |
@@ -73,12 +97,20 @@ genmaster sample-set show PROJECT NAME
 Prints the number of rows and where the files are. To see which rows were chosen, open
 `subset.csv`, or run the command with `--output jsonl` to get their positions and the seed.
 
-## genmaster sample run
+## `genmaster sample run`
 
 <!-- cli: genmaster sample run -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| Yes, the sample's rows, once per recipe, after approval. With `--dry-run`, no. | Yes. | One run per recipe, and a comparison for two or more. With `--dry-run`, only a saved preview. |
+
 ```text
 genmaster sample run PROJECT [OPTIONS]
+```
+
+```bash
+genmaster sample run review --sample-set pilot --recipe v2 --dry-run
 ```
 
 | Argument | What it is |
@@ -114,12 +146,21 @@ Some things work differently from a production run:
 - A column that [chooses the recipe for each row](../how-to/per-row.md) is ignored.
 - It cannot use [Gemini batch](../how-to/batch.md).
 
-## genmaster sample compare
+## `genmaster sample compare`
 
 <!-- cli: genmaster sample compare -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | A new folder under `compare/`, with the workbook and a list of its runs. |
+
 ```text
 genmaster sample compare PROJECT [OPTIONS]
+```
+
+```bash
+genmaster sample compare review --run v1-sample-20261223-175948-863981 \
+  --run v2-sample-20261223-175948-863981
 ```
 
 | Argument | What it is |

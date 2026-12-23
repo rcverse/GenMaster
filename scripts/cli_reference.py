@@ -1,17 +1,25 @@
-"""Write each command's usage, arguments and options into docs/commands/ from the CLI itself.
+"""Write the parts of the reference that follow from the CLI itself.
 
     uv run python scripts/cli_reference.py
 
-A page holds a pair of comments for each command it describes. What lies between them is
-generated; everything around them is written by hand:
+- docs/commands/*.md: each command's facts, form, example, arguments and options, between a pair of
+  comments. Everything around them is written by hand:
 
-    <!-- cli: genmaster run start -->
-    <!-- /cli -->
+      <!-- cli: genmaster run start -->
+      <!-- /cli -->
 
-tests/docs/test_cli_reference.py fails when a block is out of date or a command has none.
+- docs/reference/commands.md: every command in the order of the job, between `<!-- commands -->`
+  and `<!-- /commands -->`.
+- docs/reference/options.md: every option, between `<!-- options -->` and `<!-- /options -->`.
+
+What the CLI cannot say about itself, such as whether a command sends data, is in
+scripts/cli_reference.toml. tests/docs/test_cli_reference.py fails when a page is out of date, or
+when a command or option is missing from it.
 """
 
 import re
+import tomllib
+from collections.abc import Callable
 from enum import Enum
 from pathlib import Path
 from typing import Any, get_args
@@ -20,8 +28,12 @@ import typer
 
 from genmaster.cli.app import app
 
-PAGES = Path(__file__).resolve().parents[1] / "docs" / "commands"
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+PAGES = DOCS / "commands"
+COMMANDS, OPTIONS = DOCS / "reference/commands.md", DOCS / "reference/options.md"
+FACTS = tomllib.loads(Path(__file__).with_suffix(".toml").read_text())
 BLOCK = re.compile(r"<!-- cli: (genmaster[^\n]*?) -->\n.*?<!-- /cli -->", re.DOTALL)
+FEW = 6  # A command with more options than this shows them in groups.
 
 
 def commands() -> dict[str, Any]:
@@ -79,32 +91,106 @@ def _description(option: Any) -> str:
     return " ".join(parts)
 
 
-def _table(head: str, rows: list[tuple[str, str]]) -> list[str]:
-    cells = [(head, "What it does" if head == "Option" else "What it is"), ("---", "---"), *rows]
+def _table(head: str, meaning: str, rows: list[tuple[str, str]]) -> list[str]:
+    cells = [(head, meaning), ("---", "---"), *rows]
     return ["", *(f"| {left} | {right.replace('|', chr(92) + '|')} |" for left, right in cells)]
+
+
+def _facts(path: str) -> dict[str, str]:
+    return FACTS["commands"][path if path == "genmaster" else path.removeprefix("genmaster ")]
+
+
+def _options(command: Any) -> list[Any]:
+    """The options a reader may use, required ones first."""
+    shown = [p for p in command.params if p.param_type_name == "option" and not p.hidden]
+    return sorted(shown, key=lambda option: not option.required)
+
+
+def _grouped(options: list[Any]) -> list[tuple[str, list[Any]]]:
+    if len(options) <= FEW:
+        return [("Option", options)] if options else []
+    groups = [
+        (g["name"], [o for o in options if o.opts[0] in g["options"]]) for g in FACTS["groups"]]
+    if missing := {o.opts[0] for o in options} - {n for g in FACTS["groups"] for n in g["options"]}:
+        raise SystemExit(f"No group in cli_reference.toml for {', '.join(sorted(missing))}")
+    return [(name, chosen) for name, chosen in groups if chosen]
 
 
 def block(path: str, command: Any) -> str:
     """The generated text for one command."""
     arguments = [p for p in command.params if p.param_type_name == "argument"]
-    options = [p for p in command.params if p.param_type_name == "option" and not p.hidden]
+    options, facts = _options(command), _facts(path)
     if path == "genmaster":
         usage = f"{path} [GLOBAL OPTIONS] COMMAND"
     else:
         named = [a.name.upper() if a.required else f"[{a.name.upper()}]" for a in arguments]
         usage = " ".join([path, *named, *(["[OPTIONS]"] if options else [])])
-    lines = ["```text", usage, "```"]
+    lines = [
+        "| Sends data | Can cost money | Writes |", "| --- | --- | --- |",
+        f"| {facts['sends']} | {facts['cost']} | {facts['writes']} |",
+        "", "```text", usage, "```", "", "```bash", facts["example"], "```"]
     if arguments:
-        lines += _table("Argument", [
+        lines += _table("Argument", "What it is", [
             (f"`{a.name.upper()}`", _prose(a.help) + ("" if a.required else " Optional."))
             for a in arguments])
-    if options:
-        lines += _table("Option", [(_option(o), _description(o)) for o in options])
+    for name, chosen in _grouped(options):
+        lines += _table(name, "What it does", [(_option(o), _description(o)) for o in chosen])
     return "\n".join(lines)
 
 
+def _home(path: str) -> str:
+    """Where a command's entry is, from a page in docs/reference/."""
+    for page in sorted(PAGES.glob("*.md")):
+        if f"<!-- cli: {path} -->" in page.read_text():
+            anchor = "global-options" if path == "genmaster" else path.replace(" ", "-")
+            return f"../commands/{page.name}#{anchor}"
+    raise SystemExit(f"No entry for {path} in docs/commands/")
+
+
+def _short(path: str) -> str:
+    return path.removeprefix("genmaster ")
+
+
+def command_list() -> str:
+    """Every command, in the order of the job."""
+    lines: list[str] = []
+    for step in FACTS["steps"]:
+        lines += ["", f"## {step['name']}", "", step["about"]]
+        lines += [
+            "", "| Command | What it does | Sends data | Can cost money |",
+            "| --- | --- | --- | --- |"]
+        for name in step["commands"]:
+            path, facts = f"genmaster {name}", FACTS["commands"][name]
+            sends, cost = (facts[key].split(".")[0].split(",")[0] for key in ("sends", "cost"))
+            lines.append(f"| [`{path}`]({_home(path)}) | {facts['does']} | {sends} | {cost} |")
+    return "\n".join(lines).strip()
+
+
+def option_list() -> str:
+    """Every option, in alphabetical order, with the commands that take it."""
+    found: dict[str, dict[str, list[str]]] = {}
+    spelled: dict[str, str] = {}
+    for path, command in commands().items():
+        for option in _options(command):
+            name = option.opts[0]
+            spelled.setdefault(name, _option(option))
+            found.setdefault(name, {}).setdefault(_description(option), []).append(path)
+    lines: list[str] = []
+    for name in sorted(found):
+        lines += ["", f"## `{name}`", "", f"Form: {spelled[name]}."]
+        for text, paths in found[name].items():
+            where = ", ".join(f"[`{_short(p)}`]({_home(p)})" for p in paths)
+            lines += ["", f"In {where}: {text}"]
+    return "\n".join(lines).strip()
+
+
+def _between(text: str, name: str, content: Callable[[], str]) -> str:
+    mark = re.compile(rf"<!-- {name} -->\n.*?<!-- /{name} -->", re.DOTALL)
+    return mark.sub(lambda _: f"<!-- {name} -->\n\n{content()}\n\n<!-- /{name} -->", text)
+
+
 def render(text: str) -> str:
-    """The page with every generated block brought up to date."""
+    """The page with every generated part brought up to date."""
     known = commands()
 
     def fill(match: re.Match[str]) -> str:
@@ -113,7 +199,13 @@ def render(text: str) -> str:
             raise SystemExit(f"No such command: {path}")
         return f"<!-- cli: {path} -->\n\n{block(path, known[path])}\n\n<!-- /cli -->"
 
-    return BLOCK.sub(fill, text)
+    text = _between(BLOCK.sub(fill, text), "commands", command_list)
+    return _between(text, "options", option_list)
+
+
+def pages() -> list[Path]:
+    """The pages with generated parts."""
+    return [*sorted(PAGES.glob("*.md")), COMMANDS, OPTIONS]
 
 
 def documented() -> list[str]:
@@ -122,7 +214,7 @@ def documented() -> list[str]:
 
 
 if __name__ == "__main__":
-    for page in sorted(PAGES.glob("*.md")):
+    for page in pages():
         page.write_text(render(page.read_text()))
     missing = sorted(set(commands()) - set(documented()))
     print(f"{len(documented())} commands written")

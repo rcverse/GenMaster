@@ -8,8 +8,16 @@ every GenMaster command. None of the commands on this page sends data or costs m
 
 <!-- cli: genmaster -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | Nothing. `--install-completion` writes shell completion files. |
+
 ```text
 genmaster [GLOBAL OPTIONS] COMMAND
+```
+
+```bash
+genmaster --version
 ```
 
 | Option | What it does |
@@ -52,11 +60,19 @@ The search reaches up as far as it can, so a `~/genmaster` folder serves every f
 your home. On macOS the names are not case-sensitive by default, so a checkout of the source
 code named `GenMaster` also matches.
 
-## genmaster setup
+## `genmaster setup`
 
 <!-- cli: genmaster setup -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | A project and, if you choose, a recipe and the key in its `.env`. |
+
 ```text
+genmaster setup
+```
+
+```bash
 genmaster setup
 ```
 
@@ -116,12 +132,20 @@ If you stop partway, what was already saved stays. To finish the recipe, run
 [`recipe configure`](recipe.md). After an error such as a project name that is taken, setup
 exits without listing what it saved. Check with `genmaster project list`.
 
-## genmaster skill
+## `genmaster skill`
 
 <!-- cli: genmaster skill -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | The skill, in your agent skills folders. With `--print` or `--dry-run`, nothing. |
+
 ```text
 genmaster skill [OPTIONS]
+```
+
+```bash
+genmaster skill
 ```
 
 | Option | What it does |
@@ -200,11 +224,19 @@ $ genmaster skill --dry-run
 
 No command uninstalls the skill. Delete the folders listed above.
 
-## genmaster workspace
+## `genmaster workspace`
 
 <!-- cli: genmaster workspace -->
 
+| Sends data | Can cost money | Writes |
+| --- | --- | --- |
+| No. | No. | Nothing. |
+
 ```text
+genmaster workspace
+```
+
+```bash
 genmaster workspace
 ```
 
