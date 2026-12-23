@@ -101,8 +101,8 @@ def test_run_start_dry_run_stops_after_plan(tmp_path: Path, monkeypatch) -> None
     from genmaster.app import runs
     from genmaster.cli.commands.run import run_app
 
-    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan: plan)
-    monkeypatch.setattr(runs, "plan_run_start", lambda request: _plan(tmp_path))
+    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan, **options: plan)
+    monkeypatch.setattr(runs, "plan_run_start", lambda request, **options: _plan(tmp_path))
     monkeypatch.setattr(
         runs,
         "execute_run_start",

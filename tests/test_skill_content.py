@@ -150,7 +150,7 @@ def test_every_state_word_the_skill_uses_is_a_real_state() -> None:
         "dispatch_certainty", "retry_safety", "required_permission", "execution_stop",
         "possibly_billed", "possibly_billed_count", "failure_reason_counts", "dispatch_unknown",
         "rejected", "rate_limited", "timed_out", "invalid_answer", "other",
-        "earlier_answer_job_ids", "shortened_cells", "cleaned_cells",
+        "earlier_answer_job_ids", "shortened_cells", "cleaned_cells", "unsendable_rows",
         # The welcome tells the user to answer with the word shown in `code`.
         "code",
     }

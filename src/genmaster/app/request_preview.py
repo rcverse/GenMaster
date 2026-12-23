@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -12,9 +13,36 @@ from genmaster.project.paths import ProjectPaths
 from genmaster.providers.models import GenerationFilePart, ProviderRequest
 from genmaster.providers.registry import FORMATS, prepare_batch_request, prepare_request
 from genmaster.providers.request_fields import project_request_fields
-from genmaster.runs.requests import load_run_output_schema
+from genmaster.runs.requests import load_run_output_schema, unsendable_reason
 from genmaster.runs.storage import RunPaths
 from genmaster.schema import load_and_validate_schema, openai_strict_schema_warnings
+
+
+@dataclass(frozen=True)
+class UnsendableRow:
+    """One row of a preview that will fail before anything is sent for it."""
+
+    row: str
+    recipe_name: str
+    reason: str
+
+
+def find_unsendable_rows(
+    rows: Iterable[tuple[str, str, Mapping[str, str]]], configs: Mapping[str, RecipeConfig]
+) -> list[UnsendableRow]:
+    """Check each (job ID, recipe name, row) about to be sent; reads no file content."""
+
+    found = []
+    for job_id, recipe_name, row in rows:
+        config = configs.get(recipe_name)
+        reason = (
+            f"the project has no recipe named {recipe_name}"
+            if config is None
+            else unsendable_reason(config, row)
+        )
+        if reason is not None:
+            found.append(UnsendableRow(job_id, recipe_name, reason))
+    return found
 
 
 class RecipeRequestPreview(TypedDict):

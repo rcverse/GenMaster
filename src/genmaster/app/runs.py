@@ -47,6 +47,8 @@ from genmaster.app.recipes import (
     definition_prompt_roles,
 )
 from genmaster.app.request_preview import (
+    UnsendableRow,
+    find_unsendable_rows,
     frozen_recipe_request_preview,
     live_recipe_request_preview,
     recipe_request_preview,
@@ -258,6 +260,10 @@ class ProductionRunPlan:
     creation_intent_fingerprint: str | None = None
     creation_invocation: dict[str, object] = field(default_factory=dict)
     existing_run_root: Path | None = None
+    # Rows this preview would send that will fail first, and cost nothing.
+    unsendable_rows: list[UnsendableRow] = field(default_factory=list)
+    # The preview was applied before: this describes that work, and applying it sends nothing.
+    applied: bool = False
     plan_id: str | None = None
     plan_path: Path | None = None
     execution_line: str | None = None
@@ -282,6 +288,8 @@ class WrapperRunPlan:
     generation: RecipeGenerationConfig
     row_count: int
     artifact_destination: Path
+    # Every row of the file; row_count is how many of them this run sends.
+    source_row_count: int = field(kw_only=True)
     definition: RecipeDefinition | None = None
     limit: int | None = None
     prompt_roles: PromptRoles | None = None
@@ -304,6 +312,10 @@ class WrapperRunPlan:
     creation_intent_fingerprint: str | None = None
     creation_invocation: dict[str, object] = field(default_factory=dict)
     existing_run_root: Path | None = None
+    # Rows this preview would send that will fail first, and cost nothing.
+    unsendable_rows: list[UnsendableRow] = field(default_factory=list)
+    # The preview was applied before: this describes that work, and applying it sends nothing.
+    applied: bool = False
     plan_id: str | None = None
     plan_path: Path | None = None
     execution_line: str | None = None
@@ -554,6 +566,10 @@ class ResumeRunPlan:
     batch_action: str | None = None
     expected_batch_state: str | None = None
     abandonment_attestation: str | None = None
+    # Rows this preview would send that will fail first, and cost nothing.
+    unsendable_rows: list[UnsendableRow] = field(default_factory=list)
+    # The preview was applied before: this describes that work, and applying it sends nothing.
+    applied: bool = False
     plan_id: str | None = None
     plan_path: Path | None = None
     execution_line: str | None = None
@@ -1094,6 +1110,12 @@ def _plan_existing_project_run(
         row_count=row_count,
         source_rows=source_rows,
     )
+    recipe_names = run_service.resolve_row_recipes(
+        project_root,
+        default_recipe=resolved_recipe,
+        selected_row_indices=list(range(row_count)),
+        run_type="production",
+    ).cells
     batch_eligible = (
         len(recipe_breakdown) <= 1
         and all(entry.is_known for entry in recipe_breakdown)
@@ -1159,6 +1181,13 @@ def _plan_existing_project_run(
         ],
         generations=generations,
         attachment_forecasts=attachment_forecasts,
+        unsendable_rows=find_unsendable_rows(
+            (
+                (f"{index + 1:04d}", recipe_names.get(index) or resolved_recipe, row)
+                for index, row in enumerate(source_rows[:job_limit])
+            ),
+            recipe_configs,
+        ),
         log_path=resolve_run_log_path(project_root / "runs" / run_name),
         batch_requested=batch_requested,
         batch_eligible=batch_eligible,
@@ -2179,6 +2208,18 @@ def plan_resume_run_jobs(
         },
         request_fields={name: preview["request_fields"] for name, preview in previews.items()},
         schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
+        unsendable_rows=(
+            []
+            if batch_action == "abandon"
+            else find_unsendable_rows(
+                (
+                    (job_id, job_recipe_name(job, run_manifest), job.source_row_data)
+                    for job_id in target_job_ids
+                    for job in [projected_job(job_id)]
+                ),
+                frozen_configs,
+            )
+        ),
         job_counts={
             status: sum(job.status == status for job in projected.values())
             for status in {job.status for job in projected.values()}
@@ -2549,6 +2590,14 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         schema_path=definition.schema_path,
         generation=generation,
         row_count=len(selected_rows),
+        source_row_count=len(rows),
+        unsendable_rows=find_unsendable_rows(
+            (
+                (f"{number:04d}", request.recipe_name, row)
+                for number, row in enumerate(selected_rows, start=1)
+            ),
+            {request.recipe_name: config},
+        ),
         definition=definition,
         limit=request.limit,
         artifact_destination=project_root / "runs",
@@ -3572,6 +3621,7 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
         request_fields={name: preview["request_fields"] for name, preview in previews.items()},
         schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
         empty_target_reason=("This plan was already applied; no requests dispatched."),
+        applied=True,
         credential_checked=False,
     )
     return replace(
@@ -3634,6 +3684,7 @@ def _replayed_start_plan(request: StartRunRequest, receipt: dict[str, Any]) -> P
         creation_intent_fingerprint=manifest.creation_intent_fingerprint,
         creation_invocation=receipt["arguments"],
         existing_run_root=root,
+        applied=True,
         **plans.replay_fields(request, "run.start", receipt),
     )
 
@@ -3675,6 +3726,7 @@ def _replayed_one_shot_plan(request: OneShotRunRequest, receipt: dict[str, Any])
             manifest.total_source_rows,
             receipt["arguments"].get("limit") or manifest.total_source_rows,
         ),
+        source_row_count=manifest.total_source_rows,
         limit=receipt["arguments"].get("limit"),
         artifact_destination=root.parent,
         attachment_path_fields=list(config.input.attachment_path_fields),
@@ -3690,6 +3742,7 @@ def _replayed_one_shot_plan(request: OneShotRunRequest, receipt: dict[str, Any])
         creation_intent_fingerprint=manifest.creation_intent_fingerprint,
         creation_invocation=receipt["arguments"],
         existing_run_root=root,
+        applied=True,
         **plans.replay_fields(request, "run.one-shot", receipt),
     )
 

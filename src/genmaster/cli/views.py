@@ -193,6 +193,11 @@ def _plan_groups(value: object) -> list[KvGroup]:
     # A preview answers, in order: what leaves the machine, where it goes, what each
     # request asks, and whether the run can start. Unset settings are not sent, so they
     # are not shown.
+    if isinstance(
+        value,
+        (runs.ProductionRunPlan, runs.WrapperRunPlan, samples.SampleRunPlan, runs.ResumeRunPlan),
+    ) and value.applied:
+        return _applied_plan_groups(value)
     if isinstance(value, runs.ProductionRunPlan):
         sending = f"{value.invocation_job_count} of {value.row_count} rows from {value.source_file}"
         if value.job_limit is not None:
@@ -213,19 +218,20 @@ def _plan_groups(value: object) -> list[KvGroup]:
                  + ("" if item.is_known else ", no such recipe"))
                 for item in value.recipe_breakdown
             )
+        rows.extend(_unsendable_lines(value.unsendable_rows))
         rows.append(("Run", f"{value.run_name} (new)"))
         return [
             KvGroup("Run", rows, "▶"),
             *(_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes),
         ]
     if isinstance(value, runs.WrapperRunPlan):
-        count = min(value.limit, value.row_count) if value.limit else value.row_count
-        sending = f"{count} of {value.row_count} rows from {value.source_csv.name}"
+        sending = f"{value.row_count} of {value.source_row_count} rows from {value.source_csv.name}"
         if value.limit:
-            sending += f" (the first {count})"
+            sending += f" (the first {value.row_count})"
         rows = [("Sending", sending)]
         if value.batch_requested:
             rows.append(("", "as one Gemini batch"))
+        rows.extend(_unsendable_lines(value.unsendable_rows))
         rows.append(
             (
                 "Creates",
@@ -249,6 +255,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         ]
         if recipes_count > 1:
             rows.append(("", f"then a workbook comparing {format_list(value.recipe_names)}"))
+        rows.extend(_unsendable_lines(value.unsendable_rows, name_recipe=recipes_count > 1))
         return [
             KvGroup("Sample", rows, "▶"),
             *(_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes),
@@ -275,6 +282,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         ]
         if value.target_job_ids:
             resume_rows.append(("", f"jobs {_job_ranges(value.target_job_ids)}"))
+        resume_rows.extend(_unsendable_lines(value.unsendable_rows))
         if value.batch_action:
             resume_rows.extend(
                 [
@@ -311,26 +319,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         resume_rows.append(("Run so far", _count_line(value.job_counts)))
         return [
             KvGroup("Resume", resume_rows, "▶"),
-            *(
-                _recipe_group(
-                    name,
-                    _RecipeFacts(
-                        generation=generation,
-                        prompt_mode=value.prompt_mode.get(name),
-                        selected_fields=value.selected_fields.get(name, []),
-                        prompt_roles=value.prompt_roles.get(name),
-                        structured_output=value.structured_outputs.get(name, False),
-                        attachment_path_fields=value.attachment_path_fields.get(name, []),
-                        attachment_forecast=None,
-                        provider_options_field=value.provider_options_field.get(name),
-                        credential_source=value.credential_source.get(name),
-                        credential_checked=value.credential_checked,
-                        request_fields=value.request_fields.get(name, []),
-                        schema_warnings=value.schema_warnings.get(name, []),
-                    ),
-                )
-                for name, generation in value.generations.items()
-            ),
+            *_resume_recipe_groups(value),
         ]
     if isinstance(value, skills.SkillInstallPlan):
         return [
@@ -353,6 +342,65 @@ def _plan_groups(value: object) -> list[KvGroup]:
             ),
         ]
     raise TypeError(f"No human plan renderer for {type(value).__name__}.")
+
+
+def _applied_plan_groups(
+    value: runs.ProductionRunPlan
+    | runs.WrapperRunPlan
+    | samples.SampleRunPlan
+    | runs.ResumeRunPlan,
+) -> list[KvGroup]:
+    """What an applied preview did, in place of what it would do."""
+    if isinstance(value, samples.SampleRunPlan):
+        names = list(value.planned_run_names.values())
+        groups = [_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes]
+    elif isinstance(value, runs.ResumeRunPlan):
+        names, groups = [value.run_name], _resume_recipe_groups(value)
+    else:
+        names = [value.run_name]
+        items = value.recipes if isinstance(value, runs.ProductionRunPlan) else [value]
+        groups = [_recipe_group(item.recipe_name, _recipe_facts(item)) for item in items]
+    status = "already applied; applying it again sends nothing"
+    return [KvGroup("Applied preview", [("Status", status), ("Run", format_list(names))], "▶"),
+            *groups]
+
+
+def _resume_recipe_groups(value: runs.ResumeRunPlan) -> list[KvGroup]:
+    return [
+        _recipe_group(
+            name,
+            _RecipeFacts(
+                generation=generation,
+                prompt_mode=value.prompt_mode.get(name),
+                selected_fields=value.selected_fields.get(name, []),
+                prompt_roles=value.prompt_roles.get(name),
+                structured_output=value.structured_outputs.get(name, False),
+                attachment_path_fields=value.attachment_path_fields.get(name, []),
+                attachment_forecast=None,
+                provider_options_field=value.provider_options_field.get(name),
+                credential_source=value.credential_source.get(name),
+                credential_checked=value.credential_checked,
+                request_fields=value.request_fields.get(name, []),
+                schema_warnings=value.schema_warnings.get(name, []),
+            ),
+        )
+        for name, generation in value.generations.items()
+    ]
+
+
+def _unsendable_lines(
+    rows: Sequence[runs.UnsendableRow], *, name_recipe: bool = False
+) -> list[tuple[str, object]]:
+    if not rows:
+        return []
+    count = "1 row" if len(rows) == 1 else f"{len(rows)} rows"
+    lines: list[tuple[str, object]] = [("Will fail", f"{count}, without being sent")]
+    for item in rows[:5]:
+        recipe = f" ({item.recipe_name})" if name_recipe else ""
+        lines.append(("", f"{item.row}{recipe}: {item.reason}"))
+    if len(rows) > 5:
+        lines.append(("", f"and {len(rows) - 5} more"))
+    return lines
 
 
 @dataclass(frozen=True)

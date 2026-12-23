@@ -49,8 +49,6 @@ Two principles follow, both proposals:
 
 ### Problems that appear after approval
 
-- **Missing files.** A dry run lists `missing.pdf` and exits 0 when the file does not exist. The
-  row fails once the run starts. Paths are local, so the preview could check them.
 - **Rows without an answer.** Skipped rows are dropped from an export while the run counts as
   complete. This extends A7 in [deferred-work.md](deferred-work.md), which covers partial
   exports.
@@ -91,19 +89,6 @@ Found on 23 December 2026 by running every command against local stand-ins and r
 Paths are under `src/genmaster/` unless stated. **Twice** means reproduced in two separate sessions,
 **once** in one, and **code** means read only. "Page" names the documentation that carries a warning
 or workaround, to change when the fault is fixed.
-
-### The preview says less, or other, than what happens
-
-These add to candidate 3 below.
-
-- **D14.** A stale sample set passes `sample run --dry-run`. Applying it uses up the ID and then
-  fails. Once.
-- **D15.** A relative attachment path and an unknown per-row recipe pass the preview and fail their
-  rows. Once.
-- **D16.** `run one-shot --limit 2 --dry-run` on twelve rows prints `Sending 2 of 2 rows`. Once.
-- **D17.** `run apply --id ID --dry-run` on an applied ID warns that a key is missing when it is set.
-  The replay card reads `Sending 0 of 12` and `(new)` for a run that exists. Twice for the card.
-- **D18.** The apply line that a preview prints has no `--yes`, so it fails without a terminal. Twice.
 
 ### Gemini batch
 
@@ -171,7 +156,6 @@ The documentation describes what 0.2.0 does. Help text is unchanged.
    and the skill must treat it as reading data.
 2. **Show answers beside their rows.** A local command for a pilot's rows and answers, in a table
    and in JSONL. The same reading consent applies.
-3. **Check attachment paths during the preview,** and report missing files by row.
 4. **Agree one name per idea,** then change setup, help, recipe files, cards and docs together.
    Saved field names are a compatibility question; labels are not.
 5. **Let the CLI produce the Send card's facts,** leaving the skill the question, the

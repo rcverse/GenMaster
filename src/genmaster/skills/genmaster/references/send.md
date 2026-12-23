@@ -24,6 +24,8 @@ When `prompt_roles.schema_block` names a file, disclose that its schema block is
 the instructions, and carry the schema delivery mode into Answer format.
 Carry any schema warnings onto the card with their source and path. They are advisory findings,
 not proof that the chosen endpoint or model will reject or enforce the schema.
+When `unsendable_rows` is not empty, those rows will fail before anything is sent for them: say how
+many and why in the Rows row, and offer to correct the data first.
 When the preview lists several recipes, give each its own rows from Sent per
 row to Key. Leave out the Row options row when the recipe sets no options column, and the
 Schema warnings row when there are none. For attachments, include Attachment timing:

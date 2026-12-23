@@ -75,13 +75,16 @@ and `observed_at` instead.
 | `run list` | `data` is an array of runs |
 
 `run apply` returns the shape of the command whose preview it applies. A `plan` record from
-a preview has `plan_id`, which is what `run apply --id` takes.
+a preview has `plan_id`, which is what `run apply --id` takes. `applied` is true when that preview has
+been applied before.
 
 Read the `plan` record before you approve it. It has `credential_configured` and
 `credential_source`, which say whether a key was found and where, `request_fields`, and
 `schema_warnings` in strict mode. A start or sample plan gives them for each entry of `recipes`. A
 one-shot plan has them directly in `data`, and a resume plan has them there too, by recipe name. A
-resume also has `possibly_billed_count`, `failure_reason_counts` and `replay_counts`.
+resume also has `possibly_billed_count`, `failure_reason_counts` and `replay_counts`. Every plan
+has `unsendable_rows`, which lists each row that will fail before it is sent, with its `row`,
+`recipe_name` and `reason`.
 
 `job_counts` lists only statuses that have rows. `run_state` is `complete`, `incomplete`,
 `needs_resolution`, `running` or a batch state. A run that went through a batch can keep a

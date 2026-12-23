@@ -47,7 +47,10 @@ def apply_saved_plan(
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.apply")
     plan, consumed = app_call(
-        output, lambda: plans.load_application(context.workspace_root, plan_id)
+        output,
+        lambda: plans.load_application(
+            context.workspace_root, plan_id, headless=output.headless
+        ),
     )
     output.plan(plan, title="GenMaster · Saved Plan")
     if dry_run:

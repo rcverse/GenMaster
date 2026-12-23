@@ -70,7 +70,7 @@ Nothing has been sent when you see these.
 | `No recipes exist yet.` or `Recipe 'NAME' does not exist.` | Wrong name, or none made. | `genmaster recipe list PROJECT` |
 | `Cannot start a run: VAR is not set` or `Cannot resume jobs: VAR is not set` | No key for this recipe. | Set the variable, or `genmaster project configure PROJECT --section api-key`. |
 | `Multiple sample sets exist; choose one explicitly.` | No default sample set. | Add `--sample-set NAME`. |
-| `Sample set no longer matches the current source CSV.` | The data changed after the set was made. | Create a new sample set. |
+| `Sample set 'NAME' no longer matches the project's data` | The data changed after the set was made. | Create a new sample set. |
 | `Batch runs do not support --limit` | A batch sends every row. | Drop `--limit`, or run without `--batch`. |
 | `Batch execution requires one Gemini recipe without media_resolution.` | The recipe cannot use Gemini batch. | See [Use Gemini batch](../how-to/batch.md). |
 | `Batch runs cannot carry generation.extra_body` or `per-row provider options` | Gemini batch takes no extras. | Remove them, or run without `--batch`. |

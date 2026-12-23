@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Mapping, Optional
 
 from genmaster.file_input import guess_mime_type, resolve_attachment_path, sha256_bytes
 from genmaster.project.models import RecipeConfig
@@ -106,12 +106,7 @@ def build_provider_request(
         )
         system_instruction = (system_instruction + "\n\n" if system_instruction else "") + block
     file_parts = build_file_parts(config, manifest)
-    if (
-        config.prompt.mode == "default"
-        and config.input.attachment_path_fields
-        and not config.input.selected_fields
-        and not file_parts
-    ):
+    if _sends_only_files(config) and not file_parts:
         raise ValueError(
             "This row has nothing to send: the recipe sends only files, and every file column "
             "is blank here."
@@ -202,6 +197,36 @@ def build_file_parts(config: RecipeConfig, manifest: JobManifest) -> list[Genera
         )
     return parts
 
+
+
+def unsendable_reason(config: RecipeConfig, row: Mapping[str, str]) -> str | None:
+    """Why this row would fail before anything is sent, as far as local files can tell.
+
+    Reads no file content. It names a file, never its folder: this text goes into previews.
+    """
+
+    fields = config.input.attachment_path_fields
+    cells = {field: row.get(field, "").strip() for field in fields}
+    for field, cell in cells.items():
+        if not cell:
+            continue
+        try:
+            path = resolve_attachment_path(cell)
+        except ValueError:
+            return f"not a full path: {Path(cell).name} (column {field})"
+        if not path.is_file():
+            return f"file not found: {path.name} (column {field})"
+    if _sends_only_files(config) and not any(cells.values()):
+        return "nothing to send, because every file column is blank"
+    return None
+
+
+def _sends_only_files(config: RecipeConfig) -> bool:
+    return (
+        config.prompt.mode == "default"
+        and bool(config.input.attachment_path_fields)
+        and not config.input.selected_fields
+    )
 
 
 def load_run_output_schema(

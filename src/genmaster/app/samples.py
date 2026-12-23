@@ -23,6 +23,8 @@ from genmaster.app.projects import (
     is_credential_configured,
 )
 from genmaster.app.request_preview import (
+    UnsendableRow,
+    find_unsendable_rows,
     frozen_recipe_request_preview,
     live_recipe_request_preview,
 )
@@ -41,7 +43,7 @@ from genmaster.app.runs import (
 )
 from genmaster.csv_input import read_csv_headers
 from genmaster.io import utc_now
-from genmaster.project.models import RecipeGenerationConfig, SampleSetManifest
+from genmaster.project.models import RecipeConfig, RecipeGenerationConfig, SampleSetManifest
 from genmaster.project.paths import ProjectPaths, read_json_file
 from genmaster.project.sample_sets import (
     SampleSetCreateRequest as StoredSampleSetCreateRequest,
@@ -160,6 +162,10 @@ class SampleRunPlan:
     run_artifacts_destination: Path
     sample_set_message: str
     recipe_message: str | None
+    # Rows this preview would send that will fail first, and cost nothing.
+    unsendable_rows: list[UnsendableRow] = field(default_factory=list)
+    # The preview was applied before: this describes that work, and applying it sends nothing.
+    applied: bool = False
     plan_id: str | None = None
     plan_path: Path | None = None
     execution_line: str | None = None
@@ -344,6 +350,11 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         code = SAMPLE_SET_NOT_FOUND if "sample set" in message.lower() else INVALID_REQUEST
         raise AppError(code, message) from exc
 
+    try:
+        run_service.check_sample_set_is_current(project_root, sample_set)
+    except ValueError as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+
     duplicate_names = sorted({name for name in recipe_names if recipe_names.count(name) > 1})
     if duplicate_names:
         raise AppError(
@@ -353,6 +364,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         )
 
     recipe_plans: list[SampleRecipePlan] = []
+    configs: dict[str, RecipeConfig] = {}
     project_config = load_project_config(project_root)
     sample_rows = _source_rows_for_plan(project_root, sample_set.name)
     headers = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
@@ -398,6 +410,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
             )
         except _EXPECTED_OPERATION_ERRORS as exc:
             raise _expected_app_error(exc) from exc
+        configs[recipe_name] = config
         recipe_plans.append(
             SampleRecipePlan(
                 recipe_name=recipe_name,
@@ -447,6 +460,14 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         run_artifacts_destination=project_root / "runs",
         sample_set_message=sample_set_message,
         recipe_message=recipe_message,
+        unsendable_rows=find_unsendable_rows(
+            (
+                (f"{number:04d}", recipe_name, row)
+                for recipe_name in recipe_names
+                for number, row in enumerate(sample_rows, start=1)
+            ),
+            configs,
+        ),
     )
     try:
         intent = _sample_intent(plan)
@@ -765,5 +786,6 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
             "Plan already applied; recovering recorded sample runs without dispatch."
         ),
         recipe_message=None,
+        applied=True,
         **plans.replay_fields(request, "sample.run", receipt),
     )

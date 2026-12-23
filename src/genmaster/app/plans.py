@@ -106,13 +106,16 @@ def append_record(workspace: Path, plan_id: str, record: dict) -> None:
         os.fsync(handle.fileno())
 
 
-def apply_line(workspace: Path, plan_id: str) -> str:
-    return shlex.join(
-        ["genmaster", "--workspace", str(workspace.resolve()), "run", "apply", "--id", plan_id]
-    )
+def apply_line(workspace: Path, plan_id: str, *, headless: bool) -> str:
+    """The command that applies a preview, complete for where it will run.
+
+    A terminal asks for approval. Elsewhere nothing can ask, so the line carries --yes.
+    """
+    words = ["genmaster", "--workspace", str(workspace.resolve()), "run", "apply", "--id", plan_id]
+    return shlex.join([*words, "--yes"] if headless else words)
 
 
-def save_preview(plan: SpendPlan) -> SpendPlan:
+def save_preview(plan: SpendPlan, *, headless: bool = False) -> SpendPlan:
     from secrets import token_hex
 
     assert plan.approval is not None
@@ -120,7 +123,10 @@ def save_preview(plan: SpendPlan) -> SpendPlan:
     plan_id = token_hex(8)
     path = plan_path(workspace, plan_id)
     saved = replace(
-        plan, plan_id=plan_id, plan_path=path, execution_line=apply_line(workspace, plan_id)
+        plan,
+        plan_id=plan_id,
+        plan_path=path,
+        execution_line=apply_line(workspace, plan_id, headless=headless),
     )
     forecast = {
         "protocol": "genmaster/v3",
@@ -198,7 +204,9 @@ def application_request(workspace: Path, plan_id: str):
     return request, origin["command"]
 
 
-def load_application(workspace: Path, plan_id: str) -> tuple[SpendPlan, bool]:
+def load_application(
+    workspace: Path, plan_id: str, *, headless: bool = False
+) -> tuple[SpendPlan, bool]:
     try:
         origin = read_records(workspace, plan_id)[0]
         arguments, command = origin["arguments"], origin["command"]
@@ -234,7 +242,7 @@ def load_application(workspace: Path, plan_id: str) -> tuple[SpendPlan, bool]:
             plan,
             plan_id=plan_id,
             plan_path=plan_path(workspace, plan_id),
-            execution_line=apply_line(workspace, plan_id),
+            execution_line=apply_line(workspace, plan_id, headless=headless),
         ), consumed
     except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc

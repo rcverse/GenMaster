@@ -46,13 +46,21 @@ class CommandOutput:
         self._one_shot = command == "run.one-shot"
         _active_output = self
 
+    @property
+    def headless(self) -> bool:
+        """Whether no one can be asked for permission here."""
+        return self.context.no_input or not interaction.stdin_is_interactive()
+
     def save_preview(self, value: T) -> T:
         from genmaster.app.plans import save_preview
 
-        return cast(T, app_call(self, lambda: save_preview(cast("SpendPlan", value))))
+        plan = cast("SpendPlan", value)
+        return cast(T, app_call(self, lambda: save_preview(plan, headless=self.headless)))
 
     def plan(self, value: object, *, title: str) -> None:
-        self._execution_line = getattr(value, "execution_line", None)
+        # An applied preview describes finished work, so there is no line to offer.
+        applied = getattr(value, "applied", False)
+        self._execution_line = None if applied else getattr(value, "execution_line", None)
         self._missing_keys = _missing_key_variables(value)
         self._project_name = getattr(value, "project_name", None)
         if self.writer is not None:
@@ -126,8 +134,10 @@ def _missing_key_variables(plan: object) -> list[str]:
     recipes = getattr(plan, "recipes", None)
     if isinstance(recipes, list):
         for recipe in recipes:
-            if not getattr(recipe, "credential_configured", True):
+            if recipe.credential_checked and not recipe.credential_configured:
                 missing.add(recipe.generation.api_key_env)
+    if not getattr(plan, "credential_checked", True):
+        return sorted(missing)
     configured = getattr(plan, "credential_configured", None)
     if isinstance(configured, bool) and not configured:
         missing.add(getattr(plan, "generation").api_key_env)

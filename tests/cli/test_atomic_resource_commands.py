@@ -111,8 +111,8 @@ def test_sample_run_jsonl_dry_run_calls_plan_only(tmp_path: Path, monkeypatch) -
         sample_set_message="Using locked sample set.",
         recipe_message=None,
     )
-    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan: plan)
-    monkeypatch.setattr(samples, "plan_sample_run", lambda request: plan)
+    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan, **options: plan)
+    monkeypatch.setattr(samples, "plan_sample_run", lambda request, **options: plan)
     monkeypatch.setattr(
         samples,
         "execute_sample_run",

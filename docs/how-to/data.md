@@ -67,9 +67,10 @@ Name each file column when you [write the recipe](recipe.md), here
 - Files are sent in the order you name the columns.
 - GenMaster has no list of allowed file types or sizes. Your provider accepts or refuses a file.
 
-Files are read when a row is sent, not when you preview. The preview lists file names without
-opening them, so a wrong path passes it. A file you change after the preview is sent as it then
-is, and a missing file fails its row before anything is sent for that row.
+The preview checks that each file is there, without opening it. Under `Will fail` it lists the rows
+whose file is missing or whose path is relative. Such a row fails before anything is sent for it,
+and the others are not affected. Files are read when a row is sent, so a file you change after the
+preview is sent as it then is.
 
 ## Start with an empty project
 

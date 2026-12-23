@@ -29,11 +29,12 @@ genmaster run apply [OPTIONS]
 
 Runs the preview saved by `--dry-run` on `run start`, `run one-shot`, `run resume` or
 `sample run`. Use the same workspace. On a terminal you can leave out `--yes` and answer the
-question. Elsewhere `--yes` is required, although the line a preview prints does not include it.
+question. Elsewhere `--yes` is required, and the line a preview prints there includes it.
 
 GenMaster checks the data, recipe, prompt files, schema and chosen rows again, and refuses if they
-changed. An ID works once. Applying it again shows the run it made and sends nothing. The contents
-of attached files are read when they are sent, so the preview does not cover them.
+changed. An ID works once. Applying it again, or previewing it with `--dry-run`, shows the run it
+made and sends nothing. The contents of attached files are read when they are sent, so the preview
+does not cover them.
 
 ## genmaster run start
 

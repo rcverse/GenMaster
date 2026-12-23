@@ -445,7 +445,7 @@ def test_sample_run_rejects_stale_sample_set_source_hash(tmp_path: Path) -> None
         "title,body\nAlpha,Changed row\nBeta,Second row\nGamma,Third row\n"
     )
 
-    with pytest.raises(ValueError, match="current source CSV"):
+    with pytest.raises(ValueError, match="no longer matches the project"):
         create_run(
             RunCreateRequest(
                 project_root=project_root,

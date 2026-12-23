@@ -207,7 +207,7 @@ def _one_shot_plan(tmp_path: Path, *, provider_options_field: str | None):
                        api_key_env="GEMINI_API_KEY",
             api_format="openai-chat", model="example-model"
         ),
-        row_count=2,
+        row_count=2, source_row_count=2,
         artifact_destination=Path("runs"),
         attachment_path_fields=["attachment"],
         provider_options_field=provider_options_field,

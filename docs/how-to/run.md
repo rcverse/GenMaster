@@ -38,6 +38,7 @@ The address in this example is a local stand-in that gives scripted answers.
 | Line | What to check |
 |---|---|
 | `Sending` | How many rows will be sent, out of how many. |
+| `Will fail` | Rows that cannot be sent, and why, such as a missing file. Shown only when there are any. They cost nothing. |
 | `Run` | The name the run will get. The final time stamp is set when you apply. |
 | `To` | The API format, model and address that receive your data. |
 | `Key` | Whether a key was found, and where. A missing key stops the apply. |
