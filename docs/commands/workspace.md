@@ -168,6 +168,10 @@ refuses before writing anything. Installing also needs your approval: `--yes`, o
 in a terminal. `--force` does not stand in for `--yes`. If every target is `current`, nothing
 is asked or written.
 
+With `--output jsonl`, the `plan` record lists `targets`, each with `path`, `kind`, `link_to` and
+`state`, beside `source`, `version` and `force_required`. The result gives each target an `outcome`
+of `installed` or `current`. `--print` returns `text` and `package_path`.
+
 ### After an upgrade
 
 The installed skill carries the version number, so an upgrade of GenMaster makes your copy
