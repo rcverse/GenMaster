@@ -75,6 +75,10 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 
+[tool.ruff.lint.per-file-ignores]
+# The website's build scripts are mostly markup, which reads better unbroken.
+"site/*.py" = ["E501"]
+
 [tool.pyright]
 include = ["src", "tests"]
 pythonVersion = "3.12"

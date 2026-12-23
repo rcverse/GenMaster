@@ -59,7 +59,8 @@ Public surfaces:
 - `docs/tutorial.md`: the complete worked example with downloadable files.
 - `docs/cli-reference.md`: exact commands, output, exit statuses and run evidence.
 - `docs/for-agents.md`: entry page for a coding agent reaching the repository.
-- `site/`: static website showing what working with an agent feels like and how to start.
+- `site/`: the website, https://rcverse.github.io/GenMaster/. It shows what a recipe is, what GenMaster
+  does with one, and how to start.
 
 ## Capabilities and Constraints
 
@@ -75,8 +76,10 @@ Public surfaces:
 - Data flow must be stated honestly: selected data and instructions go to the model provider;
   anything a coding agent reads may also go to that agent's provider. API keys are entered
   through GenMaster's terminal prompts or environment variables, never pasted into a chat.
-- The website is static HTML, CSS and a small script in `site/`, with no build step, published
-  through a manually triggered GitHub Pages workflow (`.github/workflows/pages.yml`).
+- The website is static HTML, CSS and a small script, without dependencies. `python3 site/build.py`
+  builds it into `site/public/`, filling the page with GenMaster output recorded by
+  `site/record.py` and `site/save_recipes.py` against a local stand-in.
+  `.github/workflows/pages.yml` publishes it when a change to it reaches `main`.
 - README images must use absolute URLs pinned to a release tag so PyPI can display them.
 - Every public surface stays within the claims the README and guide support.
 
@@ -85,11 +88,8 @@ Public surfaces:
 The name is GenMaster. Voice, per the README: plain, technically credible language; no slogan,
 no separate sales pitch.
 
-Everything in `design/identity.md` is provisional and under owner review: the 3×3 grid mark
-(a table gaining a result column), the ruri (#1E50A2) versus cobalt (#1F3FE0) comparison, kinari
-and warm grey, Inter for the wordmark and text, JetBrains Mono for code, and the header, social
-card and backdrop compositions. None of it binds future design. Banner artwork belongs to the
-owner.
+The logo is settled: a daidai chevron beside "GenMaster" and a daidai full stop, on Deep Ai
+(`site/logo.svg`, `site/wordmark.svg` and their variants). Banner artwork belongs to the owner.
 
 ## Evidence on Hand
 

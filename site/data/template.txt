@@ -1,0 +1,6 @@
+Screen each study for a systematic review of caffeine and cognitive performance in adults.
+
+Title: {title}
+Abstract: {abstract}
+
+If the paper can't settle it, answer maybe.
