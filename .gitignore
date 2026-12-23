@@ -10,6 +10,14 @@ __pycache__/
 /genmaster/
 /dist/
 
+# The built website; the Pages workflow builds its own copy from site/
+/site/public/
+
+# Design scratch: prototypes, comparison pages and identity sketches
+/prototypes/
+/design/
+/demo/*.log
+
 # Impeccable working files (local settings, decision rounds, captures, scratch fonts)
 .impeccable/config.local.json
 .impeccable/hook.cache.json
