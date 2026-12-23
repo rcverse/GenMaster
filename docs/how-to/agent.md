@@ -140,10 +140,5 @@ genmaster skill --dry-run
 genmaster skill --yes
 ```
 
-> [!WARNING]
-> If `~/.claude/skills` is a link to `~/.agents/skills`, or `~/.claude` is a link to
-> `~/.agents`, plain `genmaster skill` leaves a skill that cannot be opened. Use
-> `genmaster skill --agent agents` instead. Say so before your agent installs it.
-
 To read the skill without saving it, run `genmaster skill --print`. Upgrades and other choices
 are under [`genmaster skill`](../commands/workspace.md#genmaster-skill).

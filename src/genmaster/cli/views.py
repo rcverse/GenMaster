@@ -348,7 +348,8 @@ def _plan_groups(value: object) -> list[KvGroup]:
                         (f"{target.state} {target.kind}", target.path),
                         *([("points to", target.link_to)] if target.link_to else []),
                     ]
-                ],
+                ]
+                + ([("same folder", value.same_folder)] if value.same_folder else []),
             ),
         ]
     raise TypeError(f"No human plan renderer for {type(value).__name__}.")

@@ -32,7 +32,7 @@ does not make the run command fail: the run still exits 0, and the message is in
 | `Unexpected error: while parsing` | A `project.yaml` has a syntax error. | Fix the YAML. The message names the line but not the file, so check each project you edited. |
 | `Unexpected error: [Errno 20] Not a directory` | `--workspace` points inside a file. | Give a folder. |
 | `Installing would replace a skill that differs from this version` | The installed skill is another version or was changed. | See [`genmaster skill`](../commands/workspace.md#genmaster-skill) before adding `--force`. |
-| `Too many levels of symbolic links` when an agent opens the skill | Plain `genmaster skill` ran where one skills folder links to the other. | `genmaster skill --agent agents --force --yes` |
+| `Too many levels of symbolic links` when an agent opens the skill | GenMaster 0.2.0 saved it where one skills folder links to the other. | Run `genmaster skill --yes` again. |
 
 ## Recipes
 

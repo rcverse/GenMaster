@@ -149,16 +149,15 @@ Without `--print`, the command installs:
 | `genmaster skill --agent agents` | The copy in `~/.agents/skills/genmaster` only. |
 | `genmaster skill --agent claude` | A real copy in `~/.claude/skills/genmaster` only. |
 
-> [!WARNING]
-> If `~/.claude/skills` is a link to `~/.agents/skills`, or `~/.claude` is a link to
-> `~/.agents`, do not run plain `genmaster skill`. It reports success and leaves a link that
-> points to itself. Use `genmaster skill --agent agents`.
+If one of those skills folders is a link to the other, both paths are the same folder. Plain
+`genmaster skill` then writes the one copy, and the list of targets shows the second path as
+`same folder`.
 
 It first lists each target with one of three states:
 
 | State | Meaning |
 | --- | --- |
-| `create` | Nothing is there. |
+| `create` | Nothing is there, or only a link that points to itself. |
 | `current` | The copy matches this version file for file, or the link points to the right place. |
 | `would_replace` | Anything else: another version, an edited or added file such as `.DS_Store`, a folder where a link belongs, or a relative link. |
 
@@ -168,8 +167,9 @@ in a terminal. `--force` does not stand in for `--yes`. If every target is `curr
 is asked or written.
 
 With `--output jsonl`, the `plan` record lists `targets`, each with `path`, `kind`, `link_to` and
-`state`, beside `source`, `version` and `force_required`. The result gives each target an `outcome`
-of `installed` or `current`. `--print` returns `text` and `package_path`.
+`state`, beside `source`, `version`, `force_required` and `same_folder`, which is `null` unless
+one copy serves both paths. The result gives each target an `outcome` of `installed` or `current`.
+`--print` returns `text` and `package_path`.
 
 ### After an upgrade
 

@@ -3,8 +3,9 @@
 The skill ships inside the package at ``genmaster/skills/genmaster``. Installation copies
 it into the user's agent directories, resolved from ``HOME``: a canonical copy under
 ``~/.agents/skills`` with a ``~/.claude/skills`` symlink to it, or one real copy for a
-single agent. Targets are compared directly — file bytes and symlink destination — so a
-plan says exactly what would change before anything is written.
+single agent. Where both directories are one folder, a single copy serves both. Targets are
+compared directly — file bytes and symlink destination — so a plan says exactly what would
+change before anything is written.
 """
 
 from __future__ import annotations
@@ -49,6 +50,8 @@ class SkillInstallPlan:
     version: str
     targets: list[SkillTarget]
     force_required: bool
+    # The other agent's path when both skills directories are one folder: the copy serves both.
+    same_folder: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -79,10 +82,14 @@ def plan_install(agent: SkillAgent | None, home: Path) -> SkillInstallPlan:
     source = package_path()
     canonical = home / ".agents" / "skills" / SKILL_NAME
     claude = home / ".claude" / "skills" / SKILL_NAME
+    same_folder = None
     if agent == "agents":
         targets = [_copy_target(canonical, source)]
     elif agent == "claude":
         targets = [_copy_target(claude, source)]
+    elif claude.parent.resolve() == canonical.parent.resolve():
+        targets = [_copy_target(canonical, source)]
+        same_folder = claude
     else:
         targets = [_copy_target(canonical, source), _symlink_target(claude, canonical)]
     return SkillInstallPlan(
@@ -90,6 +97,7 @@ def plan_install(agent: SkillAgent | None, home: Path) -> SkillInstallPlan:
         version=genmaster.__version__,
         targets=targets,
         force_required=any(target.state == "would_replace" for target in targets),
+        same_folder=same_folder,
     )
 
 
@@ -137,8 +145,16 @@ def _files(root: Path) -> dict[Path, bytes]:
     }
 
 
+def _links_to_itself(path: Path) -> bool:
+    if not path.is_symlink():
+        return False
+    target = path.parent / os.readlink(path)
+    return target.name == path.name and target.parent.resolve() == path.parent.resolve()
+
+
 def _copy_target(path: Path, source: Path) -> SkillTarget:
-    if not os.path.lexists(path):
+    # A link to itself holds no skill, so writing over it replaces nothing.
+    if not os.path.lexists(path) or _links_to_itself(path):
         state: TargetState = "create"
     elif path.is_dir() and not path.is_symlink() and _files(path) == _files(source):
         state = "current"
