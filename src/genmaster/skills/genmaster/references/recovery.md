@@ -114,6 +114,7 @@ never submits. Then follow the state:
 | `preparing`, `prepared` | preview `run resume PROJECT RUN --dry-run` to continue preparation and submission |
 | `submitting`, `submission_unknown` | collect to reconcile the submission; zero matches prove nothing, so never resubmit on your own |
 | `submitted`, `collecting` | collect again later, or wait: `run batch-collect PROJECT RUN --wait --timeout-minutes 30` |
+| `submitted`, and collecting reports 404 | the provider does not find the batch. Have the user check the key and their provider console before anything else |
 | `collection_failed` | collect again to recover the paid results |
 | `collected` | results are local; check `run status` and continue with recovery or hand-back |
 | `submission_failed` | no batch was accepted; inspect the failure, then preview ordinary resume |
@@ -122,8 +123,8 @@ never submits. Then follow the state:
 
 Abandoning a batch gives up paid or possibly live work so it can be bought again. It is
 offered only for an unmatched uncertain submission (after the user has checked their provider
-console for a live batch with this run's name) or for a collection failure (after the user
-accepts losing the paid results). The user's attestation goes through a preview,
+console for a live batch with this run's name), for a batch the provider answers 404 for (after
+the same check), or for a collection failure (after the user accepts losing the paid results). The user's attestation goes through a preview,
 `run resume PROJECT RUN --abandon-batch --dry-run`, and its approved application with `--yes`.
 Propose it only after collection has been tried.
 

@@ -107,10 +107,9 @@ from genmaster.providers.registry import (
 )
 from genmaster.runs import service as run_service
 from genmaster.runs.batch import (
-    COLLECTION_ABANDON_ATTESTATION,
-    SUBMISSION_ABANDON_ATTESTATION,
     _abandon_batch_run,
     _submit_batch_run,
+    abandonment_attestation,
     legacy_uncertain_message,
     load_batch_manifest,
     reconcile_batch_run,
@@ -142,7 +141,14 @@ from genmaster.runs.locking import (
     run_liveness,
     run_mutation_lock,
 )
-from genmaster.runs.models import BatchManifest, JobManifest, RunManifest, batch_owns_jobs
+from genmaster.runs.models import (
+    BatchManifest,
+    JobManifest,
+    RunManifest,
+    batch_can_be_given_up,
+    batch_is_missing,
+    batch_owns_jobs,
+)
 from genmaster.runs.requests import load_run_output_schema
 from genmaster.runs.state import (
     is_job_exportable,
@@ -367,11 +373,17 @@ def batch_next_steps(project: str, batch: BatchManifest) -> list[str]:
         return steps
     if batch.state in {"preparing", "prepared"}:
         return [resume + " --dry-run"]
-    if batch.state == "collection_failed":
+    if batch.state == "collection_failed" or batch_is_missing(batch):
         return [collect, resume + " --abandon-batch --dry-run"]
     if batch.state == "submission_unknown" and batch.recovery_match_count == 0:
         return [collect + " --wait", resume + " --abandon-batch --dry-run"]
     return [collect + " --wait"]
+
+
+def batch_screen_steps(project: str, batch: BatchManifest) -> list[str]:
+    """What a person should do next; giving a batch up is shown only once it is possible."""
+    steps = batch_next_steps(project, batch)
+    return steps if batch_can_be_given_up(batch) else steps[:1]
 
 
 @dataclass(frozen=True)
@@ -2046,14 +2058,7 @@ def plan_resume_run_jobs(
         from genmaster.runs.execute import ResumeSelection
 
         if abandon_batch:
-            if batch.state == "submission_unknown" and batch.recovery_match_count == 0:
-                attestation = SUBMISSION_ABANDON_ATTESTATION
-            elif batch.state == "collection_failed":
-                attestation = COLLECTION_ABANDON_ATTESTATION
-            else:
-                raise ValueError(
-                    "--abandon-batch requires zero-match submission_unknown or collection_failed."
-                )
+            attestation = abandonment_attestation(batch)
             batch_action = "abandon"
         else:
             batch_action = "submit"

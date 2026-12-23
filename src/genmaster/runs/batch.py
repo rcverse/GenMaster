@@ -43,6 +43,7 @@ from genmaster.runs.models import (
     BatchRequestRecord,
     BatchUploadRecord,
     RunManifest,
+    batch_can_be_given_up,
 )
 from genmaster.runs.requests import (
     build_provider_request,
@@ -148,6 +149,28 @@ COLLECTION_ABANDON_ATTESTATION = (
 )
 
 
+MISSING_ABANDON_ATTESTATION = (
+    "I confirm in the provider console that this run's batch no longer exists; "
+    "abandon its results and pay to execute these jobs again."
+)
+CANNOT_ABANDON_MESSAGE = (
+    "--abandon-batch requires a batch that failed to collect, that the provider no longer has, "
+    "or whose uncertain submission matched none (zero-match submission_unknown). "
+    "Run genmaster run batch-collect first."
+)
+
+
+def abandonment_attestation(manifest: BatchManifest) -> str:
+    """The statement a user agrees to when giving up this batch; refuses a batch in any doubt."""
+    if not batch_can_be_given_up(manifest):
+        raise ValueError(CANNOT_ABANDON_MESSAGE)
+    if manifest.state == "submission_unknown":
+        return SUBMISSION_ABANDON_ATTESTATION
+    if manifest.state == "submitted":
+        return MISSING_ABANDON_ATTESTATION
+    return COLLECTION_ABANDON_ATTESTATION
+
+
 def legacy_uncertain_message(manifest: BatchManifest) -> str | None:
     if not manifest.submission_id and manifest.state in {"submitting", "submission_unknown"}:
         return (
@@ -168,18 +191,16 @@ def _abandon_batch_run(
     if manifest is None or manifest.state != expected_state:
         raise ValueError("Batch state changed after planning; preview resume again.")
     _validate_persisted_batch_binding(run_root, connector, manifest)
+    attestation = abandonment_attestation(manifest)
+    # Ask the provider once more: a batch that has turned up must be collected instead.
     if manifest.state == "submission_unknown":
-        matches = tuple(connector.list_batches_by_display_name(manifest.display_name))
-        if matches:
+        if tuple(connector.list_batches_by_display_name(manifest.display_name)):
             raise ValueError(
                 "Batch matches now exist; use run batch-collect instead of abandonment."
             )
-        attestation = SUBMISSION_ABANDON_ATTESTATION
-    elif manifest.state == "collection_failed":
-        attestation = COLLECTION_ABANDON_ATTESTATION
-    else:
+    elif manifest.state == "submitted" and _provider_has_batch(connector, manifest):
         raise ValueError(
-            "Only zero-match submission_unknown or collection_failed can be abandoned."
+            "The provider has this batch again; use run batch-collect instead of abandonment."
         )
     manifest.state = "abandoned"
     manifest.abandonment_attestation = attestation
@@ -187,6 +208,17 @@ def _abandon_batch_run(
     manifest.updated_at = manifest.abandoned_at
     _write_batch_manifest(paths, manifest)
     return manifest
+
+
+def _provider_has_batch(connector: BatchProviderConnector, manifest: BatchManifest) -> bool:
+    assert manifest.provider_name is not None
+    try:
+        connector.get_batch(manifest.provider_name)
+    except ProviderPermanentError as error:
+        if operational_error(error).provider_status_code == 404:
+            return False
+        raise
+    return True
 
 
 def reconcile_batch_run(

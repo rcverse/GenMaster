@@ -9,6 +9,7 @@ from pathlib import Path
 from shutil import copy2, rmtree
 
 from genmaster.app.errors import (
+    ACTIVE_OR_UNCERTAIN_BATCH,
     INVALID_REQUEST,
     PROJECT_ALREADY_EXISTS,
     PROJECT_NOT_FOUND,
@@ -38,7 +39,9 @@ from genmaster.project.service import (
     update_project_settings,
 )
 from genmaster.providers.keys import configured_api_key_env, describe_api_key_source
-from genmaster.runs.models import RunManifest
+from genmaster.runs.batch import load_batch_manifest
+from genmaster.runs.locking import run_liveness
+from genmaster.runs.models import RunManifest, batch_can_be_given_up, batch_owns_jobs
 from genmaster.runs.storage import RunPaths, read_run_record
 
 
@@ -328,11 +331,44 @@ def update_project(request: UpdateProjectRequest) -> ProjectView:
     return show_project(request.workspace_root, request.project_name)
 
 
+def _refuse_work_in_progress(project_root: Path) -> None:
+    """Refuse to delete a project whose requests or batch could still return paid answers."""
+
+    project = project_root.name
+    for run_file in sorted(ProjectPaths.for_root(project_root).runs_dir.glob("*/run.json")):
+        run_root = run_file.parent
+        name = run_root.name
+        if run_liveness(run_root)["lock_held"]:
+            raise AppError(
+                INVALID_REQUEST,
+                f"Nothing was deleted: run {name} is still working, and its answers would be "
+                f"lost. If it is sending, stop it with genmaster run stop {project} {name}, or "
+                "press Ctrl-C where a sample run was started. Then repeat this command.",
+                details={"project": project, "run": name},
+            )
+        try:
+            batch = load_batch_manifest(RunPaths.for_root(run_root))
+        except ValueError:
+            # A damaged record cannot be collected either, and deleting it is one way out.
+            continue
+        if batch is None or batch.state in {"preparing", "prepared"}:
+            continue
+        if batch_owns_jobs(batch) and not batch_can_be_given_up(batch):
+            raise AppError(
+                ACTIVE_OR_UNCERTAIN_BATCH,
+                f"Nothing was deleted: the provider may still hold the batch of run {name}, "
+                "and its answers would be lost. Collect it first with genmaster run "
+                f"batch-collect {project} {name}, then repeat this command.",
+                details={"project": project, "run": name, "batch_state": batch.state},
+            )
+
+
 def reset_project(workspace_root: Path, project: str) -> ProjectResult:
     """Remove transient run and comparison artifacts from a project."""
 
     project_root = _existing_workspace_project_root(workspace_root, project)
     project_paths = ProjectPaths.for_root(project_root)
+    _refuse_work_in_progress(project_root)
     for path in (project_paths.runs_dir, project_paths.compare_dir):
         if path.exists():
             rmtree(path)
@@ -343,6 +379,7 @@ def remove_project(workspace_root: Path, project: str) -> ProjectResult:
     """Remove one project and all of its artifacts."""
 
     project_root = _existing_workspace_project_root(workspace_root, project)
+    _refuse_work_in_progress(project_root)
     rmtree(project_root)
     return ProjectResult(project_name=project_root.name, project_root=project_root)
 

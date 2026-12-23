@@ -96,7 +96,6 @@ or workaround, to change when the fault is fixed.
 
 | ID | Fault | Reproduce | Where | Evidence | Page |
 |---|---|---|---|---|---|
-| D8 | `project reset --force` and `project remove --force` delete a run while a request is in flight, with no warning. Live batches look equally unguarded. | Hold a stand-in reply open, then reset | `project/service.py` | once; batch from code | `commands/project.md` |
 | D9 | An XLSX export, the default, cuts cells at 32,767 characters and drops control characters without a warning. | Answer longer than the limit | `runs/export.py:507` | once | `how-to/export.md`, `data-and-cost.md` |
 | D10 | After `--rerun-resolved` fails on a completed row, the export carries the earlier answer and reports `Partial no`. | Rerun a completed row against a failing stand-in, then export | `runs/state.py:58` | once | `how-to/export.md` |
 | D12 | Two runs of one recipe applied in the same second collide. The second fails, but its plan is recorded as applied to the other run, and replaying it reports that run as its own. | Apply two saved previews at once | `app/runs.py:1107` | once | `how-to/scripts.md` |
@@ -119,8 +118,6 @@ These add to candidate 3 below.
 Checked against a local stand-in only, never against Google.
 
 - **D20.** `run batch-collect` exits 0 after a timeout, a failed collection, a missing key and a 404.
-- **D21.** A batch the provider answers 404 for stays `submitted`. Its rows are blocked and it cannot be
-  abandoned, so only a new run helps.
 - **D22.** `--wait` polls for ever on an unknown submission with no matching batch, and the apply output
   suggests `--wait`. Code.
 - **D23.** Human output never prints the batch's display name, which the abandon statement asks the user

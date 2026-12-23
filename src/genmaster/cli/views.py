@@ -75,9 +75,9 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             target.note("Job counts reflect local evidence. Status does not poll the provider.")
             if value.summary.next_action in {"batch-collect", "resume"}:
                 target.next_steps(
-                    runs.batch_next_steps(
+                    runs.batch_screen_steps(
                         value.summary.project_name, value.reconciliation.manifest
-                    )[:1]
+                    )
                 )
         if isinstance(value, runs.RunStatusResult) and value.summary.evidence_warning:
             target.note(value.summary.evidence_warning)

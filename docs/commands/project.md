@@ -147,11 +147,13 @@ Deletes the whole project folder, including the key, data copy, recipes and runs
 it asks first. Elsewhere it needs `--force`. Saved previews in the workspace's `plans/` folder
 remain.
 
+Neither `reset` nor `remove` deletes anything while a run is still sending or the provider may still
+hold a Gemini batch, even with `--force`. The message names the run and the command to use first:
+[stop the run](../how-to/run.md) or [collect the batch](../how-to/batch.md).
+
 > [!WARNING]
-> Neither `reset` nor `remove` checks whether a run is still sending or a Gemini batch is still
-> with the provider. You would lose the answers and the record of what you were billed for.
-> First [stop the run](../how-to/run.md) or [collect the batch](../how-to/batch.md), and copy any
-> export you want to keep.
+> Both delete every answer and the record of what you were billed for. Copy any export you want to
+> keep.
 
 ## genmaster project configure
 

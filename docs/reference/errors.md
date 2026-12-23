@@ -130,7 +130,7 @@ configuration. The same advice appears for a wrong key, so read the provider's m
 | `JSONL export requires distinct output names` | Two columns would get one key. | Change `--display-name`. |
 | `Compare requires at least two sample runs.` or `must use the same` | The runs cannot be compared. | Name two sample runs of one sample set. |
 | `has an active or uncertain batch` | Google may still hold the rows. | `genmaster run batch-collect PROJECT RUN` |
-| `--abandon-batch requires zero-match submission_unknown or collection_failed.` | The batch is in a state that cannot be given up. | Collect first. See [Use Gemini batch](../how-to/batch.md). |
+| `--abandon-batch requires a batch that failed to collect` | The batch is in a state that cannot be given up. | Collect first. See [Use Gemini batch](../how-to/batch.md). |
 
 ## A damaged run
 

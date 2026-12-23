@@ -556,6 +556,29 @@ def batch_names() -> list[str]:
         return list(_batches)
 
 
+def forget_batches() -> dict[str, dict[str, Any]]:
+    """Answer 404 for every batch created so far; returns them for ``restore_batches``."""
+
+    with _LOCK:
+        forgotten = dict(_batches)
+        _batches.clear()
+        return forgotten
+
+
+def restore_batches(batches: dict[str, dict[str, Any]]) -> None:
+    with _LOCK:
+        _batches.update(batches)
+
+
+def end_batches(state: str) -> None:
+    """Move every batch to one final state."""
+
+    with _LOCK:
+        for batch in _batches.values():
+            batch["states"] = []
+            batch["current"] = state
+
+
 def reset() -> None:
     """Clear scripted behaviours, recorded calls, and all stored state."""
 

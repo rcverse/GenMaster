@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import csv
 import json
+import os
+import subprocess
+import time
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +19,7 @@ import pytest
 from typer.testing import CliRunner, Result
 
 from genmaster.cli.app import app
-from tests.e2e import fake_provider
+from tests.e2e import fake_gemini, fake_provider
 
 
 @dataclass
@@ -558,3 +561,113 @@ def test_a_response_text_column_in_the_data_is_refused_for_a_text_recipe(
     assert operator.recipe("demo", "title").exit_code == 0
 
     assert "'response_text'" in operator.data("run", "start", "demo", "--dry-run")["message"]
+
+
+@pytest.fixture
+def batch_run(operator: Operator) -> Iterator[Path]:
+    """A run of project `demo` whose Gemini batch is with the (stand-in) provider."""
+    fake_gemini.reset()
+    fake_gemini.BATCH_STATES[:] = ["JOB_STATE_RUNNING"] * 50
+    server = fake_gemini.serve(0)
+    try:
+        operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+        address = f"http://127.0.0.1:{server.server_address[1]}"
+        gemini = ["--api-format", "gemini", "--base-url", address]
+        assert operator.recipe("demo", "title", extra=gemini).exit_code == 0
+        plan_id = operator.preview("run", "start", "demo", "--batch")
+        applied = operator.data("run", "apply", "--id", plan_id, "--yes")
+        assert applied["batch"]["state"] == "submitted"
+        yield Path(applied["run_path"])
+    finally:
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()
+
+
+@pytest.mark.parametrize("command", ["reset", "remove"])
+def test_deleting_a_project_is_refused_while_a_run_is_sending(
+    operator: Operator, command: str
+) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "hang"}
+    root = operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    arguments = ["--workspace", str(operator.workspace), "--no-input", "run", "start", "demo"]
+    sending = subprocess.Popen(
+        ["genmaster", *arguments, "--yes"],
+        env={**os.environ, "TEST_KEY": "dummy"},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + 20
+        while not fake_provider.CALLS and time.monotonic() < deadline:
+            time.sleep(0.05)
+        [run] = [path for path in (root / "runs").iterdir() if path.is_dir()]
+
+        refused = operator.data("project", command, "demo", "--force")
+
+        assert run.name in refused["message"]
+        assert f"genmaster run stop demo {run.name}" in refused["message"]
+        assert (run / "run.json").is_file()
+    finally:
+        fake_provider.reset()
+        sending.wait(timeout=30)
+    operator.ok("project", command, "demo", "--force")
+    assert not run.exists()
+
+
+@pytest.mark.parametrize("command", ["reset", "remove"])
+def test_deleting_a_project_is_refused_while_a_batch_may_be_live(
+    operator: Operator, batch_run: Path, command: str
+) -> None:
+    refused = operator.data("project", command, "demo", "--force")
+
+    assert refused["code"] == "active_or_uncertain_batch"
+    assert f"genmaster run batch-collect demo {batch_run.name}" in refused["message"]
+    assert (batch_run / "run.json").is_file()
+
+    fake_gemini.BATCH_STATES[:] = ["JOB_STATE_FAILED"]
+    fake_gemini.end_batches("JOB_STATE_FAILED")
+    operator.ok("run", "batch-collect", "demo", batch_run.name)
+    operator.ok("project", command, "demo", "--force")
+    assert not batch_run.exists()
+
+
+def test_a_batch_the_provider_no_longer_has_can_be_given_up(
+    operator: Operator, batch_run: Path
+) -> None:
+    abandon = ["run", "resume", "demo", batch_run.name, "--abandon-batch", "--dry-run"]
+    assert "abandon" in operator.data(*abandon)["message"]
+    kept = fake_gemini.forget_batches()
+
+    collected = operator.data("run", "batch-collect", "demo", batch_run.name)
+    assert collected["reconciliation"]["manifest"]["state"] == "submitted"
+    shown = operator.cli("run", "batch-collect", "demo", batch_run.name).output
+    assert "--abandon-batch --dry-run" in shown
+
+    plan = operator.records(*abandon)[0]["data"]
+    assert "no longer" in plan["abandonment_attestation"]
+    assert plan["target_job_ids"] == ["0001", "0002"]
+
+    # The batch turning up again withdraws the permission before anything is sent.
+    fake_gemini.restore_batches(kept)
+    sent = len(fake_gemini.CALLS)
+    refused = operator.data("run", "apply", "--id", plan["plan_id"], "--yes")
+    assert "batch-collect" in refused["message"]
+    assert all(call["method"] == "GET" for call in fake_gemini.CALLS[sent:])
+
+    fake_gemini.forget_batches()
+    operator.ok("run", "batch-collect", "demo", batch_run.name)
+    applied = operator.data("run", "apply", "--id", operator.preview(*abandon[:-1]), "--yes")
+    assert applied["job_counts"] == {"completed": 2}
+
+
+def test_a_project_whose_batch_is_lost_can_be_deleted_without_paying(
+    operator: Operator, batch_run: Path
+) -> None:
+    fake_gemini.forget_batches()
+    operator.ok("run", "batch-collect", "demo", batch_run.name)
+
+    operator.ok("project", "reset", "demo", "--force")
+
+    assert not batch_run.exists()

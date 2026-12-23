@@ -170,14 +170,20 @@ when the batch ends. It does not delete Google's result file.
 
 `batch-collect` shows a `404` under `Note`, the state stays `submitted`, and `--wait` ends
 with `permanent_failure`. Check that you are using the key that submitted the batch, and
-look for it in Google's console. GenMaster offers no way to release such a run. Sending
-those rows means a new run, which may pay for them twice.
+look for it in Google's console. If it is there, collect again with the right key. If it is gone,
+you may [abandon it](#abandon-a-batch).
 
 ## Abandon a batch
 
 Abandoning gives up on the batch and sends the unfinished rows again, as separate requests, in the
-same command. It is allowed in two cases: `collection_failed`, and `submission_unknown` after
-`batch-collect` has found no matching batch.
+same command. It is allowed in three cases: `collection_failed`, `submission_unknown` after
+`batch-collect` has found no matching batch, and `submitted` when the latest `batch-collect` got a
+`404` for it. GenMaster asks the provider again before it sends anything, and refuses if the batch
+is there after all.
+
+To delete the project instead, use [`project reset` or `project
+remove`](../commands/project.md#genmaster-project-reset). In these three cases they are allowed, and
+cost nothing.
 
 ```bash
 genmaster run resume review RUN --abandon-batch --dry-run
