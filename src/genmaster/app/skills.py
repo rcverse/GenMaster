@@ -44,7 +44,7 @@ class SkillTarget:
     kind: Literal["copy", "symlink"]
     state: TargetState
     link_to: Path | None = None
-    # What an installed copy says it is; None when it is not GenMaster's.
+    # The version of a copy already here that differs from this one's; None otherwise.
     installed_version: str | None = None
 
 
@@ -184,26 +184,21 @@ def installed_differences(home: Path) -> list[SkillDifference]:
     """Copies GenMaster installed that no longer match this version."""
 
     canonical, claude = _install_paths(home)
-    if _one_folder(canonical, claude) or _is_link_to(claude, canonical):
-        checks = [(canonical, "")]
-    else:
-        checks = [(canonical, " --agent agents"), (claude, " --agent claude")]
-    differences = []
-    for path, agent in checks:
-        try:
-            if path.is_symlink() or (installed := _installed_version(path)) is None:
-                continue
-            if _files(path) == _files(package_path()):
-                continue
-        except OSError:
-            # An unreadable folder is for the install to report, not for a glance at status.
-            continue
-        differences.append(
+    try:
+        if _one_folder(canonical, claude) or _is_link_to(claude, canonical):
+            checks = [(canonical, "")]
+        else:
+            checks = [(canonical, " --agent agents"), (claude, " --agent claude")]
+        return [
             SkillDifference(
                 path, installed, genmaster.__version__, f"genmaster skill{agent} --dry-run"
             )
-        )
-    return differences
+            for path, agent in checks
+            if (installed := _differing_version(path)) is not None
+        ]
+    except (OSError, RuntimeError):
+        # A folder that cannot be read is for the install to report, not for a glance at status.
+        return []
 
 
 def plan_removal(agent: SkillAgent | None, home: Path) -> SkillRemovalPlan:
@@ -283,6 +278,14 @@ def _installed_version(path: Path) -> str | None:
     return version[1] if version else None
 
 
+def _differing_version(path: Path) -> str | None:
+    """The version of the copy GenMaster installed here, when it is not this version's."""
+
+    if path.is_symlink() or _files(path) == _files(package_path()):
+        return None
+    return _installed_version(path)
+
+
 def _removal_target(path: Path, canonical: Path) -> SkillRemovalTarget:
     if path.is_symlink():
         ours = _links_to_itself(path) or (path != canonical and _is_link_to(path, canonical))
@@ -317,7 +320,7 @@ def _copy_target(path: Path, source: Path) -> SkillTarget:
         state = "current"
     else:
         state = "would_replace"
-    installed = _installed_version(path) if state != "create" else None
+    installed = _differing_version(path)
     return SkillTarget(path=path, kind="copy", state=state, installed_version=installed)
 
 
@@ -328,7 +331,8 @@ def _symlink_target(path: Path, link_to: Path) -> SkillTarget:
         state = "current"
     else:
         state = "would_replace"
-    return SkillTarget(path=path, kind="symlink", state=state, link_to=link_to)
+    installed = _differing_version(path)
+    return SkillTarget(path, "symlink", state, link_to=link_to, installed_version=installed)
 
 
 def _remove(path: Path) -> None:

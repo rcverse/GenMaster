@@ -143,3 +143,17 @@ def test_a_batch_keeps_its_own_waiting_time(operator: Operator) -> None:
 
     assert "waits up to" not in shown
     assert limits == {"120"}
+
+
+@pytest.mark.parametrize("operation", ["batch_status", "batch_submit", "batch_collect"])
+def test_a_batch_call_that_timed_out_does_not_advise_the_setting(operation: str) -> None:
+    from genmaster.cli.present import failure_context
+    from genmaster.errors import ProviderAmbiguousError
+    from genmaster.operational import operational_error
+
+    error = ProviderAmbiguousError("Request timed out.")
+    error.__cause__ = TimeoutError()
+    evidence = operational_error(error, operation=operation)
+
+    context = failure_context(evidence, str(error))
+    assert context is None or "--timeout-seconds" not in " ".join(context.next_steps)

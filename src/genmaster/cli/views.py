@@ -367,10 +367,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
                     for row in [
                         (f"{target.state} {target.kind}", target.path),
                         *([("points to", target.link_to)] if target.link_to else []),
-                        *_skill_difference_rows(
-                            target.installed_version if target.state == "would_replace" else None,
-                            value.version,
-                        ),
+                        *_skill_difference_rows(target.installed_version, value.version),
                     ]
                 ]
                 + ([("same folder", value.same_folder)] if value.same_folder else []),

@@ -647,7 +647,7 @@ def failure_context(evidence: OperationalError | None, message: str | None) -> E
                 ),
             )
         if (
-            evidence.dispatch_certainty != "not_sent"
+            evidence.dispatch_certainty == "unknown"
             and evidence.provider_status_code is None
             and "timeout" in (evidence.provider_error_type or "").lower()
         ):

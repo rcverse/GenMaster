@@ -246,3 +246,20 @@ def test_removing_leaves_the_package_as_it_was(home: Path) -> None:
     _install(home)
     _remove(home, "--yes")
     assert _tree(package) == before
+
+
+def test_an_old_copy_where_the_link_belongs_is_named_too(home: Path) -> None:
+    _install(home, "--agent", "claude")
+    same = _records(_invoke(home, "--output", "jsonl", "skill", "--dry-run"))[0]["data"]
+    assert [item["installed_version"] for item in same["targets"]] == [None, None]
+
+    _age(_paths(home)[1])
+    old = _records(_invoke(home, "--output", "jsonl", "skill", "--dry-run"))[0]["data"]
+    assert [item["installed_version"] for item in old["targets"]] == [None, "0.1.0"]
+
+
+def test_workspace_still_answers_when_the_skills_folder_is_broken(home: Path) -> None:
+    (home / ".claude").symlink_to(home / ".claude")
+    _install(home, "--agent", "agents")
+
+    assert _workspace(home)[0] == []

@@ -119,7 +119,7 @@ def update(
     clear_default_recipe: bool = typer.Option(
         False,
         "--clear-default-recipe",
-        help="Clear the default recipe; clear a recipe column with it.",
+        help="Clear the default recipe. A recipe column needs one, so clear that too.",
     ),
     default_sample_set: str | None = typer.Option(
         None,
