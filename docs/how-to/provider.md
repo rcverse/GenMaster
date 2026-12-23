@@ -74,6 +74,9 @@ To change the format of a saved recipe, `recipe update` also wants `--model` and
 > formats refuse plain `http` elsewhere. The gemini format does **not** check, so an `http`
 > address would send your key and data unencrypted.
 
+- GenMaster takes the address from the recipe only. It ignores `OPENAI_BASE_URL`,
+  `GOOGLE_GEMINI_BASE_URL` and the Vertex AI variables. Your proxy settings apply, except to an
+  address on your own computer.
 - For the OpenAI formats, include the path the service documents, usually `/v1`. GenMaster
   adds `/chat/completions` or `/responses` after it.
 - For `gemini`, leave `/v1beta` off. GenMaster adds it.

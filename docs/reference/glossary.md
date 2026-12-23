@@ -15,7 +15,7 @@ The words these pages use, with one meaning each.
 | Endpoint | The address requests go to. A recipe's base URL changes it. |
 | Extras | Provider settings that GenMaster passes on as you wrote them, under `generation.extra_body`. |
 | Freeze | To copy the recipe and rows into a run, so that later edits do not affect it. |
-| Gemini batch | Google's service for large jobs that do not need an immediate answer. See [Use Gemini batch](../how-to/batch.md). |
+| Gemini batch | Google's service for many requests that do not need an immediate answer. See [Use Gemini batch](../how-to/batch.md). |
 | Instructions | The file that says what to do with every row. |
 | Job | One row's work inside a run, with a number such as `0004`. |
 | Label | A short name you give a run. |

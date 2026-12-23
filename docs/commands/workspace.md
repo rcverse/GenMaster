@@ -65,7 +65,7 @@ genmaster setup
 
 Setup asks its questions in a terminal and creates a project, then a first recipe and,
 if you wish, the project's key. Run it in the folder that holds your files. With `--no-input`,
-`--output jsonl` or no terminal it fails; use
+`--output jsonl` or no terminal it fails. Use
 [`project create`](project.md#genmaster-project-create) and
 [`recipe create`](recipe.md) there.
 
@@ -116,7 +116,7 @@ so add it if you gave it to `setup`. Setup does not make the recipe the project'
 
 If you stop partway, what was already saved stays. To finish the recipe, run
 [`recipe configure`](recipe.md). After an error such as a project name that is taken, setup
-exits without listing what it saved; check with `genmaster project list`.
+exits without listing what it saved. Check with `genmaster project list`.
 
 ## genmaster skill
 

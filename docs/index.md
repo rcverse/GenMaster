@@ -16,7 +16,7 @@ change over at any point.
 ## Start here
 
 - [Install and first run](install.md) takes you from nothing to one exported result.
-- [The tutorial](tutorial.md) works through a complete job: twelve abstracts, a trial on four, the
+- [The tutorial](tutorial.md) works through a complete task: twelve abstracts, a trial on four, the
   answers checked, the rest run and exported.
 - [Work with a coding agent](how-to/agent.md) explains what an agent does with GenMaster and what
   it asks you.
@@ -25,10 +25,12 @@ change over at any point.
 
 - **Understand** explains [how the parts fit together](concepts.md) and
   [what is sent, what it costs and what GenMaster cannot do](data-and-cost.md).
-- **Do a job** has one page for each task, such as [writing a recipe](how-to/recipe.md),
+- **How to** has one page for each task, such as [writing a recipe](how-to/recipe.md),
   [getting structured answers](how-to/structured-answers.md) or
   [dealing with rows that failed](how-to/failures.md).
-- **Look up** lists every [command](commands/run.md), [setting](reference/settings.md),
+- **Look up** lists every command, for [setup](commands/workspace.md),
+  [projects](commands/project.md), [recipes](commands/recipe.md), [samples](commands/sample.md) and
+  [runs](commands/run.md), and every [setting](reference/settings.md),
   [status](reference/statuses.md), [file](reference/files.md) and
   [error](reference/errors.md).
 

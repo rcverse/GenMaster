@@ -62,8 +62,8 @@
 /* What is typed, and what a machine printed */
 .md-typeset code { font-size: .8em; font-weight: 450; padding: .1em .3em; font-variant-ligatures: none; }
 .md-typeset pre > code { font-size: .68rem; line-height: 1.6; padding: .7rem .85rem; }
-.md-typeset .language-console { --md-code-bg-color: var(--night); --md-code-fg-color: var(--night-text); --md-code-hl-comment-color: #a5a69f; --md-code-hl-string-color: #a3cc9b; --md-code-hl-number-color: #dfc283; --md-code-hl-keyword-color: #8fc7bd; --md-code-hl-name-color: var(--night-text); --md-code-hl-variable-color: #8fc7bd; --md-code-hl-operator-color: #a5a69f; --md-code-hl-punctuation-color: #a5a69f; --md-code-hl-generic-color: #a5a69f; --md-default-fg-color--light: #a5a69f; }
-.md-typeset .language-console pre > code { background: var(--night); color: var(--night-text); white-space: pre; }
+.md-typeset .language-console { --md-code-bg-color: var(--night); --md-code-fg-color: var(--night-text); --md-code-hl-comment-color: #a5a69f; --md-code-hl-string-color: #a3cc9b; --md-code-hl-number-color: #dfc283; --md-code-hl-keyword-color: #8fc7bd; --md-code-hl-name-color: var(--night-text); --md-code-hl-variable-color: #8fc7bd; --md-code-hl-operator-color: #a5a69f; --md-code-hl-punctuation-color: #a5a69f; --md-code-hl-generic-color: #a5a69f; --md-code-hl-constant-color: #dfc283; --md-code-hl-special-color: #dfc283; --md-code-hl-function-color: #8fc7bd; --md-default-fg-color--light: #a5a69f; }
+.md-typeset .language-console pre > code { background: var(--night); color: var(--night-text); white-space: pre; font-size: .615rem; }
 [data-md-color-scheme="slate"] .language-console pre { outline: 1px solid var(--night-line); }
 
 .md-typeset .md-code__nav { background: var(--md-code-bg-color); }
@@ -83,10 +83,17 @@
 }
 
 /* Callouts: a flat ground and a heading. The words carry the meaning. */
-.md-typeset .admonition { border: 1px solid var(--edge); background: var(--wash); box-shadow: none; font-size: inherit; padding: .7rem .9rem; } .md-typeset .admonition > :last-child { margin-bottom: 0; } .md-typeset .admonition-title + p { margin-top: 0; }
+.md-typeset .admonition { border: 1px solid var(--edge) !important; background: var(--wash) !important; box-shadow: none; font-size: inherit; padding: .7rem .9rem; } .md-typeset .admonition > :last-child { margin-bottom: 0; } .md-typeset .admonition-title + p { margin-top: 0; }
 .md-typeset .admonition-title { font-family: var(--sans); font-weight: 680; color: var(--ink); background: none; padding: 0 !important; margin: 0 0 .2rem !important; } .md-typeset .admonition-title::before { display: none; }
 .md-typeset :is(.warning, .caution) > .admonition-title { color: var(--failure); }
 
 .md-footer { background: none; color: var(--quiet); border-top: 1px solid var(--edge); } .md-footer-meta { background: none; } .md-footer__title { font-size: .8rem; color: var(--ink); font-weight: 600; }
 @media (max-width: 30em) { .md-typeset h1 { font-size: 1.7rem; } .md-typeset pre > code { font-size: .64rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* The menu on a phone: solid paper */
+@media (max-width: 76.2344em) {
+  .md-sidebar--primary, .md-sidebar--primary .md-sidebar__scrollwrap, .md-nav--primary { background: var(--paper) !important; backdrop-filter: none !important; }
+  .md-nav__title .md-logo { display: none; }
+}
+.elsewhere { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: 0; font: 600 .74rem var(--sans); } .elsewhere a { color: var(--ink); } .elsewhere a:hover { text-decoration: underline; text-underline-offset: .2em; }

@@ -5,6 +5,7 @@
 """
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -16,6 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT, PUBLIC = HERE.parents[1], HERE.parent / "public"
+OLD_PAGES = ("cli-reference/", "guide/")
 
 
 def build() -> None:
@@ -28,6 +30,11 @@ def build() -> None:
     print(log.strip())
     if run.returncode or "warning" in log.lower():
         sys.exit("The documentation did not build cleanly.")
+    # The index pages kept for old links would answer a search with another page of links.
+    index = PUBLIC / "docs/search.json"
+    search = json.loads(index.read_text())
+    search["items"] = [i for i in search["items"] if not i["location"].startswith(OLD_PAGES)]
+    index.write_text(json.dumps(search, ensure_ascii=False, separators=(",", ":")))
 
 
 def serve(port: int) -> None:

@@ -1,6 +1,6 @@
 # Run it from a script
 
-Every GenMaster job can run without a terminal, for example in a scheduled task or in CI.
+Every GenMaster task can run without a terminal, for example in a scheduled task or in CI.
 This page gives one complete script and the rules that keep it from sending more than you
 meant. A [coding agent](agent.md) is different. It follows its own instructions and asks
 you to approve each preview.

@@ -111,8 +111,8 @@ uv tool upgrade genmaster
 
 Your workspace stays as it is. A run made with an earlier version can always be read and exported.
 If the rules for sending requests have changed since, GenMaster refuses to send more rows from that
-run and asks you to start a new one. If you saved the agent skill, save it again after an upgrade so
-the two match.
+run and asks you to start a new one. If you saved the agent skill, replace it so
+the two match, as [After an upgrade](commands/workspace.md#after-an-upgrade) shows.
 
 `uv tool uninstall genmaster` removes the program and leaves your workspace alone. The workspace is
 an ordinary folder. Deleting it deletes the data copies, the answers and any key you saved there.

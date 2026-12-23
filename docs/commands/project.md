@@ -95,11 +95,11 @@ genmaster project update PROJECT [OPTIONS]
 
 Options you leave out stay as they are. A repeatable option replaces its whole saved list, and
 `--display-name` replaces every saved rename, so give them all each time. `update` cannot clear
-a setting; use `project configure` for that.
+a setting. Use `project configure` for that.
 
 A default recipe or sample set must exist. `--recipe-field` must name a column of your data and
 needs a default recipe, which you may set in the same command. See
-[Vary the recipe by row](../how-to/per-row.md). The export options do not check column names;
+[Vary the recipe by row](../how-to/per-row.md). The export options do not check column names.
 [Export and join answers](../how-to/export.md) explains their effect. The logging settings are listed in
 [Project and recipe settings](../reference/settings.md).
 
@@ -122,7 +122,7 @@ genmaster project reset PROJECT [OPTIONS]
 <!-- /cli -->
 
 Deletes the project's `runs/` and `compare/` folders, with every answer and export in them. It
-keeps the data, sample sets, recipes, settings and key. In a terminal it asks first; elsewhere it
+keeps the data, sample sets, recipes, settings and key. In a terminal it asks first. Elsewhere it
 needs `--force`.
 
 ## genmaster project remove
@@ -144,7 +144,7 @@ genmaster project remove PROJECT [OPTIONS]
 <!-- /cli -->
 
 Deletes the whole project folder, including the key, data copy, recipes and runs. In a terminal
-it asks first; elsewhere it needs `--force`. Saved previews in the workspace's `plans/` folder
+it asks first. Elsewhere it needs `--force`. Saved previews in the workspace's `plans/` folder
 remain.
 
 > [!WARNING]

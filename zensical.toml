@@ -12,12 +12,13 @@ nav = [
     { "Overview" = "index.md" },
     { "Install and first run" = "install.md" },
     { "Tutorial" = "tutorial.md" },
+    { "For coding agents" = "for-agents.md" },
   ] },
   { "Understand" = [
     { "How GenMaster works" = "concepts.md" },
     { "Data, cost and limits" = "data-and-cost.md" },
   ] },
-  { "Do a job" = [
+  { "How to" = [
     { "Work with a coding agent" = "how-to/agent.md" },
     { "Prepare data and files" = "how-to/data.md" },
     { "Write a recipe" = "how-to/recipe.md" },
@@ -43,7 +44,6 @@ nav = [
     { "Output and export formats" = "reference/output.md" },
     { "Errors and fixes" = "reference/errors.md" },
     { "Glossary" = "reference/glossary.md" },
-    { "For coding agents" = "for-agents.md" },
   ] },
 ]
 

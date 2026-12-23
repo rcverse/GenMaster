@@ -123,6 +123,7 @@ configuration. The same advice appears for a wrong key, so read the provider's m
 | --- | --- | --- |
 | `Partial export detected` | Rows are pending or failed. | Finish them, or add `--allow-partial`. |
 | `name both a source column and a generated column` | An answer property has the name of one of your columns. | Leave one of them out with `--source-column` or `--generated-column`. `--display-name` does not help. See [Export and join answers](../how-to/export.md). |
+| `Unknown source columns`, `Unknown generated columns` or `Unknown column_order entries` | An option, or a choice saved earlier, names a column this run does not have. | Give the column options again, `--column-order` included. See [Export and join answers](../how-to/export.md#save-your-choice). |
 | `JSONL export requires distinct output names` | Two columns would get one key. | Change `--display-name`. |
 | `Compare requires at least two sample runs.` or `must use the same` | The runs cannot be compared. | Name two sample runs of one sample set. |
 | `has an active or uncertain batch` | Google may still hold the rows. | `genmaster run batch-collect PROJECT RUN` |

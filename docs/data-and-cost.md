@@ -99,6 +99,8 @@ protection. If you run the command twice, you pay twice.
 - **Produce images or audio.** It can send them. The answer is always text.
 - **Switch provider by itself.** If one fails, GenMaster does not try another.
 - **Tell you the price.** It records the tokens the provider reports.
+- **Keep very long text in Excel.** An Excel cell holds 32,767 characters, and an Excel export cuts the
+  rest without a warning. CSV and JSON Lines keep it all.
 - **Give the same answer twice.** Models vary, and a provider can change the model behind a name. A
   run records what was asked and what came back, which is not the same as being repeatable.
 - **Use a provider's batch service, except Google's.** [Use Gemini batch](how-to/batch.md) covers

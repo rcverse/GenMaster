@@ -69,12 +69,18 @@ and `observed_at` instead.
 | `sample run` | `runs`, each with `run_name` and `job_counts`, and `comparison_path` |
 | `run status` | `summary.run_state`, `summary.job_counts`, `summary.next_action`, `export_status` |
 | `run batch-collect` | As `run status`, plus `reconciliation` and, with `--wait`, `wait_result` |
+| `run inspect` | With `--job`, each attempt's `possibly_billed`, `retry_safety`, `provider_report` and `provider_mismatches` |
 | `run accept`, `run skip` | `job_id`, `reason`, `run_state`, `next_action` |
 | `run export` | `export_path`, `partial`, `job_counts`, `run_state` |
 | `run list` | `data` is an array of runs |
 
 `run apply` returns the shape of the command whose preview it applies. A `plan` record from
 a preview has `plan_id`, which is what `run apply --id` takes.
+
+Read the `plan` record before you approve it. For each recipe it has `credential_configured` and
+`credential_source`, which say whether a key was found and where, `request_fields`, and
+`schema_warnings` in strict mode. A resume also has `possibly_billed_count`,
+`failure_reason_counts` and `replay_counts`.
 
 `job_counts` lists only statuses that have rows. `run_state` is `complete`, `incomplete`,
 `needs_resolution`, `running` or a batch state. A run that went through a batch can keep a

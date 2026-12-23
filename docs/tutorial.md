@@ -3,8 +3,8 @@
 Does caffeine improve cognitive performance in adults? Before reading any papers in full, you
 have to decide which ones belong in the review. In this tutorial you write that decision down
 once, try it on four abstracts, check the answers, then run the other eight and export a
-workbook. It uses every part of an ordinary GenMaster job, so it is a good first page to work
-through.
+workbook. Work through it first to see an ordinary
+task from start to end.
 
 The twelve abstracts are invented. The output on this page was recorded with GenMaster 0.2.0
 and a local stand-in that gives scripted answers, so it says nothing about how well a real
@@ -39,7 +39,7 @@ Answer maybe when the abstract alone cannot settle it.
 The schema allows three decisions and nothing else, so an answer such as "probably" fails the
 check instead of reaching your workbook.
 
-## Or give the job to a coding agent
+## Or give the task to a coding agent
 
 If you [work with a coding agent](how-to/agent.md), it can do the terminal work on this page for
 you. Give it the task in ordinary words:
@@ -156,7 +156,7 @@ significance. Had the model excluded it for its p-value, the instructions would 
 about that.
 
 The schema has checked that every decision is one of the three allowed words. It cannot check
-that the decision is right. That is your part of the job.
+that the decision is right. That is your part.
 
 If you change the instructions now, make a second recipe and start a new run with it. The four
 answers you have belong to the recipe that produced them.

@@ -4,7 +4,7 @@ GenMaster sends each row of your data to a language model on its own, with the s
 and puts the answers back beside the rows. This page explains the parts you meet along the way
 and why they are separate.
 
-## The recipe is the centre
+## The recipe
 
 A recipe is a saved setup. It holds four things:
 
@@ -52,7 +52,7 @@ it records an **attempt**: the request, the answer and whether the answer passed
 attempt is never overwritten. If you resume a run to send a failed row again, that is a second
 attempt beside the first.
 
-A run can wait. If you send four rows of twelve, the other eight stay pending in the same run,
+You can leave rows for later. If you send four rows of twelve, the other eight stay pending in the same run,
 and you can send them tomorrow. If your computer stops halfway, the finished rows are still
 finished. [Preview, run, stop and resume](how-to/run.md) covers this.
 
@@ -70,7 +70,7 @@ genmaster run start review --recipe v2 --dry-run
 genmaster run apply --id ID --yes
 ```
 
-The two steps matter because the preview and the run cannot drift apart. If the data, the
+The two steps matter because the run cannot differ from the preview. If the data, the
 instructions or the settings change in between, GenMaster refuses the ID and asks for a new
 preview. Files named in attachment columns are the exception, because they are read when they are
 sent.

@@ -15,7 +15,7 @@ with a preview before you pay, validated answers, and a record of each request o
 
 [Documentation](https://rcverse.github.io/GenMaster/docs/) |
 [Tutorial](https://rcverse.github.io/GenMaster/docs/tutorial/) |
-[Command reference](https://rcverse.github.io/GenMaster/docs/commands/run/) |
+[Run commands](https://rcverse.github.io/GenMaster/docs/commands/run/) |
 [Set it up with your coding agent](#with-a-coding-agent)
 
 It is for work such as screening papers, coding survey answers, sorting support tickets or pulling
