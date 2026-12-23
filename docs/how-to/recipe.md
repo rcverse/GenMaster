@@ -127,8 +127,8 @@ genmaster recipe update review short-v2 --prompt-instructions screen-v2.txt
 ```
 
 Then [compare them on the same rows](compare.md). If your project has no default recipe, a run
-without `--recipe` uses the newest one, so name the recipe or
-[set a default](../commands/project.md#genmaster-project-update).
+without `--recipe` uses the newest one, so name the recipe or [set a
+default](../commands/project.md#genmaster-project-update).
 
 ## Check what is saved
 

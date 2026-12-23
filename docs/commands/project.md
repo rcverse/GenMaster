@@ -1,8 +1,8 @@
 # Project commands
 
 A project holds one copy of your data together with its recipes, key and runs. It is a folder
-under `projects/` in your workspace. To get data into one, see
-[Prepare data and files](../how-to/data.md).
+under `projects/` in your workspace. To get data into one, see [Prepare data and
+files](../how-to/data.md).
 
 None of these commands sends anything to a provider. `reset` and `remove` delete answers you may
 have paid for.
@@ -98,10 +98,10 @@ Options you leave out stay as they are. A repeatable option replaces its whole s
 a setting. Use `project configure` for that.
 
 A default recipe or sample set must exist. `--recipe-field` must name a column of your data and
-needs a default recipe, which you may set in the same command. See
-[Vary the recipe by row](../how-to/per-row.md). The export options do not check column names.
-[Export and join answers](../how-to/export.md) explains their effect. The logging settings are listed in
-[Project and recipe settings](../reference/settings.md).
+needs a default recipe, which you may set in the same command. See [Vary the recipe by
+row](../how-to/per-row.md). The export options do not check column names. [Export and join
+answers](../how-to/export.md) explains their effect. The logging settings are listed in [Project
+and recipe settings](../reference/settings.md).
 
 ## genmaster project reset
 

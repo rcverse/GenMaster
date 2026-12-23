@@ -29,11 +29,10 @@ Global options go before the command name:
 genmaster --workspace ~/study/genmaster run list review
 ```
 
-Placed after it, they are refused with `No such option` and exit status 2. `--output jsonl`
-also turns on `--no-input`. With either one, GenMaster never asks a question. A command that
-needs a permission then fails unless you gave the matching option, such as `--yes`. See
-[Run it from a script](../how-to/scripts.md) and
-[Output and export formats](../reference/output.md).
+Placed after it, they are refused with `No such option` and exit status 2. `--output jsonl` also
+turns on `--no-input`. With either one, GenMaster never asks a question. A command that needs a
+permission then fails unless you gave the matching option, such as `--yes`. See [Run it from a
+script](../how-to/scripts.md) and [Output and export formats](../reference/output.md).
 
 `--install-completion` writes a completion file in your home folder and may add a line to your
 shell's start file.
@@ -63,10 +62,9 @@ genmaster setup
 
 <!-- /cli -->
 
-Setup asks its questions in a terminal and creates a project, then a first recipe and,
-if you wish, the project's key. Run it in the folder that holds your files. With `--no-input`,
-`--output jsonl` or no terminal it fails. Use
-[`project create`](project.md#genmaster-project-create) and
+Setup asks its questions in a terminal and creates a project, then a first recipe and, if you
+wish, the project's key. Run it in the folder that holds your files. With `--no-input`, `--output
+jsonl` or no terminal it fails. Use [`project create`](project.md#genmaster-project-create) and
 [`recipe create`](recipe.md) there.
 
 **Project**
@@ -137,8 +135,8 @@ genmaster skill [OPTIONS]
 
 <!-- /cli -->
 
-The skill is the operating instructions a coding agent follows. See
-[Work with a coding agent](../how-to/agent.md). The command reads and writes only local files.
+The skill is the operating instructions a coding agent follows. See [Work with a coding
+agent](../how-to/agent.md). The command reads and writes only local files.
 
 `--print` writes `SKILL.md` to the screen, with its links to the reference files turned into
 full paths inside the installed package. It takes no other option.

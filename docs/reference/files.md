@@ -80,8 +80,8 @@ waiting. `events.jsonl.torn-DATE-TIME` is a kept copy of a damaged last line.
 
 `run.json` is written when the run is made and never changed. Labels, later approvals and anything
 else that happens to the run go to `events.jsonl`, so the `label`, `execution_mode` and
-`execution_stop` in `run.json` can be out of date. Ask
-[`run status`](../commands/run.md#genmaster-run-status) for the current state.
+`execution_stop` in `run.json` can be out of date. Ask [`run
+status`](../commands/run.md#genmaster-run-status) for the current state.
 
 ## Saved previews
 

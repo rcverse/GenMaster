@@ -13,8 +13,8 @@ Read https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md
 and help me install and set up GenMaster.
 ```
 
-The page it reads sends it to the
-[GenMaster skill](https://github.com/rcverse/GenMaster/blob/main/src/genmaster/skills/genmaster/SKILL.md).
+The page it reads sends it to the [GenMaster
+skill](https://github.com/rcverse/GenMaster/blob/main/src/genmaster/skills/genmaster/SKILL.md).
 That is the agent's operating instructions for GenMaster, and it ships with the program. When
 setup is done, describe your task in ordinary words.
 

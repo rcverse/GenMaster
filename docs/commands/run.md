@@ -1,8 +1,8 @@
 # Run commands
 
-A run is one execution of a recipe over the rows of a project. For the everyday job, see
-[Preview, run and resume](../how-to/run.md). For failures, see
-[Deal with failed rows](../how-to/failures.md).
+A run is one execution of a recipe over the rows of a project. For the everyday job, see [Preview,
+run and resume](../how-to/run.md). For failures, see [Deal with failed
+rows](../how-to/failures.md).
 
 Only `run apply`, `run start`, `run one-shot`, `run resume` and `run resolve` can send data for new
 answers, and each needs approval. `run batch-collect` contacts Google to fetch results. The other
@@ -226,9 +226,8 @@ genmaster run resume PROJECT RUN [OPTIONS]
 
 <!-- /cli -->
 
-Sends more of an existing run, with the recipe copied into that run.
-[Statuses and retries](../reference/statuses.md#what-a-resume-selects) says which rows each option
-selects.
+Sends more of an existing run, with the recipe copied into that run. [Statuses and
+retries](../reference/statuses.md#what-a-resume-selects) says which rows each option selects.
 
 > [!IMPORTANT]
 > Failed rows are selected by default and can cost money again. `--rerun-resolved` also adds
@@ -260,8 +259,8 @@ genmaster run accept PROJECT RUN JOB ATTEMPT [OPTIONS]
 <!-- /cli -->
 
 Makes one attempt the chosen answer for a job. It sends nothing. A reason is required, and you
-should write one that is not empty. [Deal with failed rows](../how-to/failures.md#choose-a-different-answer)
-says which attempts can be accepted.
+should write one that is not empty. [Deal with failed
+rows](../how-to/failures.md#choose-a-different-answer) says which attempts can be accepted.
 
 ## genmaster run skip
 
@@ -283,9 +282,9 @@ genmaster run skip PROJECT RUN JOB [OPTIONS]
 
 <!-- /cli -->
 
-Leaves a job out of the run and its export. It acts at once, even on a completed job. Always give a
-reason that is not empty. To bring the job back you have to send it again with
-`run resume --job JOB --rerun-resolved`.
+Leaves a job out of the run and its export. It acts at once, even on a completed job. Always give
+a reason that is not empty. To bring the job back you have to send it again with `run resume --job
+JOB --rerun-resolved`.
 
 ## genmaster run export
 

@@ -194,8 +194,8 @@ genmaster recipe configure PROJECT NAME
 <!-- /cli -->
 
 Creates the recipe, or edits it if the name exists, by asking questions in a terminal. It shows
-the result and asks before saving. It cannot set extra fields. Use
-[`recipe update`](#genmaster-recipe-update) with `--extra-body`.
+the result and asks before saving. It cannot set extra fields. Use [`recipe
+update`](#genmaster-recipe-update) with `--extra-body`.
 
 The file lists show files in the current folder. When editing, choose a section and then the
 fields to change. Every box starts ticked, so untick what you want to keep.

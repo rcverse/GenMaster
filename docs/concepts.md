@@ -52,19 +52,19 @@ it records an **attempt**: the request, the answer and whether the answer passed
 attempt is never overwritten. If you resume a run to send a failed row again, that is a second
 attempt beside the first.
 
-You can leave rows for later. If you send four rows of twelve, the other eight stay pending in the same run,
-and you can send them tomorrow. If your computer stops halfway, the finished rows are still
-finished. [Preview, run, stop and resume](how-to/run.md) covers this.
+You can leave rows for later. If you send four rows of twelve, the other eight stay pending in the
+same run, and you can send them tomorrow. If your computer stops halfway, the finished rows are
+still finished. [Preview, run, stop and resume](how-to/run.md) covers this.
 
-A **sample set** is a fixed selection of rows, and a **sample run** is a run over one. It exists to compare recipes, so it cannot
-be resumed or exported.
+A **sample set** is a fixed selection of rows, and a **sample run** is a run over one. It exists
+to compare recipes, so it cannot be resumed or exported.
 
 ## Preview first, then approve
 
 Commands that send data can work in two steps, and we recommend that they always do. The first
-step, `--dry-run`, saves a preview and sends nothing. It
-shows how many rows would be sent, to which service, with which columns and settings, and prints a
-plan ID. The second step applies that ID.
+step, `--dry-run`, saves a preview and sends nothing. It shows how many rows would be sent, to
+which service, with which columns and settings, and prints a plan ID. The second step applies that
+ID.
 
 ```bash
 genmaster run start review --recipe v2 --dry-run
@@ -90,5 +90,5 @@ That is why rows can be sent in any order, several at a time, and why one failur
 the rest.
 
 It is also the main limit. A question about the whole collection, such as which themes come up
-most or which rows are duplicates, cannot be answered this way.
-[Data, cost and limits](data-and-cost.md) lists what GenMaster does not do.
+most or which rows are duplicates, cannot be answered this way. [Data, cost and
+limits](data-and-cost.md) lists what GenMaster does not do.

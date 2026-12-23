@@ -140,8 +140,8 @@ send no `store` field. Gemini batch spells the thinking field
 
 ## Extras that are refused
 
-GenMaster checks extras when you save the recipe, and again for each row's
-[own extras](../how-to/per-row.md). It refuses these:
+GenMaster checks extras when you save the recipe, and again for each row's [own
+extras](../how-to/per-row.md). It refuses these:
 
 | Refused | gemini | openai-responses | openai-chat |
 |---|---|---|---|

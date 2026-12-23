@@ -1,8 +1,8 @@
 # Statuses and retries
 
 This page defines the status of a job, the state of a run, what GenMaster repeats by itself and
-which rows a resume selects. For what to do about a failure, see
-[Deal with failed rows](../how-to/failures.md).
+which rows a resume selects. For what to do about a failure, see [Deal with failed
+rows](../how-to/failures.md).
 
 ## Job statuses
 

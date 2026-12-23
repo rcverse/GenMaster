@@ -2,8 +2,8 @@
 
 A run finished with failures, or its state is `needs_resolution`. This page shows how to find the
 cause and then send the row again, choose an answer or leave the row out. A coding agent can do
-the looking for you, but the decisions that cost money stay yours. See
-[Work with a coding agent](agent.md).
+the looking for you, but the decisions that cost money stay yours. See [Work with a coding
+agent](agent.md).
 
 The examples come from a run over twelve abstracts against a local stand-in that was scripted to
 fail four of them.
@@ -11,8 +11,8 @@ fail four of them.
 ## Find out what failed
 
 `genmaster run list review` names your runs and shows their state. Rows counted as `pending` were
-never sent. If many are pending, the run may have stopped after
-[ten failures in a row](run.md#when-ten-rows-fail-in-a-row).
+never sent. If many are pending, the run may have stopped after [ten failures in a
+row](run.md#when-ten-rows-fail-in-a-row).
 
 ```console
 $ genmaster run inspect review screening
@@ -102,8 +102,8 @@ genmaster run apply --id ID --yes
 
 A row is possibly billed when an answer came back, or when GenMaster cannot tell whether the
 provider did the work. Timeouts, dropped connections and server errors are of this kind. Some
-failures are repeated automatically before they reach you. See
-[Statuses and retries](../reference/statuses.md#automatic-retries).
+failures are repeated automatically before they reach you. See [Statuses and
+retries](../reference/statuses.md#automatic-retries).
 
 ## Leave a row out
 
@@ -160,9 +160,9 @@ This guided command needs a person at a terminal. It groups rows into pending, r
 validation failures and alternate selections, then offers to inspect, resume, accept, skip or
 leave each one. It asks before it acts, and the default answer is no. Skipped rows are not listed.
 
-Sample runs cannot be resumed or resolved. Preview a new one, as
-[Compare recipes on a sample](compare.md#if-something-goes-wrong) explains. For a batch that
-Google still holds, see [Use Gemini batch](batch.md).
+Sample runs cannot be resumed or resolved. Preview a new one, as [Compare recipes on a
+sample](compare.md#if-something-goes-wrong) explains. For a batch that Google still holds, see
+[Use Gemini batch](batch.md).
 
 An export is refused while a row that is not skipped has no chosen answer. To export what you
 have, add `--allow-partial`. See [Export and join answers](export.md).

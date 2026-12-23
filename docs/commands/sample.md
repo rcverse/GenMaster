@@ -94,9 +94,9 @@ genmaster sample run PROJECT [OPTIONS]
 <!-- /cli -->
 
 Each recipe is sent every row of the sample. When the project has one sample set you can leave
-`--sample-set` out. With several, name one or set a default with
-[`project update`](project.md#genmaster-project-update). Without `--recipe`, the project's default
-recipe runs, or the newest recipe if no default is set.
+`--sample-set` out. With several, name one or set a default with [`project
+update`](project.md#genmaster-project-update). Without `--recipe`, the project's default recipe
+runs, or the newest recipe if no default is set.
 
 With `--dry-run` the command saves a preview, and [`run apply`](run.md#genmaster-run-apply) runs it.
 With `--yes` it sends the rows straight away. With neither, it shows the preview and asks.

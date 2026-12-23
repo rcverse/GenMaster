@@ -33,9 +33,9 @@ offered. [Gemini batch](batch.md) works only with `gemini`.
 
 Each recipe names one environment variable with `--api-key-env`. GenMaster reads it from the
 project's `.env` file, and if it is not there, from your shell. So you have two ways to give a
-key: export the variable as you usually do, or store it with
-`genmaster project configure PROJECT --section api-key` once a recipe exists. No option takes
-the key itself. The stored file is plain text in the project folder.
+key: export the variable as you usually do, or store it with `genmaster project configure PROJECT
+--section api-key` once a recipe exists. No option takes the key itself. The stored file is plain
+text in the project folder.
 
 Use a different variable for each service. A recipe that points at another company while
 naming `OPENAI_API_KEY` sends that company your OpenAI key.
@@ -149,7 +149,6 @@ three rows are sent and may be charged. Read the answers, and look at one in det
 genmaster run inspect review RUN --job 0001
 ```
 
-It shows the last error, if any, in the provider's words. Where the provider reports them, it
-also shows the model that answered and the tokens used. A mismatch line means the reply
-disagrees with what was sent. When the answers look right,
-[resume the run](run.md) to send the other rows.
+It shows the last error, if any, in the provider's words. Where the provider reports them, it also
+shows the model that answered and the tokens used. A mismatch line means the reply disagrees with
+what was sent. When the answers look right, [resume the run](run.md) to send the other rows.

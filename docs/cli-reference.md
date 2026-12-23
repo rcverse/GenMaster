@@ -30,15 +30,14 @@ terminal. Every other command takes its values as options, so a script or an age
 
 ### Saved previews and plan application
 
-`--dry-run` saves a preview, and `run apply --id ID` runs it once. See
-[Preview, run and resume](how-to/run.md), [`run apply`](commands/run.md#genmaster-run-apply) and
-[Files and run records](reference/files.md).
+`--dry-run` saves a preview, and `run apply --id ID` runs it once. See [Preview, run and
+resume](how-to/run.md), [`run apply`](commands/run.md#genmaster-run-apply) and [Files and run
+records](reference/files.md).
 
 ### Operating runs
 
-Watching, stopping, resuming and labelling runs are covered in
-[Preview, run and resume](how-to/run.md). Exporting is covered in
-[Export and join answers](how-to/export.md).
+Watching, stopping, resuming and labelling runs are covered in [Preview, run and
+resume](how-to/run.md). Exporting is covered in [Export and join answers](how-to/export.md).
 
 ### API keys
 
@@ -52,10 +51,9 @@ See [Compare recipes on a sample](how-to/compare.md) and [Sample commands](comma
 
 ## Agent skill
 
-`genmaster skill --print` prints the operating instructions for coding agents, and `genmaster skill`
-installs them. See
-[`genmaster skill`](commands/workspace.md#genmaster-skill) and
-[Work with a coding agent](how-to/agent.md).
+`genmaster skill --print` prints the operating instructions for coding agents, and `genmaster
+skill` installs them. See [`genmaster skill`](commands/workspace.md#genmaster-skill) and [Work
+with a coding agent](how-to/agent.md).
 
 ## Run evidence
 
@@ -103,11 +101,11 @@ See [Use Gemini batch](how-to/batch.md).
 
 ## Output formats
 
-JSON Lines records, error codes and the layout of exports: see
-[Output and export formats](reference/output.md).
+JSON Lines records, error codes and the layout of exports: see [Output and export
+formats](reference/output.md).
 
 ## Exit status
 
-`0` means the command did what it was asked, even if some rows failed. `1` means the command failed.
-`2` means the command was typed wrongly. See
-[Output and export formats](reference/output.md).
+`0` means the command did what it was asked, even if some rows failed. `1` means the command
+failed. `2` means the command was typed wrongly. See [Output and export
+formats](reference/output.md).

@@ -37,8 +37,8 @@ See [How GenMaster works](concepts.md).
 
 These short recordings use the [tutorial files](tutorial.md) and a local server with scripted
 answers: [guided setup](assets/setup.gif), [a preview](assets/preview.gif),
-[progress](assets/progress.gif), [a comparison](assets/compare.gif) and
-[a stop and resume](assets/recovery.gif).
+[progress](assets/progress.gif), [a comparison](assets/compare.gif) and [a stop and
+resume](assets/recovery.gif).
 
 ## Recipes and settings
 

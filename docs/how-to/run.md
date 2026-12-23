@@ -115,8 +115,8 @@ were on their way. The provider may still do the work and charge for it. Those r
 failed rows marked as possibly billed. If the run is already stopping, the next Ctrl-C quits at
 once.
 
-A sample run cannot be resumed, and `run stop` does not act on it. A
-[Gemini batch](batch.md) keeps running at Google whatever you do locally.
+A sample run cannot be resumed, and `run stop` does not act on it. A [Gemini batch](batch.md)
+keeps running at Google whatever you do locally.
 
 ## When ten rows fail in a row
 
@@ -125,7 +125,8 @@ setting. Requests already sent finish, and the other rows stay pending.
 
 The result then shows `Kill switch fired  yes` and the `Latest error`. Read that error. If the
 recipe is wrong, correct it and start a new run. If the cause was outside the recipe, such as an
-account limit, fix it and resume. The limit of ten is fixed. The command still exits with status 0, so a script must read the row counts.
+account limit, fix it and resume. The limit of ten is fixed. The command still exits with status
+0, so a script must read the row counts.
 
 ## Run a CSV without making a project first
 

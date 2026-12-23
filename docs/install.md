@@ -3,8 +3,8 @@
 This page takes you from nothing installed to one exported result. The first run uses two short
 rows, so it costs very little.
 
-If you would rather have a coding agent do this with you, start with
-[Work with a coding agent](how-to/agent.md).
+If you would rather have a coding agent do this with you, start with [Work with a coding
+agent](how-to/agent.md).
 
 ## Install
 
@@ -32,11 +32,11 @@ In a folder that holds your CSV file and a text file with your instructions, run
 genmaster setup
 ```
 
-It asks for a project name, your data, the instructions, the columns to send and the key, and saves
-the answers as a project and a recipe. Tick columns with the space bar. It uses Google Gemini and a
-default model unless you answer yes to `Customize generation settings?`, which is where you choose
-another. It sends nothing. When it finishes it prints the command that
-previews a first run. This is the quickest way to start with your own data.
+It asks for a project name, your data, the instructions, the columns to send and the key, and
+saves the answers as a project and a recipe. Tick columns with the space bar. It uses Google
+Gemini and a default model unless you answer yes to `Customize generation settings?`, which is
+where you choose another. It sends nothing. When it finishes it prints the command that previews a
+first run. This is the quickest way to start with your own data.
 
 The rest of this page does the same with ordinary commands, so you can see each part.
 
@@ -98,9 +98,8 @@ Replace `ID` with the one from your preview:
 genmaster run apply --id ID --yes
 ```
 
-If the result shows `failed_request`, for example because of a wrong key, see
-[Deal with failed rows](how-to/failures.md). Otherwise it names the run. Use that name in place of
-`RUN`:
+If the result shows `failed_request`, for example because of a wrong key, see [Deal with failed
+rows](how-to/failures.md). Otherwise it names the run. Use that name in place of `RUN`:
 
 ```bash
 genmaster run export papers RUN
@@ -115,9 +114,9 @@ uv tool upgrade genmaster
 ```
 
 Your workspace stays as it is. A run made with an earlier version can always be read and exported.
-If the rules for sending requests have changed since, GenMaster refuses to send more rows from that
-run and asks you to start a new one. If you saved the agent skill, replace it so
-the two match, as [After an upgrade](commands/workspace.md#after-an-upgrade) shows.
+If the rules for sending requests have changed since, GenMaster refuses to send more rows from
+that run and asks you to start a new one. If you saved the agent skill, replace it so the two
+match, as [After an upgrade](commands/workspace.md#after-an-upgrade) shows.
 
 `uv tool uninstall genmaster` removes the program and leaves your workspace alone. The workspace is
 an ordinary folder. Deleting it deletes the data copies, the answers and any key you saved there.

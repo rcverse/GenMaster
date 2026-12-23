@@ -1,10 +1,9 @@
 # Screen twelve abstracts for a caffeine review
 
-Does caffeine improve cognitive performance in adults? Before reading any papers in full, you
-have to decide which ones belong in the review. In this tutorial you write that decision down
-once, try it on four abstracts, check the answers, then run the other eight and export a
-workbook. Work through it first to see an ordinary
-task from start to end.
+Does caffeine improve cognitive performance in adults? Before reading any papers in full, you have
+to decide which ones belong in the review. In this tutorial you write that decision down once, try
+it on four abstracts, check the answers, then run the other eight and export a workbook. Work
+through it first to see an ordinary task from start to end.
 
 The twelve abstracts are invented. The output on this page was recorded with GenMaster 0.2.0
 and a local stand-in that gives scripted answers, so it says nothing about how well a real
@@ -168,8 +167,8 @@ genmaster run start review --recipe v3 --limit 4 --dry-run
 ```
 
 The new run sends the four papers again, and you pay for them again. Do not resume `screening` for
-this, because it keeps the old instructions.
-[Compare recipes on a sample](how-to/compare.md) shows how to test two versions side by side.
+this, because it keeps the old instructions. [Compare recipes on a sample](how-to/compare.md)
+shows how to test two versions side by side.
 
 ## Run the rest and export
 

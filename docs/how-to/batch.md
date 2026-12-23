@@ -74,10 +74,9 @@ the provider, but `batch-collect` does ask Google. `run status` reads only your 
 Exit status is 0 even when nothing was collected, for example after a timeout, a failed collection, a
 missing key or an error from Google. A script must read `batch_state` and `wait_result.outcome`.
 
-Once the state is `collected`, [export the answers](export.md). Some rows can still have
-failed, for instance when an answer was cut off or did not match the schema.
-[Deal with failed rows](failures.md) covers them. Resuming them sends them one at a time,
-not as another batch.
+Once the state is `collected`, [export the answers](export.md). Some rows can still have failed,
+for instance when an answer was cut off or did not match the schema. [Deal with failed
+rows](failures.md) covers them. Resuming them sends them one at a time, not as another batch.
 
 ## Closing the terminal or pressing Ctrl-C
 

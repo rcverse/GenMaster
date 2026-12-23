@@ -126,10 +126,10 @@ and does not get it exits 1, and the error names the flag.
 
 ## Read the results
 
-Each line is one record. The last line is always a `result` or an `error`, and it is the
-one to read. Commands that send data print a `plan` record first, then `progress` records.
-Log lines go to stderr, so do not merge it into the records with `2>&1`.
-[Output and export formats](../reference/output.md) lists the records and fields.
+Each line is one record. The last line is always a `result` or an `error`, and it is the one to
+read. Commands that send data print a `plan` record first, then `progress` records. Log lines go
+to stderr, so do not merge it into the records with `2>&1`. [Output and export
+formats](../reference/output.md) lists the records and fields.
 
 The exit status says whether the command ran. It does not say whether the rows succeeded. A
 run with failed rows, or one stopped early by a signal, still exits 0. Check `run_state`
@@ -146,10 +146,10 @@ resend needs a new preview and `--yes`.
 | `run start --yes`, without a preview | All rows are sent and paid for again. |
 | `run export` | It writes a new file. |
 
-So a script that lost its output can run `run apply --id ID` again, without `--yes`, to
-learn what happened. If the ID was never applied, the command
-fails with `Permission required.` and sends nothing. It never sends rows that are still waiting. For those, preview
-`run resume`. Use a saved preview rather than `--yes` on `run start`.
+So a script that lost its output can run `run apply --id ID` again, without `--yes`, to learn what
+happened. If the ID was never applied, the command fails with `Permission required.` and sends
+nothing. It never sends rows that are still waiting. For those, preview `run resume`. Use a saved
+preview rather than `--yes` on `run start`.
 
 Never start two runs of one recipe in the same second. Run names are made from the time, so
 the second fails with `Run '...' already exists.` Start them one at a time. If it has

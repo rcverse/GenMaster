@@ -158,11 +158,10 @@ in UTC. It never overwrites a file, and only your user account can read it. It h
 per exported row, in the order of your data. It holds the chosen columns of your data and
 of the answer, and no ID, status or error column of its own.
 
-With no schema, the answer column is `response_text`. With a schema, there is one column
-for each top-level property. A run with several recipes has every recipe's columns, the
-default recipe's first. A row leaves the other recipes' columns empty. To choose columns,
-and for which rows are left out and what can be lost, see
-[Export and join answers](../how-to/export.md).
+With no schema, the answer column is `response_text`. With a schema, there is one column for each
+top-level property. A run with several recipes has every recipe's columns, the default recipe's
+first. A row leaves the other recipes' columns empty. To choose columns, and for which rows are
+left out and what can be lost, see [Export and join answers](../how-to/export.md).
 
 | | XLSX | CSV | JSONL |
 | --- | --- | --- | --- |

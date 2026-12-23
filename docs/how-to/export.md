@@ -31,8 +31,7 @@ Choose the format with `--format`:
 | `csv` | Another program needs a table, or an answer is very long. |
 | `jsonl` | A program needs numbers, booleans, lists and objects to keep their types. |
 
-The exact layout of each is in
-[Output and export formats](../reference/output.md#export-files).
+The exact layout of each is in [Output and export formats](../reference/output.md#export-files).
 
 ## Choose and rename columns
 

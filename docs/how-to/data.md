@@ -113,5 +113,5 @@ answers:
 
 Name columns with letters, digits and underscores, starting with a letter or underscore. A
 [customised prompt](recipe.md#write-your-own-template) cannot refer to any other kind of name.
-Avoid `response_text` and the names of the parts in your
-[structured answer](structured-answers.md), which the export adds as columns.
+Avoid `response_text` and the names of the parts in your [structured
+answer](structured-answers.md), which the export adds as columns.

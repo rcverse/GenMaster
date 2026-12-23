@@ -57,9 +57,9 @@ genmaster recipe update PROJECT RECIPE --api-format FORMAT --model MODEL \
   --api-key-env NAME
 ```
 
-For settings and extras, see [Connect a provider](../how-to/provider.md) and
-[Project and recipe settings](settings.md). For schema messages, see
-[Get structured answers](../how-to/structured-answers.md).
+For settings and extras, see [Connect a provider](../how-to/provider.md) and [Project and recipe
+settings](settings.md). For schema messages, see [Get structured
+answers](../how-to/structured-answers.md).
 
 ## Preview and apply
 
