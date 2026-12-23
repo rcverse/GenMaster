@@ -1,5 +1,9 @@
 # Setup, workspace and skill commands
 
+These commands get GenMaster ready: guided setup of a first project, the check of which
+workspace you are in, and the skill for coding agents. The global options at the top apply to
+every GenMaster command. None of the commands on this page sends data or costs money.
+
 ## Global options
 
 <!-- cli: genmaster -->
@@ -19,6 +23,36 @@ genmaster [GLOBAL OPTIONS] COMMAND
 
 <!-- /cli -->
 
+Global options go before the command name:
+
+```bash
+genmaster --workspace ~/study/genmaster run list review
+```
+
+Placed after it, they are refused with `No such option` and exit status 2. `--output jsonl`
+also turns on `--no-input`. With either one, GenMaster never asks a question. A command that
+needs a permission then fails unless you gave the matching option, such as `--yes`. See
+[Run it from a script](../how-to/scripts.md) and
+[Output and export formats](../reference/output.md).
+
+`--install-completion` writes a completion file in your home folder and may add a line to your
+shell's start file.
+
+### How the workspace is found
+
+The workspace is the folder that holds your projects. GenMaster chooses it like this:
+
+1. With `--workspace`, it uses that path. The folder need not exist yet.
+2. Otherwise it looks at the current folder, then each folder above it. A folder qualifies if
+   it is named `genmaster` and holds `projects/`, or if it has a folder named `genmaster`
+   inside it, even an empty one.
+3. If none qualifies, it uses `genmaster` inside the current folder. Creating your first
+   project creates it.
+
+The search reaches up as far as it can, so a `~/genmaster` folder serves every folder under
+your home. On macOS the names are not case-sensitive by default, so a checkout of the source
+code named `GenMaster` also matches.
+
 ## genmaster setup
 
 <!-- cli: genmaster setup -->
@@ -28,6 +62,61 @@ genmaster setup
 ```
 
 <!-- /cli -->
+
+Setup asks its questions in a terminal and creates a project, then a first recipe and,
+if you wish, the project's key. Run it in the folder that holds your files. With `--no-input`,
+`--output jsonl` or no terminal it fails; use
+[`project create`](project.md#genmaster-project-create) and
+[`recipe create`](recipe.md) there.
+
+**Project**
+
+1. `Project name`
+2. `Source type`: CSV file, Folder, Named columns or Empty source
+3. One of these, by source type:
+   - `Source CSV`, from the `.csv` files in the current folder or another path
+   - `Source folder`, then `Include subfolders?`, which defaults to no
+   - `Column names`, separated by commas
+   - nothing, for an empty source
+
+The project is saved at this point. [Prepare data and files](../how-to/data.md) explains the four
+sources.
+
+**Recipe**
+
+1. `Create the first recipe now?`
+2. `Recipe name`, default `default`
+3. `Prompt mode`: Default or Customized
+4. The prompt files. Default mode asks for `Instructions file`, then `Add user suffix file?`
+   and the file. Customized mode asks for `User template file`, then
+   `Add instruction template file?` and the file.
+5. `Choose CSV fields for each prompt`: select at least one with the space bar
+6. `Which columns hold files to attach?`
+7. `Per-row provider options column (openai formats only)`
+8. `Customize generation settings?`, default no
+9. `API format`, if you said yes
+10. `Structured JSON output?`. If yes, `Schema mode` and `Schema file`, then for some formats
+    `Request strict schema enforcement?`
+11. If you are customising: `Model`, `Base URL`, `Max output tokens`, `Thinking level`,
+    `Media resolution`, `Concurrency` and `Retry count`. A question the format has no use for
+    is left out.
+12. `API key environment variable`
+13. A review, then `Save this recipe?`
+
+If you do not customise, the recipe uses the Gemini format and GenMaster's default model. Check
+the model in the review.
+
+**Credentials**
+
+1. `Store an API key for this project now?`, default no
+2. If yes, the key, hidden as you type. An empty answer stores nothing.
+
+Setup ends by printing a preview command for 20 rows. That command leaves out `--workspace`,
+so add it if you gave it to `setup`. Setup does not make the recipe the project's default.
+
+If you stop partway, what was already saved stays. To finish the recipe, run
+[`recipe configure`](recipe.md). After an error such as a project name that is taken, setup
+exits without listing what it saved; check with `genmaster project list`.
 
 ## genmaster skill
 
@@ -47,6 +136,68 @@ genmaster skill [OPTIONS]
 
 <!-- /cli -->
 
+The skill is the operating instructions a coding agent follows. See
+[Work with a coding agent](../how-to/agent.md). The command reads and writes only local files.
+
+`--print` writes `SKILL.md` to the screen, with its links to the reference files turned into
+full paths inside the installed package. It takes no other option.
+
+Without `--print`, the command installs:
+
+| Command | What it writes |
+| --- | --- |
+| `genmaster skill` | A copy in `~/.agents/skills/genmaster`, and a link to it at `~/.claude/skills/genmaster`. |
+| `genmaster skill --agent agents` | The copy in `~/.agents/skills/genmaster` only. |
+| `genmaster skill --agent claude` | A real copy in `~/.claude/skills/genmaster` only. |
+
+> [!WARNING]
+> If `~/.claude/skills` is a link to `~/.agents/skills`, or `~/.claude` is a link to
+> `~/.agents`, do not run plain `genmaster skill`. It reports success and leaves a link that
+> points to itself. Use `genmaster skill --agent agents`.
+
+It first lists each target with one of three states:
+
+| State | Meaning |
+| --- | --- |
+| `create` | Nothing is there. |
+| `current` | The copy matches this version file for file, or the link points to the right place. |
+| `would_replace` | Anything else: another version, an edited or added file such as `.DS_Store`, a folder where a link belongs, or a relative link. |
+
+`--dry-run` stops after that list. A `would_replace` target needs `--force`, or the command
+refuses before writing anything. Installing also needs your approval: `--yes`, or your answer
+in a terminal. `--force` does not stand in for `--yes`. If every target is `current`, nothing
+is asked or written.
+
+### After an upgrade
+
+The installed skill carries the version number, so an upgrade of GenMaster makes your copy
+differ. GenMaster does not warn you. Check and replace it, with the same `--agent` choice as
+before:
+
+```bash
+genmaster skill --dry-run
+genmaster skill --force --yes
+```
+
+The check shows the old copy like this, with paths shortened:
+
+```console
+$ genmaster skill --dry-run
+[...]
+◇ Targets
+  would_replace copy  ~/.agents/skills/genmaster
+  current symlink     ~/.claude/skills/genmaster
+  points to           ~/.agents/skills/genmaster
+◆ GenMaster · Skill
+  Dry run — nothing was executed.
+```
+
+> [!WARNING]
+> `--force` deletes the old target and keeps no backup. Any edits or extra files in it are
+> lost.
+
+No command uninstalls the skill. Delete the folders listed above.
+
 ## genmaster workspace
 
 <!-- cli: genmaster workspace -->
@@ -56,3 +207,18 @@ genmaster workspace
 ```
 
 <!-- /cli -->
+
+Shows which workspace a command run here would use, whether it exists and how many projects it
+holds. It creates nothing and exits 0 even when there is no workspace.
+
+```console
+$ genmaster workspace
+◆ GenMaster · Workspace
+
+◇ Workspace
+  Root      ~/caffeine-review/genmaster
+  Exists    yes
+  Projects  1
+```
+
+With `--output jsonl` the fields are `workspace_root`, `exists` and `project_count`.

@@ -1,0 +1,197 @@
+# Files and run records
+
+Everything GenMaster keeps is in the workspace folder, as files you can read. This page lists
+them, says which you may edit and shows how to read what was sent and what came back.
+
+## The workspace
+
+This is the workspace of the [tutorial](../tutorial.md) after its production run and two sample
+runs, with some repeated files left out:
+
+```text
+genmaster/.gitignore
+genmaster/plans/2130513bea4d4a9f.jsonl
+[...]
+genmaster/projects/review/.genmaster.lock
+genmaster/projects/review/compare/20261223-141925/compare_manifest.json
+genmaster/projects/review/compare/20261223-141925/comparison.xlsx
+[...]
+genmaster/projects/review/inputs/sample_sets/pilot/sample_set.yaml
+genmaster/projects/review/inputs/sample_sets/pilot/subset.csv
+genmaster/projects/review/inputs/source.csv
+genmaster/projects/review/project.yaml
+[...]
+genmaster/projects/review/recipes/v2/recipe.yaml
+genmaster/projects/review/recipes/v2/schema.json
+genmaster/projects/review/recipes/v2/system_prompt.txt
+[...]
+genmaster/projects/review/runs/v2-production-20261223-141915/.genmaster.lock
+genmaster/projects/review/runs/v2-production-20261223-141915/events.jsonl
+[...]
+genmaster/projects/review/runs/v2-production-20261223-141915/frozen/v2/prompts/system_prompt.txt
+genmaster/projects/review/runs/v2-production-20261223-141915/frozen/v2/recipe.yaml
+genmaster/projects/review/runs/v2-production-20261223-141915/frozen/v2/schema/schema.json
+genmaster/projects/review/runs/v2-production-20261223-141915/jobs.jsonl
+genmaster/projects/review/runs/v2-production-20261223-141915/run.json
+genmaster/projects/review/runs/v2-production-20261223-141915/run.log
+[...]
+```
+
+A project may also have `.env`, and a Gemini batch run has a `batch/` folder.
+
+> [!IMPORTANT]
+> The workspace holds your key, a full copy of your data and every answer, all in plain text.
+> A run keeps every column of each row, including columns that were not sent. Keep the
+> workspace private.
+
+## What you may edit
+
+| File | What it holds | Edit it? | If you change or delete it |
+| --- | --- | --- | --- |
+| `.gitignore` | Rules that keep keys, data, runs and previews out of Git. Written once, never replaced. | Yes | Removing a rule can commit your key or data. |
+| `plans/ID.jsonl` | One saved preview, and whether it was applied. | No | A deleted preview cannot be applied or looked up by its ID. |
+| `project.yaml` | The project's [settings](settings.md). | Yes | Unknown keys are dropped at the next update. A syntax error in one file stops `project list` for all. |
+| `.env` | Keys, one `NAME=value` per line. | Yes | A removed key has to be set again. |
+| `inputs/source.csv` | The project's copy of your data. | With care | Read the notes below this table. |
+| `sample_set.yaml` | The seed, the chosen row positions and a fingerprint of the data. | No | The set chooses other rows or cannot be read. |
+| `subset.csv` | A copy of the chosen rows, for you to read. | No | Sample runs take rows from `source.csv`, so an edit here changes nothing. |
+| `recipes/NAME/` | `recipe.yaml`, prompt files and schema. | Yes | Later runs use the change. An unknown key in `recipe.yaml` is refused. |
+| `run.json` | The run's name, type, recipe, data fingerprint and first approval. | No | The run can no longer be read. |
+| `jobs.jsonl` | One line for each row the run froze, with every column. | No | The run can no longer be read or resumed. |
+| `events.jsonl` | Every request, answer and decision. | No | Answers are lost, or the run is refused. |
+| `frozen/` | The recipe, prompts and schema the run used. | No | `status`, `inspect`, `export` and `resume` refuse the run. |
+| `run.log` | A readable log, in local time. | No need | Only the log is lost. |
+| `exports/` | The files made by [export](../how-to/export.md). | Yes | Nothing else depends on them. Export again. |
+| `compare/` | Comparison workbooks and a manifest for each. | Yes | Nothing else depends on them. |
+| `.genmaster.lock` | Stops two commands writing at once. It stays after a run. | No | Never delete it to get past a lock error. |
+
+Changing `source.csv` affects later runs only, since each run has its own rows. It also has
+these effects:
+
+- Sample sets made from the old data are refused.
+- Previews of new runs saved before the change are refused.
+- A recipe that names a column you renamed or removed can send rows without that column or its
+  file. Keep the column names your recipes use.
+
+You edit this file to add rows to a project made with `--column` or `--empty-source`.
+
+Two other files can appear in a run folder. `.genmaster.stop` exists while `run stop` is
+waiting. `events.jsonl.torn-DATE-TIME` is a kept copy of a damaged last line.
+
+`run.json` is written when the run is made and never changed. Labels, later approvals and anything
+else that happens to the run go to `events.jsonl`, so the `label`, `execution_mode` and
+`execution_stop` in `run.json` can be out of date. Ask
+[`run status`](../commands/run.md#genmaster-run-status) for the current state.
+
+## Saved previews
+
+A preview made with `--dry-run` is one file in `plans/`, named by its ID. Its first line is a
+`previewed` record with the command, its arguments, a fingerprint of what would be sent and the
+preview itself. Applying it adds an `applied` record with the time and the run folders. That
+record is why an ID sends only once. See [Preview, run and resume](../how-to/run.md).
+
+## events.jsonl
+
+The file is the truth about a run. GenMaster works out each row's state from it, and only adds
+lines. Each line is one JSON object with these keys:
+
+| Key | What it is |
+| --- | --- |
+| `format` | Format number of the record, `1`. |
+| `seq` | Line number in the log, from 1 with no gaps. |
+| `event` | The type, listed below. |
+| `recorded_at` | Time in UTC. |
+| `run_name`, `job_id`, `attempt_id` | What the event belongs to. `null` where it is the whole run. |
+| `key` | Extra identifier for some records, otherwise `null`. |
+| `origin` | `runtime`, or `converted` for a run converted from an older layout. |
+| `data` | Fields for that type. |
+
+| `event` | Written when | Fields in `data` |
+| --- | --- | --- |
+| `execution_started` | The first execution begins. | `at`, `execution_fingerprint` |
+| `execution_finished` | An execution reaches its end. Absent if it was killed. | `execution_stop` |
+| `attempt_allocated` | An attempt is opened. | none |
+| `prepared` | The request is built, before it is sent. | `system_instruction`, `request_text`, `file_parts`, `model`, `parameters`, `extra_body` and more |
+| `dispatched` | Just before each call to the provider. | `ordinal`; `retry` from the second call on |
+| `response_received` | A reply arrives, before it is checked. | `raw_response`, `provider_outcome`, `provider_report` |
+| `finished` | The attempt ends. | `report`, `parsed_output`, `extraction` |
+| `recovered` | An interrupted attempt is closed by a later command. | `report` |
+| `accepted` | You accept an attempt. | `reason` |
+| `skipped` | You skip a row. | `reason` |
+| `approval_recorded` | A later approval is recorded. | `approval` |
+| `label_changed` | You label the run. | `label` |
+| `export_settings_changed` | Export columns are saved. | `source_columns`, `generated_columns`, `column_order`, `display_names` |
+| `tail_truncated` | A damaged last line was cut. | `backup`, `bytes` |
+| `execution_mode_changed` | A run changes between batch and ordinary sending. | `execution_mode` |
+| `batch_request_prepared`, `batch_upload_recorded`, `batch_uploads_selected`, `batch_collection_bound`, `batch_state_changed`, `batch_abandoned`, `batch_cleanup_recorded` | Steps of a [Gemini batch](../how-to/batch.md). | Batch details |
+| `converted_job_state`, `storage_converted` | An older run was converted. | Conversion details |
+
+Each `dispatched` line is one call to the provider. Count these, not rows or attempts, when you
+want to know how many requests were made.
+
+### One row from start to finish
+
+These are the lines for job `0004` of the tutorial run. The `prepared` line, which holds the
+whole request, is left out here:
+
+```json
+{"format": 1, "seq": 14, "event": "attempt_allocated", "recorded_at": "2026-12-23T14:19:16.230444Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {}}
+[...]
+{"format": 1, "seq": 17, "event": "dispatched", "recorded_at": "2026-12-23T14:19:16.244382Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"ordinal": 1}}
+{"format": 1, "seq": 19, "event": "response_received", "recorded_at": "2026-12-23T14:19:16.463320Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"raw_response": "{\"decision\": \"include\", \"reason\": \"Adult trial with placebo.\"}", "provider_outcome": {"kind": "completed", "status": "completed", "detail": null, "response_id": "demo-v2-4"}, "provider_report": {"served_model": "gemini-3.1-flash-lite", "usage": {"input_tokens": 198, "output_tokens": 15, "reasoning_tokens": 0}}}}
+{"format": 1, "seq": 21, "event": "finished", "recorded_at": "2026-12-23T14:19:16.465285Z", "run_name": "v2-production-20261223-141915", "job_id": "0004", "attempt_id": "attempt_001", "key": null, "origin": "runtime", "data": {"report": {"ok": true, "structured_output": true}, "parsed_output": {"decision": "include", "reason": "Adult trial with placebo."}, "extraction": {"step": "direct", "attempts": [{"step": "direct", "error": null}]}}}
+```
+
+The gaps in `seq` are other rows being handled at the same time.
+
+The `prepared` record shows what GenMaster intended to send. It does not prove that the
+provider received or accepted it. Attached files are recorded by path, type and a hash taken
+when the request was prepared, not by their contents.
+
+## Read a prompt and an answer
+
+Run these with [`jq`](https://jqlang.org) from the run folder. The path of the run folder is in
+the output of `run status --output jsonl` and at the end of each run.
+
+The text sent for one row, apart from the instructions:
+
+```console
+$ jq -r 'select(.event=="prepared" and .job_id=="0004") | .data.request_text' events.jsonl
+<TITLE>
+Caffeine and reaction time (p = 0.051)
+</TITLE>
+
+<ABSTRACT>
+18 adults completed a reaction-time task after caffeine or placebo. Caffeine shortened responses (p = 0.051), a result we describe as approaching significance.
+</ABSTRACT>
+```
+
+Use `.data.system_instruction` for the instructions. The answer exactly as it came back:
+
+```console
+$ jq -r 'select(.event=="response_received" and .job_id=="0004") | .data.raw_response' events.jsonl
+{"decision": "include", "reason": "Adult trial with placebo."}
+```
+
+Every error in the run, one line each:
+
+```bash
+jq -r 'select(.event=="finished" and .data.report.ok==false)
+  | "\(.job_id) \(.data.report.error)"' events.jsonl
+```
+
+A row with several attempts prints once for each. Add `.attempt_id` to tell them apart.
+[`run inspect --job`](../commands/run.md#genmaster-run-inspect) summarises the attempts but
+does not print the answer text.
+
+## Damaged or incomplete last lines
+
+A crash or a full disk can leave the last line of `events.jsonl` half written. GenMaster treats
+a line as recorded only once it is complete on disk. Reading commands ignore a broken last line
+and report `evidence_warning` in their JSONL output. The next command that changes the run cuts
+the line, keeps its bytes as `events.jsonl.torn-DATE-TIME` and records `tail_truncated`. You do
+not need to do anything.
+
+Damage anywhere else in `events.jsonl`, or in `jobs.jsonl`, stops reading, spending and
+export. GenMaster does not guess. Keep a copy of the run folder before you touch it, and see
+[Errors and fixes](errors.md#a-damaged-run) for the one repair that is documented.
