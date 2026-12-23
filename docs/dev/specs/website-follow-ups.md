@@ -6,11 +6,6 @@ history (`git log --diff-filter=D --name-only -- docs/`).
 
 ## Website
 
-- **`DESIGN.md` and `.impeccable/` describe an earlier page.** They record the "coding sheet"
-  look. The published page uses a different one, which so far is described only in the
-  comments of `site/style.css`: shades of Deep Ai on near-white, Archivo and STIX Two Text, dark
-  windows for software, a white sheet for the reader's spreadsheet, orange for handwriting and
-  the logo.
 - **Not tested in Safari or Firefox, or with a screen reader.** Checks so far used Chrome with
   simulated scrolling, at widths from 320 to 1920 pixels and with reduced motion.
 - **Two sections are taller than a 1280×800 window:** the prompt comparison and the errors
