@@ -56,7 +56,7 @@ You can leave rows for later. If you send four rows of twelve, the other eight s
 and you can send them tomorrow. If your computer stops halfway, the finished rows are still
 finished. [Preview, run, stop and resume](how-to/run.md) covers this.
 
-A **sample run** is the same thing over a sample set. It exists to compare recipes, so it cannot
+A **sample set** is a fixed selection of rows, and a **sample run** is a run over one. It exists to compare recipes, so it cannot
 be resumed or exported.
 
 ## Preview first, then approve

@@ -158,9 +158,18 @@ about that.
 The schema has checked that every decision is one of the three allowed words. It cannot check
 that the decision is right. That is your part.
 
-If you change the instructions now, make a second recipe and start a new run with it. The four
-answers you have belong to the recipe that produced them.
-[Compare recipes](how-to/compare.md) shows how to test the two side by side.
+If you want to change the instructions now, save them as a new file and put them in a copy of the
+recipe:
+
+```bash
+genmaster recipe duplicate review v2 v3
+genmaster recipe update review v3 --prompt-instructions screen-v3.txt
+genmaster run start review --recipe v3 --limit 4 --dry-run
+```
+
+The new run sends the four papers again, and you pay for them again. Do not resume `screening` for
+this, because it keeps the old instructions.
+[Compare recipes on a sample](how-to/compare.md) shows how to test two versions side by side.
 
 ## Run the rest and export
 

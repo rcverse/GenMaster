@@ -10,6 +10,10 @@ fail four of them.
 
 ## Find out what failed
 
+`genmaster run list review` names your runs and shows their state. Rows counted as `pending` were
+never sent. If many are pending, the run may have stopped after
+[ten failures in a row](run.md#when-ten-rows-fail-in-a-row).
+
 ```console
 $ genmaster run inspect review screening
 [...]
@@ -59,6 +63,11 @@ A request that got no answer has no such record.
 
 A run keeps its own copy of the recipe, so editing the recipe does not change what a resume
 sends.
+
+> [!IMPORTANT]
+> A new run sends every row again, including rows that already have answers, and you can pay for
+> them again. To send only the failed rows with a corrected recipe, make a project from a CSV that
+> holds only those rows.
 
 ## Send the failed rows again
 

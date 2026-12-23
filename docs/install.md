@@ -32,15 +32,18 @@ In a folder that holds your CSV file and a text file with your instructions, run
 genmaster setup
 ```
 
-It asks for your data, the columns to send, the instructions, the model and the key, and saves the
-answers as a project and a recipe. It sends nothing. When it finishes it prints the command that
+It asks for a project name, your data, the instructions, the columns to send and the key, and saves
+the answers as a project and a recipe. Tick columns with the space bar. It uses Google Gemini and a
+default model unless you answer yes to `Customize generation settings?`, which is where you choose
+another. It sends nothing. When it finishes it prints the command that
 previews a first run. This is the quickest way to start with your own data.
 
 The rest of this page does the same with ordinary commands, so you can see each part.
 
 ## Set up with commands
 
-Make a folder with two rows of data and one line of instructions:
+Start somewhere other than the folder where you ran `setup`, because GenMaster would use the
+workspace it finds there. Make a folder with two rows of data and one line of instructions:
 
 ```bash
 mkdir genmaster-demo
@@ -95,7 +98,9 @@ Replace `ID` with the one from your preview:
 genmaster run apply --id ID --yes
 ```
 
-The result names the run. Use that name in place of `RUN`:
+If the result shows `failed_request`, for example because of a wrong key, see
+[Deal with failed rows](how-to/failures.md). Otherwise it names the run. Use that name in place of
+`RUN`:
 
 ```bash
 genmaster run export papers RUN

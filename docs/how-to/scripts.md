@@ -78,6 +78,31 @@ $ ./screen.sh
 Not every row has an answer. Look at run summary-production-20261223-142906.
 ```
 
+## Run it every night
+
+The script above works once, because `project create` refuses a name that exists. A project also
+never picks up later changes to your CSV. So give each night its own project. Name it by date and use
+that name wherever the script says `papers`:
+
+```bash
+project="papers-$(date +%F)"
+```
+
+This also protects you. If the job starts twice on one day, the second start is refused before
+anything is sent. Give each night's project only the rows you want sent, since every row in it is sent
+and may be paid for.
+
+`cron` starts jobs in your home folder with very few settings. At the top of the script, go to its own
+folder and say where the programs are:
+
+```bash
+cd "$(dirname "$0")"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+```
+
+`command -v genmaster` and `command -v jq` print where yours are. The key has to reach the job too, for
+example from a file that only you can read. See [Keys in CI](#keys-in-ci).
+
 ## Global options
 
 Put these before the command. `genmaster run list papers --output jsonl` is a usage error.

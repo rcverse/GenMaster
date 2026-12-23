@@ -21,7 +21,9 @@ To see which rows were picked, open `subset.csv` in the folder the command print
 
 ## Preview and run
 
-Name every recipe you want to compare:
+These commands compare two recipes called `v1` and `v2`. To make a second version of a recipe, see
+[Keep two versions side by side](recipe.md#keep-two-versions-side-by-side). Name every recipe you
+want to compare:
 
 ```console
 $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-run

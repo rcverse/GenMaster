@@ -11,7 +11,8 @@ GenMaster sends requests only to the provider named in the recipe. Each request 
 - the columns the recipe lists, and no others;
 - the schema, if the recipe has one;
 - the files named in that row's attachment columns;
-- the model settings, and any extras you added.
+- the model settings, and any
+  [extra request fields](how-to/provider.md#pass-other-fields-with-extras) you added.
 
 The preview lists the columns, the service and the settings. It does not print the rows
 themselves, so look at your data before you choose the columns.
