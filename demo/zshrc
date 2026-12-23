@@ -1,0 +1,36 @@
+# The recording shell. setup.sh installs this as $ROOT/.zdot/.zshrc and render.sh points
+# ZDOTDIR at it, so no personal configuration, alias or history reaches a recording.
+cd "${${(%):-%x}:A:h:h}"
+export PATH="$PWD/bin:/opt/homebrew/bin:/usr/bin:/bin" GEMINI_API_KEY=demo-key
+HISTFILE=/dev/null
+setopt interactive_comments extended_glob
+
+# The prompt is the folder's own name. Commands take the theme's accent (ruri on light,
+# hanada on dark), options a sage, comments a quiet italic.
+if [[ $DEMO_THEME == dark ]]; then
+  accent='#2792C3' option='#A9CDA4' quiet='#8C8984' glob='#E3C98E'
+else
+  accent='#1E50A2' option='#4F7A47' quiet='#8C8984' glob='#8C6D1F'
+fi
+PROMPT="%F{$accent}%1~%f %F{$quiet}❯%f "
+source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+ZSH_HIGHLIGHT_STYLES[command]="fg=$accent,bold"
+ZSH_HIGHLIGHT_STYLES[precommand]="fg=$accent,bold"
+ZSH_HIGHLIGHT_STYLES[unknown-token]='none'
+ZSH_HIGHLIGHT_STYLES[single-hyphen-option]="fg=$option"
+ZSH_HIGHLIGHT_STYLES[double-hyphen-option]="fg=$option"
+ZSH_HIGHLIGHT_STYLES[path]='none'
+ZSH_HIGHLIGHT_STYLES[globbing]="fg=$glob"
+ZSH_HIGHLIGHT_STYLES[comment]="fg=$quiet,italic"
+
+# After each command: put the newest saved preview's ID on the clipboard for `Paste`,
+# and give the first production run the label "screening" so later commands can name it.
+precmd() {
+  local plan run
+  plan="$(command ls -t genmaster/plans 2>/dev/null | head -1)"
+  [[ -n $plan ]] && print -rn -- "${plan%.jsonl}" | pbcopy
+  run="$(command ls genmaster/projects/review/runs 2>/dev/null | grep -- '-production-' | head -1)"
+  if [[ -n $run && ! -e .labelled ]]; then
+    genmaster --output jsonl --no-input run label review "$run" screening >/dev/null && touch .labelled
+  fi
+}

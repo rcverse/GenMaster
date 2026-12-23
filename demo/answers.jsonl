@@ -1,0 +1,24 @@
+{"version": "v1", "id": "1", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Adult caffeine trial."}}
+{"version": "v1", "id": "2", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Adult coffee and productivity."}}
+{"version": "v1", "id": "3", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "Animal study."}}
+{"version": "v1", "id": "4", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Caffeine versus placebo in adults."}}
+{"version": "v1", "id": "5", "source": "scripted for rehearsal", "answer": {"decision": "maybe", "reason": "Relevant reviews; check them."}}
+{"version": "v1", "id": "6", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "Participants are not adults."}}
+{"version": "v1", "id": "7", "source": "scripted for rehearsal", "answer": {"decision": "maybe", "reason": "Coffee, but outcome unclear."}}
+{"version": "v1", "id": "8", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Caffeine and attention in adults."}}
+{"version": "v1", "id": "9", "source": "scripted for rehearsal", "answer": {"decision": "maybe", "reason": "Coffee involved; relevance unclear."}}
+{"version": "v1", "id": "10", "source": "scripted for rehearsal", "answer": {"decision": "maybe", "reason": "Linked to an included trial."}}
+{"version": "v1", "id": "11", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Attention outcomes in adults."}}
+{"version": "v1", "id": "12", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Randomised caffeine trial."}}
+{"version": "v2", "id": "1", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Adult RCT with placebo."}}
+{"version": "v2", "id": "2", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "A study of one person."}}
+{"version": "v2", "id": "3", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "Animal study."}}
+{"version": "v2", "id": "4", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Adult trial with placebo."}}
+{"version": "v2", "id": "5", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "A review, not a study."}}
+{"version": "v2", "id": "6", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "Participants are not adults."}}
+{"version": "v2", "id": "7", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "Outcome is poster visits."}}
+{"version": "v2", "id": "8", "source": "scripted for rehearsal", "answer": {"decision": "maybe", "reason": "Observational; no control group."}}
+{"version": "v2", "id": "9", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "Outcome is acceptance, not cognition."}}
+{"version": "v2", "id": "10", "source": "scripted for rehearsal", "answer": {"decision": "exclude", "reason": "A correction, not a study."}}
+{"version": "v2", "id": "11", "source": "scripted for rehearsal", "answer": {"decision": "maybe", "reason": "Nobody actually had caffeine."}}
+{"version": "v2", "id": "12", "source": "scripted for rehearsal", "answer": {"decision": "include", "reason": "Randomised adult trial."}}

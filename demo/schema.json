@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "decision": {"type": "string", "enum": ["include", "exclude", "maybe"]},
+    "reason": {"type": "string"}
+  },
+  "required": ["decision", "reason"],
+  "additionalProperties": false
+}
