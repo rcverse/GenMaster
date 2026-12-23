@@ -116,9 +116,27 @@ and its answer in full.
 
 If the answers are good, [run the rest](run.md).
 
-If they are not, change the instructions and start a new run. A run keeps the recipe it began with, so
-resuming this one would use the old instructions. [Edit a recipe](recipe.md#change-a-recipe-safely) shows how,
-and [Compare recipes](compare.md) tests two versions on the same rows.
+## If the answers are wrong
+
+An answer can pass every check and still be wrong. Then the instructions need to change. Save them as
+a new file and put them in a copy of the recipe:
+
+```bash
+genmaster recipe duplicate review v2 v3
+genmaster recipe update review v3 --prompt-instructions screen-v3.txt
+```
+
+Then try the same rows again:
+
+```bash
+genmaster run start review --recipe v3 --limit 4 --dry-run
+```
+
+This makes a new run, so you pay for the four rows again. Do not resume the first run for this, because
+a run keeps the instructions it began with. You can leave that run as it is. Its unsent rows cost
+nothing.
+
+[Compare recipes](compare.md) tests two versions side by side on the same rows.
 
 ## See one finished request
 

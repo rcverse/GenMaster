@@ -10,9 +10,9 @@ Only `sample run` can send data or cost money. The other commands read and write
 
 <!-- cli: genmaster sample-set create -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A sample set, with the chosen rows and seed. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A sample set, with the chosen rows and seed. | Yes. |
 
 ```text
 genmaster sample-set create PROJECT NAME [OPTIONS]
@@ -51,9 +51,9 @@ with the rows themselves, to `projects/PROJECT/inputs/sample_sets/NAME/`.
 
 <!-- cli: genmaster sample-set list -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster sample-set list PROJECT
@@ -75,9 +75,9 @@ Prints the name, the way the rows were chosen and the number of rows for each se
 
 <!-- cli: genmaster sample-set show -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster sample-set show PROJECT NAME
@@ -101,9 +101,9 @@ Prints the number of rows and where the files are. To see which rows were chosen
 
 <!-- cli: genmaster sample run -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| Yes, the sample's rows, once per recipe, after approval. With `--dry-run`, no. | Yes. | One run per recipe, and a comparison for two or more. With `--dry-run`, only a saved preview. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| Yes, the sample's rows, once per recipe, after approval. With `--dry-run`, no. | Yes. | One run per recipe, and a comparison for two or more. With `--dry-run`, only a saved preview. | Yes. |
 
 ```text
 genmaster sample run PROJECT [OPTIONS]
@@ -150,9 +150,9 @@ Some things work differently from a production run:
 
 <!-- cli: genmaster sample compare -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A new folder under `compare/`, with the workbook and a list of its runs. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A new folder under `compare/`, with the workbook and a list of its runs. | Yes. |
 
 ```text
 genmaster sample compare PROJECT [OPTIONS]

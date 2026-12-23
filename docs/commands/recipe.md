@@ -14,9 +14,9 @@ create another under a new name.
 
 <!-- cli: genmaster recipe create -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A recipe folder, with copies of your prompt and schema files. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A recipe folder, with copies of your prompt and schema files. | Yes. |
 
 ```text
 genmaster recipe create PROJECT NAME [OPTIONS]
@@ -87,9 +87,9 @@ described in [Project and recipe settings](../reference/settings.md).
 
 <!-- cli: genmaster recipe list -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster recipe list PROJECT
@@ -111,9 +111,9 @@ Prints each recipe's name, prompt mode, model and whether its answers are struct
 
 <!-- cli: genmaster recipe show -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster recipe show PROJECT NAME
@@ -137,9 +137,9 @@ prompt or schema.
 
 <!-- cli: genmaster recipe update -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | The recipe folder. Existing runs keep their copy. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The recipe folder. Existing runs keep their copy. | Yes. |
 
 ```text
 genmaster recipe update PROJECT NAME [OPTIONS]
@@ -222,9 +222,9 @@ runs keep the recipe they started with.
 
 <!-- cli: genmaster recipe duplicate -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A new recipe folder. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A new recipe folder. | Yes. |
 
 ```text
 genmaster recipe duplicate PROJECT SOURCE TARGET
@@ -249,9 +249,9 @@ target must not exist. A source recipe that would no longer pass the checks is n
 
 <!-- cli: genmaster recipe configure -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | The recipe folder, once you confirm. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The recipe folder, once you confirm. | No. It asks questions at a terminal. |
 
 ```text
 genmaster recipe configure PROJECT NAME

@@ -16,9 +16,9 @@ Starts a new run: sends some or all of a project's rows through a recipe.
 
 <!-- cli: genmaster run start -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | A run folder. With `--dry-run`, only a saved preview. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | A run folder. With `--dry-run`, only a saved preview. | Yes. |
 
 ```text
 genmaster run start PROJECT [OPTIONS]
@@ -63,9 +63,9 @@ Carries out the preview that a `--dry-run` saved, exactly as it was shown.
 
 <!-- cli: genmaster run apply -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| Yes, the rows in the preview, after approval. With `--dry-run`, no. | Yes. | The run or attempts in the preview, and a record that it was applied. With `--dry-run`, nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| Yes, the rows in the preview, after approval. With `--dry-run`, no. | Yes. | The run or attempts in the preview, and a record that it was applied. With `--dry-run`, nothing. | Yes. |
 
 ```text
 genmaster run apply [OPTIONS]
@@ -104,9 +104,9 @@ Reads a run: which rows need attention, every attempt of one row, or the answers
 
 <!-- cli: genmaster run inspect -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster run inspect PROJECT RUN [OPTIONS]
@@ -146,9 +146,9 @@ Shows one run's state, without contacting your provider.
 
 <!-- cli: genmaster run status -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster run status PROJECT RUN [OPTIONS]
@@ -183,9 +183,9 @@ Lists every run of a project except its sample runs.
 
 <!-- cli: genmaster run list -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster run list PROJECT
@@ -211,9 +211,9 @@ Gives a run a short name that you can use in other commands.
 
 <!-- cli: genmaster run label -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | The label, into the run. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The label, into the run. | Yes. |
 
 ```text
 genmaster run label PROJECT RUN LABEL
@@ -241,9 +241,9 @@ Sends more of an existing run, with the recipe that was copied into that run.
 
 <!-- cli: genmaster run resume -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | New attempts, into the same run. With `--dry-run`, only a saved preview. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | New attempts, into the same run. With `--dry-run`, only a saved preview. | Yes. |
 
 ```text
 genmaster run resume PROJECT RUN [OPTIONS]
@@ -294,9 +294,9 @@ Stops a run that another terminal, or the background, is sending. It works like 
 
 <!-- cli: genmaster run stop -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A short-lived request to stop. The terminal that is sending saves the answers. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A short-lived request to stop. The terminal that is sending saves the answers. | Yes. |
 
 ```text
 genmaster run stop PROJECT RUN
@@ -325,9 +325,9 @@ Guides you through a run's pending and failed rows, one question at a time.
 
 <!-- cli: genmaster run resolve -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| Only if you choose to send a row again, after approval. | Only if you choose to send a row again. | Your choices, any new attempts and, if you ask, an export. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| Only if you choose to send a row again, after approval. | Only if you choose to send a row again. | Your choices, any new attempts and, if you ask, an export. | No. It asks questions at a terminal. |
 
 ```text
 genmaster run resolve PROJECT [RUN]
@@ -355,9 +355,9 @@ Makes one attempt the chosen answer for a row.
 
 <!-- cli: genmaster run accept -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Your choice and reason, into the run. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Your choice and reason, into the run. | Yes. |
 
 ```text
 genmaster run accept PROJECT RUN JOB ATTEMPT [OPTIONS]
@@ -392,9 +392,9 @@ Leaves a row out of the run and its export.
 
 <!-- cli: genmaster run skip -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Your choice and reason, into the run. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Your choice and reason, into the run. | Yes. |
 
 ```text
 genmaster run skip PROJECT RUN JOB [OPTIONS]
@@ -427,9 +427,9 @@ Writes the answers beside your source columns into a new file.
 
 <!-- cli: genmaster run export -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A new file in the run's `exports/` folder. With `--save-override`, also the column choices, into the run. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A new file in the run's `exports/` folder. With `--save-override`, also the column choices, into the run. | Yes. |
 
 ```text
 genmaster run export PROJECT RUN [OPTIONS]
@@ -467,9 +467,9 @@ Takes a CSV and recipe settings in one command, and makes a project, a recipe an
 
 <!-- cli: genmaster run one-shot -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | A project, a recipe and a run. With `--dry-run`, only a saved preview. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | A project, a recipe and a run. With `--dry-run`, only a saved preview. | Yes. |
 
 ```text
 genmaster run one-shot [OPTIONS]
@@ -546,9 +546,9 @@ Asks Google for the results of a Gemini batch run, and saves them in the run.
 
 <!-- cli: genmaster run batch-collect -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The answers, into the run. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The answers, into the run. | Yes. |
 
 ```text
 genmaster run batch-collect PROJECT RUN [OPTIONS]

@@ -5,6 +5,7 @@
 #         can stand alone in a table
 # cost    whether a provider may charge for it, in the same way
 # writes  what changes on disk
+# person  present when the command asks questions and so needs a person at a terminal
 # example the smallest real command, using the caffeine review of docs/tutorial.md
 
 # The order of docs/reference/commands.md: the six steps of the job, with what surrounds them.
@@ -146,6 +147,7 @@ does = "Work through pending and failed rows, one question at a time."
 sends = "Only if you choose to send a row again, after approval."
 cost = "Only if you choose to send a row again."
 writes = "Your choices, any new attempts and, if you ask, an export."
+person = true
 example = "genmaster run resolve review screening"
 
 [commands."genmaster"]
@@ -160,6 +162,7 @@ does = "Guide you through a project, a first recipe and its key."
 sends = "No."
 cost = "No."
 writes = "A project and, if you choose, a recipe and the key in its `.env`."
+person = true
 example = "genmaster setup"
 
 [commands."skill"]
@@ -223,6 +226,7 @@ does = "Change one group of project settings by answering questions."
 sends = "No."
 cost = "No."
 writes = "The project's `project.yaml`, or its `.env` for the API key."
+person = true
 example = "genmaster project configure review"
 
 [commands."recipe create"]
@@ -268,6 +272,7 @@ does = "Create or edit a recipe by answering questions."
 sends = "No."
 cost = "No."
 writes = "The recipe folder, once you confirm."
+person = true
 example = "genmaster recipe configure review v2"
 
 [commands."sample-set create"]

@@ -96,8 +96,12 @@ def _table(head: str, meaning: str, rows: list[tuple[str, str]]) -> list[str]:
     return ["", *(f"| {left} | {right.replace('|', chr(92) + '|')} |" for left, right in cells)]
 
 
-def _facts(path: str) -> dict[str, str]:
+def _facts(path: str) -> dict[str, Any]:
     return FACTS["commands"][path if path == "genmaster" else path.removeprefix("genmaster ")]
+
+
+def _script(facts: dict[str, Any]) -> str:
+    return "No. It asks questions at a terminal." if facts.get("person") else "Yes."
 
 
 def _options(command: Any) -> list[Any]:
@@ -126,8 +130,9 @@ def block(path: str, command: Any) -> str:
         named = [a.name.upper() if a.required else f"[{a.name.upper()}]" for a in arguments]
         usage = " ".join([path, *named, *(["[OPTIONS]"] if options else [])])
     lines = [
-        "| Sends data | Can cost money | Writes |", "| --- | --- | --- |",
-        f"| {facts['sends']} | {facts['cost']} | {facts['writes']} |",
+        "| Sends data | Can cost money | Writes | Works in a script |",
+        "| --- | --- | --- | --- |",
+        f"| {facts['sends']} | {facts['cost']} | {facts['writes']} | {_script(facts)} |",
         "", "```text", usage, "```", "", "```bash", facts["example"], "```"]
     if arguments:
         lines += _table("Argument", "What it is", [
@@ -157,12 +162,15 @@ def command_list() -> str:
     for step in FACTS["steps"]:
         lines += ["", f"## {step['name']}", "", step["about"]]
         lines += [
-            "", "| Command | What it does | Sends data | Can cost money |",
-            "| --- | --- | --- | --- |"]
+            "", "| Command | What it does | Sends rows, can cost | Changes files | In a script |",
+            "| --- | --- | --- | --- | --- |"]
         for name in step["commands"]:
             path, facts = f"genmaster {name}", FACTS["commands"][name]
-            sends, cost = (facts[key].split(".")[0].split(",")[0] for key in ("sends", "cost"))
-            lines.append(f"| [`{path}`]({_home(path)}) | {facts['does']} | {sends} | {cost} |")
+            cells = [
+                f"[`{path}`]({_home(path)})", facts["does"], re.split(r"[.,]", facts["sends"])[0],
+                "No" if facts["writes"].startswith("Nothing") else "Yes",
+                _script(facts).split(".")[0]]
+            lines.append(f"| {' | '.join(cells)} |")
     return "\n".join(lines).strip()
 
 

@@ -11,9 +11,9 @@ have paid for.
 
 <!-- cli: genmaster project create -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A project folder and, if missing, the workspace `.gitignore`. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A project folder and, if missing, the workspace `.gitignore`. | Yes. |
 
 ```text
 genmaster project create NAME [OPTIONS]
@@ -48,9 +48,9 @@ of version control. An existing `.gitignore` is left alone.
 
 <!-- cli: genmaster project list -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster project list
@@ -69,9 +69,9 @@ is listed with its problem.
 
 <!-- cli: genmaster project show -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster project show PROJECT
@@ -95,9 +95,9 @@ production runs and five recent sample runs.
 
 <!-- cli: genmaster project update -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | The project's `project.yaml`. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The project's `project.yaml`. | Yes. |
 
 ```text
 genmaster project update PROJECT [OPTIONS]
@@ -146,9 +146,9 @@ and recipe settings](../reference/settings.md).
 
 <!-- cli: genmaster project reset -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Deletes the `runs/` and `compare/` folders, with every answer in them. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Deletes the `runs/` and `compare/` folders, with every answer in them. | Yes. |
 
 ```text
 genmaster project reset PROJECT [OPTIONS]
@@ -176,9 +176,9 @@ needs `--force`.
 
 <!-- cli: genmaster project remove -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Deletes the project folder, with its data, recipes, key and answers. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Deletes the project folder, with its data, recipes, key and answers. | Yes. |
 
 ```text
 genmaster project remove PROJECT [OPTIONS]
@@ -214,9 +214,9 @@ hold a Gemini batch, even with `--force`. The message names the run and the comm
 
 <!-- cli: genmaster project configure -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | The project's `project.yaml`, or its `.env` for the API key. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The project's `project.yaml`, or its `.env` for the API key. | No. It asks questions at a terminal. |
 
 ```text
 genmaster project configure PROJECT [OPTIONS]

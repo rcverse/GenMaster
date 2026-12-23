@@ -14,11 +14,12 @@ with one thing.
 | [1. Bring your data](how-to/data.md) | [`project create`](commands/project.md#genmaster-project-create) | A project: your data, copied in. |
 | [2. Write a recipe](how-to/recipe.md) | [`recipe create`](commands/recipe.md#genmaster-recipe-create) | A recipe: the prompt, the columns to send, the model and its settings. |
 | [3. Connect a model](how-to/provider.md) | [`project configure`](commands/project.md#genmaster-project-configure) | A key that the recipe can use. |
-| [4. Try a few rows](how-to/try.md) | [`run start`](commands/run.md#genmaster-run-start), then [`run apply`](commands/run.md#genmaster-run-apply) | A run with a few answers, which you have read. |
-| [5. Run the rest](how-to/run.md) | [`run resume`](commands/run.md#genmaster-run-resume), then [`run apply`](commands/run.md#genmaster-run-apply) | The same run, complete. |
+| [4. Try a few rows](how-to/try.md) | [`run start --dry-run`](commands/run.md#genmaster-run-start), then [`run apply`](commands/run.md#genmaster-run-apply) | A run with a few answers, which you have read. |
+| [5. Run the rest](how-to/run.md) | [`run resume --dry-run`](commands/run.md#genmaster-run-resume), then [`run apply`](commands/run.md#genmaster-run-apply) | The same run, complete. |
 | [6. Export the answers](how-to/export.md) | [`run export`](commands/run.md#genmaster-run-export) | A file with the answers beside your rows. |
 
-Type `genmaster` before each command. `genmaster setup` does steps 1 to 3 for you by asking questions.
+Type `genmaster` before each command. [`genmaster setup`](commands/workspace.md#genmaster-setup) does
+steps 1 to 3 for you by asking questions. `--dry-run` shows a preview, and `run apply` sends it.
 
 Two things are true at every step:
 
@@ -51,6 +52,15 @@ Two things are true at every step:
 | A word you do not know | [Glossary](reference/glossary.md) |
 
 You can also type any of these into the search.
+
+## For coding agents
+
+An agent that runs GenMaster for someone reads the operating instructions first. They come with the
+program, as `genmaster skill --print`, and [For coding agents](for-agents.md) says how to reach them
+before it is installed. These pages explain the product and do not replace them.
+
+Every page is also plain Markdown at the same address, such as `how-to/run.md` for `how-to/run/`.
+[llms.txt](https://rcverse.github.io/GenMaster/llms.txt) lists them all.
 
 ## About the examples
 

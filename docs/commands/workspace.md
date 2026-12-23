@@ -8,9 +8,9 @@ every GenMaster command. None of the commands on this page sends data or costs m
 
 <!-- cli: genmaster -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. `--install-completion` writes shell completion files. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. `--install-completion` writes shell completion files. | Yes. |
 
 ```text
 genmaster [GLOBAL OPTIONS] COMMAND
@@ -64,9 +64,9 @@ code named `GenMaster` also matches.
 
 <!-- cli: genmaster setup -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | A project and, if you choose, a recipe and the key in its `.env`. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A project and, if you choose, a recipe and the key in its `.env`. | No. It asks questions at a terminal. |
 
 ```text
 genmaster setup
@@ -136,9 +136,9 @@ exits without listing what it saved. Check with `genmaster project list`.
 
 <!-- cli: genmaster skill -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | The skill, in your agent skills folders. With `--print` or `--dry-run`, nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The skill, in your agent skills folders. With `--print` or `--dry-run`, nothing. | Yes. |
 
 ```text
 genmaster skill [OPTIONS]
@@ -228,9 +228,9 @@ No command uninstalls the skill. Delete the folders listed above.
 
 <!-- cli: genmaster workspace -->
 
-| Sends data | Can cost money | Writes |
-| --- | --- | --- |
-| No. | No. | Nothing. |
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster workspace

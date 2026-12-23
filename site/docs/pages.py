@@ -30,6 +30,7 @@ FORM = re.compile(r"genmaster( [a-z-]+)*( \[?[A-Z][A-Z ]*\]?)*\n?")
 PUT_YOUR_OWN = {"ID", "RUN", "PROJECT", "RECIPE", "JOB", "ATTEMPT", "N"}
 # An option or a status in a sentence, which should not be broken over two lines.
 SHORT = re.compile(r"<code>([^\s<]{1,28})</code>")
+WORD = re.compile(r"<tr>\s*<td[^>]*>([^<]+)</td>(.*?)</tr>", re.DOTALL)
 ROW = re.compile(r"<tr>\s*<td[^>]*>(<code[^>]*>.*?)</td>(.*?)</tr>", re.DOTALL)
 SOURCE = "https://github.com/rcverse/GenMaster/blob/main/"
 LEAD = '<strong class="lead">'
@@ -140,7 +141,8 @@ def _rows(body: str, page: str, items: list[dict[str, Any]]) -> str:
     entry = next((i for i in items if i["location"] == page), None)
     taken = set(re.findall(r'id="([^"]+)"', body))
     section, title, out, at = "", "", [], 0
-    for match in re.finditer(r'<h[2-4] id="([^"]+)">(.*?)</h[2-4]>|' + ROW.pattern, body, re.DOTALL):
+    row = WORD if page == "reference/glossary/" else ROW
+    for match in re.finditer(r'<h[2-4] id="([^"]+)">(.*?)</h[2-4]>|' + row.pattern, body, re.DOTALL):
         if match[1]:
             section, title = match[1], _text(match[2]).replace("\xb6", "").strip()
             continue
