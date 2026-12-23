@@ -292,8 +292,9 @@ genmaster run skip PROJECT RUN JOB [OPTIONS]
 <!-- /cli -->
 
 Leaves a job out of the run and its export. It acts at once, even on a completed job. Always give
-a reason that is not empty. To bring the job back you have to send it again with `run resume --job
-JOB --rerun-resolved`.
+a reason that is not empty. If the job has an answer you can accept, the skip prints the `run
+accept` command that brings it back at no cost. See [Deal with failed
+rows](../how-to/failures.md#leave-a-row-out).
 
 ## genmaster run export
 

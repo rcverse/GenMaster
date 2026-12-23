@@ -112,8 +112,8 @@ def reject_owned_collisions(
         raise GenerationConfigError(
             f"extra_body keys colliding with parameters the {api_format} "
             f"adapter sets: {', '.join(collisions)}. extra_body overrides those "
-            "parameters, so the frozen run configuration and request_payload.json "
-            "would misrecord what was sent. Remove the colliding keys."
+            "parameters, so the run would not record what was really sent. "
+            "Remove the colliding keys."
         )
 
 

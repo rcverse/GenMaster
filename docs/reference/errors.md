@@ -24,12 +24,12 @@ does not make the run command fail: the run still exits 0, and the message is in
 | `This prompt needs an interactive terminal.` | Input is not a terminal. | Use a terminal, or the command's options. |
 | `Storing a key needs the user's own terminal` | The key prompt cannot run here. | Run the command it prints yourself, or set the variable. See [Connect a provider](../how-to/provider.md). |
 | `Project 'NAME' does not exist in workspace PATH.` | Wrong name or wrong workspace. | `genmaster workspace`, then `genmaster project list`. |
-| `Unexpected error: Source CSV PATH has duplicate headers` | Two columns share a name. | Rename one. |
-| `Unexpected error: Failed to read CSV file PATH: invalid UTF-8 encoding.` | The file is not UTF-8. | Save it as UTF-8. |
-| `Unexpected error: Source CSV PATH row N is missing a value` or `has extra values` | A row has too few or too many cells. | Fix the row. |
+| `Source CSV PATH has duplicate headers` | Two columns share a name. | Rename one. |
+| `Failed to read CSV file PATH: invalid UTF-8 encoding.` | The file is not UTF-8. | Save it as UTF-8. |
+| `Source CSV PATH row N is missing a value` or `has extra values` | A row has too few or too many cells. | Fix the row. |
 | `Source CSV PATH has no rows yet.` | The project was made without rows. | Add rows to its `inputs/source.csv`. |
-| `Unexpected error: argument choices cannot be empty` | `project configure` was asked to change a default with no recipe or sample set to choose. | Create one first, or choose `Keep current`. |
-| `Unexpected error: while parsing` | A `project.yaml` has a syntax error. | Fix the YAML. The message names the line but not the file, so check each project you edited. |
+| `is not valid YAML at line N` | A hand edit broke the syntax of the file named in the message. | Fix that line. |
+| `has a setting GenMaster cannot use` | A hand edit gave a setting a value it cannot take. | Correct the setting the message names. |
 | `Unexpected error: [Errno 20] Not a directory` | `--workspace` points inside a file. | Give a folder. |
 | `Installing would replace a skill that differs from this version` | The installed skill is another version or was changed. | See [`genmaster skill`](../commands/workspace.md#genmaster-skill) before adding `--force`. |
 | `Too many levels of symbolic links` when an agent opens the skill | GenMaster 0.2.0 saved it where one skills folder links to the other. | Run `genmaster skill --yes` again. |
@@ -89,7 +89,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Provider request failed during chat completion` or `during response creation` | The provider answered with an error, shown after `Provider message:`. | Act on that message. A 401 is a wrong key, a 404 usually a wrong model or address. |
+| `Provider request failed during chat completion` or `during response creation` | The provider answered with an error, shown after `Provider message:`. | Act on that message, and on the advice `run inspect --job` adds. A 404 is usually a wrong model or address. |
 | `Error code: 401`, `403` or `404`, with the `gemini` format | The provider refused the request. The rest of the line is its answer. | A 401 or 403 is usually the key, a 404 the model or address. |
 | `Request timed out.`, `Connection error.`, `Connection refused` or `timed out` | No usable reply. A timeout may still be billed. | Check the endpoint. Preview a resume and read the billing count. |
 | `Attempt has dispatch evidence but no terminal report` | The process was killed while a request was out. It may be billed. | Preview a resume. |
@@ -103,8 +103,8 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Structured output is not valid JSON.` or `failed schema validation` | The answer arrived but did not fit. It is billed. | Resume, skip, or change the recipe and start a new run. |
 | `Kill switch fired  yes` in the result, or `Execution stopped after repeated failures` | Ten rows failed in a row, so no more were started. | Read the latest error with `run inspect --job` before sending more. |
 
-A rejected request shows the advice `Provider rejected the request` and asks you to correct the
-configuration. The same advice appears for a wrong key, so read the provider's message first.
+`run inspect --job` adds advice to a rejected request. `Provider refused the key` follows a 401 or
+403. `Provider rejected the request` means GenMaster has nothing to add to the provider's own message.
 
 ## Running, stopping and deciding
 
@@ -117,7 +117,6 @@ configuration. The same advice appears for a wrong key, so read the provider's m
 | `is a sample run. Only run status and run inspect read sample runs` | Sample runs cannot be resumed, exported or changed. | Preview a new sample run. |
 | `Run resolution requires an interactive human terminal.` | `run resolve` asks questions. | Use `run inspect`, `run resume`, `run accept` and `run skip`. |
 | `Cannot select a request-failed attempt.` or `a cancelled attempt` | There is no answer to accept. | Resume or skip the row. |
-| `Cannot select an attempt on a skipped job.` | The row is skipped. | To send it again, resume with `--job` and `--rerun-resolved`. This is a new paid request. |
 | `Cannot select a failed-validation attempt without an export payload.` | A structured answer that failed its check cannot be accepted. | Resume, skip, or change the recipe. |
 | `Selecting a failed-validation attempt requires an override reason.` | No reason given. | Add `--reason`. |
 | `was frozen under parameter contract` | The run was made by an older version with different request rules. | Start a new run from the recipe. The old run can still be read and exported. |

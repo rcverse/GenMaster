@@ -71,9 +71,10 @@ Read the attempts and their dispatch/retry evidence before proposing further spe
 | Status | Meaning | Way forward |
 |---|---|---|
 | `pending` | not attempted, or an interrupted attempt that never reached the provider | preview `run resume PROJECT RUN --scope unfinished --dry-run` |
+| `sending` | another command is waiting for its answer | leave it; read status again later |
 | `failed_request` | the request failed or produced no usable result; its delivery may be uncertain | inspect the attempts, then preview `run resume PROJECT RUN --scope unfinished --dry-run`; the preview shows possible charges and last failure reasons |
 | `failed_validation` | an answer came back but did not pass validation, or was cut short or refused | resume; for unstructured output, accept its text with `run accept PROJECT RUN JOB ATTEMPT --reason TEXT`; for structured output, resume, skip, or correct the recipe in a new run |
-| `skipped` | resolved without output, with a reason | nothing, unless the user asks to replay it |
+| `skipped` | resolved without output, with a reason | nothing, unless the user wants it back: `run accept` with an answer it already has costs nothing; otherwise it is replayed |
 
 `unfinished` selects pending and every failed row, including a historical failure marked
 non-retryable. `pending` selects pending rows only. The approved preview covers all selected

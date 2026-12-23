@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import time
 from collections.abc import Mapping
 from enum import Enum
@@ -1213,4 +1214,6 @@ def _classify_gemini_error(
 
 def _safe_gemini_error_message(error: object, *, secret: str | None) -> str:
     secrets = (secret,) if secret else ()
-    return redact_sensitive_text(str(error), secrets=secrets)
+    # The SDK's timeout message goes on to advise a setting of its own client.
+    text = re.sub(r"(Request timed out\.) This is a client-side timeout\..*", r"\1", str(error))
+    return redact_sensitive_text(text, secrets=secrets)

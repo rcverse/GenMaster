@@ -182,6 +182,9 @@ def app_call(output: CommandOutput, operation: Callable[[], T]) -> T:
         return operation()
     except AppError as error:
         output.fail(error)
+    except ValueError as error:
+        # Every layer below reports what the operator can put right as a ValueError.
+        output.fail(AppError(INVALID_REQUEST, str(error)))
 
 
 def render_unexpected_error(error: Exception) -> None:

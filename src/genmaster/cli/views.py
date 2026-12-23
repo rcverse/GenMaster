@@ -22,9 +22,9 @@ from genmaster.cli.present import (
     NextStep,
     Passage,
     _infer_error_context,
+    failure_context,
     format_list,
     format_optional,
-    operational_error_context,
     printable,
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
@@ -101,6 +101,10 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             target.note(value.summary.evidence_warning)
         for group in _result_groups(value):
             target.group(group)
+        if isinstance(value, runs.SkipJobResult) and value.undo_command:
+            target.next_steps(
+                [NextStep("To bring the row back with the answer it has", value.undo_command)]
+            )
         run_result = value.run if isinstance(value, runs.WrapperRunResult) else value
         if isinstance(run_result, (runs.ProductionRunResult, runs.ResumeRunResult)):
             target.next_steps(
@@ -772,6 +776,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Default recipe", value.default_recipe),
                     ("Path", value.project_root),
+                    *([("Problem", value.problem)] if value.problem else []),
                 ],
             )
         ]
@@ -1248,11 +1253,7 @@ def _render_inspection(
         )
         screen.next_steps(inspection.next_steps)
         if inspection.last_error:
-            context = (
-                operational_error_context(inspection.operational_error)
-                if inspection.operational_error is not None
-                else _infer_error_context(inspection.last_error)
-            )
+            context = failure_context(inspection.operational_error, inspection.last_error)
             if context is not None:
                 _render_error_context(screen, _for_run_type(context, inspection.run_type))
         return
@@ -1300,11 +1301,7 @@ def _render_inspection(
         )
         rendered_categories: set[str] = set()
         for job in inspection.notable_jobs:
-            context = (
-                operational_error_context(job.operational_error)
-                if job.operational_error is not None
-                else _infer_error_context(job.last_error or "")
-            )
+            context = failure_context(job.operational_error, job.last_error)
             if context is None or context.category in rendered_categories:
                 continue
             rendered_categories.add(context.category)
@@ -1388,11 +1385,7 @@ def _render_resolution_job(screen: HumanScreen, value: resolution.ResolutionJobV
         ]
     )
     if value.last_error:
-        context = (
-            operational_error_context(value.operational_error)
-            if value.operational_error is not None
-            else _infer_error_context(value.last_error)
-        )
+        context = failure_context(value.operational_error, value.last_error)
         if context is not None:
             _render_error_context(screen, context)
 

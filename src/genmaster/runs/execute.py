@@ -404,8 +404,6 @@ def _select_run_attempt(
         raise ValueError(f"Attempt {attempt_id!r} does not exist for job {job_id!r}.")
 
     manifest = load_job_manifest(paths, job_id)
-    if manifest.status == "skipped":
-        raise ValueError("Cannot select an attempt on a skipped job.")
     outcome = load_attempt_outcome(paths, job_id, attempt_id)
     if outcome == "failed_request":
         raise ValueError("Cannot select a request-failed attempt.")

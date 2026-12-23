@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import shutil
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -139,7 +138,9 @@ from genmaster.runs.inspect import (
     resolve_run_log_path,
 )
 from genmaster.runs.locking import (
+    GENERATION_COMMANDS,
     HOLDING_COMMAND,
+    is_sending_elsewhere,
     local_mutation_lock,
     run_liveness,
     run_mutation_lock,
@@ -157,6 +158,7 @@ from genmaster.runs.state import (
     is_job_exportable,
     job_output_config,
     job_recipe_name,
+    jobs_as_of_now,
     load_job_manifest,
     load_job_manifests,
     load_run_recipe_configs,
@@ -888,6 +890,8 @@ class SkipJobResult:
     reason: str
     run_state: str
     next_action: str | None
+    # Brings the row back with an answer it already has, at no cost; None when it has none.
+    undo_command: str | None = None
 
 
 @dataclass(frozen=True)
@@ -3012,6 +3016,12 @@ def skip_job(request: SkipJobRequest) -> SkipJobResult:
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
     summary = _run_summary(run_root)
+    skipped, _ = load_run_inspection_view(
+        project_root, run_name=run_root.name, job_id=request.job_id
+    )
+    assert isinstance(skipped, JobInspectionView)
+    answers = [attempt.attempt_id for attempt in skipped.attempts if attempt.selectable]
+    chosen = skipped.selected_attempt if skipped.selected_attempt in answers else None
     return SkipJobResult(
         project_name=request.project_name,
         run_name=run_root.name,
@@ -3019,6 +3029,12 @@ def skip_job(request: SkipJobRequest) -> SkipJobResult:
         reason=request.reason,
         run_state=summary.run_state,
         next_action=summary.next_action,
+        undo_command=(
+            f"genmaster run accept {request.project_name} {run_root.name} {request.job_id} "
+            f"{chosen or answers[-1]} --reason TEXT"
+            if answers
+            else None
+        ),
     )
 
 
@@ -3159,19 +3175,14 @@ def _run_summary(run_root: Path) -> RunSummary:
 def _run_summary_and_readiness(run_root: Path) -> tuple[RunSummary, ExportReadiness]:
     """Derive counts, run state, and readiness from the same local job projection."""
     manifest = RunManifest.model_validate(read_run_record(run_root))
-    jobs = project_job_manifests(RunPaths.for_root(run_root))
+    jobs = jobs_as_of_now(RunPaths.for_root(run_root))
     counts: dict[str, int] = {}
     for job in jobs:
         counts[job.status] = counts.get(job.status, 0) + 1
     readiness = ExportReadiness.from_mapping(load_export_status(run_root, manifests=jobs))
     batch = load_batch_manifest(RunPaths.for_root(run_root))
     liveness = run_liveness(run_root)
-    # Another process's generation; an execution reporting its own result is finished.
-    executing = (
-        liveness["lock_held"]
-        and liveness["command"] in GENERATION_COMMANDS
-        and liveness["pid"] != os.getpid()
-    )
+    executing = is_sending_elsewhere(liveness)
     summary = RunSummary(
         project_name=run_root.parents[1].name,
         run_name=manifest.run_name,
@@ -3524,15 +3535,6 @@ class StopRunResult:
 
 
 # Commands whose run lock means local synchronous generation is under way.
-GENERATION_COMMANDS = frozenset(
-    {
-        "genmaster run start",
-        "genmaster run one-shot",
-        "genmaster run resume",
-        "genmaster run apply",
-        "genmaster sample run",
-    }
-)
 STOP_ACKNOWLEDGE_SECONDS = 5.0
 
 
@@ -3577,9 +3579,8 @@ def stop_run(request: RunRequest) -> StopRunResult:
             raise AppError(
                 INVALID_REQUEST,
                 f"PID {owner['pid']} holds this run but did not acknowledge the stop request "
-                f"within {STOP_ACKNOWLEDGE_SECONDS:g} seconds; nothing was stopped. A GenMaster "
-                "older than 0.3.2 reads no stop requests: press Ctrl-C in the terminal that "
-                "started it"
+                f"within {STOP_ACKNOWLEDGE_SECONDS:g} seconds; nothing was stopped. Press "
+                "Ctrl-C in the terminal that started it"
                 # Name a PID to signal only when ps confirmed it is that GenMaster process.
                 + (f", or run kill -TERM {owner['pid']}." if owner["identity_verified"] else "."),
             )

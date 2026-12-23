@@ -873,18 +873,19 @@ def test_plan_resume_job_ids_respects_retryable_validation_reports(
     assert plan_resume_job_ids(run_root, job_ids=["0001"], scope="unfinished") == ["0001"]
 
 
-def test_selecting_attempt_on_skipped_job_is_rejected(tmp_path: Path) -> None:
+def test_selecting_an_answer_brings_a_skipped_job_back(tmp_path: Path) -> None:
     from genmaster.runs.execute import execute_run, select_run_attempt, skip_run_job
+    from genmaster.runs.state import load_job_manifest
+    from genmaster.runs.storage import RunPaths
 
     run_root = _create_project_and_run(tmp_path, structured_output=False, run_type="production")
     execute_run(run_root, FakeConnector(["one", "two", "three"]))
     skip_run_job(run_root, "0001", reason="Not needed")
 
-    with pytest.raises(
-        ValueError,
-        match="Cannot select an attempt on a skipped job.",
-    ):
-        select_run_attempt(run_root, "0001", "attempt_001")
+    select_run_attempt(run_root, "0001", "attempt_001")
+
+    job = load_job_manifest(RunPaths.for_root(run_root), "0001")
+    assert (job.status, job.selected_attempt, job.last_error) == ("completed", "attempt_001", None)
 
 
 def test_missing_terminal_event_after_dispatch_is_treated_as_dispatch_unknown(

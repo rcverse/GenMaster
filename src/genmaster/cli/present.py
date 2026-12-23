@@ -568,7 +568,9 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
             ),
             next_steps=(
                 "Clear the named setting, or switch the recipe's api_format with "
-                "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL.",
+                "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL "
+                "--api-key-env VARIABLE. If the recipe has a base URL, add --base-url URL "
+                "or --clear-base-url.",
             ),
         ),
     ),
@@ -623,10 +625,32 @@ def _infer_error_context(message: str) -> ErrorContext | None:
     return None
 
 
-def operational_error_context(evidence: OperationalError | None) -> ErrorContext | None:
-    """Explain ownership and retry evidence without interpreting message substrings."""
+def failure_context(evidence: OperationalError | None, message: str | None) -> ErrorContext | None:
+    """Advice on one failure: what its evidence settles, else its own message, else its kind."""
+    specific = _infer_error_context(message or "")
     if evidence is None:
-        return None
+        return specific
+    if evidence.kind == "provider_failure" and evidence.required_permission is None:
+        if specific is not None:
+            return specific
+        if evidence.provider_status_code in {401, 403} or "api key not valid" in (
+            message or ""
+        ).lower():
+            project = evidence.project or "PROJECT"
+            return ErrorContext(
+                "Provider refused the key",
+                "The key is wrong or expired, or it may not use this model or address. A key "
+                "saved in the project's .env is used before one in your shell.",
+                (
+                    "Set the key with "
+                    f"`genmaster project configure {project} --section api-key`.",
+                ),
+            )
+    return _operational_error_context(evidence)
+
+
+def _operational_error_context(evidence: OperationalError) -> ErrorContext | None:
+    """Explain ownership and retry evidence without interpreting message substrings."""
     if evidence.kind == "batch_ownership":
         return ErrorContext(
             "Provider batch owns these jobs",
@@ -664,9 +688,7 @@ def operational_error_context(evidence: OperationalError | None) -> ErrorContext
 
 
 def app_error_context(error: AppError) -> ErrorContext | None:
-    if error.operational_error is not None:
-        return operational_error_context(error.operational_error)
-    return _infer_error_context(error.message)
+    return failure_context(error.operational_error, error.message)
 
 
 def error_next_steps(error: AppError) -> list[str]:

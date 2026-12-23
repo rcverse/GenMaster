@@ -46,7 +46,8 @@ genmaster project list
 
 <!-- /cli -->
 
-Prints each project's name, default recipe and folder.
+Prints each project's name, default recipe and folder. A project whose `project.yaml` cannot be read
+is listed with its problem.
 
 ## genmaster project show
 
@@ -183,6 +184,5 @@ it asks which one:
 | `logging` | Log levels and the run log's file name. |
 | `api-key` | Store or remove the key in the project's `.env`. |
 
-In the list of fields to change, every box starts ticked. Untick what you want to leave alone,
-using the space bar. The `api-key` section needs a recipe first, because the recipe names the
+In the list of fields to change, tick each one you want with the space bar. The `api-key` section needs a recipe first, because the recipe names the
 variable. See [Connect a provider](../how-to/provider.md).

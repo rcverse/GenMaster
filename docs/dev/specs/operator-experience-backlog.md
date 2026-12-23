@@ -81,31 +81,11 @@ or workaround, to change when the fault is fixed.
 
 ### Messages, states and small faults
 
-- **D27.** Remedies for thinking levels, `max_completion_tokens` and Gemini 2.5 in `cli/present.py`
-  never show for a failed row. A generic "Provider rejected the request" replaces them, and a wrong key
-  gets advice about configuration.
-- **D28.** The remedy `recipe update --api-format FORMAT --model MODEL` is refused as written. It also
-  needs `--api-key-env`, and a choice about a saved base URL.
-- **D29.** While a run is sending, rows in flight count as `failed_request`.
-- **D30.** `run skip` acts at once, even on a completed row, and only a new paid request brings the row
-  back.
-- **D31.** The stop message names "GenMaster older than 0.3.2" (`app/runs.py:3493`). The extras message
-  cites `request_payload.json`, which does not exist (`providers/extra_body.py:115`). A Gemini timeout
-  advises a `timeout` setting that does not exist.
-- **D32.** CSV faults and hand-edit mistakes appear as `Unexpected error` with code
-  `unexpected_error`. One broken `project.yaml` stops `project list`, and the message does not name the
-  file.
-- **D33.** Guided `project configure` crashes with `argument choices cannot be empty` when a default is
-  changed before any recipe exists, and every box starts ticked. Guided `setup` accepts an empty project
-  name and stops two questions later.
-- **D34.** Removing a key reports success while an `export NAME=...` line in `.env` still supplies it.
 - **D35.** CSV exports write text that begins with `=` or `@` unchanged, so a spreadsheet may run it.
 - **D36.** `project update` cannot clear a setting, `--display-name` replaces every saved name, and a
   saved column order makes later single-column options fail.
 - **D37.** An installed skill that no longer matches the package gives no warning, and no command
   uninstalls it.
-- **D38.** `recipe duplicate` to a taken name advises `--to`, which does not exist. The new name is a
-  positional argument (`project/service.py`). Once.
 
 ### Help and documentation against behaviour
 

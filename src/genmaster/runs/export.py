@@ -28,9 +28,9 @@ from genmaster.runs.state import (
     is_job_accepted_for_downstream_use,
     is_job_exportable,
     job_output_config,
+    jobs_as_of_now,
     load_job_manifests,
     load_run_recipe_configs,
-    project_job_manifests,
     recover_incomplete_attempts,
     selected_attempt_outcome,
 )
@@ -256,7 +256,7 @@ def load_export_status(
     paths = RunPaths.for_root(run_root)
     validate_run_fingerprint(run_root)
     if manifests is None:
-        manifests = project_job_manifests(paths)
+        manifests = jobs_as_of_now(paths)
     required = [manifest for manifest in manifests if manifest.status != "skipped"]
     run_manifest = RunManifest.model_validate(read_run_record(paths.root))
     configs = load_run_recipe_configs(paths, allow_retired_api_formats=True)
@@ -290,7 +290,9 @@ def load_export_status(
         "export_ready_jobs": len(exportable),
         "export_ready_job_ids": sorted(ready),
         "partial": len(exportable) != len(required),
-        "pending_jobs": sum(1 for manifest in manifests if manifest.status == "pending"),
+        "pending_jobs": sum(
+            1 for manifest in manifests if manifest.status in {"pending", "sending"}
+        ),
         "failed_jobs": sum(
             1
             for manifest in manifests

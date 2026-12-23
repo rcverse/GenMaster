@@ -72,6 +72,8 @@ and `observed_at` instead.
 | `run inspect` | With `--job`, each attempt's `possibly_billed`, `retry_safety`, `provider_report` and `provider_mismatches` |
 | `run inspect --answers` | `row_count`, `answered_rows`, `tallies`, and `rows`, each with `job_id`, `status`, `source_row_data`, `answer`, `unusable_answer`, `earlier_answer` and `last_error` |
 | `run accept`, `run skip` | `job_id`, `reason`, `run_state`, `next_action` |
+| `run skip` also | `undo_command`, which brings the row back at no cost, or null |
+| `project list` | `data` is an array of projects. `problem` says why one could not be read. |
 | `run export` | `export_path`, `partial`, `job_counts`, `run_state`, `earlier_answer_job_ids`, `shortened_cells`, `cleaned_cells` |
 | `run list` | `data` is an array of runs |
 

@@ -10,13 +10,14 @@ A job is one row's work inside a run.
 
 | Status | Meaning |
 |---|---|
+| `sending` | Another command has sent it and is waiting for the answer. |
 | `pending` | Not sent. Includes a job interrupted before its request left. |
 | `completed` | An answer arrived and passed its checks. |
 | `failed_request` | No usable answer. The provider may still have done the work. |
 | `failed_validation` | An answer arrived but was cut off, refused or failed the schema. |
 | `skipped` | A person left it out, with a reason. |
 
-While a run is sending, a job waiting for its answer reads as `failed_request`.
+If the command that sent a `sending` job is killed, the job becomes `failed_request`.
 
 ## Run states
 

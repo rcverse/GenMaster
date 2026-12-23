@@ -110,8 +110,11 @@ genmaster run skip review screening 0007 \
 ```
 
 A skip happens at once, with no confirmation, and needs a reason. A skipped row is left out of the
-export, so note which rows you must handle by hand. To bring it back, you have to send it again
-with `--job 0007 --rerun-resolved`.
+export, so note which rows you must handle by hand.
+
+If the row already has an answer you can accept, `run accept` brings it back and costs nothing. The
+skip prints that command. Otherwise you have to send the row again with `--job 0007
+--rerun-resolved`. GenMaster 0.2.0 cannot open a run after a skipped row was brought back.
 
 ## Choose a different answer
 
@@ -122,7 +125,7 @@ changes the choice and sends nothing:
 genmaster run accept review screening 0004 attempt_001 --reason "First answer matches"
 ```
 
-You can accept:
+The same command brings back a row you skipped. You can accept:
 
 - an earlier completed attempt, after a later one replaced it;
 - a cut-off or refused answer that has text, if the recipe has no schema.

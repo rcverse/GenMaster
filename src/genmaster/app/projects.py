@@ -89,6 +89,8 @@ class ProjectSummary:
     project_name: str
     project_root: Path
     default_recipe: str | None
+    # Why this project's settings cannot be read; the other projects are still listed.
+    problem: str | None = None
 
 
 @dataclass(frozen=True)
@@ -275,14 +277,12 @@ def list_projects(workspace_root: Path) -> list[ProjectSummary]:
     summaries: list[ProjectSummary] = []
     for name in _workspace_project_names(workspace_root):
         project_root = _project_root(workspace_root, name)
-        config = load_project_config(project_root)
-        summaries.append(
-            ProjectSummary(
-                project_name=name,
-                project_root=project_root,
-                default_recipe=config.project.default_recipe,
-            )
-        )
+        problem = default_recipe = None
+        try:
+            default_recipe = load_project_config(project_root).project.default_recipe
+        except ValueError as exc:
+            problem = str(exc)
+        summaries.append(ProjectSummary(name, project_root, default_recipe, problem))
     return summaries
 
 
@@ -474,6 +474,16 @@ def remove_project_api_key(
         suffix=suffix,
         env_path=project_root / ".env",
     )
+
+
+def project_name_problem(name: str) -> str | None:
+    """Why a new project cannot have this name, for a prompt to say at once."""
+
+    try:
+        normalize_workspace_name(name, label="Project")
+    except ValueError as exc:
+        return str(exc)
+    return None
 
 
 def _normalize_name(name: str) -> str:

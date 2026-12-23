@@ -185,7 +185,8 @@ You can edit both files, though the commands check more as they save.
 
 - `recipe.yaml` refuses a section or key it does not know.
 - `project.yaml` accepts an unknown key and drops it at the next `project update`.
-- A syntax error in one `project.yaml` makes `project list` fail.
+- A mistake in either file is refused with the file's name and the line or setting at fault.
+  `project list` still shows every project.
 - You can edit the copied prompt and schema files too. The next preview uses them.
 - A change to a recipe makes a saved preview unusable, so preview again. Runs you already have
   keep their own frozen copy.

@@ -189,6 +189,7 @@ class Handler(BaseHTTPRequestHandler):
                 behaviour = spec
                 break
 
+        time.sleep(behaviour.get("delay", 0))
         if behaviour["kind"] == "http_error":
             self._send_error(
                 behaviour.get("status", 500),

@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from pathlib import Path
 from shutil import copy2, copytree
-from typing import Any, cast
+from typing import Any, TypeVar, cast
+
+from pydantic import BaseModel, ValidationError
 
 from genmaster.csv_input import (
     read_csv_headers,
@@ -139,11 +141,29 @@ def validate_attachment_columns(source_csv: Path, *, attachment_fields: list[str
             )
 
 
+_Settings = TypeVar("_Settings", bound=BaseModel)
+
+
+def _validated(
+    model: type[_Settings], path: Path, payload: dict[str, Any] | None = None
+) -> _Settings:
+    """Read a settings file a person may have edited, naming the file and the setting at fault."""
+
+    try:
+        return model.model_validate(read_yaml_file(path) if payload is None else payload)
+    except ValidationError as error:
+        problems = "; ".join(
+            f"{'.'.join(map(str, item['loc']))}: {item['msg'].removeprefix('Value error, ')}"
+            for item in error.errors()
+        )
+        raise ValueError(f"{path} has a setting GenMaster cannot use. {problems}") from error
+
+
 def load_project_config(project_root: Path) -> ProjectConfig:
     """Load project.yaml from disk."""
 
     project_paths = ProjectPaths.for_root(project_root)
-    return ProjectConfig.model_validate(read_yaml_file(project_paths.project_file))
+    return _validated(ProjectConfig, project_paths.project_file)
 
 
 # The strict authoring surface of recipe.yaml: every section key GenMaster owns.
@@ -218,7 +238,7 @@ def load_recipe_config(project_root: Path, recipe_name: str) -> RecipeConfig:
     recipe_file = project_paths.recipe_config_file(recipe_name)
     recipe_payload = read_yaml_file(recipe_file)
     _audit_recipe_authoring_keys(recipe_payload, recipe_file=recipe_file)
-    return RecipeConfig.model_validate(recipe_payload)
+    return _validated(RecipeConfig, recipe_file, recipe_payload)
 
 
 def recipe_prompt_fields(project_root: Path, config: RecipeConfig) -> list[str]:
@@ -461,8 +481,7 @@ def duplicate_recipe(
         raise ValueError(f"Source recipe {source_name!r} does not exist.")
     if target_root.exists():
         raise ValueError(
-            f"A recipe named {target_name!r} already exists. "
-            "Choose a different name with --to."
+            f"A recipe named {target_name!r} already exists. Choose a different new name."
         )
     # Duplicate is authoring: the source must pass the current validator before any
     # file is copied, so a refused recipe never leaves a partial copy behind.
