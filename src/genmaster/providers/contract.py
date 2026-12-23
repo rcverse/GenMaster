@@ -117,15 +117,13 @@ def demoted_generation_keys_error(found: Sequence[str], *, location: str) -> Gen
 
 
 def validate_endpoint_rules(generation: RecipeGenerationConfig, contract: FormatContract) -> None:
-    """OpenAI custom endpoints must be absolute HTTPS URLs or literal-loopback HTTP."""
+    """A custom endpoint is a plain absolute HTTPS URL, or HTTP on a literal loopback host."""
 
     if generation.base_url and not contract.allows_base_url:
         raise GenerationConfigError(
             f"api_format {generation.api_format} takes no base_url. Clear base_url, "
             "or choose a format that accepts a custom endpoint."
         )
-    if generation.api_format not in {"openai-responses", "openai-chat"}:
-        return
     if not generation.base_url:
         return
 
@@ -152,6 +150,12 @@ def validate_endpoint_rules(generation: RecipeGenerationConfig, contract: Format
     ):
         raise GenerationConfigError(
             "Custom base_url must be an absolute HTTPS URL, or HTTP on a loopback host."
+        )
+
+    if "?" in base_url or "#" in base_url:
+        raise GenerationConfigError(
+            "Custom base_url must not carry a query string or a fragment: each request adds "
+            "its own path to the end of the address. Give the address without ? or #."
         )
 
     if parsed.scheme == "http" and not _is_loopback_literal(hostname):

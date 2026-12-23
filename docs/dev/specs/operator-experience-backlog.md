@@ -97,7 +97,6 @@ or workaround, to change when the fault is fixed.
 | ID | Fault | Reproduce | Where | Evidence | Page |
 |---|---|---|---|---|---|
 | D5 | If an attachment column disappears from the project's CSV after the recipe is saved, rows are sent as `Analyze the attached file.` with no file and marked completed. A row whose attachment cells are all blank is sent the same way. | Rename the column in `inputs/source.csv`, then run | `runs/requests.py`, `prompts.py:39` | twice | `how-to/data.md` |
-| D7 | The `gemini` format accepts any base URL, including plain `http`, so a key and data could travel unencrypted. The OpenAI formats refuse it. | `--api-format gemini --base-url http://example.com` saves and previews | `providers/contract.py` | once, not sent | `how-to/provider.md` |
 | D8 | `project reset --force` and `project remove --force` delete a run while a request is in flight, with no warning. Live batches look equally unguarded. | Hold a stand-in reply open, then reset | `project/service.py` | once; batch from code | `commands/project.md` |
 | D9 | An XLSX export, the default, cuts cells at 32,767 characters and drops control characters without a warning. | Answer longer than the limit | `runs/export.py:507` | once | `how-to/export.md`, `data-and-cost.md` |
 | D10 | After `--rerun-resolved` fails on a completed row, the export carries the earlier answer and reports `Partial no`. | Rerun a completed row against a failing stand-in, then export | `runs/state.py:58` | once | `how-to/export.md` |
@@ -117,7 +116,6 @@ These add to candidate 3 below.
 - **D17.** `run apply --id ID --dry-run` on an applied ID warns that a key is missing when it is set.
   The replay card reads `Sending 0 of 12` and `(new)` for a run that exists. Twice for the card.
 - **D18.** The apply line that a preview prints has no `--yes`, so it fails without a terminal. Twice.
-- **D19.** A base URL with a query string is accepted and then mangled. Once.
 
 ### Gemini batch
 

@@ -99,7 +99,8 @@ from genmaster.providers.provider_options import (
     validate_recipe_provider_options,
 )
 from genmaster.providers.registry import (
-    build_provider_connector,
+        build_provider_connector,
+    check_endpoint,
     resolve_generation_endpoint,
 )
 from genmaster.runs import service as run_service
@@ -2099,6 +2100,8 @@ def plan_resume_run_jobs(
     if target_job_ids or batch_action:
         for name, config in frozen_configs.items():
             load_run_output_schema(paths, config, recipe_name=name)
+            if batch_action != "abandon":
+                check_endpoint(config.generation)
     rows_by_recipe: dict[str, list[dict[str, str]]] = {name: [] for name in frozen_configs}
     for job_id in target_job_ids:
         job_recipe = job_recipe_name(projected_job(job_id), run_manifest)
