@@ -45,7 +45,7 @@ def test_new_storage_sync_execution_inspection_and_export(tmp_path: Path) -> Non
     inspection = load_job_inspection(store.root, "0001")
     assert inspection["status"] == "completed"
     assert inspection["attempts"][0]["attempt_path"] == store.events_file
-    output = write_export(store.root, format="jsonl", allow_partial=True)
+    output = write_export(store.root, format="jsonl", allow_partial=True).path
     assert '"response_text": "a local answer"' in output.read_text()
     assert not (store.root / "jobs").exists()
     assert not (store.root / "input").exists()
@@ -205,10 +205,10 @@ def test_new_storage_export_override_is_an_event(tmp_path: Path) -> None:
         source_columns=["title"],
         display_names={"title": "Paper"},
         save_override=True,
-    )
+    ).path
     assert not (store.root / "export.yaml").exists()
     assert store.snapshot().export_settings["display_names"] == {"title": "Paper"}
-    second = write_export(store.root, format="csv", allow_partial=True)
+    second = write_export(store.root, format="csv", allow_partial=True).path
     assert second.read_text().splitlines()[0] == "Paper,response_text"
 
 

@@ -96,8 +96,6 @@ or workaround, to change when the fault is fixed.
 
 | ID | Fault | Reproduce | Where | Evidence | Page |
 |---|---|---|---|---|---|
-| D9 | An XLSX export, the default, cuts cells at 32,767 characters and drops control characters without a warning. | Answer longer than the limit | `runs/export.py:507` | once | `how-to/export.md`, `data-and-cost.md` |
-| D10 | After `--rerun-resolved` fails on a completed row, the export carries the earlier answer and reports `Partial no`. | Rerun a completed row against a failing stand-in, then export | `runs/state.py:58` | once | `how-to/export.md` |
 
 ### The preview says less, or other, than what happens
 
@@ -135,8 +133,7 @@ Checked against a local stand-in only, never against Google.
   gets advice about configuration.
 - **D28.** The remedy `recipe update --api-format FORMAT --model MODEL` is refused as written. It also
   needs `--api-key-env`, and a choice about a saved base URL.
-- **D29.** After a failed answer is accepted, `run status` says `needs_resolution` for good, while
-  `run resolve` says `complete`. While a run is sending, rows in flight count as `failed_request`.
+- **D29.** While a run is sending, rows in flight count as `failed_request`.
 - **D30.** `run skip` acts at once, even on a completed row, and only a new paid request brings the row
   back.
 - **D31.** The stop message names "GenMaster older than 0.3.2" (`app/runs.py:3493`). The extras message
@@ -161,7 +158,6 @@ The documentation describes what 0.2.0 does. Help text is unchanged.
 
 | ID | Help or earlier documentation | Behaviour |
 |---|---|---|
-| M1 | `unfinished` selects every failed row (`AGENTS.md` still says so) | A failed row with a chosen answer is left alone (`runs/execute.py:843`) |
 | M2 | Any failed answer can be accepted with a reason | A structured answer that failed its check never can |
 | M3 | A partial export can be confirmed at the terminal, also in the export's own message | `run export` never asks |
 | M4 | `run resume --job` targets rows "instead of the scope" | The scope still applies, and `--rerun-resolved` ignores the scope |

@@ -25,13 +25,13 @@ While a run is sending, a job waiting for its answer reads as `failed_request`.
 | State | Meaning | Next action |
 |---|---|---|
 | `running` | Another command is sending rows of this run. | `wait` |
-| `complete` | Every job is completed or skipped. | `export` |
+| `complete` | Every job is completed, skipped, or failed with a usable chosen answer. | `export` |
 | `incomplete` | No failures, but some jobs are pending. | `resume` |
-| `needs_resolution` | At least one job has a failed status. | `resolve` |
+| `needs_resolution` | At least one failed job has no usable answer. | `resolve` |
 
 `resolve` refers to [`run resolve`](../commands/run.md#genmaster-run-resolve) or the commands it
-guides. After you accept a failed answer, the job keeps its failed status. The state can then
-stay `needs_resolution` while the next action is `export`.
+guides. After you accept a failed answer, the job keeps its failed status, and so does a completed
+job whose rerun failed. Both have a chosen answer, so neither keeps the run from being `complete`.
 
 A sample run has a next action only while it is running.
 

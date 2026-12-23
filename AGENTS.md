@@ -96,7 +96,8 @@ Package map: `cli -> app -> project/runs/providers`.
   the attempt they belong to. A bounded retry budget limits the cost if a provider bills it anyway.
   Synchronous failures project as `failed_request` or `failed_validation`; uncertain delivery
   stays in attempt evidence as `possibly_billed`, not a separate job status. `unfinished` resume
-  selects pending and every failed row; approving its saved preview is consent to send those rows.
+  selects pending rows and failed rows without a chosen answer; approving its saved preview is
+  consent to send those rows.
   `pending` selects pending rows only, while `--rerun-resolved` and batch abandonment remain
   separate decisions.
 - Runs freeze copied config, prompt, and schema assets; later recipe edits do not change runs.

@@ -132,19 +132,17 @@ do not change the export.
 
 ## Limits to know
 
-> [!WARNING]
-> An XLSX cell holds at most 32,767 characters. GenMaster cuts longer text there without a
-> warning, and removes some invisible control characters. Use `csv` or `jsonl` to keep the
-> whole text.
-
+- An XLSX cell holds at most 32,767 characters and no control characters. GenMaster cuts longer
+  text, removes those characters, and gives the number of cells it changed under `Excel limits`.
+  Use `csv` or `jsonl` to keep the whole text.
 - A spreadsheet may run a CSV cell that starts with `=`, `+`, `-` or `@` as a formula.
   GenMaster writes such text unchanged, whether it came from your data or from the model.
   XLSX stores it as plain text, so open that instead.
 - The CSV is UTF-8 without a byte order mark. If accented letters look wrong, import it and
   choose UTF-8.
 - If you rerun a finished row with `--rerun-resolved` and the new attempt fails, the export
-  keeps the earlier answer. It says nothing about this and is not partial. After a rerun,
-  check the failed count in `run status` before you trust the file.
+  keeps the earlier answer and is not partial. The result lists those rows under `Earlier
+  answers`, and so does `run status`. The file itself does not mark them.
 
 ## If the export is refused
 

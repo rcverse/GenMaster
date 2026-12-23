@@ -6,6 +6,7 @@ import csv
 import json
 import os
 import tempfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -54,6 +55,20 @@ class ResolvedExportColumns(BaseModel):
     column_order: list[str] = Field(default_factory=list)
 
 
+_FAILED_STATUSES = {"failed_request", "failed_validation"}
+# The most characters one Excel cell can hold.
+XLSX_CELL_LIMIT = 32_767
+
+
+@dataclass
+class WrittenExport:
+    """One written file, and the cells its format could not hold unchanged."""
+
+    path: Path
+    shortened_cells: int = 0
+    cleaned_cells: int = 0
+
+
 def write_export(
     run_root: Path,
     *,
@@ -65,7 +80,7 @@ def write_export(
     display_names: dict[str, str] | None = None,
     save_override: bool = False,
     format: str = "xlsx",
-) -> Path:
+) -> WrittenExport:
     """Write an export while serializing mutations for this run."""
 
     with run_mutation_lock(run_root):
@@ -93,7 +108,7 @@ def _write_export(
     display_names: dict[str, str] | None = None,
     save_override: bool = False,
     format: str = "xlsx",
-) -> Path:
+) -> WrittenExport:
     """Write an XLSX export from the accepted selected outputs in a run."""
 
     if format not in {"xlsx", "csv", "jsonl"}:
@@ -160,15 +175,16 @@ def _write_export(
         str(Path(_default_export_name(run_root.name)).with_suffix("." + format)),
     )
     export_path.parent.mkdir(parents=True, exist_ok=True)
+    written = WrittenExport(export_path)
     if format == "xlsx":
         workbook = Workbook()
         sheet = workbook.active
         assert sheet is not None
         sheet.title = "Results"
-        _append_excel_row(sheet, headers)
+        _append_excel_row(sheet, headers, written)
         _style_headers(sheet, set(export_columns.source_columns), export_columns.column_order)
         for row in rows:
-            _append_excel_row(sheet, row)
+            _append_excel_row(sheet, row, written)
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
         _size_and_wrap_columns(sheet)
@@ -191,7 +207,7 @@ def _write_export(
         ).model_dump(mode="json")
         RunStorage(run_root).append("export_settings_changed", data=override)
 
-    return export_path
+    return written
 
 
 def list_available_generated_columns(run_root: Path) -> list[str]:
@@ -234,7 +250,7 @@ def _recipe_generated_columns(
 @snapshot_read_operation()
 def load_export_status(
     run_root: Path, *, manifests: list[JobManifest] | None = None
-) -> dict[str, int | bool]:
+) -> dict[str, Any]:
     """Summarize accepted/export-ready coverage for status and export warnings."""
 
     paths = RunPaths.for_root(run_root)
@@ -266,6 +282,7 @@ def load_export_status(
             ),
         )
     ]
+    ready = {manifest.job_id for manifest in exportable}
     return {
         "total_jobs": len(manifests),
         "required_jobs": len(required),
@@ -276,9 +293,22 @@ def load_export_status(
         "failed_jobs": sum(
             1
             for manifest in manifests
-            if manifest.status in {"failed_request", "failed_validation"}
+            if manifest.status in _FAILED_STATUSES
         ),
         "skipped_jobs": sum(1 for manifest in manifests if manifest.status == "skipped"),
+        # Failed rows nothing answers for. A failed row whose chosen answer is usable is settled.
+        "unresolved_failed_jobs": sum(
+            1
+            for manifest in required
+            if manifest.status in _FAILED_STATUSES and manifest.job_id not in ready
+        ),
+        # A later attempt failed, so the row still carries the answer from before it.
+        "earlier_answer_job_ids": [
+            manifest.job_id
+            for manifest in exportable
+            if manifest.status in _FAILED_STATUSES
+            and manifest.selected_attempt != manifest.latest_attempt
+        ],
     }
 
 
@@ -488,24 +518,27 @@ def _atomic_save_workbook(workbook: Workbook, output_path: Path) -> None:
         raise
 
 
-def _append_excel_row(sheet: Any, values: list[Any]) -> None:
+def _append_excel_row(sheet: Any, values: list[Any], written: WrittenExport) -> None:
     """Append values while keeping every string cell explicitly textual."""
 
-    safe_values = [_serialize_excel_value(value) for value in values]
+    safe_values = [_serialize_excel_value(value, written) for value in values]
     sheet.append(safe_values)
     for cell in sheet[sheet.max_row]:
         if isinstance(cell.value, str):
             cell.data_type = "s"
 
 
-def _serialize_excel_value(value: Any) -> Any:
+def _serialize_excel_value(value: Any, written: WrittenExport) -> Any:
     """Convert structured values to deterministic, safe workbook cell values."""
 
     if isinstance(value, (dict, list)):
         value = json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    if isinstance(value, str):
-        return ILLEGAL_CHARACTERS_RE.sub("", value)
-    return value
+    if not isinstance(value, str):
+        return value
+    text = ILLEGAL_CHARACTERS_RE.sub("", value)
+    written.cleaned_cells += text != value
+    written.shortened_cells += len(text) > XLSX_CELL_LIMIT
+    return text[:XLSX_CELL_LIMIT]
 
 
 def _style_headers(sheet: Any, source_columns: set[str], column_order: list[str]) -> None:

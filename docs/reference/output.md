@@ -71,7 +71,7 @@ and `observed_at` instead.
 | `run batch-collect` | As `run status`, plus `reconciliation` and, with `--wait`, `wait_result` |
 | `run inspect` | With `--job`, each attempt's `possibly_billed`, `retry_safety`, `provider_report` and `provider_mismatches` |
 | `run accept`, `run skip` | `job_id`, `reason`, `run_state`, `next_action` |
-| `run export` | `export_path`, `partial`, `job_counts`, `run_state` |
+| `run export` | `export_path`, `partial`, `job_counts`, `run_state`, `earlier_answer_job_ids`, `shortened_cells`, `cleaned_cells` |
 | `run list` | `data` is an array of runs |
 
 `run apply` returns the shape of the command whose preview it applies. A `plan` record from

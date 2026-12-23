@@ -14,6 +14,9 @@ The export lands under the run's `exports/` folder, and the result names the exa
 is the default; CSV or JSONL suit a further stage or a script. `run export --help` lists column
 selection and renaming. An incomplete run refuses a full export; exporting what exists needs the
 user's `--allow-partial`, and the hand-back then says plainly that it is partial.
+The result also counts what the file does not show: `earlier_answer_job_ids` are rows whose last
+attempt failed and whose answer is from before it, and `shortened_cells` and `cleaned_cells` are
+XLSX cells that lost text. Report any that are not zero, and export CSV when text was cut.
 
 Copy the export into the user's folder under a new name. Writing results back into their
 source files, or overwriting anything of theirs, waits for their explicit approval.

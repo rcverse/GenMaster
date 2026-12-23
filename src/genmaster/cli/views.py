@@ -707,6 +707,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Partial", value.export_status.partial),
                     ("Pending", value.export_status.pending_jobs),
                     ("Failed", value.export_status.failed_jobs),
+                    *_earlier_answer_rows(value.export_status.earlier_answer_job_ids),
                 ],
                 "▣",
             ),
@@ -803,6 +804,8 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Path", value.export_path),
                     ("Partial", value.partial),
                     ("Rows", _count_line(value.job_counts)),
+                    *_earlier_answer_rows(value.earlier_answer_job_ids),
+                    *_excel_limit_rows(value, "export with --format csv"),
                     ("State", value.run_state),
                 ],
                 "▣",
@@ -820,6 +823,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                         if value.comparison_path is not None
                         else []
                     ),
+                    *_excel_limit_rows(value, "read events.jsonl in the run's folder"),
                 ],
                 "▶",
             )
@@ -870,6 +874,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Runs", format_list(value.run_names)),
                     ("Workbook", value.workbook_path),
                     ("Path", value.comparison_root),
+                    *_excel_limit_rows(value, "read events.jsonl in the run's folder"),
                 ],
                 "▣",
             )
@@ -879,6 +884,36 @@ def _result_groups(value: object) -> list[KvGroup]:
             KvGroup("Installed", [(target.outcome, target.path) for target in value.targets])
         ]
     raise TypeError(f"No human result renderer for {type(value).__name__}.")
+
+
+def _earlier_answer_rows(job_ids: list[str]) -> list[tuple[str, object]]:
+    if not job_ids:
+        return []
+    rows = "1 row" if len(job_ids) == 1 else f"{len(job_ids)} rows"
+    shown = ", ".join(job_ids[:5]) + (", ..." if len(job_ids) > 5 else "")
+    return [
+        ("Earlier answers", f"{rows} ({shown}): the latest attempt failed, so the answer from "
+                            "before it is used"),
+    ]
+
+
+def _excel_limit_rows(
+    value: runs.ExportResult | samples.SampleRunResult | samples.ComparisonResult, full_text: str
+) -> list[tuple[str, object]]:
+    changes = []
+    if value.shortened_cells:
+        changes.append(f"{_cells(value.shortened_cells)} cut to 32,767 characters")
+    if value.cleaned_cells:
+        changes.append(f"control characters removed from {_cells(value.cleaned_cells)}")
+    if not changes:
+        return []
+    return [
+        ("Excel limits", f"{' and '.join(changes)}. For the full text, {full_text}"),
+    ]
+
+
+def _cells(count: int) -> str:
+    return "1 cell" if count == 1 else f"{count} cells"
 
 
 def _render_error_context(screen: HumanScreen, context: ErrorContext) -> None:

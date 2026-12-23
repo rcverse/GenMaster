@@ -717,3 +717,87 @@ def test_an_id_recorded_against_another_previews_run_is_not_reported_as_applied(
         assert "never sent anything" in refused["message"]
         assert run.name in refused["message"]
     assert len(fake_provider.CALLS) == 1
+
+
+def _rerun(operator: Operator, run: Path, job: str) -> None:
+    command = ["run", "resume", "demo", run.name, "--job", job, "--rerun-resolved"]
+    operator.ok("run", "apply", "--id", operator.preview(*command), "--yes")
+
+
+def test_an_export_names_rows_that_carry_an_earlier_answer(
+    operator: Operator, finished_run: Path
+) -> None:
+    clean = operator.data("run", "export", "demo", finished_run.name, "--format", "csv")
+    assert clean["earlier_answer_job_ids"] == []
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "http_error", "status": 500}
+    _rerun(operator, finished_run, "0001")
+
+    exported = operator.data("run", "export", "demo", finished_run.name, "--format", "csv")
+    assert exported["partial"] is False
+    assert exported["earlier_answer_job_ids"] == ["0001"]
+    assert len(Path(exported["export_path"]).read_text().splitlines()) == 3
+    shown = operator.ok("run", "export", "demo", finished_run.name).output
+    assert "Earlier answers" in shown and "0001" in shown
+
+    status = operator.data("run", "status", "demo", finished_run.name)
+    assert status["export_status"]["earlier_answer_job_ids"] == ["0001"]
+    assert status["summary"]["job_counts"] == {"completed": 1, "failed_request": 1}
+    assert status["summary"]["run_state"] == "complete"
+    assert status["summary"]["next_action"] == "export"
+    assert "Earlier answers" in operator.ok("run", "status", "demo", finished_run.name).output
+
+
+def test_accepting_a_failed_answer_completes_the_run(operator: Operator) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "text": "cut off", "finish_reason": "length"}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo")
+    before = operator.data("run", "status", "demo", run.name)["summary"]
+    assert before["run_state"] == "needs_resolution"
+
+    accepted = operator.data(
+        "run", "accept", "demo", run.name, "0001", "attempt_001", "--reason", "Long enough"
+    )
+
+    assert accepted["run_state"] == "complete"
+    status = operator.data("run", "status", "demo", run.name)
+    assert status["summary"]["run_state"] == "complete"
+    assert status["export_status"]["earlier_answer_job_ids"] == []
+    resumed = operator.records("run", "resume", "demo", run.name, "--dry-run")
+    assert resumed[0]["data"]["target_job_ids"] == []
+
+
+def test_an_xlsx_export_counts_the_cells_it_had_to_change(operator: Operator) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "text": "x" * 40_000}
+    fake_provider.SCRIPT["ROW-2"] = {"kind": "ok", "text": "bell\x07 rings"}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"], ["ROW-3"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo")
+
+    xlsx = operator.data("run", "export", "demo", run.name)
+    assert (xlsx["shortened_cells"], xlsx["cleaned_cells"]) == (1, 1)
+    shown = operator.ok("run", "export", "demo", run.name).output
+    assert "1 cell cut to 32,767 characters" in shown
+    assert "control characters removed from 1 cell" in shown
+    assert "--format csv" in shown
+
+    full = operator.data("run", "export", "demo", run.name, "--format", "csv")
+    assert (full["shortened_cells"], full["cleaned_cells"]) == (0, 0)
+    assert "x" * 40_000 in Path(full["export_path"]).read_text()
+    assert "Excel" not in operator.ok("run", "export", "demo", run.name, "--format", "csv").output
+
+
+def test_a_comparison_counts_the_cells_it_had_to_change(operator: Operator) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "text": "x" * 40_000}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "second")
+    operator.ok("sample-set", "create", "demo", "pilot", "--rows", "2")
+    both = ["--recipe", "summary", "--recipe", "second"]
+
+    sampled = operator.data("sample", "run", "demo", "--sample-set", "pilot", *both, "--yes")
+
+    assert (sampled["shortened_cells"], sampled["cleaned_cells"]) == (2, 0)
+    names = [run["run_name"] for run in sampled["runs"]]
+    shown = operator.ok("sample", "compare", "demo", "--run", names[0], "--run", names[1]).output
+    assert "2 cells cut to 32,767 characters" in shown

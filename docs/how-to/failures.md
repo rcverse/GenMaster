@@ -148,7 +148,7 @@ genmaster run resume review screening --job 0004 --rerun-resolved --dry-run
 > with `--scope pending`. Read the `Sending` line before you apply.
 
 A successful new attempt becomes the chosen answer. If it fails, the earlier answer stays chosen
-and is still exported.
+and is still exported. `run status` and the export list such rows under `Earlier answers`.
 
 ## Work through them one at a time
 

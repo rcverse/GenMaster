@@ -322,14 +322,14 @@ def test_incomplete_text_is_not_exported_until_explicitly_accepted(tmp_path: Pat
 
     # Ordinary export refuses to silently drop the incomplete row...
     with pytest.raises(PartialExportRequiredError):
-        write_export(run_root)
+        write_export(run_root).path
     # ...and the failed-validation attempt cannot be selected without a reason.
     with pytest.raises(ValueError, match="override"):
         select_run_attempt(run_root, "0001", "attempt_001")
 
     select_run_attempt(run_root, "0001", "attempt_001", reason="Truncation reviewed")
 
-    export_path = write_export(run_root)
+    export_path = write_export(run_root).path
     sheet = load_workbook(export_path).active
     assert sheet is not None
     rows = {
@@ -557,7 +557,7 @@ def test_gemini_incomplete_text_is_failed_validation_and_never_exported(tmp_path
     }
     # Ordinary export refuses to silently drop the cut-off row.
     with pytest.raises(PartialExportRequiredError):
-        write_export(run_root)
+        write_export(run_root).path
     # An incomplete reply is not a transient provider error: exactly one call per row.
     assert len(client.interactions.kwargs_history) == 3
 

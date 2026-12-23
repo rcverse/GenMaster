@@ -11,7 +11,12 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from genmaster.io import utc_now, utc_timestamp
 from genmaster.project.models import RecipeConfig
 from genmaster.project.paths import atomic_write_json, read_yaml_file
-from genmaster.runs.export import _append_excel_row, _atomic_save_workbook, _size_and_wrap_columns
+from genmaster.runs.export import (
+    WrittenExport,
+    _append_excel_row,
+    _atomic_save_workbook,
+    _size_and_wrap_columns,
+)
 from genmaster.runs.models import JobManifest, RunManifest
 from genmaster.runs.service import validate_run_fingerprint
 from genmaster.runs.state import load_attempt_outcome, load_job_manifests
@@ -29,7 +34,7 @@ GENERATED_HEADER_FILL = PatternFill(fill_type="solid", fgColor="E2F0D9")
 
 
 @snapshot_read_operation()
-def compare_sample_runs(run_roots: list[Path]) -> Path:
+def compare_sample_runs(run_roots: list[Path]) -> WrittenExport:
     """Validate comparable sample runs and write a comparison workbook."""
 
     if len(run_roots) < 2:
@@ -43,6 +48,9 @@ def compare_sample_runs(run_roots: list[Path]) -> Path:
     project_root = run_roots[0].parents[1]
     compare_root = _next_compare_root(project_root / "compare")
 
+    written = WrittenExport(compare_root / "comparison.xlsx")
+    # Each run's own sheet repeats cells the first sheet has already counted.
+    repeated = WrittenExport(written.path)
     workbook = Workbook()
     comparison = workbook.active
     assert comparison is not None
@@ -54,7 +62,7 @@ def compare_sample_runs(run_roots: list[Path]) -> Path:
         comparison_headers.extend(
             f"{context['manifest'].recipe_name}:{column}" for column in context["generated_columns"]
         )
-    _append_excel_row(comparison, comparison_headers)
+    _append_excel_row(comparison, comparison_headers, written)
     _style_headers(comparison, len(source_columns))
 
     row_count = len(run_contexts[0]["job_rows"])
@@ -62,7 +70,7 @@ def compare_sample_runs(run_roots: list[Path]) -> Path:
         row_values = [run_contexts[0]["job_rows"][row_index][column] for column in source_columns]
         for context in run_contexts:
             row_values.extend(context["generated_rows"][row_index])
-        _append_excel_row(comparison, row_values)
+        _append_excel_row(comparison, row_values, written)
 
     comparison.freeze_panes = "A2"
     comparison.auto_filter.ref = comparison.dimensions
@@ -73,7 +81,7 @@ def compare_sample_runs(run_roots: list[Path]) -> Path:
         detail_headers = [f"source:{column}" for column in source_columns] + [
             f"{context['manifest'].recipe_name}:{column}" for column in context["generated_columns"]
         ]
-        _append_excel_row(sheet, detail_headers)
+        _append_excel_row(sheet, detail_headers, repeated)
         _style_headers(sheet, len(source_columns))
         for source_row, generated_row in zip(
             context["job_rows"],
@@ -83,12 +91,13 @@ def compare_sample_runs(run_roots: list[Path]) -> Path:
             _append_excel_row(
                 sheet,
                 [source_row[column] for column in source_columns] + generated_row,
+                repeated,
             )
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
         _size_and_wrap_columns(sheet)
 
-    _atomic_save_workbook(workbook, compare_root / "comparison.xlsx")
+    _atomic_save_workbook(workbook, written.path)
     atomic_write_json(
         compare_root / "compare_manifest.json",
         {
@@ -96,7 +105,7 @@ def compare_sample_runs(run_roots: list[Path]) -> Path:
             "runs": [str(run_root) for run_root in run_roots],
         },
     )
-    return compare_root
+    return written
 
 
 def _next_compare_root(compare_base: Path) -> Path:

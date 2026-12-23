@@ -128,7 +128,7 @@ from genmaster.runs.execute import (
     select_run_attempt,
     skip_run_job,
 )
-from genmaster.runs.export import load_export_status, write_export
+from genmaster.runs.export import WrittenExport, load_export_status, write_export
 from genmaster.runs.inspect import (
     load_job_inspection,
     load_run_inspection,
@@ -322,10 +322,12 @@ class ExportReadiness:
     pending_jobs: int
     failed_jobs: int
     skipped_jobs: int
-    # Dispatch-unknown jobs block a full export without being ordinary failures.
+    unresolved_failed_jobs: int = 0
+    # Rows whose latest attempt failed and whose earlier answer is still the chosen one.
+    earlier_answer_job_ids: list[str] = field(default_factory=list)
 
     @classmethod
-    def from_mapping(cls, status: dict[str, int | bool]) -> ExportReadiness:
+    def from_mapping(cls, status: dict[str, Any]) -> ExportReadiness:
         """Build a typed readiness view from the run export service summary."""
 
         return cls(
@@ -337,6 +339,8 @@ class ExportReadiness:
             pending_jobs=int(status["pending_jobs"]),
             failed_jobs=int(status["failed_jobs"]),
             skipped_jobs=int(status["skipped_jobs"]),
+            unresolved_failed_jobs=int(status["unresolved_failed_jobs"]),
+            earlier_answer_job_ids=list(status["earlier_answer_job_ids"]),
 
         )
 
@@ -859,6 +863,11 @@ class ExportResult:
     job_counts: dict[str, int]
     run_state: str
     next_action: str | None
+    # Rows whose latest attempt failed, exported with the answer from before it.
+    earlier_answer_job_ids: list[str] = field(default_factory=list)
+    # XLSX only: cells cut to Excel's length limit, and cells stripped of control characters.
+    shortened_cells: int = 0
+    cleaned_cells: int = 0
 
 
 def summarize_project_attachments(
@@ -1798,7 +1807,7 @@ def _write_run_export(
     display_names: dict[str, str] | None,
     save_override: bool,
     format: str = "xlsx",
-) -> Path:
+) -> WrittenExport:
     """Write one export workbook for a production run."""
 
     run_root, _ = resolve_production_run_root(project_root, requested_run_name=run_name)
@@ -2953,7 +2962,7 @@ def export_run(request: ExportRunRequest) -> ExportResult:
         from genmaster.runs.execute import _ensure_batch_mutation_allowed
 
         _ensure_batch_mutation_allowed(RunPaths.for_root(run_root))
-        path = _write_run_export(
+        written = _write_run_export(
             project_root,
             run_name=run_root.name,
             allow_partial=request.allow_partial,
@@ -2983,11 +2992,14 @@ def export_run(request: ExportRunRequest) -> ExportResult:
     return ExportResult(
         project_name=request.project_name,
         run_name=run_root.name,
-        export_path=path,
+        export_path=written.path,
         partial=readiness.partial,
         job_counts=summary.job_counts,
         run_state=summary.run_state,
         next_action=summary.next_action,
+        earlier_answer_job_ids=readiness.earlier_answer_job_ids,
+        shortened_cells=written.shortened_cells,
+        cleaned_cells=written.cleaned_cells,
     )
 
 
@@ -3100,7 +3112,9 @@ def _run_summary_and_readiness(run_root: Path) -> tuple[RunSummary, ExportReadin
         recipe_name=manifest.recipe_name,
         selected_row_count=manifest.selected_row_count,
         job_counts=counts,
-        run_state=_run_state(counts, batch, executing=executing),
+        run_state=_run_state(
+            counts, batch, failures=readiness.unresolved_failed_jobs, executing=executing
+        ),
         next_action=batch_next_action(batch)
         if batch_owns_jobs(batch) and batch is not None
         else "wait"
@@ -3178,14 +3192,18 @@ def _production_result(
 
 
 def _run_state(
-    counts: dict[str, int], batch: BatchManifest | None, *, executing: bool = False
+    counts: dict[str, int],
+    batch: BatchManifest | None,
+    *,
+    failures: int,
+    executing: bool = False,
 ) -> str:
     if batch is not None and batch.state != "collected":
         return batch.state
     if executing:
         # In-flight rows carry dispatch markers until they finish; they are not failures yet.
         return "running"
-    if counts.get("failed_request", 0) + counts.get("failed_validation", 0) > 0:
+    if failures > 0:
         return "needs_resolution"
     if counts.get("pending", 0) > 0:
         # Rows not yet sent and nothing failed: a pilot or a stopped run, continued by resume.

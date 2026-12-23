@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
                         {
                             "index": 0,
                             "message": {"role": "assistant", "content": content},
-                            "finish_reason": "stop",
+                            "finish_reason": behaviour.get("finish_reason", "stop"),
                         }
                     ],
                     "usage": {

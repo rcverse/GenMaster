@@ -185,6 +185,8 @@ class SampleRunResult:
     comparison_root: Path | None
     comparison_path: Path | None
     request_reused: bool = False
+    shortened_cells: int = 0
+    cleaned_cells: int = 0
 
 
 @dataclass(frozen=True)
@@ -200,6 +202,9 @@ class ComparisonResult:
     run_names: list[str]
     comparison_root: Path
     workbook_path: Path
+    # Cells cut to Excel's length limit, and cells stripped of control characters.
+    shortened_cells: int = 0
+    cleaned_cells: int = 0
 
 
 def preview_sample_set(request: CreateSampleSetRequest) -> SampleSetPlan:
@@ -540,15 +545,15 @@ def _execute_sample_run(
         else:
             execute_run(run_root, connector, progress_callback=callback)
 
-    comparison_root = write_sample_comparison(created_runs) if len(created_runs) >= 2 else None
+    written = write_sample_comparison(created_runs) if len(created_runs) >= 2 else None
     return SampleRunResult(
         project_name=plan.project_name,
         sample_set_name=plan.sample_set_name,
         runs=[_sample_run_item(run_root) for run_root in created_runs],
-        comparison_root=comparison_root,
-        comparison_path=(
-            comparison_root / "comparison.xlsx" if comparison_root is not None else None
-        ),
+        comparison_root=written.path.parent if written else None,
+        comparison_path=written.path if written else None,
+        shortened_cells=written.shortened_cells if written else 0,
+        cleaned_cells=written.cleaned_cells if written else 0,
     )
 
 
@@ -572,14 +577,16 @@ def compare_sample_runs(request: CompareSampleRunsRequest) -> ComparisonResult:
             )
         run_roots.append(run_root)
     try:
-        comparison_root = write_sample_comparison(run_roots)
+        written = write_sample_comparison(run_roots)
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
     return ComparisonResult(
         project_name=request.project_name,
         run_names=list(request.run_names),
-        comparison_root=comparison_root,
-        workbook_path=comparison_root / "comparison.xlsx",
+        comparison_root=written.path.parent,
+        workbook_path=written.path,
+        shortened_cells=written.shortened_cells,
+        cleaned_cells=written.cleaned_cells,
     )
 
 
