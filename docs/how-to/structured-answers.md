@@ -118,8 +118,10 @@ Each property at the top level of the schema is one export column, in the schema
 list or object is written into its cell as JSON text. A missing property leaves an empty cell,
 and properties the schema does not list get no column.
 
-> [!IMPORTANT]
-> Do not give a property the name of a column in your data, such as `title`. The preview and the
-> run accept it, and only the export refuses, after you have paid for the answers. To get them
-> out, keep one side with `--source-column` or `--generated-column`
-> ([Export and join answers](export.md)).
+A property cannot share its name with a column of your data, such as `title`, because the export
+could not hold both. The preview is refused, so nothing is paid for. Rename the property. If you
+do not want your own column in the export, save the columns you do want instead:
+
+```bash
+genmaster project update review --source-column id --source-column abstract
+```

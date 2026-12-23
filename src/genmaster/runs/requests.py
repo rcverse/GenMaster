@@ -112,6 +112,16 @@ def build_provider_request(
         )
         system_instruction = (system_instruction + "\n\n" if system_instruction else "") + block
     file_parts = build_file_parts(paths, config, manifest)
+    if (
+        config.prompt.mode == "default"
+        and config.input.attachment_path_fields
+        and not config.input.selected_fields
+        and not file_parts
+    ):
+        raise ValueError(
+            "This row has nothing to send: the recipe sends only files, and every file column "
+            "is blank here."
+        )
     return ProviderRequest(
         job_id=manifest.job_id,
         request_text=request_text,
@@ -175,7 +185,12 @@ def build_file_parts(
     # choice.
     parts: list[GenerationFilePart] = []
     for field in config.input.attachment_path_fields:
-        cell = manifest.source_row_data.get(field, "").strip()
+        if field not in manifest.source_row_data:
+            raise ValueError(
+                f"Attachment column {field!r} is not in this run's data. Correct the data or "
+                "the recipe, then start a new run."
+            )
+        cell = manifest.source_row_data[field].strip()
         if not cell:
             # A blank cell means "no attachment in this column", not an error.
             continue

@@ -71,6 +71,7 @@ from genmaster.io import utc_now, utc_timestamp
 from genmaster.logs import configure_logging, console_logging
 from genmaster.operational import OperationalError, operational_error
 from genmaster.project.models import (
+    ProjectExportConfig,
     RecipeConfig,
     RecipeGenerationConfig,
 )
@@ -80,6 +81,7 @@ from genmaster.project.paths import (
 )
 from genmaster.project.sample_sets import load_sample_set
 from genmaster.project.service import (
+    check_answer_columns,
     load_project_config,
     load_recipe_config,
     recipe_prompt_fields,
@@ -99,7 +101,7 @@ from genmaster.providers.provider_options import (
     validate_recipe_provider_options,
 )
 from genmaster.providers.registry import (
-        build_provider_connector,
+    build_provider_connector,
     check_endpoint,
     resolve_generation_endpoint,
 )
@@ -161,7 +163,7 @@ from genmaster.runs.storage import (
     snapshot_read_operation,
     write_run_record,
 )
-from genmaster.schema import load_and_validate_schema
+from genmaster.schema import answer_columns, load_and_validate_schema
 from genmaster.types import (
     PromptMode,
     ResumeScope,
@@ -2489,6 +2491,11 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
             load_and_validate_schema(definition.schema_path)
             if definition.structured_output and definition.schema_path
             else None
+        )
+        check_answer_columns(
+            answer_columns(schema),
+            ProjectExportConfig(),
+            headers=read_csv_headers(request.data_path),
         )
     except (ValueError, FileNotFoundError) as exc:
         raise _expected_app_error(exc) from exc

@@ -219,6 +219,7 @@ def test_a_blank_attachment_cell_produces_no_file_part(tmp_path: Path) -> None:
     file_parts = build_file_parts(paths, config, load_job_manifest(paths, "0001"))
 
     assert file_parts == []
+    config.input.selected_fields = ["id"]
     request = build_provider_request(
         paths=paths,
         config=config,

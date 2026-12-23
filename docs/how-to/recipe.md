@@ -59,8 +59,8 @@ Answer in one sentence.
   end are trimmed.
 - Cell values are not trimmed or escaped.
 - With no `--field`, the message holds the suffix alone, and may be empty. A recipe with
-  attachment columns and no fields sends `Analyze the attached file.` with each row's files,
-  even for a row that has none.
+  attachment columns and no fields sends `Analyze the attached file.` with each row's files.
+  A row with no file then has nothing to send, and fails without a request.
 
 A preview shows which columns and files are sent, but not the text. After a run has sent a row,
 its exact text is in the run's `events.jsonl`, in the `system_instruction` and `request_text` of

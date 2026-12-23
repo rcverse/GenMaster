@@ -62,7 +62,8 @@ Name each file column when you [write the recipe](recipe.md), here
 `--attachment-field pdf --attachment-field figure`.
 
 - A cell holds one path, either absolute or starting with `~`. A relative path fails that row.
-- A blank cell means this row has no file in that column.
+- A blank cell means this row has no file in that column. If the recipe sends no text columns
+  either, a row with no file at all fails without being sent.
 - Files are sent in the order you name the columns.
 - GenMaster has no list of allowed file types or sizes. Your provider accepts or refuses a file.
 
@@ -91,10 +92,8 @@ A project keeps its own copy of your CSV in `inputs/source.csv`. Later edits to 
 file are not seen, and no command replaces the copy. To work on corrected data, create a new
 project from it. That keeps each project's runs together with the data they used.
 
-> [!IMPORTANT]
-> Keep every column name a recipe uses. If an attachment column is renamed or removed from the
-> project's copy, rows can be sent without their files and still be marked completed. Check the
-> `Sends` line of each preview.
+If you edit the project's copy by hand, keep every column a recipe uses. A preview is refused when
+one is missing.
 
 ## Columns worth keeping
 
@@ -108,5 +107,6 @@ answers:
 
 Name columns with letters, digits and underscores, starting with a letter or underscore. A
 [customised prompt](recipe.md#write-your-own-template) cannot refer to any other kind of name.
-Avoid `response_text` and the names of the parts in your [structured
-answer](structured-answers.md), which the export adds as columns.
+The export adds the answer as columns: `response_text`, or one for each part of a [structured
+answer](structured-answers.md). A preview is refused when your data already has a column of that
+name.

@@ -94,6 +94,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Stopped before an automatic retry.` | You stopped the run during a wait. | Resume when ready. |
 | `Provider returned an unsupported result mode` or `no usable text` | The reply was not a text answer, for example a tool call. | Check the model and any extras. |
 | `Attached source file is missing` | The file in the cell is not there. | Put the file back, then resume. |
+| `This row has nothing to send` | The recipe sends only files, and the row has none. | Skip the row, or add its file to the data of a new project. |
 | `Attachment path must be absolute` | A relative path in a cell. | A run keeps its cells. Fix the CSV in a new project, or skip the row. |
 | `named in this row does not exist in the project` | The recipe column names an unknown recipe. | Fix the CSV and start a new run, or skip the row. |
 | `Provider options column 'NAME' must hold a JSON object` | A bad cell. Nothing was sent for it. | Fix the CSV and start a new run, or skip the row. |

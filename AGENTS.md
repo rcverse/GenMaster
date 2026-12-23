@@ -115,7 +115,8 @@ Package map: `cli -> app -> project/runs/providers`.
 - One CSV source kind. Every row assembles freely: fields or none, attachments or none.
   Attachments are on when a recipe names one or more columns of file paths
   (`attachment_path_fields`, a list); a blank cell in any attachment column means
-  "no attachment for that column on this row", not an error.
+  "no attachment for that column on this row", not an error. A row left with neither, from a
+  recipe that sends only files, has nothing to send and fails unsent.
 - File types are not curated. No allowlist; the provider's error is the authority.
 - Attachments are never copied. The CSV cell holds an absolute path; the request layer reads the
   bytes, guesses the MIME type, hashes what it read, and records that hash in the attempt.

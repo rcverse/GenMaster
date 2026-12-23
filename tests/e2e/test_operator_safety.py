@@ -448,3 +448,113 @@ def test_a_folder_source_leaves_hidden_files_out_and_says_so(
     assert created["hidden_file_count"] == (4 if recursive else 2)
     shown = operator.ok("project", "create", "again", "--data", folder, *options)
     assert "Hidden files left out" in shown.output
+
+
+def _rename_source_column(project_root: Path, old: str, new: str) -> None:
+    source = project_root / "inputs/source.csv"
+    header, rest = source.read_text().split("\n", 1)
+    source.write_text(",".join(new if n == old else n for n in header.split(",")) + "\n" + rest)
+
+
+@pytest.mark.parametrize("column", ["title", "file"])
+def test_a_column_missing_from_the_data_is_refused_before_a_preview(
+    operator: Operator, column: str
+) -> None:
+    attached = operator.write("a.txt", "content")
+    root = operator.project("demo", [["id", "title", "file"], ["1", "ROW-1", str(attached)]])
+    assert operator.recipe("demo", "title", extra=["--attachment-field", "file"]).exit_code == 0
+    operator.ok("sample-set", "create", "demo", "pilot", "--rows", "1")
+    saved = operator.preview("run", "start", "demo")
+    _rename_source_column(root, column, "renamed")
+
+    for command in (
+        ["run", "start", "demo", "--dry-run"],
+        ["run", "apply", "--id", saved, "--yes"],
+    ):
+        message = operator.data(*command)["message"]
+        assert f"'{column}'" in message and "renamed" in message, command
+    sample = operator.data("sample", "run", "demo", "--recipe", "summary", "--dry-run")
+    assert "message" in sample
+    assert fake_provider.CALLS == []
+
+
+def test_a_selected_column_no_template_uses_may_be_missing(operator: Operator) -> None:
+    root = operator.project("demo", [["title", "note"], ["ROW-1", "x"]])
+    template = operator.write("template.txt", "Read {title}.")
+    created = operator.cli(
+        "recipe", "create", "demo", "summary", "--prompt-mode", "customized",
+        "--prompt-user", template, *operator.recipe_options("title", "note")[4:],
+    )
+    assert created.exit_code == 0, created.output
+    _rename_source_column(root, "note", "renamed")
+
+    operator.preview("run", "start", "demo")
+
+
+def test_a_row_that_would_carry_nothing_fails_unsent(operator: Operator) -> None:
+    attached = operator.write("a.txt", "content")
+    operator.project("demo", [["id", "file"], ["1", ""], ["2", str(attached)]])
+    assert operator.recipe("demo", extra=["--attachment-field", "file"]).exit_code == 0
+
+    run = operator.run("demo")
+
+    status = operator.data("run", "status", "demo", run.name)
+    assert status["summary"]["job_counts"] == {"failed_request": 1, "completed": 1}
+    assert len(fake_provider.CALLS) == 1
+    failed = operator.data("run", "inspect", "demo", run.name, "--job", "0001")["inspection"]
+    assert "nothing to send" in failed["last_error"]
+
+
+def test_a_frozen_row_without_its_attachment_column_fails_unsent(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GenMaster 0.2.0 could freeze a run whose data had lost the column."""
+    attached = operator.write("a.txt", "content")
+    root = operator.project("demo", [["title", "file"], ["ROW-1", str(attached)]])
+    assert operator.recipe("demo", "title", extra=["--attachment-field", "file"]).exit_code == 0
+    _rename_source_column(root, "file", "renamed")
+    with monkeypatch.context() as earlier:
+        earlier.setattr(
+            "genmaster.project.service._check_recipe_columns", lambda *args, **kwargs: None
+        )
+        run = operator.run("demo")
+
+    assert fake_provider.CALLS == []
+    failed = operator.data("run", "inspect", "demo", run.name, "--job", "0001")["inspection"]
+    assert "'file'" in failed["last_error"]
+
+
+def test_an_answer_named_like_an_exported_column_is_refused_before_a_preview(
+    operator: Operator,
+) -> None:
+    rows = [["id", "title"], ["1", "ROW-1"]]
+    schema = _object(title={"type": "string"}, ok={"type": "string"})
+    operator.project("demo", rows)
+    assert operator.recipe("demo", "title", schema=schema).exit_code == 0
+    operator.ok("sample-set", "create", "demo", "pilot", "--rows", "1")
+    one_shot = ["run", "one-shot", "--data", operator.root / "demo.csv", "--recipe-name", "x"]
+    one_shot += operator.recipe_options("title", schema=schema)
+
+    for command in (
+        ["run", "start", "demo"],
+        ["sample", "run", "demo", "--sample-set", "pilot", "--recipe", "summary"],
+        one_shot,
+    ):
+        message = operator.data(*command, "--dry-run")["message"]
+        assert "'title'" in message and "export" in message, command
+
+    operator.ok("project", "update", "demo", "--source-column", "id")
+    run = operator.run("demo")
+    assert len(fake_provider.CALLS) == 1
+    exported = operator.data("run", "export", "demo", run.name, "--format", "csv")
+    header = Path(exported["export_path"]).read_text().splitlines()[0]
+    assert header == "id,title,ok"
+
+
+def test_a_response_text_column_in_the_data_is_refused_for_a_text_recipe(
+    operator: Operator,
+) -> None:
+    operator.project("demo", [["title", "response_text"], ["ROW-1", "x"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+
+    assert "'response_text'" in operator.data("run", "start", "demo", "--dry-run")["message"]

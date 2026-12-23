@@ -73,6 +73,12 @@ def load_and_validate_schema(path: Path) -> Dict[str, Any]:
     return schema
 
 
+def answer_columns(schema: Dict[str, Any] | None) -> list[str]:
+    """The export columns one recipe's answers fill: a schema's properties, or the text."""
+
+    return ["response_text"] if schema is None else list(schema.get("properties", {}))
+
+
 def validate_output_schema(schema: Dict[str, Any]) -> None:
     """Structured exports require a JSON object with named property columns."""
     if not isinstance(schema, dict) or schema.get("type") != "object":

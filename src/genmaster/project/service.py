@@ -44,7 +44,7 @@ from genmaster.prompts import (
 from genmaster.providers.contract import DEMOTED_GENERATION_KEYS, demoted_generation_keys_error
 from genmaster.providers.provider_options import validate_recipe_provider_options
 from genmaster.providers.registry import ensure_authoring_api_format, validate_configuration
-from genmaster.schema import load_and_validate_schema
+from genmaster.schema import answer_columns, load_and_validate_schema
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
 
@@ -247,10 +247,12 @@ def recipe_prompt_roles(project_root: Path, config: RecipeConfig) -> PromptRoles
     )
 
 
-def validate_recipe_schema(project_root: Path, config: RecipeConfig) -> None:
-    if config.schema_config.structured_output and config.schema_config.schema_file:
-        root = ProjectPaths.for_root(project_root).recipe_root(config.recipe.name)
-        load_and_validate_schema(root / config.schema_config.schema_file)
+def load_recipe_schema(project_root: Path, config: RecipeConfig) -> dict[str, Any] | None:
+    """Load and validate the recipe's saved schema; None for a text recipe."""
+    if not (config.schema_config.structured_output and config.schema_config.schema_file):
+        return None
+    root = ProjectPaths.for_root(project_root).recipe_root(config.recipe.name)
+    return load_and_validate_schema(root / config.schema_config.schema_file)
 
 
 def validate_recipe_for_run(
@@ -263,7 +265,7 @@ def validate_recipe_for_run(
     It reads no row cell, so a malformed cell stays that row's own failure.
     """
 
-    validate_recipe_schema(project_root, config)
+    schema = load_recipe_schema(project_root, config)
     validate_configuration(
         config.generation,
         structured_output=config.schema_config.structured_output,
@@ -277,6 +279,43 @@ def validate_recipe_for_run(
         headers=headers,
         remedy=remedy,
     )
+    _check_recipe_columns(project_root, config, headers=headers, remedy=remedy)
+    check_answer_columns(
+        answer_columns(schema),
+        load_project_config(project_root).export,
+        headers=headers,
+    )
+
+
+def _check_recipe_columns(
+    project_root: Path, config: RecipeConfig, *, headers: list[str], remedy: str
+) -> None:
+    """Every column a request reads must still be in the project's data."""
+
+    used = [*recipe_prompt_fields(project_root, config), *config.input.attachment_path_fields]
+    missing = [column for column in dict.fromkeys(used) if column not in headers]
+    if missing:
+        raise PromptValidationError(
+            f"Recipe {config.recipe.name!r} reads {', '.join(map(repr, missing))}, which the "
+            f"project's data does not have. Its columns are: {', '.join(headers) or '-'}. {remedy}"
+        )
+
+
+def check_answer_columns(
+    answers: list[str], export: ProjectExportConfig, *, headers: list[str]
+) -> None:
+    """Refuse a run whose export could not hold both a source column and an answer."""
+
+    shared = sorted(
+        set(export.source_columns or headers) & set(export.generated_columns or answers)
+    )
+    if shared:
+        raise ValueError(
+            f"The answer and your data both have {', '.join(map(repr, shared))}, so the export "
+            "could not hold both. Rename that property in the schema, or that column in your data. "
+            "To leave one side out of every export instead, save the columns to keep with "
+            "genmaster project update PROJECT --source-column COLUMN, repeated for each one."
+        )
 
 
 def list_recipes(project_root: Path) -> list[str]:

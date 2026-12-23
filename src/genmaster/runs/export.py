@@ -40,7 +40,7 @@ from genmaster.runs.storage import (
     run_source_headers,
     snapshot_read_operation,
 )
-from genmaster.schema import load_json_schema
+from genmaster.schema import answer_columns, load_json_schema
 
 SOURCE_HEADER_FILL = PatternFill(fill_type="solid", fgColor="DCE6F1")
 GENERATED_HEADER_FILL = PatternFill(fill_type="solid", fgColor="E2F0D9")
@@ -223,12 +223,12 @@ def _recipe_generated_columns(
 ) -> list[str]:
     schema_config = config.schema_config
     if not (schema_config.structured_output and schema_config.schema_file):
-        return ["response_text"]
+        return answer_columns(None)
     # Multi-recipe runs freeze each recipe's schema under schema/<recipe>/.
     schema_dir = paths.schema_dir
     schema_dir = RunStorage(paths.root).recipe_asset_dir(recipe_name, "schema")
     schema = load_json_schema(schema_dir / schema_config.schema_file)
-    return list(schema.get("properties", {}).keys())
+    return answer_columns(schema)
 
 
 @snapshot_read_operation()

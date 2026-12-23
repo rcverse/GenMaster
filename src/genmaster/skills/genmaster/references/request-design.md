@@ -46,7 +46,8 @@ value
 ```
 
 Without selected fields the generated payload is empty. When attachment columns are
-configured and no text fields are selected, it is "Analyze the attached file." instead;
+configured and no text fields are selected, it is "Analyze the attached file." instead, and
+a row whose file columns are all blank fails without being sent;
 the optional literal suffix follows the payload.
 
 Recommend `customized` when the task needs control over the complete user message's layout,
