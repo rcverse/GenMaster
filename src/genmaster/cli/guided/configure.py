@@ -255,7 +255,7 @@ def _fields(values: Sequence[tuple[str, str]]) -> set[str]:
     return set(
         interaction.select_many(
             "Fields to change",
-            [interaction.ChoiceItem(value, label) for value, label in values],
+            [interaction.ChoiceItem(value, label, enabled=False) for value, label in values],
             min_count=0,
         )
     )
@@ -272,16 +272,17 @@ def _optional_known(label: str, current: str | None, values: Sequence[str]) -> s
         f"{label} action",
         [
             interaction.ChoiceItem("keep", "Keep current"),
-            interaction.ChoiceItem("change", "Change"),
+            *([interaction.ChoiceItem("change", "Change")] if values else []),
             interaction.ChoiceItem("clear", "Clear"),
         ],
-        default="change",
+        instruction="" if values else "This project has none to choose yet.",
+        default="change" if values else "keep",
     )
     if action == "keep":
         return current
     if action == "clear":
         return None
-    return _known(label, current or (values[0] if values else ""), values)
+    return _known(label, current if current and current in values else values[0], values)
 
 
 def _csv_list(value: str) -> list[str]:

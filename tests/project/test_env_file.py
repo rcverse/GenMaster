@@ -7,6 +7,7 @@ import stat
 from pathlib import Path
 
 import pytest
+from dotenv import dotenv_values
 
 from genmaster.project.env_file import remove_project_env_key, write_project_env_key
 
@@ -90,3 +91,27 @@ def test_remove_returns_false_when_the_var_is_absent(tmp_path: Path) -> None:
 
 def test_remove_returns_false_when_the_file_is_absent(tmp_path: Path) -> None:
     assert remove_project_env_key(tmp_path / ".env", var_name="GEMINI_API_KEY") is False
+
+
+@pytest.mark.parametrize(
+    "line", ["export NAME=old", "  NAME=old", "NAME = old", "'NAME'=old", "export  NAME = 'old'"]
+)
+def test_every_form_the_reader_accepts_is_found(tmp_path: Path, line: str) -> None:
+    env_path = tmp_path / ".env"
+    env_path.write_text(f"# mine\n{line}\nNAME_TWO=kept\n")
+    assert dotenv_values(env_path)["NAME"] == "old"
+
+    write_project_env_key(env_path, var_name="NAME", value="new")
+    assert dotenv_values(env_path) == {"NAME": "new", "NAME_TWO": "kept"}
+
+    assert remove_project_env_key(env_path, var_name="NAME") is True
+    assert env_path.read_text() == "# mine\nNAME_TWO=kept\n"
+
+
+def test_a_later_line_cannot_override_the_stored_key(tmp_path: Path) -> None:
+    env_path = tmp_path / ".env"
+    env_path.write_text("NAME=one\nOTHER=x\nexport NAME=two\n")
+
+    write_project_env_key(env_path, var_name="NAME", value="new")
+
+    assert env_path.read_text() == "NAME=new\nOTHER=x\n"

@@ -18,6 +18,18 @@ class FakePrompt:
             raise self.result
         return self.result
 
+def _refusal(validator: object, text: str) -> str | None:
+    """What a prompt's validator says about an answer; None when it accepts it."""
+    from prompt_toolkit.document import Document
+    from prompt_toolkit.validation import ValidationError, Validator
+
+    assert isinstance(validator, Validator)
+    try:
+        validator.validate(Document(text))
+    except ValidationError as error:
+        return error.message
+    return None
+
 
 @pytest.mark.parametrize(
     ("factory_name", "invoke"),
@@ -205,10 +217,8 @@ def test_input_text_adapts_validation_error_to_inquirer(monkeypatch: pytest.Monk
         validate=lambda value: "Required." if not value.strip() else None,
     )
 
-    validate = captured["validate"]
-    assert callable(validate)
-    assert validate("") == "Required."
-    assert validate("ok") is True
+    assert _refusal(captured["validate"], "") == "Required."
+    assert _refusal(captured["validate"], "ok") is None
     assert captured["default"] == "draft"
     assert result == "summary"
 
@@ -437,10 +447,10 @@ def test_input_number_validator_bounds(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert interaction.input_number("Count", default=2, minimum=1, maximum=4) == 3
     validate = captured["validate"]
-    assert validate("abc") == "Enter a whole number."
-    assert validate("0") == "Enter 1 or more."
-    assert validate("5") == "Enter 4 or less."
-    assert validate("3") is True
+    assert _refusal(validate, "abc") == "Enter a whole number."
+    assert _refusal(validate, "0") == "Enter 1 or more."
+    assert _refusal(validate, "5") == "Enter 4 or less."
+    assert _refusal(validate, "3") is None
 
 
 def test_validate_existing_path_branches(tmp_path: Path) -> None:

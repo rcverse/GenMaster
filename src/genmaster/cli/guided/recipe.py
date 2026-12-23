@@ -494,7 +494,7 @@ def _selected_recipe_fields(values):
     return set(
         interaction.select_many(
             "Fields to change",
-            [interaction.ChoiceItem(value, label) for value, label in values],
+            [interaction.ChoiceItem(value, label, enabled=False) for value, label in values],
             min_count=0,
         )
     )
