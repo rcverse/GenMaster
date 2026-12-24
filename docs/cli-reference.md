@@ -9,18 +9,19 @@ Every command, with its options, defaults and effects:
 
 | Commands | Page |
 |---|---|
-| `setup`, `workspace`, `skill` and the global options | [Setup, workspace and skill commands](commands/workspace.md) |
-| `project create`, `list`, `show`, `update`, `configure`, `reset`, `remove` | [Project commands](commands/project.md) |
-| `recipe create`, `list`, `show`, `update`, `duplicate`, `configure` | [Recipe commands](commands/recipe.md) |
-| `sample-set create`, `list`, `show`, and `sample run`, `compare` | [Sample commands](commands/sample.md) |
-| `run start`, `one-shot`, `apply`, `list`, `status`, `inspect`, `resume`, `stop`, `label`, `accept`, `skip`, `resolve`, `export`, `batch-collect` | [Run commands](commands/run.md) |
+| `setup`, `workspace`, `skill` and the global options | [`genmaster setup`, `workspace` and `skill`](commands/workspace.md) |
+| `project create`, `list`, `show`, `update`, `configure`, `reset`, `remove` | [`genmaster project`](commands/project.md) |
+| `recipe create`, `list`, `show`, `update`, `duplicate`, `configure` | [`genmaster recipe`](commands/recipe.md) |
+| `sample-set create`, `list`, `show`, and `sample run`, `compare` | [`genmaster sample`](commands/sample.md) |
+| `run start`, `one-shot`, `apply`, `list`, `status`, `inspect`, `resume`, `stop`, `label`, `accept`, `skip`, `resolve`, `export`, `batch-collect` | [`genmaster run`](commands/run.md) |
 
-`genmaster COMMAND --help` prints the same options in the terminal.
+[All commands](reference/commands.md) has them in one table. `genmaster COMMAND --help` prints the
+same options in the terminal.
 
 ### Why the names differ
 
 `run start --recipe` chooses a recipe that exists. `run one-shot --recipe-name` names the recipe it
-is about to create. See [Run commands](commands/run.md#genmaster-run-one-shot).
+is about to create. See [`run one-shot`](commands/run.md#genmaster-run-one-shot).
 
 ## Atomic and guided commands
 
@@ -30,24 +31,24 @@ terminal. Every other command takes its values as options, so a script or an age
 
 ### Saved previews and plan application
 
-`--dry-run` saves a preview, and `run apply --id ID` runs it once. See [Preview, run and
-resume](how-to/run.md), [`run apply`](commands/run.md#genmaster-run-apply) and [Files and run
+`--dry-run` saves a preview, and `run apply --id ID` runs it once. See [Try a few
+rows](how-to/try.md), [`run apply`](commands/run.md#genmaster-run-apply) and [Files and run
 records](reference/files.md).
 
 ### Operating runs
 
-Watching, stopping, resuming and labelling runs are covered in [Preview, run and
-resume](how-to/run.md). Exporting is covered in [Export and join answers](how-to/export.md).
+Watching, stopping and resuming runs are covered in [Run the rest](how-to/run.md), and labelling
+in [Try a few rows](how-to/try.md). Exporting is covered in [Export the answers](how-to/export.md).
 
 ### API keys
 
 A recipe names the variable that holds its key with `--api-key-env`. GenMaster reads that variable
 from the project's `.env` first, then the process environment. The usual names are `GEMINI_API_KEY`
-and `OPENAI_API_KEY`. See [Connect a provider](how-to/provider.md).
+and `OPENAI_API_KEY`. See [Connect a model](how-to/provider.md).
 
 ### Sample runs
 
-See [Compare recipes on a sample](how-to/compare.md) and [Sample commands](commands/sample.md).
+See [Compare recipes](how-to/compare.md) and [`genmaster sample`](commands/sample.md).
 
 ## Agent skill
 
@@ -62,8 +63,8 @@ Everything a run writes to disk is described in [Files and run records](referenc
 ## Generation parameter contract
 
 Which settings each API format accepts, the request field each one becomes, and how to pass other
-fields through `generation.extra_body`: see [Connect a provider](how-to/provider.md) and
-[Project and recipe settings](reference/settings.md).
+fields through `generation.extra_body`: see [Connect a model](how-to/provider.md) and
+[Settings](reference/settings.md).
 
 ### Prompt authoring
 
@@ -101,11 +102,11 @@ See [Use Gemini batch](how-to/batch.md).
 
 ## Output formats
 
-JSON Lines records, error codes and the layout of exports: see [Output and export
-formats](reference/output.md).
+JSON Lines records, error codes and the layout of exports: see [Output and exit
+statuses](reference/output.md).
 
 ## Exit status
 
 `0` means the command did what it was asked, even if some rows failed. `1` means the command
-failed. `2` means the command was typed wrongly. See [Output and export
-formats](reference/output.md).
+failed. `2` means the command was typed wrongly. See [Output and exit
+statuses](reference/output.md#exit-statuses).

@@ -1,9 +1,12 @@
 # Vary the recipe by row
 
-Use this when some rows need different treatment: other instructions, another model or a
-different setting. A recipe column picks a whole recipe for each row. A column of extras changes
-provider settings for a row and keeps the recipe. If the only difference is in the data, put it
-in a [column the recipe sends](recipe.md) instead.
+At the end you have one run in which some rows are treated differently: other instructions, another
+model or a different setting. A recipe column picks a whole recipe for each row. A column of extras
+changes provider settings for a row and keeps the recipe. If the only difference is in the data,
+put it in a [column the recipe sends](recipe.md) instead.
+
+It changes step 2, [Write a recipe](recipe.md). Steps 4 and 5 run as usual. You need a
+[project](data.md), a [recipe](recipe.md) and a [key](provider.md).
 
 ## Choose the recipe for each row
 
@@ -23,10 +26,9 @@ default recipe at the same time:
 
 ```bash
 genmaster project update mixed --default-recipe summary --recipe-field recipe
-genmaster run start mixed --recipe summary --dry-run
 ```
 
-The preview counts the rows for each recipe and then describes each one:
+Then preview. It sends nothing, counts the rows for each recipe and describes each one:
 
 ```console
 $ genmaster run start mixed --recipe summary --dry-run
@@ -53,8 +55,11 @@ $ genmaster run start mixed --recipe summary --dry-run
 - A [sample run](compare.md) ignores the column, so that compared recipes see the same rows.
 - [Gemini batch](batch.md) needs a single recipe and refuses a run that resolves to more.
 
-To stop choosing by row, run `genmaster project configure mixed --section defaults`, tick the recipe
-column and choose **Clear**.
+To stop choosing by row, run this at a terminal, tick the recipe column and choose `Clear`:
+
+```bash
+genmaster project configure mixed --section defaults
+```
 
 ## Change provider settings for one row
 
@@ -74,7 +79,7 @@ genmaster recipe update mixed summary --provider-options-field options
 ```
 
 With `{"temperature": 0.2}` as the recipe's `--extra-body`, row 1 was sent with
-`temperature` 0.2 and row 2 with 0. [Connect a provider](provider.md) explains extra fields.
+`temperature` 0.2 and row 2 with 0. [Connect a model](provider.md) explains extra fields.
 
 - A blank cell leaves the recipe's extras as they are.
 - A row's field replaces the recipe's field of the same name. Nested objects are replaced
@@ -87,11 +92,19 @@ With `{"temperature": 0.2}` as the recipe's `--extra-body`, row 1 was sent with
 The preview says `rows may add or replace fields from options`, but it neither shows nor checks
 the cells.
 
-## When a cell is wrong
+## When it goes wrong
 
-A cell that is not a JSON object, or that sets a field the recipe does not allow, fails its own
-row. So does a recipe name that does not exist. Nothing is sent for that row, and the other rows
-run. `genmaster run inspect PROJECT RUN --job JOB` gives the reason:
+- A cell that is not a JSON object, or that sets a field the recipe does not allow, fails its own
+  row.
+- So does a recipe name that does not exist.
+
+Nothing is sent for that row, and the other rows run. To get the reason, run:
+
+```bash
+genmaster run inspect PROJECT RUN --job JOB
+```
+
+For a bad cell of extras it reads:
 
 ```text
 Provider options column 'options' must hold a JSON object. This row's cell is not valid
@@ -105,3 +118,7 @@ A run holds its own copy of the rows, so resuming it cannot pick up a corrected 
 > [!IMPORTANT]
 > A new run sends every row again, including those that already have answers, and you pay for
 > them again. Check the JSON in your cells before you apply the first preview.
+
+The exact options are under [`project update`](../commands/project.md#genmaster-project-update),
+[`recipe update`](../commands/recipe.md#genmaster-recipe-update) and
+[`run start`](../commands/run.md#genmaster-run-start).

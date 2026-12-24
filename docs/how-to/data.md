@@ -1,14 +1,39 @@
-# Prepare data and files
+# Bring your data
 
-GenMaster works from a CSV with a header row, and each item you want processed is one row. This
-page gets your data into a project, whether you start with a CSV, a folder of files or nothing
-yet. Read it before `genmaster project create`.
+Step 1 of 6. At the end you have a project: a folder that holds its own copy of your data.
+GenMaster works from a CSV with a header row, and each item you want processed is one row. You
+need GenMaster [installed](../install.md).
 
-## Start from a CSV
+## Create a project from a CSV
+
+Name the project and point it at your file. Nothing is sent.
 
 ```bash
 genmaster project create review --data abstracts.csv
 ```
+
+```console
+◆ GenMaster · Project Created
+
+◇ Project
+  Project        review
+  Workspace      ~/caffeine-review/genmaster/projects/review
+  Source         ~/caffeine-review/genmaster/projects/review/inputs/source.csv
+  Scanned files  –
+```
+
+The project is inside your [workspace](../concepts.md#where-everything-lives), a folder called
+`genmaster`. Check the first line of the copy, which holds your column names:
+
+```bash
+head -n 1 genmaster/projects/review/inputs/source.csv
+```
+
+You should see each column name, separated by commas. These are the names your
+[recipe](recipe.md) will use. [`genmaster setup`](../commands/workspace.md#genmaster-setup) does
+this step and the next two by asking questions.
+
+## What your CSV must be
 
 The file must be:
 
@@ -20,8 +45,7 @@ The file must be:
 
 A cell may span several lines if it is quoted, and blank lines are skipped. GenMaster refuses a
 file that breaks the header or cell-count rules. It does not notice the wrong separator: a file
-separated by semicolons is read as one long column. Check the column names when you create your
-first recipe.
+separated by semicolons is read as one long column.
 
 ## Start from a folder of files
 
@@ -87,15 +111,6 @@ names `id` and `attachment` are added for you, so you cannot give them to `--col
 Open that file and add one line for each row, filling in `id` yourself. A run or a preview is
 refused until there is at least one row.
 
-## Work with corrected data
-
-A project keeps its own copy of your CSV in `inputs/source.csv`. Later edits to your original
-file are not seen, and no command replaces the copy. To work on corrected data, create a new
-project from it. That keeps each project's runs together with the data they used.
-
-If you edit the project's copy by hand, keep every column a recipe uses. A preview is refused when
-one is missing.
-
 ## Columns worth keeping
 
 Only the columns your recipe names are sent, along with any files. The others stay on your
@@ -111,3 +126,26 @@ Name columns with letters, digits and underscores, starting with a letter or und
 The export adds the answer as columns: `response_text`, or one for each part of a [structured
 answer](structured-answers.md). A preview is refused when your data already has a column of that
 name.
+
+## Work with corrected data
+
+A project keeps its own copy of your CSV in `inputs/source.csv`. Later edits to your original
+file are not seen, and no command replaces the copy. To work on corrected data, create a new
+project from it. That keeps each project's runs together with the data they used.
+
+If you edit the project's copy by hand, keep every column a recipe uses. A preview is refused when
+one is missing.
+
+## When it goes wrong
+
+- **The command names a duplicate header, bad encoding or a row with too few or too many cells.**
+  Fix your file and run the command again.
+- **All your column names appear as one name.** The file is separated by something other than
+  commas. Save it with commas and create a project under another name.
+- **The project already exists.** Choose another name.
+- **A preview says the source has no rows yet.** Add rows to the project's `inputs/source.csv`.
+
+Each message is listed in [Errors and
+fixes](../reference/errors.md#installing-setting-up-and-projects). Every option is under
+[`genmaster project create`](../commands/project.md#genmaster-project-create), and [`genmaster
+project show`](../commands/project.md#genmaster-project-show) shows what a project holds.

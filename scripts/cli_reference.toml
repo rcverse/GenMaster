@@ -1,0 +1,362 @@
+# What the CLI cannot say about itself: used by scripts/cli_reference.py to write docs/commands/
+# and docs/reference/options.md. Check a fact against the code before changing it.
+#
+# sends   what leaves the computer, starting with a few words that
+#         can stand alone in a table
+# cost    whether a provider may charge for it, in the same way
+# writes  what changes on disk
+# person  present when the command asks questions and so needs a person at a terminal
+# example the smallest real command, using the caffeine review of docs/tutorial.md
+
+# The order of docs/reference/commands.md: the six steps of the job, with what surrounds them.
+[[steps]]
+name = "Set up GenMaster"
+about = "`genmaster setup` asks questions and does steps 1 to 3 for you."
+commands = ["setup", "workspace", "skill"]
+
+[[steps]]
+name = "1. Bring your data"
+about = "A project holds a copy of your data. See [Bring your data](../how-to/data.md)."
+commands = ["project create", "project list", "project show", "project update", "project reset", "project remove"]
+
+[[steps]]
+name = "2. Write a recipe"
+about = "A recipe holds the prompt, the columns to send, the model and its settings. See [Write a recipe](../how-to/recipe.md)."
+commands = ["recipe create", "recipe list", "recipe show", "recipe update", "recipe duplicate", "recipe configure"]
+
+[[steps]]
+name = "3. Connect a model"
+about = "The recipe names the model. This command saves the key it needs. See [Connect a model](../how-to/provider.md)."
+commands = ["project configure"]
+
+[[steps]]
+name = "4. Try a few rows"
+about = "Preview, approve, then read the answers. See [Try a few rows](../how-to/try.md)."
+commands = ["run start", "run apply", "run inspect", "run label", "run status", "run list", "run one-shot"]
+
+[[steps]]
+name = "5. Run the rest"
+about = "Send what is left, stop safely, and settle rows that failed. See [Run the rest](../how-to/run.md) and [Deal with failed rows](../how-to/failures.md)."
+commands = ["run resume", "run stop", "run resolve", "run accept", "run skip", "run batch-collect"]
+
+[[steps]]
+name = "6. Export the answers"
+about = "See [Export the answers](../how-to/export.md)."
+commands = ["run export"]
+
+[[steps]]
+name = "Compare recipes on a sample"
+about = "Optional, between steps 4 and 5. See [Compare recipes](../how-to/compare.md)."
+commands = ["sample-set create", "sample-set list", "sample-set show", "sample run", "sample compare"]
+
+[commands."run start"]
+does = "Start a new run: send some or all rows through a recipe."
+sends = "Yes, the rows it selects, after approval. With `--dry-run`, no."
+cost = "Yes."
+writes = "A run folder. With `--dry-run`, only a saved preview."
+example = "genmaster run start review --recipe v2 --limit 4 --dry-run"
+
+[commands."run apply"]
+does = "Carry out a saved preview, exactly as it was shown."
+sends = "Yes, the rows in the preview, after approval. With `--dry-run`, no."
+cost = "Yes."
+writes = "The run or attempts in the preview, and a record that it was applied. With `--dry-run`, nothing."
+example = "genmaster run apply --id ID --yes"
+
+[commands."run one-shot"]
+does = "Make a project, a recipe and a run from one CSV in one command."
+sends = "Yes, the rows it selects, after approval. With `--dry-run`, no."
+cost = "Yes."
+writes = "A project, a recipe and a run. With `--dry-run`, only a saved preview."
+example = """genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode default \\
+  --prompt-instructions screen-v2.txt --field title --field abstract \\
+  --api-key-env GEMINI_API_KEY --limit 2 --dry-run"""
+
+[commands."run list"]
+does = "List a project's runs, with their state and next action."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster run list review"
+
+[commands."run status"]
+does = "Show a run's state and its rows by status."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster run status review screening"
+
+[commands."run batch-collect"]
+does = "Fetch the results of a Gemini batch and save them."
+sends = "No rows. It asks Google for the results and to delete the uploaded input files."
+cost = "No, the batch was paid for when it was sent."
+writes = "The answers, into the run."
+example = "genmaster run batch-collect review RUN --wait"
+
+[commands."run inspect"]
+does = "Read a run's answers, or every attempt of one row."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster run inspect review screening --answers"
+
+[commands."run resume"]
+does = "Send more of an existing run: pending rows, failed rows or both."
+sends = "Yes, the rows it selects, after approval. With `--dry-run`, no."
+cost = "Yes."
+writes = "New attempts, into the same run. With `--dry-run`, only a saved preview."
+example = "genmaster run resume review screening --scope pending --dry-run"
+
+[commands."run accept"]
+does = "Choose which attempt is a row's answer."
+sends = "No."
+cost = "No."
+writes = "Your choice and reason, into the run."
+example = "genmaster run accept review screening 0004 attempt_001 --reason \"First answer matches\""
+
+[commands."run skip"]
+does = "Leave a row out of the run and its export."
+sends = "No."
+cost = "No."
+writes = "Your choice and reason, into the run."
+example = "genmaster run skip review screening JOB --reason \"Duplicate paper\""
+
+[commands."run export"]
+does = "Write the answers beside your columns, as a workbook, CSV or JSONL."
+sends = "No."
+cost = "No."
+writes = "A new file in the run's `exports/` folder. With `--save-override`, also the column choices, into the run."
+example = "genmaster run export review screening"
+
+[commands."run label"]
+does = "Give a run a short name to use in other commands."
+sends = "No."
+cost = "No."
+writes = "The label, into the run."
+example = "genmaster run label review RUN screening"
+
+[commands."run stop"]
+does = "Stop a run that another terminal is sending, without losing answers."
+sends = "No."
+cost = "No."
+writes = "A short-lived request to stop. The terminal that is sending saves the answers."
+example = "genmaster run stop review screening"
+
+[commands."run resolve"]
+does = "Work through pending and failed rows, one question at a time."
+sends = "Only if you choose to send a row again, after approval."
+cost = "Only if you choose to send a row again."
+writes = "Your choices, any new attempts and, if you ask, an export."
+person = true
+example = "genmaster run resolve review screening"
+
+[commands."genmaster"]
+does = "Set the workspace, output format and prompting for any command."
+sends = "No."
+cost = "No."
+writes = "Nothing. `--install-completion` writes shell completion files."
+example = "genmaster --version"
+
+[commands."setup"]
+does = "Guide you through a project, a first recipe and its key."
+sends = "No."
+cost = "No."
+writes = "A project and, if you choose, a recipe and the key in its `.env`."
+person = true
+example = "genmaster setup"
+
+[commands."skill"]
+does = "Install or print the operating instructions for a coding agent."
+sends = "No."
+cost = "No."
+writes = "The skill, in your agent skills folders. With `--print` or `--dry-run`, nothing."
+example = "genmaster skill"
+
+[commands."workspace"]
+does = "Show which workspace commands run here would use."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster workspace"
+
+[commands."project create"]
+does = "Create a project with its own copy of your data."
+sends = "No."
+cost = "No."
+writes = "A project folder and, if missing, the workspace `.gitignore`."
+example = "genmaster project create review --data abstracts.csv"
+
+[commands."project list"]
+does = "List the projects in the workspace."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster project list"
+
+[commands."project show"]
+does = "Show a project's settings, recipes and sample sets."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster project show review"
+
+[commands."project update"]
+does = "Change a project's defaults, export or logging settings."
+sends = "No."
+cost = "No."
+writes = "The project's `project.yaml`."
+example = "genmaster project update review --default-recipe v2"
+
+[commands."project reset"]
+does = "Delete a project's runs and comparisons, after approval."
+sends = "No."
+cost = "No."
+writes = "Deletes the `runs/` and `compare/` folders, with every answer in them."
+example = "genmaster project reset review"
+
+[commands."project remove"]
+does = "Delete a whole project, after approval."
+sends = "No."
+cost = "No."
+writes = "Deletes the project folder, with its data, recipes, key and answers."
+example = "genmaster project remove review"
+
+[commands."project configure"]
+does = "Change one group of project settings by answering questions."
+sends = "No."
+cost = "No."
+writes = "The project's `project.yaml`, or its `.env` for the API key."
+person = true
+example = "genmaster project configure review"
+
+[commands."recipe create"]
+does = "Save a new recipe: prompt, columns, model and settings."
+sends = "No."
+cost = "No."
+writes = "A recipe folder, with copies of your prompt and schema files."
+example = """genmaster recipe create review v2 --prompt-mode default \\
+  --prompt-instructions screen-v2.txt --field title --field abstract \\
+  --structured-output --schema schema.json --api-format gemini \\
+  --model gemini-3.1-flash-lite --api-key-env GEMINI_API_KEY --concurrency 2"""
+
+[commands."recipe list"]
+does = "List a project's recipes."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster recipe list review"
+
+[commands."recipe show"]
+does = "Show a recipe's settings and file names."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster recipe show review v2"
+
+[commands."recipe update"]
+does = "Change the settings or files of a saved recipe."
+sends = "No."
+cost = "No."
+writes = "The recipe folder. Existing runs keep their copy."
+example = "genmaster recipe update review v2 --concurrency 2"
+
+[commands."recipe duplicate"]
+does = "Copy a recipe under a new name."
+sends = "No."
+cost = "No."
+writes = "A new recipe folder."
+example = "genmaster recipe duplicate review v2 v3"
+
+[commands."recipe configure"]
+does = "Create or edit a recipe by answering questions."
+sends = "No."
+cost = "No."
+writes = "The recipe folder, once you confirm."
+person = true
+example = "genmaster recipe configure review v2"
+
+[commands."sample-set create"]
+does = "Pick a fixed set of rows to try recipes on."
+sends = "No."
+cost = "No."
+writes = "A sample set, with the chosen rows and seed."
+example = "genmaster sample-set create review pilot --rows 8"
+
+[commands."sample-set list"]
+does = "List a project's sample sets."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster sample-set list review"
+
+[commands."sample-set show"]
+does = "Show a sample set's size and where its files are."
+sends = "No."
+cost = "No."
+writes = "Nothing."
+example = "genmaster sample-set show review pilot"
+
+[commands."sample run"]
+does = "Send a sample set through one or more recipes."
+sends = "Yes, the sample's rows, once per recipe, after approval. With `--dry-run`, no."
+cost = "Yes."
+writes = "One run per recipe, and a comparison for two or more. With `--dry-run`, only a saved preview."
+example = "genmaster sample run review --sample-set pilot --recipe v2 --dry-run"
+
+[commands."sample compare"]
+does = "Build a comparison workbook from existing sample runs."
+sends = "No."
+cost = "No."
+writes = "A new folder under `compare/`, with the workbook and a list of its runs."
+example = """genmaster sample compare review --run v1-sample-20261223-175948-863981 \\
+  --run v2-sample-20261223-175948-863981"""
+
+# More about an option than its help text says, for docs/reference/options.md.
+[notes]
+"--scope" = "No scope selects failed rows only. Name them with `--job`. See [What a resume selects](statuses.md#what-a-resume-selects)."
+"--job" = "To send only failed rows again, repeat it for each one. See [Deal with failed rows](../how-to/failures.md#send-the-failed-rows-again)."
+"--retry-count" = "It does not repeat a timeout, or an answer that is wrong or fails your schema. See [Automatic retries](statuses.md#automatic-retries)."
+"--yes" = "On a command that sends rows, it is your approval to send them and pay. Without a saved preview, running the command twice pays twice. See [Try a few rows](../how-to/try.md#approve)."
+"--rerun-resolved" = "Every row it adds is sent and may be charged for again."
+"--max-output-tokens" = "The setting in `recipe.yaml` is `generation.max_output_tokens`. See [Settings by API format](settings.md#settings-by-api-format)."
+
+# Commands with more than six options show them in these groups, in this order.
+[[groups]]
+name = "What to run"
+options = ["--recipe", "--recipe-name", "--sample-set", "--limit", "--job", "--scope", "--rerun-resolved", "--batch", "--abandon-batch"]
+
+[[groups]]
+name = "Prompt"
+options = ["--prompt-mode", "--prompt-instructions", "--prompt-user", "--clear-prompt-instructions", "--clear-prompt-user"]
+
+[[groups]]
+name = "Data"
+options = ["--data", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
+
+[[groups]]
+name = "Answers"
+options = ["--structured-output", "--schema", "--schema-mode", "--strict-schema", "--clear-schema"]
+
+[[groups]]
+name = "Provider"
+options = ["--api-format", "--model", "--api-key-env", "--base-url", "--clear-base-url", "--max-output-tokens", "--clear-max-output-tokens", "--thinking-level", "--clear-thinking-level", "--media-resolution", "--clear-media-resolution", "--extra-body", "--extra-body-file"]
+
+[[groups]]
+name = "Pace and retries"
+options = ["--concurrency", "--retry-count"]
+
+[[groups]]
+name = "Defaults"
+options = ["--default-recipe", "--default-sample-set", "--recipe-field"]
+
+[[groups]]
+name = "Export"
+options = ["--format", "--allow-partial", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override"]
+
+[[groups]]
+name = "Logs"
+options = ["--console-level", "--file-level", "--file-path"]
+
+[[groups]]
+name = "Preview and permission"
+options = ["--dry-run", "--show-row", "--yes"]

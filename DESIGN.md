@@ -270,6 +270,34 @@ A few words in Pen Orange, usually with an arrow to the exact thing they explain
 ### Logo
 The wordmark is a chevron, "GenMaster" and a full stop, in Figtree ExtraBold outlines. The chevron and full stop are Daidai; the letters are Deep Ai on light grounds (`wordmark-dark.svg`) and near-white on Deep Ai (`wordmark.svg`). `logo.svg` and `logo-light.svg` hold the short ">Gen." mark. The favicon and icons in `site/static/` hold ">." alone. `site/static/social.png` is the preview image for shared links.
 
+## Documentation
+
+The documentation uses the same ink, fonts and materials, set smaller and quieter, because people come to it to read and to look things up. Its styles are in `site/docs/theme/assets/docs.css`, and `site/docs/pages.py` makes its windows, forms and step strip from plain Markdown when the site is built.
+
+### Type and layout
+- **Page heading:** Archivo 620, clamp(2.1rem, 5.4vw, 3.7rem), 0.94, -0.04em. The paragraph under it is one size larger than the text.
+- **Section heading:** Archivo 640, clamp(1.45rem, 2.4vw, 1.8rem). The Same Heading Rule belongs to the home page. Here headings have levels.
+- **Text:** STIX Two Text at 0.94rem, at most 35rem wide. Windows, files and tables use the full width of the column.
+- **Commands as headings:** a command, option or status is set in mono wherever it is named, in headings, the menu and tables too.
+- The home page's 56px bar and side margin stay. The menu is on the left, the page's own contents on the right.
+
+### Materials
+- **Terminal window:** everything to type. The command is on a Night Bar strip after a `$` that cannot be selected, with the solid Copy button joined to it. What GenMaster printed is beneath, in dim text on Night. Teal is the program, white the command, Sand the options, and Sky with a dashed line the words the reader replaces.
+- **File:** a prompt, YAML or JSON, on Paper with an Edge rule and its name on top. A named text file is in serif italic, as a prompt is on the home page.
+- **Form of a command:** two Edge rules with no ground and no Copy button, because it is not something to paste.
+- **Table:** Archivo, with a 2px ink line under the head. On a phone each row becomes a short list, with the column's name before each value.
+
+### Finding your place
+- **Step strip:** the six steps of a job across the top of a step page, each under a 3px line. The current one is ink and the others are Tint. The steps are numbered, here and in the menu, because their order is the point. Nothing else is numbered.
+- **Menu:** the selected page has the 3px ink line at its left.
+
+### Emphasis
+- The highlighter marks bold words in a paragraph, once or twice a page. In a list, bold only names the item.
+- There is no handwriting. A page of instructions has nothing for it to point at.
+
+### Dark mode
+The same ink with the lamp off: #111c28, darker than Ai Night, as the paper and tints of the indigo as the print. Windows keep their colours and gain a Night Line outline.
+
 ## Do's and Don'ts
 
 ### Do:

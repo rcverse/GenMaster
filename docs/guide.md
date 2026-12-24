@@ -9,11 +9,11 @@ See [Data, cost and limits](data-and-cost.md).
 
 ## Quick start
 
-See [Install and first run](install.md).
+See [Install](install.md), then [Your first run](tutorial.md).
 
 ### Other setup routes
 
-See [Prepare data and files](how-to/data.md).
+See [Bring your data](how-to/data.md).
 
 ### With a coding agent
 
@@ -27,10 +27,11 @@ See [How GenMaster works](concepts.md).
 
 | Step | Page |
 |---|---|
-| Try a few rows, then run the rest | [Preview, run and resume](how-to/run.md) |
-| Compare versions of a recipe | [Compare recipes on a sample](how-to/compare.md) |
+| Try a few rows | [Try a few rows](how-to/try.md) |
+| Run the rest | [Run the rest](how-to/run.md) |
+| Compare versions of a recipe | [Compare recipes](how-to/compare.md) |
 | Handle rows that failed | [Deal with failed rows](how-to/failures.md) |
-| Get the answers out | [Export and join answers](how-to/export.md) |
+| Get the answers out | [Export the answers](how-to/export.md) |
 | Run a large job that can wait | [Use Gemini batch](how-to/batch.md) |
 
 ### Watch the terminal workflow
@@ -38,7 +39,8 @@ See [How GenMaster works](concepts.md).
 These short recordings use the [tutorial files](tutorial.md) and a local server with scripted
 answers: [guided setup](assets/setup.gif), [a preview](assets/preview.gif),
 [progress](assets/progress.gif), [a comparison](assets/compare.gif) and [a stop and
-resume](assets/recovery.gif). They show GenMaster 0.2.0, so some words on screen have changed since.
+resume](assets/recovery.gif). They show GenMaster 0.2.0, so some words on screen have changed
+since.
 
 ## Recipes and settings
 
@@ -46,7 +48,7 @@ See [Write a recipe](how-to/recipe.md).
 
 ### Settings and your provider
 
-See [Connect a provider](how-to/provider.md).
+See [Connect a model](how-to/provider.md).
 
 ### Attachments
 

@@ -1,19 +1,45 @@
-# Connect a provider
+# Connect a model
 
-A recipe says which model to send your rows to, at which address, with which key and settings.
-This page shows how to set those for Gemini, OpenAI or a service that speaks one of their APIs.
+Step 3 of 6. At the end your recipe names the provider and model you want, and GenMaster can find
+the key for it. Choosing a model and saving a key send nothing. The optional [test on three
+rows](#try-three-rows-first) does, after you approve it.
 
-## Start with Gemini
+You write the [recipe](recipe.md) first because it holds the name of the variable your key goes
+under. The command that saves a key reads that name from the recipe.
 
-New recipes use Gemini with a default model. Name the variable that holds your key:
+## Choose the model and save the key
+
+Unless you say otherwise, a recipe uses Google Gemini with a default model. To use another Gemini
+model, change the recipe:
 
 ```bash
-genmaster recipe create review screen --prompt-mode default \
-  --prompt-instructions task.txt --field title --api-key-env GEMINI_API_KEY
+genmaster recipe update review v2 --model MODEL
+```
+
+For another provider, see [Choose an API format](#choose-an-api-format). Then save the key. The
+command needs a terminal:
+
+```bash
 genmaster project configure review --section api-key
 ```
 
-The second command asks for the key and saves it. `--model` chooses another model.
+Choose `Store key`, type the key, which stays hidden, and answer yes to `Apply API key change?`.
+The answer is no unless you say otherwise. If the variable the recipe names, such as
+`GEMINI_API_KEY`, is already set in your shell, you can skip this. If your recipes name different
+variables, the command first asks which recipe.
+
+A preview then shows whether a key was found. This recorded one found it in the shell:
+
+```console
+$ genmaster run start review --recipe v2 --limit 4 --dry-run
+[...]
+  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key       ✓ GEMINI_API_KEY found in your environment
+[...]
+```
+
+Check that `To` is the service and model you meant. The address here is a local stand-in. Finding a
+key does not test it: that happens when you [send a few rows](try.md).
 
 ## Choose an API format
 
@@ -32,10 +58,8 @@ offered. [Gemini batch](batch.md) works only with `gemini`.
 ## Keys
 
 Each recipe names one environment variable with `--api-key-env`. GenMaster reads it from the
-project's `.env` file, and if it is not there, from your shell. So you have two ways to give a
-key: export the variable as you usually do, or store it with `genmaster project configure PROJECT
---section api-key` once a recipe exists. No option takes the key itself. The stored file is plain
-text in the project folder.
+project's `.env` file, and if it is not there, from your shell. No option takes the key itself.
+The stored file is plain text in the project folder.
 
 Use a different variable for each service. A recipe that points at another company while
 naming `OPENAI_API_KEY` sends that company your OpenAI key.
@@ -45,20 +69,26 @@ naming `OPENAI_API_KEY` sends that company your OpenAI key.
 1. In the service's documentation, find the base address, the model name and whether it offers
    Chat Completions or the Responses API.
 2. Choose a variable name for its key, such as `EXAMPLE_API_KEY`.
-3. Create the recipe, then store the key:
+3. Create a recipe for it:
 
    ```bash
    genmaster recipe create review other --prompt-mode default \
-     --prompt-instructions task.txt --field title \
+     --prompt-instructions screen-v2.txt --field title --field abstract \
      --api-format openai-chat --model MODEL \
      --base-url https://api.example.com/v1 --api-key-env EXAMPLE_API_KEY
+   ```
+
+4. Save its key. When the command asks which recipe, choose `other`, so that the key is stored as
+   `EXAMPLE_API_KEY`:
+
+   ```bash
    genmaster project configure review --section api-key
    ```
 
-4. [Try three rows](#try-three-rows-first).
+5. [Try three rows](#try-three-rows-first).
 
-To change the format of a saved recipe, `recipe update` also wants `--model` and
-`--api-key-env`, and `--base-url` or `--clear-base-url` if it has an address.
+Changing the format of a saved recipe [needs other options with
+it](../commands/recipe.md#genmaster-recipe-update).
 
 ## Get the address right
 
@@ -108,8 +138,8 @@ does not take, convert the files or choose another provider.
   charged.
 - `--media-resolution` is for images, video and PDFs with `gemini` only.
 
-`recipe update` clears these with `--clear-thinking-level`, `--clear-max-output-tokens` and
-`--clear-media-resolution`.
+[`recipe update`](../commands/recipe.md#genmaster-recipe-update) has a `--clear-` option for each
+of these.
 
 ## Pass other fields with extras
 
@@ -133,14 +163,32 @@ genmaster run start review --recipe other --limit 3 --dry-run
 ```
 
 Check the `To`, `Key`, `Sends` and `Request` lines. Then apply the preview with its ID. These
-three rows are sent and may be charged. Read the answers, and look at one request in detail:
+three rows are sent and may be charged. Read the answers:
 
 ```bash
 genmaster run inspect review RUN --answers
+```
+
+Then look at one request in detail:
+
+```bash
 genmaster run inspect review RUN --job 0001
 ```
 
-The second command shows the last error, if any, in the provider's words. Where the provider
+It shows the last error, if any, in the provider's words. Where the provider
 reports them, it also shows the model that answered and the tokens used. A mismatch line means the
-reply disagrees with what was sent. When the answers look right, [resume the run](run.md) to send
-the other rows.
+reply disagrees with what was sent. When the answers look right, [run the rest](run.md).
+
+## When it goes wrong
+
+- **The preview's `Key` line shows no key.** The recipe's variable is not in the project's `.env`
+  or your shell. Check its name with `genmaster recipe show review v2`, then save the key.
+- **`Create a recipe before storing its API key.`** Do [step 2](recipe.md) first.
+- **`Storing a key needs the user's own terminal`.** The command cannot ask you here, for instance
+  when an agent runs it. Run it in your own terminal, or set the variable in your shell.
+- **Every row fails with 401, 403 or 404.** A 401 or 403 is usually the key, and a 404 the model or
+  address. See [While rows are being sent](../reference/errors.md#while-rows-are-being-sent).
+
+Every option is under [`genmaster project
+configure`](../commands/project.md#genmaster-project-configure) and [`genmaster recipe
+update`](../commands/recipe.md#genmaster-recipe-update).

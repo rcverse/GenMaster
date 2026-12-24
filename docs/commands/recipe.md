@@ -1,21 +1,35 @@
-# Recipe commands
+# `genmaster recipe`
 
 A recipe is the saved setup for a run: the prompt, the columns to send, the model and how to run
-it. For how to write one, see [Write a recipe](../how-to/recipe.md).
+it. These commands create, read, change and copy recipes. For the job in order, see [Write a
+recipe](../how-to/recipe.md).
 
-None of these commands sends anything to a provider or reads your API key. Each recipe is a
-folder, `projects/PROJECT/recipes/NAME/`, holding `recipe.yaml` and copies of its prompt and
-schema files.
+Each recipe is a folder, `projects/PROJECT/recipes/NAME/`, holding `recipe.yaml` and copies of its
+prompt and schema files. No command on this page sends anything to a provider or reads your API
+key.
 
 No command removes a recipe, because runs refer to the recipe they came from. To replace one,
 create another under a new name.
 
-## genmaster recipe create
+## `genmaster recipe create`
+
+Saves a new recipe in a project: its prompt, columns, model and settings.
 
 <!-- cli: genmaster recipe create -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A recipe folder, with copies of your prompt and schema files. | Yes. |
+
 ```text
 genmaster recipe create PROJECT NAME [OPTIONS]
+```
+
+```bash
+genmaster recipe create review v2 --prompt-mode default \
+  --prompt-instructions screen-v2.txt --field title --field abstract \
+  --structured-output --schema schema.json --api-format gemini \
+  --model gemini-3.1-flash-lite --api-key-env GEMINI_API_KEY --concurrency 2
 ```
 
 | Argument | What it is |
@@ -23,49 +37,71 @@ genmaster recipe create PROJECT NAME [OPTIONS]
 | `PROJECT` | Project that owns the recipe. |
 | `NAME` | New recipe name. |
 
-| Option | What it does |
+| Prompt | What it does |
 | --- | --- |
 | `--prompt-mode MODE` | Prompt assembly: default uses instructions plus optional suffix; customized uses a user template, and optionally an instruction template, with {field} placeholders. One of `default`, `customized`. **Required.** |
 | `--prompt-instructions FILE` | Literal instructions required in default; optional instruction template in customized. |
 | `--prompt-user FILE` | Optional literal suffix in default; required complete user template in customized. |
+
+| Data | What it does |
+| --- | --- |
 | `--field COLUMN` | Repeatable CSV field included in the generated prompt; omit for no selected fields. |
 | `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
 | `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of per-row provider extras; supported on normal runs of all three formats. Gemini batch refuses it. |
+
+| Answers | What it does |
+| --- | --- |
 | `--structured-output` / `--no-structured-output` | Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`. |
 | `--schema PATH` | JSON schema file for structured output. |
 | `--schema-mode MODE` | Send the schema in the provider request or append it to the prompt instructions; prompt mode requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
+| `--strict-schema` / `--no-strict-schema` | Request strict schema enforcement; only relevant to structured output. Default: `--no-strict-schema`. |
+
+| Provider | What it does |
+| --- | --- |
+| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.** |
 | `--api-format FORMAT` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
 | `--model MODEL` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
 | `--base-url URL` | Custom provider base URL where supported, including Gemini proxies. |
-| `--api-key-env ENV_VAR` | Environment variable that holds the provider API key; required, and the value is never printed or saved. |
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
-| `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
-| `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
 | `--extra-body JSON` | Repeatable JSON object of provider extras; duplicate top-level keys refuse. On update, replaces saved extras; {} clears them; omission preserves them. |
 | `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extras; {} clears them. |
-| `--strict-schema` / `--no-strict-schema` | Request strict schema enforcement; only relevant to structured output. Default: `--no-strict-schema`. |
+
+| Pace and retries | What it does |
+| --- | --- |
+| `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
+| `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
 
 <!-- /cli -->
 
-The files you name are copied into the recipe as `system_prompt.txt`, `user_suffix.txt`,
-`prompt.txt` and `schema.json`. Later edits to your originals are not seen. `--api-key-env` is
-required, although the table above does not mark it. Columns must exist in the project's data.
-An existing name is refused.
+**Result.** A recipe folder. The files you name are copied into it as `system_prompt.txt`,
+`user_suffix.txt`, `prompt.txt` and `schema.json`. Later edits to your originals are not seen.
 
-The settings are checked against the API format before anything is saved. See
-[Connect a provider](../how-to/provider.md) for formats, models and extra fields,
-[Get structured answers](../how-to/structured-answers.md) for the schema options and
-[Vary the recipe by row](../how-to/per-row.md) for `--provider-options-field`. The saved file is
-described in [Project and recipe settings](../reference/settings.md).
+Columns must exist in the project's data. An existing name is refused. The settings are checked
+against the API format before anything is saved.
 
-## genmaster recipe list
+See also: [Write a recipe](../how-to/recipe.md), [Connect a model](../how-to/provider.md) for
+formats, models and extra fields, [Get structured answers](../how-to/structured-answers.md) for
+the schema options, [Vary the recipe by row](../how-to/per-row.md) for
+`--provider-options-field`, [Settings](../reference/settings.md) for the saved file.
+
+## `genmaster recipe list`
+
+Lists a project's recipes.
 
 <!-- cli: genmaster recipe list -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
+
 ```text
 genmaster recipe list PROJECT
+```
+
+```bash
+genmaster recipe list review
 ```
 
 | Argument | What it is |
@@ -74,14 +110,26 @@ genmaster recipe list PROJECT
 
 <!-- /cli -->
 
-Prints each recipe's name, prompt mode, model and whether its answers are structured.
+**Result.** Each recipe's name, prompt mode, model and whether its answers are structured.
 
-## genmaster recipe show
+See also: [`recipe show`](#genmaster-recipe-show) for one recipe.
+
+## `genmaster recipe show`
+
+Shows one recipe's settings and file names.
 
 <!-- cli: genmaster recipe show -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
+
 ```text
 genmaster recipe show PROJECT NAME
+```
+
+```bash
+genmaster recipe show review v2
 ```
 
 | Argument | What it is |
@@ -91,15 +139,28 @@ genmaster recipe show PROJECT NAME
 
 <!-- /cli -->
 
-Prints every setting and the names of the recipe's files. It does not print the text of the
+**Result.** Every setting and the names of the recipe's files. It does not print the text of the
 prompt or schema.
 
-## genmaster recipe update
+See also: [Try a few rows](../how-to/try.md#see-one-finished-request) to read the finished request
+for a row, [Settings](../reference/settings.md).
+
+## `genmaster recipe update`
+
+Changes the settings or files of a saved recipe.
 
 <!-- cli: genmaster recipe update -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The recipe folder. Existing runs keep their copy. | Yes. |
+
 ```text
 genmaster recipe update PROJECT NAME [OPTIONS]
+```
+
+```bash
+genmaster recipe update review v2 --concurrency 2
 ```
 
 | Argument | What it is |
@@ -107,23 +168,33 @@ genmaster recipe update PROJECT NAME [OPTIONS]
 | `PROJECT` | Project that owns the recipe. |
 | `NAME` | Recipe name to update. |
 
-| Option | What it does |
+| Prompt | What it does |
 | --- | --- |
 | `--prompt-mode MODE` | Change prompt assembly mode; omitted values stay unchanged. One of `default`, `customized`. |
 | `--prompt-instructions FILE` | Replace instructions; omission preserves them in either mode. |
 | `--prompt-user FILE` | Replace the default suffix or customized user template; omission preserves it. |
 | `--clear-prompt-instructions` | Remove optional customized instructions; default instructions are required. |
 | `--clear-prompt-user` | Remove the optional default user suffix. |
+
+| Data | What it does |
+| --- | --- |
 | `--field COLUMN` | Replace selected CSV fields, repeatable; use `--clear-fields` to clear them. |
 | `--clear-fields` | Clear selected fields; cannot be combined with `--field`. |
 | `--attachment-field COLUMN` | Replace attachment-path columns, repeatable; use `--clear-attachment-fields` to clear them. |
 | `--clear-attachment-fields` | Clear attachment columns; cannot be combined with `--attachment-field`. |
 | `--provider-options-field COLUMN` | Set the CSV column holding per-row provider extras; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it. |
 | `--clear-provider-options-field` | Clear the per-row provider options column; cannot be combined with `--provider-options-field`. |
-| `--structured-output` / `--no-structured-output` | Enable or disable structured output; `--schema` supplies its schema. Default: `--no-structured-output`. |
+
+| Answers | What it does |
+| --- | --- |
+| `--structured-output` / `--no-structured-output` | Enable or disable structured output; `--schema` supplies its schema. |
 | `--schema PATH` | Replace the structured-output JSON schema. |
 | `--schema-mode MODE` | Change schema delivery mode; omission preserves the saved value. One of `schema-in-request`, `schema-in-prompt`. |
 | `--clear-schema` | Clear the saved schema; cannot be combined with `--schema`. |
+| `--strict-schema` / `--no-strict-schema` | Enable or disable strict structured-schema requests. |
+
+| Provider | What it does |
+| --- | --- |
 | `--api-format FORMAT` | Change request format: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. Choose a model and any saved routing overrides explicitly. One of `gemini`, `openai-responses`, `openai-chat`. |
 | `--model MODEL` | Change the model; required when changing API format. |
 | `--base-url URL` | Set or reaffirm a custom provider base URL; choose or clear it on format changes. |
@@ -135,17 +206,22 @@ genmaster recipe update PROJECT NAME [OPTIONS]
 | `--clear-thinking-level` | Clear the reasoning level. |
 | `--media-resolution LEVEL` | Set the Gemini image, video and PDF attachment resolution (e.g. low, medium, high, ultra_high). |
 | `--clear-media-resolution` | Clear the media resolution. |
-| `--concurrency N` | Set simultaneous-request limit; must be >= 1. |
-| `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. |
 | `--extra-body JSON` | Repeatable JSON object of provider extras; duplicate top-level keys refuse. On update, replaces saved extras; {} clears them; omission preserves them. |
 | `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extras; {} clears them. |
-| `--strict-schema` / `--no-strict-schema` | Enable or disable strict structured-schema requests. Default: `--no-strict-schema`. |
+
+| Pace and retries | What it does |
+| --- | --- |
+| `--concurrency N` | Set simultaneous-request limit; must be >= 1. |
+| `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. |
 
 <!-- /cli -->
 
-Options you leave out stay as they are, and the result is checked as a new recipe would be.
-Repeatable column options and extras replace what was saved. Setting and clearing the same
-thing in one command is refused.
+**Result.** The recipe folder holds the change. Existing runs keep the recipe they started with.
+
+Options you leave out stay as they are. That includes `--structured-output` and
+`--strict-schema`: leaving them out keeps the saved value. The result is checked as a new recipe
+would be. Repeatable column options and extras replace what was saved. Setting and clearing the
+same thing in one command is refused.
 
 Some changes need a second option:
 
@@ -156,15 +232,27 @@ Some changes need a second option:
 | Turn them off on a strict recipe | `--no-strict-schema` |
 | Change API format | `--model` and `--api-key-env`; with a saved base URL, `--base-url` or `--clear-base-url` |
 
-Turning structured answers off with `--no-structured-output` removes the saved schema. Existing
-runs keep the recipe they started with.
+Turning structured answers off with `--no-structured-output` removes the saved schema.
 
-## genmaster recipe duplicate
+See also: [Write a recipe](../how-to/recipe.md), [`recipe duplicate`](#genmaster-recipe-duplicate)
+to keep the old version.
+
+## `genmaster recipe duplicate`
+
+Copies a recipe's settings and files under a new name.
 
 <!-- cli: genmaster recipe duplicate -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A new recipe folder. | Yes. |
+
 ```text
 genmaster recipe duplicate PROJECT SOURCE TARGET
+```
+
+```bash
+genmaster recipe duplicate review v2 v3
 ```
 
 | Argument | What it is |
@@ -175,15 +263,29 @@ genmaster recipe duplicate PROJECT SOURCE TARGET
 
 <!-- /cli -->
 
-Copies a recipe's settings and files under a new name and leaves the source unchanged. The
-target must not exist. A source recipe that would no longer pass the checks is not copied.
+**Result.** A new recipe folder. The source is unchanged.
 
-## genmaster recipe configure
+The target must not exist. A source recipe that would no longer pass the checks is not copied.
+
+See also: [`recipe update`](#genmaster-recipe-update), [Compare
+recipes](../how-to/compare.md).
+
+## `genmaster recipe configure`
+
+Creates a recipe, or edits it if the name exists, by asking questions.
 
 <!-- cli: genmaster recipe configure -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The recipe folder, once you confirm. | No. It asks questions at a terminal. |
+
 ```text
 genmaster recipe configure PROJECT NAME
+```
+
+```bash
+genmaster recipe configure review v2
 ```
 
 | Argument | What it is |
@@ -193,9 +295,10 @@ genmaster recipe configure PROJECT NAME
 
 <!-- /cli -->
 
-Creates the recipe, or edits it if the name exists, by asking questions in a terminal. It shows
-the result and asks before saving. It cannot set extra fields. Use [`recipe
-update`](#genmaster-recipe-update) with `--extra-body`.
+**Result.** The saved recipe. It needs a terminal, and it shows the result and asks before saving.
 
 The file lists show files in the current folder. When editing, choose a section and then the
-fields to change, using the space bar to tick each one.
+fields to change, using the space bar to tick each one. It cannot set extra fields. Use [`recipe
+update`](#genmaster-recipe-update) with `--extra-body`.
+
+See also: [Write a recipe](../how-to/recipe.md), [`setup`](workspace.md#genmaster-setup).

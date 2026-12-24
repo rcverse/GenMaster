@@ -98,13 +98,18 @@ def run_sample(
         None,
         "--sample-set",
         metavar="NAME",
-        help="Sample set to use; omit to use the project's default or resolved selection.",
+        help=(
+            "Sample set to use. Without it, the project's default, or its only sample set."
+        ),
     ),
     recipe: list[str] | None = typer.Option(
         None,
         "--recipe",
         metavar="NAME",
-        help="Repeatable recipe to run; omit to use the project's recipe selection.",
+        help=(
+            "Recipe to run; repeat it to compare several. Without it, the project's default "
+            "recipe, or the newest if no default is set."
+        ),
     ),
     yes: bool = typer.Option(
         False, "--yes", help="Grant permission to execute provider requests; required headlessly."

@@ -1,141 +1,85 @@
-# Preview, run and resume
+# Run the rest
 
-This page takes a recipe from a few trial rows to the whole file. It also covers stopping a run
-safely and picking it up later. You need a project and a [recipe](recipe.md). If you have only a
-CSV, start with [one command](#run-a-csv-without-making-a-project-first).
+Step 5 of 6. At the end every row you chose to send has an answer, or is marked as failed so that
+you can [deal with it](failures.md). You need a run that you have [tried on a few rows](try.md)
+and whose answers you have read.
 
-If you work with a coding agent, it runs these commands and you approve each preview. See
-[Work with a coding agent](agent.md).
+## Send the waiting rows
 
-## Try a few rows
-
-Preview the first four rows. This sends nothing.
+Preview the rows that were never sent. `screening` is the label you gave the run. This sends
+nothing.
 
 ```console
-$ genmaster run start review --recipe v2 --limit 4 --dry-run
-◆ GenMaster · Run Preview
+$ genmaster run resume review screening --scope pending --dry-run
+◆ GenMaster · Resume Preview
 
-▶ Run
-  Sending  4 of 12 rows from source.csv (the first 4)
-  Run      v2-production-20261223-175940 (new)
-
-◉ Recipe · v2
-  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
-  Key       ✓ GEMINI_API_KEY found in your environment
-  Sends     fields title, abstract · no files
-  Asking    instructions system_prompt.txt
-  Answer    JSON, checked against the schema
-  Settings  2 at a time · up to 3 retries
-  Request   response_format=json (schema: schema.json), store=false
-◆ GenMaster · Dry Run
-  Dry run — nothing was executed.
-Spending requires the user's approval of this plan. To run exactly this:
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
-```
-
-The address in this example is a local stand-in that gives scripted answers.
-
-| Line | What to check |
-|---|---|
-| `Sending` | How many rows will be sent, out of how many. |
-| `Will fail` | Rows that cannot be sent, and why, such as a missing file. Shown only when there are any. They cost nothing. |
-| `Run` | The name the run will get. The final time stamp is set when you apply. |
-| `To` | The API format, model and address that receive your data. |
-| `Key` | Whether a key was found, and where. A missing key stops the apply. |
-| `Sends` | The columns and attachment columns that leave your computer. |
-| `Asking` | The prompt files. |
-| `Answer` | Plain text, or JSON checked against your schema. |
-| `Settings` | How many requests run at once, and the automatic retry limit. |
-| `Request` | Settings that GenMaster adds to each request. |
-
-The preview does not show a price.
-
-## See one finished request
-
-A preview names the columns and the prompt files. Add `--show-row` with a row number to read what the
-provider would get for that row, with every word in place:
-
-```console
-$ genmaster run start review --recipe v2 --dry-run --show-row 2
+▶ Resume
+  Sending          8 pending rows of v2-production-20261223-175940
+                   jobs 0005–0012
+  Possibly billed  0 of 8 rows may already have cost money
+  Run so far       completed 4 · pending 8
 [...]
-▣ Request · row 0002 of 12, as v2 would send it
-  Instructions
-  │ Screen each study for a systematic review of caffeine and cognitive performance in
-  │ adults.
-  [...]
-
-  Message  from title, abstract
-  │ <TITLE>
-  │ Coffee and a PhD: a seven-year self-study (n = 1)
-  │ </TITLE>
-  │
-  │ <ABSTRACT>
-  │ The author recorded daily coffee intake and pages written from first year to submission
-  │ (n = 1). Productivity peaked at cup five and collapsed at cup six.
-  │ </ABSTRACT>
-
-  Answer must match  the schema, in the request
-  │ decision: include | exclude | maybe
-  │ reason: string
-
-  Files  none
-  Not sent  id = 2
+genmaster --workspace ~/caffeine-review/genmaster run apply --id 3f2937f06bb57b5f
 ```
 
-It warns when a column the prompt uses is blank in that row. `--show-row` works on `run start`,
-`run one-shot`, `run resume` and `sample run`. It prints your data on screen, and nothing of it is
-saved with the preview.
-
-## Apply the preview
-
-Apply it with the ID that your preview printed. `--yes` is your approval to send the rows and
-pay for the answers.
-
-```bash
-genmaster run apply --id 595409038cdc9f45 --yes
-```
+Check `Sending`, then the `To` and `Sends` lines, as you did
+[for the first rows](try.md#preview).
 
 > [!IMPORTANT]
-> An ID works once, and running it again sends nothing. Adding `--yes` to `run start` itself has
-> no such protection, so running that command twice pays twice.
-
-If your CSV, recipe or instructions changed after the preview, GenMaster refuses the ID. Preview
-again. Attached files are the exception. They are read when they are sent, so a file you change after
-the preview is sent as changed.
-
-While the run works, a progress panel counts succeeded, failed and queued rows. At the
-end the result shows `completed 4 · pending 8`. All twelve rows belong to this run, and eight are
-waiting.
-
-## Label the run and check it
-
-Run names are long. Give yours a label and use it wherever a command asks for a run.
+> The next command sends the rows to your provider, which may charge you for them.
 
 ```bash
-genmaster run label review v2-production-20261223-175940 screening
+genmaster run apply --id 3f2937f06bb57b5f --yes
+```
+
+A panel counts the rows while they are sent. The result ends the step:
+
+```console
+$ genmaster run apply --id 3f2937f06bb57b5f --yes
+[...]
+◆ GenMaster · Apply Result
+
+▶ Run
+  Rows   completed 12
+  State  complete
+  Run    v2-production-20261223-175940
+[...]
+```
+
+When the state is `complete`, [export the answers](export.md).
+
+## Send a few at a time
+
+Add `--limit N` to send the next `N` waiting rows. The others stay pending in the same run.
+
+```bash
+genmaster run resume review screening --scope pending --limit 4 --dry-run
+```
+
+`--scope pending` selects only rows that were never sent. Without it, a resume also selects failed
+rows, which can cost money again. See [Deal with failed rows](failures.md).
+
+A resume uses the recipe as it was copied into the run. To use an edited recipe, start a new run.
+
+## Watch a run
+
+`run status` reads local files. It shows the run's state, the count of rows by status, the tokens
+your provider reported and the next action.
+
+```bash
 genmaster run status review screening
 ```
 
-`run status` reads local files. It shows the run's state, the count of rows by status, the
-tokens your provider reported and the next action. To follow a run from a second terminal, add
-`--watch`. It redraws every second until you press Ctrl-C, which leaves the run working. It is
-for a person at a terminal, so a script should call `run status` without it.
-
-While a run is sending, a row that is waiting for its answer is counted as `sending`. Label a run
-when it is not sending.
-
-## Run the rest
+To follow a run from a second terminal, add `--watch`. It redraws every second until you press
+Ctrl-C, which leaves the run working. It is for a person at a terminal, so a script should call
+`run status` without it.
 
 ```bash
-genmaster run resume review screening --scope pending --dry-run
-genmaster run apply --id ID --yes
+genmaster run status review screening --watch
 ```
 
-`--scope pending` selects only rows that were never sent. Without it, a resume also selects
-failed rows, which can cost money again. See [Deal with failed rows](failures.md). Add
-`--limit N` to send the next few.
-
-A resume uses the recipe as it was copied into the run. To use an edited recipe, start a new run.
+While a run is sending, a row that is waiting for its answer is counted as `sending`. Give a run
+its label when it is not sending.
 
 ## Stop safely
 
@@ -147,17 +91,106 @@ their answers. The rest stay pending.
 without their answers.
 ```
 
-From another terminal, `genmaster run stop review screening` does the same and returns when the
-run has finished stopping. Closing the terminal or sending `SIGTERM` also stops this way. A run
-started with `nohup` keeps going when its terminal closes.
+From another terminal, `run stop` does the same and returns when the run has finished stopping.
 
-Press **Ctrl-C twice** to quit at once. GenMaster does not wait, and you lose the answers that
-were on their way. The provider may still do the work and charge for it. Those rows become
-failed rows marked as possibly billed. If the run is already stopping, the next Ctrl-C quits at
-once.
+```bash
+genmaster run stop review screening
+```
 
-A sample run cannot be resumed, and `run stop` does not act on it. A [Gemini batch](batch.md)
-keeps running at Google whatever you do locally.
+Closing the terminal or sending `SIGTERM` also stops this way. A run started with `nohup` keeps
+going when its terminal closes.
+
+Press **Ctrl-C twice** to quit at once. GenMaster does not wait, and you lose the answers that were
+on their way. The provider may still do the work and charge for it. Those rows become failed rows
+marked as possibly billed. If the run is already stopping, the next Ctrl-C quits at once.
+
+A sample run cannot be resumed, and `run stop` does not act on it. A [Gemini batch](batch.md) keeps
+running at Google whatever you do locally.
+
+## After a crash or a power cut
+
+If the computer lost power, or the process was killed, the run stays on disk and you can
+continue it. No command has to repair it first.
+
+| Rows at the moment of the crash | What they are afterwards |
+|---|---|
+| Answer already saved | `completed`, or failed as it was recorded. |
+| On their way to the provider | `failed_request`, possibly billed. No more rows than are sent at the same time. |
+| Not yet sent | `pending`. |
+
+The `.genmaster.lock` files stay behind and block nothing, because the system releases a lock when
+its process ends. Do not delete them. A half-written last line in the run's records is
+[handled for you](../reference/files.md#eventsjsonl).
+
+### See what is left
+
+The examples here come from a run of twelve rows that was killed while two rows were on their way.
+If you had not labelled your run, `genmaster run list review` shows its name.
+
+```console
+$ genmaster run status review v2-production-20261223-183446
+[...]
+  State            needs_resolution
+  Execution mode   sync
+  Local execution  no
+[...]
+# Jobs
+  completed       6
+  failed_request  2
+  pending         4
+[...]
+```
+
+`Local execution  no` means that nothing is sending the run. The state is `needs_resolution` if
+any failed row has no chosen answer, and `incomplete` if rows are only pending. To see what
+happened to one interrupted row, and whether it may have cost money, inspect it by its job ID:
+
+```bash
+genmaster run inspect review RUN --job JOB
+```
+
+The preview you applied before the crash is used up, so its ID sends nothing more. Make a new preview.
+
+### Send only the rows that never left
+
+```console
+$ genmaster run resume review v2-production-20261223-183446 --scope pending --dry-run
+[...]
+  Sending          4 pending rows of v2-production-20261223-183446
+                   jobs 0009–0012
+  Possibly billed  0 of 4 rows may already have cost money
+[...]
+```
+
+This leaves out the two rows that were on their way, because they are failed rows now.
+
+### Send those and the interrupted rows
+
+The default scope takes the pending rows and every failed row with no chosen answer, including rows
+that had failed before the crash.
+
+```console
+$ genmaster run resume review v2-production-20261223-183446 --dry-run
+[...]
+  Sending          6 unfinished rows of v2-production-20261223-183446
+                   jobs 0007–0012
+  Possibly billed  2 of 6 rows may already have cost money
+[...]
+genmaster --workspace ~/caffeine-review/genmaster run apply --id cbf4a659ec6c6c9e
+```
+
+> [!IMPORTANT]
+> A row that was interrupted on its way may already have been charged. Sending it again can charge
+> you a second time. Read the `Possibly billed` line before you apply.
+
+Apply the ID from the preview you want:
+
+```bash
+genmaster run apply --id ID --yes
+```
+
+A sample run cannot be continued, so preview a new one. For a Gemini batch, see
+[what an interruption leaves](batch.md#closing-the-terminal-or-pressing-ctrl-c).
 
 ## When ten rows fail in a row
 
@@ -166,24 +199,21 @@ setting. Requests already sent finish, and the other rows stay pending.
 
 The result then shows `Kill switch fired  yes` and the `Latest error`. Read that error. If the
 recipe is wrong, correct it and start a new run. If the cause was outside the recipe, such as an
-account limit, fix it and resume. The limit of ten is fixed. The command still exits with status
-0, so a script must read the row counts.
+account limit, fix it and resume. The limit of ten is fixed. The command still exits with status 0,
+so a script must read the row counts.
 
-## Run a CSV without making a project first
+## When it goes wrong
 
-`run one-shot` takes the recipe settings and the CSV in one command. It creates a project, a
-recipe and a run, so you can resume and export as usual.
+- **Some rows failed.** See [Deal with failed rows](failures.md).
+- **The run stopped early.** See [When ten rows fail in a row](#when-ten-rows-fail-in-a-row).
+- **The apply is refused.** The data, the recipe or its files changed after the preview. Preview
+  again.
+- **The message says `was frozen under parameter contract`.** The run cannot send. Start a new run
+  from the recipe. See [`run resume`](../commands/run.md#genmaster-run-resume).
+- **`Local mutation lock is already in use`.** Another command is working on the run. Wait for
+  it, or stop it with `run stop`.
 
-```bash
-genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode default \
-  --prompt-instructions screen-v2.txt --field title --field abstract \
-  --model gemini-3.1-flash-lite --api-key-env GEMINI_API_KEY --limit 2 --dry-run
-```
-
-The key must be set in your shell, because there is no project to hold it yet. Apply the preview
-as above. The result prints the new project's name, which you use in later commands. With
-`--limit`, all rows are copied into the run and the rest stay pending, although this preview
-counts only the rows it will send. Every option is listed under [Run
-commands](../commands/run.md#genmaster-run-one-shot).
-
-When the run is complete, [export the answers](export.md).
+Every option is under [`run resume`](../commands/run.md#genmaster-run-resume),
+[`run apply`](../commands/run.md#genmaster-run-apply),
+[`run status`](../commands/run.md#genmaster-run-status) and
+[`run stop`](../commands/run.md#genmaster-run-stop).

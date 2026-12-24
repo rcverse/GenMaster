@@ -105,8 +105,8 @@ API_KEY_ENV = typer.Option(
         "--api-key-env",
         metavar="ENV_VAR",
         help=(
-            "Environment variable that holds the provider API key; required, and "
-            "the value is never printed or saved."
+            "Required. Name of the environment variable that holds your API key, such as "
+            "GEMINI_API_KEY. Give the name, never the key itself."
         ),
     )
 

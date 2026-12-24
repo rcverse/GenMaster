@@ -1,9 +1,9 @@
-# Screen twelve abstracts for a caffeine review
+# Your first run
 
-Does caffeine improve cognitive performance in adults? Before reading any papers in full, you have
-to decide which ones belong in the review. In this tutorial you write that decision down once, try
-it on four abstracts, check the answers, then run the other eight and export a workbook. Work
-through it first to see an ordinary task from start to end.
+Take one small job through all six steps and finish with a workbook. Does caffeine improve
+cognitive performance in adults? Before reading any papers in full, you have to decide which ones
+belong in the review. You write that decision down once, try it on four abstracts, check the
+answers, then run the other eight.
 
 The twelve abstracts are invented. The output on this page is real. It was recorded with a
 local stand-in that gives scripted answers, so it says nothing about how well a real
@@ -17,7 +17,9 @@ model does. Your own answers will differ.
 ## Prepare the files
 
 You need GenMaster [installed](install.md) and a Gemini API key. Make a new folder, save these
-three files in it, and open a terminal there. On GitHub, use **Download raw file**.
+three files in it, and open a terminal there. Choose a place with no `genmaster` folder in it or
+in any folder above it, because GenMaster would use that one. On GitHub, use the button named
+Download raw file.
 
 | File | What it is |
 |---|---|
@@ -27,7 +29,7 @@ three files in it, and open a terminal there. On GitHub, use **Download raw file
 
 The instructions are the part worth reading. Here is `screen-v2.txt` in full:
 
-```text
+```text title="screen-v2.txt"
 Screen each study for a systematic review of caffeine and cognitive performance in adults.
 Decide include, exclude or maybe, and give a reason of at most eight words.
 Include only primary studies of human adults that compare caffeine with a control and measure a cognitive outcome.
@@ -49,13 +51,22 @@ you. Give it the task in ordinary words:
 The agent asks before it reads the data and before it sends anything. You still judge the
 answers, so read [Check the answers](#check-the-answers) before you approve the rest.
 
-## Create the project and the recipe
+## 1. Bring your data
 
-A project holds its own copy of your data. A recipe is your saved setup: the instructions, the
-columns to send, the model and how to run it.
+A project holds its own copy of your data.
 
 ```bash
 genmaster project create review --data abstracts.csv
+```
+
+GenMaster makes a folder called `genmaster` beside your files. It holds that copy and everything
+GenMaster does from here on.
+
+## 2. Write a recipe
+
+A recipe is your saved setup: the instructions, the columns to send, the model and how to run it.
+
+```bash
 genmaster recipe create review v2 --prompt-mode default \
   --prompt-instructions screen-v2.txt --field title --field abstract \
   --structured-output --schema schema.json --api-format gemini \
@@ -65,15 +76,19 @@ genmaster recipe create review v2 --prompt-mode default \
 The `id` column is not listed with `--field`, so it is never sent. It stays in the project and
 comes back in the export.
 
-GenMaster reads the key from the variable named by `--api-key-env`. If `GEMINI_API_KEY` is
-already set in your shell, carry on. Otherwise store it in the project. The command asks for
-the value, so the key never appears in your shell history:
+## 3. Connect a model
+
+The recipe names the model, and `--api-key-env` names the variable that holds your key. If
+`GEMINI_API_KEY` is already set in your shell, carry on. Otherwise store it in the project. In the
+command below, choose `Store key`, type the key, which stays hidden, and **answer yes to** `Apply
+API key change?`. Pressing Enter there means no, and the key is not saved. Never put a key in a
+command or paste it into a chat.
 
 ```bash
 genmaster project configure review --section api-key
 ```
 
-## Try four papers
+## 4. Try a few rows
 
 Preview the first four rows. This sends nothing.
 
@@ -132,7 +147,7 @@ are long, so give yours a label and use that from here on:
 genmaster run label review v2-production-20261223-175940 screening
 ```
 
-## Check the answers
+### Check the answers
 
 Read each answer against its abstract:
 
@@ -171,20 +186,10 @@ about that.
 The schema has checked that every decision is one of the three allowed words. It cannot check
 that the decision is right. That is your part.
 
-If you want to change the instructions now, save them as a new file and put them in a copy of the
-recipe:
+Had an answer been wrong, you would change the instructions in a copy of the recipe and try the
+same four again. [If the answers are wrong](how-to/try.md#if-the-answers-are-wrong) shows how.
 
-```bash
-genmaster recipe duplicate review v2 v3
-genmaster recipe update review v3 --prompt-instructions screen-v3.txt
-genmaster run start review --recipe v3 --limit 4 --dry-run
-```
-
-The new run sends the four papers again, and you pay for them again. Do not resume `screening` for
-this, because it keeps the old instructions. [Compare recipes on a sample](how-to/compare.md)
-shows how to test two versions side by side.
-
-## Run the rest and export
+## 5. Run the rest
 
 Preview the rows that are still waiting:
 
@@ -200,11 +205,15 @@ $ genmaster run resume review screening --scope pending --dry-run
 [...]
 ```
 
-This is a new preview with a new ID. The first four papers are not sent again. Apply it, then
-export:
+This is a new preview with a new ID. The first four papers are not sent again. Apply it:
 
 ```bash
 genmaster run apply --id 3f2937f06bb57b5f --yes
+```
+
+## 6. Export the answers
+
+```bash
 genmaster run export review screening
 ```
 
@@ -226,4 +235,7 @@ Compare it with [the recorded one](assets/screening.xlsx).
 
 Now look at paper 11. Everyone in that trial drank decaf, and the scripted answer is "maybe". It
 is a valid answer, and a strict reviewer would still exclude the paper. Reading a few answers
-like this one, before you rely on the rest, is what the tutorial is for.
+like this one, before you rely on the rest, is the part of the job that stays yours.
+
+Those are the six steps of every job. To do the same with your own rows, start at [Bring your
+data](how-to/data.md).

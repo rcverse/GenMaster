@@ -63,9 +63,17 @@ uv run python scripts/cli_reference.py                   # after a change to a c
 ```
 
 - The build stops on a broken link or heading. Links to files outside `docs/` are full GitHub URLs.
-- In `docs/commands/`, the text between `<!-- cli: ... -->` and `<!-- /cli -->` is generated from the
-  CLI. Tests fail when it is out of date, when a command has no entry, and when any page shows a
-  command or option that does not exist.
+- The menu follows the six steps of a job, defined on `docs/index.md`. A step or task page shows the
+  shortest working route and has no option tables. A reference entry has the exact command, option,
+  setting, status, file, field or message as its heading or as the first cell of its table row, which
+  is what gives it an address and a search result of its own.
+- `docs/commands/` between `<!-- cli: ... -->` and `<!-- /cli -->`, and the lists in
+  `docs/reference/commands.md` and `options.md`, are generated from the CLI and from
+  `scripts/cli_reference.toml`, which says what each command sends, costs and writes. A new command
+  needs an entry there. Tests fail when any of them is out of date or incomplete, and when any page
+  shows a command or option that does not exist.
+- `site/docs/pages.py` turns `bash` and `console` blocks into terminal windows, and publishes every
+  page's Markdown at its own path and `llms.txt` at the root of the site.
 - Each fact has one owning page. Other pages link to it.
 - Use Markdown that GitHub also renders. Mark commands to type as `bash` and recorded output as
   `console`. Record output from GenMaster against a local stand-in, never write it by hand.

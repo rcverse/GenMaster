@@ -1,18 +1,28 @@
-# Project commands
+# `genmaster project`
 
 A project holds one copy of your data together with its recipes, key and runs. It is a folder
-under `projects/` in your workspace. To get data into one, see [Prepare data and
-files](../how-to/data.md).
+under `projects/` in your workspace. These commands create, read, change and delete projects. For
+the job in order, see [Bring your data](../how-to/data.md).
 
-None of these commands sends anything to a provider. `reset` and `remove` delete answers you may
+No command on this page sends anything to a provider. `reset` and `remove` delete answers you may
 have paid for.
 
-## genmaster project create
+## `genmaster project create`
+
+Creates a project with its own copy of your data.
 
 <!-- cli: genmaster project create -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | A project folder and, if missing, the workspace `.gitignore`. | Yes. |
+
 ```text
 genmaster project create NAME [OPTIONS]
+```
+
+```bash
+genmaster project create review --data abstracts.csv
 ```
 
 | Argument | What it is |
@@ -28,33 +38,60 @@ genmaster project create NAME [OPTIONS]
 
 <!-- /cli -->
 
-Give exactly one of `--data`, `--column` and `--empty-source`. The command asks no questions and
-makes no recipe. A name is one folder name, without `/` or `\`, and a project of that name must
-not exist already.
+**Result.** A folder `projects/NAME/` in the workspace, holding `project.yaml` and
+`inputs/source.csv`. The command asks no questions and makes no recipe.
 
-It writes `project.yaml` and `inputs/source.csv` to `projects/NAME/`. The first project in a
-workspace also gets a `.gitignore` there, which keeps keys, data, answers and saved previews out
-of version control. An existing `.gitignore` is left alone.
+Give exactly one of `--data`, `--column` and `--empty-source`. A name is one folder name, without
+`/` or `\`, and a project of that name must not exist already.
 
-## genmaster project list
+The first project in a workspace also gets a `.gitignore` there, which keeps keys, data, answers
+and saved previews out of version control. An existing `.gitignore` is left alone.
+
+See also: [Bring your data](../how-to/data.md),
+[`recipe create`](recipe.md#genmaster-recipe-create).
+
+## `genmaster project list`
+
+Lists the projects in the workspace.
 
 <!-- cli: genmaster project list -->
+
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
 
 ```text
 genmaster project list
 ```
 
+```bash
+genmaster project list
+```
+
 <!-- /cli -->
 
-Prints each project's name, default recipe and folder. A project whose `project.yaml` cannot be read
-is listed with its problem.
+**Result.** Each project's name, default recipe and folder. A project whose `project.yaml` cannot
+be read is listed with its problem.
 
-## genmaster project show
+See also: [`project show`](#genmaster-project-show) for one project,
+[`genmaster workspace`](workspace.md#genmaster-workspace).
+
+## `genmaster project show`
+
+Shows one project's settings, recipes and sample sets.
 
 <!-- cli: genmaster project show -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Nothing. | Yes. |
+
 ```text
 genmaster project show PROJECT
+```
+
+```bash
+genmaster project show review
 ```
 
 | Argument | What it is |
@@ -63,53 +100,86 @@ genmaster project show PROJECT
 
 <!-- /cli -->
 
-Prints the folder, default recipe, recipe column, recipes and sample sets. With
+**Result.** The folder, default recipe, recipe column, recipes and sample sets. With
 `--output jsonl` it also gives the saved export and logging settings and up to five recent
 production runs and five recent sample runs.
 
-## genmaster project update
+See also: [`run list`](run.md#genmaster-run-list) for every production run,
+[Settings](../reference/settings.md).
+
+## `genmaster project update`
+
+Changes a project's defaults, export settings or logging settings.
 
 <!-- cli: genmaster project update -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The project's `project.yaml`. | Yes. |
+
 ```text
 genmaster project update PROJECT [OPTIONS]
+```
+
+```bash
+genmaster project update review --default-recipe v2
 ```
 
 | Argument | What it is |
 | --- | --- |
 | `PROJECT` | Project name to update. |
 
-| Option | What it does |
+| Defaults | What it does |
 | --- | --- |
 | `--default-recipe RECIPE` | Recipe used when a run omits `--recipe`. |
 | `--default-sample-set SAMPLE_SET` | Sample set used when sample run omits `--sample-set`. |
 | `--recipe-field COLUMN` | Source column whose nonblank value selects a row's recipe. |
+
+| Export | What it does |
+| --- | --- |
 | `--source-column COLUMN` | Repeatable export source column; replaces the saved source-column list. |
 | `--generated-column COLUMN` | Repeatable export generated column; replaces the saved generated-column list. |
 | `--column-order COLUMN` | Repeatable export column order; replaces the saved order. |
 | `--display-name COLUMN=NAME` | Repeatable export header rename in COLUMN=NAME form. |
+
+| Logs | What it does |
+| --- | --- |
 | `--console-level LEVEL` | Level of log lines printed to stderr: DEBUG, INFO, WARNING, or ERROR. A human run's progress display leaves them to the run log. |
 | `--file-level LEVEL` | Run-file log level: DEBUG, INFO, WARNING, or ERROR. |
 | `--file-path PATH` | Relative run log path inside the run workspace. |
 
 <!-- /cli -->
 
+**Result.** The project's `project.yaml` holds the new settings.
+
 Options you leave out stay as they are. A repeatable option replaces its whole saved list, and
 `--display-name` replaces every saved rename, so give them all each time. `update` cannot clear
-a setting. Use `project configure` for that.
+a setting. Use [`project configure`](#genmaster-project-configure) for that.
 
 A default recipe or sample set must exist. `--recipe-field` must name a column of your data and
-needs a default recipe, which you may set in the same command. See [Vary the recipe by
-row](../how-to/per-row.md). The export options do not check column names. [Export and join
-answers](../how-to/export.md) explains their effect. The logging settings are listed in [Project
-and recipe settings](../reference/settings.md).
+needs a default recipe, which you may set in the same command. The export options do not check
+column names.
 
-## genmaster project reset
+See also: [Vary the recipe by row](../how-to/per-row.md) for `--recipe-field`, [Export the
+answers](../how-to/export.md) for the effect of the export options,
+[Settings](../reference/settings.md) for the logging settings.
+
+## `genmaster project reset`
+
+Deletes a project's runs and comparisons, and every answer in them.
 
 <!-- cli: genmaster project reset -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Deletes the `runs/` and `compare/` folders, with every answer in them. | Yes. |
+
 ```text
 genmaster project reset PROJECT [OPTIONS]
+```
+
+```bash
+genmaster project reset review
 ```
 
 | Argument | What it is |
@@ -122,16 +192,39 @@ genmaster project reset PROJECT [OPTIONS]
 
 <!-- /cli -->
 
-Deletes the project's `runs/` and `compare/` folders, with every answer and export in them. It
-keeps the data, sample sets, recipes, settings and key. In a terminal it asks first. Elsewhere it
-needs `--force`.
+**Result.** The project's `runs/` and `compare/` folders are gone, with every answer and export in
+them. The data, sample sets, recipes, settings and key stay.
 
-## genmaster project remove
+In a terminal it asks first. Elsewhere it needs `--force`.
+
+> [!WARNING]
+> `reset` deletes every answer and the record of what you were billed for. Copy any export you
+> want to keep.
+
+It deletes nothing while a run is still sending or a Gemini batch still has to be collected,
+even with `--force`. A batch that you [may abandon](../how-to/batch.md#abandon-a-batch) does not
+stop it. The message names the run and the command to use first:
+[stop the run](../how-to/run.md#stop-safely) or [collect the batch](../how-to/batch.md).
+
+See also: [`project remove`](#genmaster-project-remove),
+[`run export`](run.md#genmaster-run-export).
+
+## `genmaster project remove`
+
+Deletes a whole project, with its data, recipes, key and answers.
 
 <!-- cli: genmaster project remove -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | Deletes the project folder, with its data, recipes, key and answers. | Yes. |
+
 ```text
 genmaster project remove PROJECT [OPTIONS]
+```
+
+```bash
+genmaster project remove review
 ```
 
 | Argument | What it is |
@@ -144,24 +237,38 @@ genmaster project remove PROJECT [OPTIONS]
 
 <!-- /cli -->
 
-Deletes the whole project folder, including the key, data copy, recipes and runs. In a terminal
-it asks first. Elsewhere it needs `--force`. Saved previews in the workspace's `plans/` folder
-remain.
+**Result.** The whole project folder is gone, including the key, data copy, recipes and runs.
+Saved previews in the workspace's `plans/` folder remain.
 
-Neither `reset` nor `remove` deletes anything while a run is still sending or the provider may still
-hold a Gemini batch, even with `--force`. The message names the run and the command to use first:
-[stop the run](../how-to/run.md) or [collect the batch](../how-to/batch.md).
+In a terminal it asks first. Elsewhere it needs `--force`.
 
 > [!WARNING]
-> Both delete every answer and the record of what you were billed for. Copy any export you want to
-> keep.
+> `remove` deletes every answer and the record of what you were billed for. Copy any export you
+> want to keep.
 
-## genmaster project configure
+It deletes nothing while a run is still sending or a Gemini batch still has to be collected,
+even with `--force`. A batch that you [may abandon](../how-to/batch.md#abandon-a-batch) does not
+stop it. The message names the run and the command to use first:
+[stop the run](../how-to/run.md#stop-safely) or [collect the batch](../how-to/batch.md).
+
+See also: [`project reset`](#genmaster-project-reset), which keeps the data and recipes.
+
+## `genmaster project configure`
+
+Changes one group of project settings, or the stored API key, by asking questions.
 
 <!-- cli: genmaster project configure -->
 
+| Sends data | Can cost money | Writes | Works in a script |
+| --- | --- | --- | --- |
+| No. | No. | The project's `project.yaml`, or its `.env` for the API key. | No. It asks questions at a terminal. |
+
 ```text
 genmaster project configure PROJECT [OPTIONS]
+```
+
+```bash
+genmaster project configure review
 ```
 
 | Argument | What it is |
@@ -174,8 +281,10 @@ genmaster project configure PROJECT [OPTIONS]
 
 <!-- /cli -->
 
-Changes one group of settings by asking questions, so it needs a terminal. Without `--section`
-it asks which one:
+**Result.** The changed settings in `project.yaml`, or the key in the project's `.env`. It needs a
+terminal.
+
+Without `--section` it asks which group:
 
 | Section | What you set |
 |---|---|
@@ -184,5 +293,8 @@ it asks which one:
 | `logging` | Log levels and the run log's file name. |
 | `api-key` | Store or remove the key in the project's `.env`. |
 
-In the list of fields to change, tick each one you want with the space bar. The `api-key` section needs a recipe first, because the recipe names the
-variable. See [Connect a provider](../how-to/provider.md).
+In the list of fields to change, tick each one you want with the space bar. The `api-key` section
+needs a recipe first, because the recipe names the variable.
+
+See also: [Connect a model](../how-to/provider.md), [`project
+update`](#genmaster-project-update).

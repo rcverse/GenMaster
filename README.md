@@ -14,8 +14,8 @@ with a preview before you pay, validated answers, and a record of each request o
 [![Licence](https://img.shields.io/pypi/l/genmaster?label=licence)](https://github.com/rcverse/GenMaster/blob/main/LICENSE)
 
 [Documentation](https://rcverse.github.io/GenMaster/docs/) |
-[Tutorial](https://rcverse.github.io/GenMaster/docs/tutorial/) |
-[Run commands](https://rcverse.github.io/GenMaster/docs/commands/run/) |
+[Your first run](https://rcverse.github.io/GenMaster/docs/tutorial/) |
+[All commands](https://rcverse.github.io/GenMaster/docs/reference/commands/) |
 [Set it up with your coding agent](#with-a-coding-agent)
 
 It is for work such as screening papers, coding survey answers, sorting support tickets or pulling
@@ -99,7 +99,7 @@ The workbook has your columns, followed by one for each property in the schema:
 
 The abstracts are invented. The output is real, recorded against a local server that gives scripted
 answers, so it says nothing about a model's accuracy. The
-[tutorial](https://rcverse.github.io/GenMaster/docs/tutorial/) has the files and every step.
+[first run](https://rcverse.github.io/GenMaster/docs/tutorial/) in the documentation has the files and every step.
 
 ## How it works
 
@@ -148,16 +148,22 @@ sent, what can be charged and what is repeated.
 
 ## Documentation
 
-- [Install and first run](https://rcverse.github.io/GenMaster/docs/install/)
-- [How GenMaster works](https://rcverse.github.io/GenMaster/docs/concepts/)
-- How to [write a recipe](https://rcverse.github.io/GenMaster/docs/how-to/recipe/),
-  [get structured answers](https://rcverse.github.io/GenMaster/docs/how-to/structured-answers/),
-  [connect a provider](https://rcverse.github.io/GenMaster/docs/how-to/provider/) and
-  [run it from a script](https://rcverse.github.io/GenMaster/docs/how-to/scripts/)
-- Look up [settings](https://rcverse.github.io/GenMaster/docs/reference/settings/),
-  [statuses](https://rcverse.github.io/GenMaster/docs/reference/statuses/),
-  [files](https://rcverse.github.io/GenMaster/docs/reference/files/) and
-  [errors](https://rcverse.github.io/GenMaster/docs/reference/errors/)
+- Start with [Install](https://rcverse.github.io/GenMaster/docs/install/) and
+  [Your first run](https://rcverse.github.io/GenMaster/docs/tutorial/).
+- Follow the job step by step:
+  [bring your data](https://rcverse.github.io/GenMaster/docs/how-to/data/),
+  [write a recipe](https://rcverse.github.io/GenMaster/docs/how-to/recipe/),
+  [connect a model](https://rcverse.github.io/GenMaster/docs/how-to/provider/),
+  [try a few rows](https://rcverse.github.io/GenMaster/docs/how-to/try/),
+  [run the rest](https://rcverse.github.io/GenMaster/docs/how-to/run/) and
+  [export the answers](https://rcverse.github.io/GenMaster/docs/how-to/export/).
+- Understand [how GenMaster works](https://rcverse.github.io/GenMaster/docs/concepts/).
+- Look up [any command](https://rcverse.github.io/GenMaster/docs/reference/commands/),
+  [any option](https://rcverse.github.io/GenMaster/docs/reference/options/),
+  [a setting](https://rcverse.github.io/GenMaster/docs/reference/settings/),
+  [a status](https://rcverse.github.io/GenMaster/docs/reference/statuses/),
+  [a file](https://rcverse.github.io/GenMaster/docs/reference/files/) or
+  [an error](https://rcverse.github.io/GenMaster/docs/reference/errors/).
 
 ## Development
 
