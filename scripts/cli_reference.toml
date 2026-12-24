@@ -311,6 +311,15 @@ writes = "A new folder under `compare/`, with the workbook and a list of its run
 example = """genmaster sample compare review --run v1-sample-20261223-175948-863981 \\
   --run v2-sample-20261223-175948-863981"""
 
+# More about an option than its help text says, for docs/reference/options.md.
+[notes]
+"--scope" = "No scope selects failed rows only. Name them with `--job`. See [What a resume selects](statuses.md#what-a-resume-selects)."
+"--job" = "To send only failed rows again, repeat it for each one. See [Deal with failed rows](../how-to/failures.md#send-the-failed-rows-again)."
+"--retry-count" = "It does not repeat a timeout, or an answer that is wrong or fails your schema. See [Automatic retries](statuses.md#automatic-retries)."
+"--yes" = "On a command that sends rows, it is your approval to send them and pay. Without a saved preview, running the command twice pays twice. See [Try a few rows](../how-to/try.md#approve)."
+"--rerun-resolved" = "Every row it adds is sent and may be charged for again."
+"--max-output-tokens" = "The setting in `recipe.yaml` is `generation.max_output_tokens`. See [Settings by API format](settings.md#settings-by-api-format)."
+
 # For an argument that has no help text of its own.
 [arguments]
 project = "Project containing the run."

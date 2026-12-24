@@ -124,7 +124,8 @@ export, so note which rows you must handle by hand.
 
 If the row already has an answer you can accept, `run accept` brings it back and costs nothing. The
 skip prints that command. Otherwise you have to send the row again with `--job 0007
---rerun-resolved`. GenMaster 0.2.0 cannot open a run after a skipped row was brought back.
+--rerun-resolved`. GenMaster 0.2.0 cannot open such a run, so upgrade every copy of
+GenMaster you use on it. Later versions open it.
 
 ## Choose a different answer
 

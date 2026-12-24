@@ -16,7 +16,7 @@ workspace                  the genmaster folder
             └── attempt    one try at it: the request and what came back
 ```
 
-A project can hold many recipes and many runs. Steps 1 to 3 make the project and a recipe with a
+A project can hold many recipes and many runs. A run uses one recipe, unless a column of your data [names another for some rows](how-to/per-row.md). Steps 1 to 3 make the project and a recipe with a
 key it can use. Step 4 makes a run, step 5 adds to it, and step 6 writes its answers to a file.
 
 ## The recipe
@@ -57,8 +57,7 @@ the recipe and the rows into it. **You can edit the recipe the next minute, and 
 holds exactly what it used.** To use an edited recipe, you start a new run.
 
 Inside a run, each row is a job with a number such as `0004`. Each time GenMaster tries a job
-it records an attempt: the request, the answer and whether the answer passed its checks. An
-attempt is never overwritten. If you resume a run to send a failed row again, that is a second
+it records an attempt: the request, the answer and whether the answer passed its checks. An attempt is never overwritten. A repeat that GenMaster makes by itself, after a 429 for example, stays inside the same attempt. If you resume a run to send a failed row again, that is a second
 attempt beside the first.
 
 You can leave rows for later. If you send four rows of twelve, the other eight stay pending in the

@@ -47,15 +47,15 @@ def test_first_run_goes_from_credential_to_export(tmp_path, monkeypatch):
             return ProviderResponse(text='{"decision": "maybe", "reason": "Local answer"}')
 
     monkeypatch.setattr(runs, "build_provider_connector", lambda *args, **kwargs: Connector())
-    plan_id = run_name = None
+    plan_id = run_name = ""
     seen = []
     for line in _commands():
         args = shlex.split(line)[1:]
         # The page shows the preview IDs and the run name of the recording.
         if "--id" in args:
-            assert plan_id is not None
+            assert plan_id
             args[args.index("--id") + 1] = plan_id
-        args = [run_name if re.fullmatch(r"v2-production-[\d-]+", a) else a for a in args]
+        args = [re.sub(r"^v2-production-[\d-]+$", run_name, a) for a in args]
         credential_entry = "configure" in args
         output_args = [] if credential_entry else ["--output", "jsonl"]
         invoked = CliRunner().invoke(app, [*output_args, *args])

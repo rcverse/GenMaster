@@ -148,6 +148,11 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | Field | In which command's result | Meaning |
 | --- | --- | --- |
 | `run_name` | Run commands. `data.summary` in `run status`, `data.run` in `one-shot`, `data.runs` in `sample run` | The run's full name. |
+| `label` | Each entry of `run list`. `data.summary` in `run status` | The run's label, or null. |
+| `selected_row_count` | Each entry of `run list`. `data.summary` in `run status` | How many rows belong to the run. |
+| `liveness` | Each entry of `run list`. `data.summary` in `run status` | Whether a command is sending the run at this moment: `running`, with its `pid`, `started_at` and `command`. |
+| `approval` | Each entry of `run list`. `data.summary` in `run status` | The preview or command that approved the run, with its `plan_id`. |
+| `provider_report_summary` | Each entry of `run list`. `data.summary` in `run status` | Tokens the provider reported, and for how many attempts. |
 | `run_state` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | `complete`, `incomplete`, `needs_resolution`, `running` or a batch state. |
 | `job_counts` | `run start`, `run resume`, `run export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot`, each entry of `data.runs` in `sample run`, `data.inspection` in `run inspect` without `--job` | Rows by status. Lists only statuses that have rows. |
 | `next_action` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | What to do with the run next. |

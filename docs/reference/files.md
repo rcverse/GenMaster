@@ -182,7 +182,8 @@ when the request was prepared, not by their contents.
 ## Read a prompt and an answer
 
 Run these with [`jq`](https://jqlang.org) from the run folder. The path of the run folder is in
-the output of `run status --output jsonl` and at the end of each run.
+`data.summary.run_path` when you run `genmaster --output jsonl run status PROJECT RUN`, and is
+printed at the end of each run.
 
 In a run made by `run start` or `run one-shot`, job `0012` is the twelfth row of the project's
 data, not counting the header. In a sample run it is the twelfth row of the sample. To find a row

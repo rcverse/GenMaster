@@ -30,8 +30,9 @@ Spending requires the user's approval of this plan. To run exactly this:
 genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
-The address in this example is a local stand-in that gives scripted answers. A preview does not
-show a price.
+The address in this example is a local stand-in that gives scripted answers. A preview does not show a price.
+
+Without `--dry-run`, `run start` shows the same preview and then asks whether to send.
 
 Read three lines before you go on:
 
@@ -46,7 +47,7 @@ Read three lines before you go on:
 > [!IMPORTANT]
 > The next command sends the rows to your provider, which may charge you for them.
 
-The preview ends with an ID. Use it to send exactly what you saw. `--yes` is your approval, and
+The preview ends with an ID. Use it to send exactly what you saw. In a script, the ID is `data.plan_id`, as [Run it from a script](scripts.md) shows. `--yes` is your approval, and
 without it the command asks.
 
 ```bash
@@ -127,7 +128,7 @@ genmaster recipe duplicate review v2 v3
 genmaster recipe update review v3 --prompt-instructions screen-v3.txt
 ```
 
-Then try the same rows again:
+Then try the same rows again. If they are good now, [run the rest](run.md) of the new run.
 
 ```bash
 genmaster run start review --recipe v3 --limit 4 --dry-run

@@ -149,8 +149,7 @@ happened to one interrupted row, and whether it may have cost money, inspect it 
 genmaster run inspect review RUN --job JOB
 ```
 
-The preview you applied before the crash is used up. Applying its ID again sends nothing, and shows
-`already applied; applying it again sends nothing`. Make a new preview.
+The preview you applied before the crash is used up, so its ID sends nothing more. Make a new preview.
 
 ### Send only the rows that never left
 

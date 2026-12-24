@@ -242,6 +242,8 @@ In [`run inspect`](../commands/run.md#genmaster-run-inspect): Inspect one job id
 
 In [`run resume`](../commands/run.md#genmaster-run-resume): Repeatable job id; narrows the selection to these jobs. `--scope` still applies.
 
+To send only failed rows again, repeat it for each one. See [Deal with failed rows](../how-to/failures.md#send-the-failed-rows-again).
+
 ## `--limit`
 
 Form: `--limit N`.
@@ -257,6 +259,8 @@ In [`run resume`](../commands/run.md#genmaster-run-resume): Bound this invocatio
 Form: `--max-output-tokens N`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1.
+
+The setting in `recipe.yaml` is `generation.max_output_tokens`. See [Settings by API format](settings.md#settings-by-api-format).
 
 ## `--media-resolution`
 
@@ -362,6 +366,8 @@ In [`project create`](../commands/project.md#genmaster-project-create): Include 
 
 In [`run resume`](../commands/run.md#genmaster-run-resume): Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. Execution still requires `--yes`.
 
+Every row it adds is sent and may be charged for again.
+
 ## `--retry-count`
 
 Form: `--retry-count N`.
@@ -369,6 +375,8 @@ Form: `--retry-count N`.
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0.
+
+It does not repeat a timeout, or an answer that is wrong or fails your schema. See [Automatic retries](statuses.md#automatic-retries).
 
 ## `--rows`
 
@@ -413,6 +421,8 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change sche
 Form: `--scope SCOPE`.
 
 In [`run resume`](../commands/run.md#genmaster-run-resume): Select unresolved work: unfinished or pending. Resolved jobs require `--rerun-resolved`. One of `unfinished`, `pending`. Default: `unfinished`.
+
+No scope selects failed rows only. Name them with `--job`. See [What a resume selects](statuses.md#what-a-resume-selects).
 
 ## `--section`
 
@@ -499,5 +509,7 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Grant permission to inst
 In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../commands/run.md#genmaster-run-start), [`run one-shot`](../commands/run.md#genmaster-run-one-shot), [`run resume`](../commands/run.md#genmaster-run-resume): Grant permission to execute provider requests; required headlessly.
 
 In [`run apply`](../commands/run.md#genmaster-run-apply): Approve the saved intent and data transfer.
+
+On a command that sends rows, it is your approval to send them and pay. Without a saved preview, running the command twice pays twice. See [Try a few rows](../how-to/try.md#approve).
 
 <!-- /options -->

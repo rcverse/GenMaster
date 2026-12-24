@@ -192,6 +192,8 @@ def option_list() -> str:
         for text, paths in found[name].items():
             where = ", ".join(f"[`{_short(p)}`]({_home(p)})" for p in paths)
             lines += ["", f"In {where}: {text}"]
+        if name in FACTS["notes"]:
+            lines += ["", FACTS["notes"][name]]
     return "\n".join(lines).strip()
 
 
