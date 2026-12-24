@@ -78,7 +78,7 @@ claims about it.
   and `llms.txt` in the same commit where behaviour they describe changes; bump the version and
   the skill's `metadata.genmaster-version` together when the change is observable to an
   operating agent.
-- Size the gates per `AGENTS.md`: runtime code means `uv run pytest` (with `TERM=dumb`),
+- Size the gates per `AGENTS.md`: runtime code means `uv run pytest`,
   `uv run ruff check` and `uv run pyright`.
 - Confirm each fix on the walk's own route: prepare a fresh walk from the new commit
   (`uv run python tests/e2e/operator_walk.py prepare DIR`), start its `serve`, and rerun the

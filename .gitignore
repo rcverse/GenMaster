@@ -28,3 +28,11 @@ __pycache__/
 
 # Documentation working notes: investigation, progress and tool trials
 /.docs-work/
+
+# Harness drafts. observations.md is committed, so it reaches the next machine
+/.harness/*
+!/.harness/observations.md
+
+# Per-machine agent files
+/.claude/settings.local.json
+/.agy-staff/

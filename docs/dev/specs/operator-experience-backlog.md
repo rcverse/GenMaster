@@ -1,6 +1,6 @@
 # Operator experience: what the website and documentation work exposed
 
-Status: a first round of fixes is on the branch `product-fixes`; this file holds what is left.
+Status: a first round of fixes shipped in 0.3.0; this file holds what is left.
 [Decisions](#decisions) lists what the owner has agreed; anything else here still needs a decision.
 Findings were checked against 0.2.0 on 23 December 2026 with a local stand-in and throwaway
 workspaces, so nothing was sent to a provider. The first part is about what a user needs to see.

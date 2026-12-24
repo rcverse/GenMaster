@@ -1,5 +1,57 @@
 {
   "enabledPlugins": {
     "impeccable@impeccable": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(.env)"
+    ],
+    "ask": [
+      "Bash(git push)",
+      "Bash(git push origin)",
+      "Bash(git push -*)",
+      "Bash(git push * -*)",
+      "Bash(git push * :*)",
+      "Bash(git push * +*)",
+      "Bash(git push * v*)",
+      "Bash(git push *main*)",
+      "Bash(git push *HEAD*)",
+      "Bash(git -C * push*)",
+      "Bash(git -c * push*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh workflow run*)",
+      "Bash(gh release create*)",
+      "Bash(gh release edit*)",
+      "Bash(gh release upload*)",
+      "Bash(gh release delete*)",
+      "Bash(gh repo edit*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh api *-X *)",
+      "Bash(gh api *--method*)",
+      "Bash(uv publish*)",
+      "Bash(*GENMASTER_LIVE_GEMINI=1*)",
+      "Bash(*live_canary.py*)",
+      "Bash(*agent_task.py launch*)",
+      "Bash(rm -*)",
+      "Bash(find * -delete*)",
+      "Bash(git clean*)",
+      "Bash(git reset *--hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git branch *-D*)",
+      "Bash(git tag -d*)",
+      "Bash(git tag -f*)",
+      "Bash(git worktree remove*)",
+      "Bash(uv add*)",
+      "Bash(uv remove*)",
+      "Bash(uv lock*)",
+      "Bash(envctl export*)",
+      "Bash(printenv*)",
+      "Edit(.env)",
+      "Edit(/.github/workflows/**)"
+    ]
   }
 }

@@ -16,7 +16,7 @@ owner's shell exports real keys.
 
 ## 1. Orient
 
-Find the last release tag (`git describe --tags --abbrev=0 origin/main`), fetch, and list the
+Find the last release tag (`git describe --tags --match 'v*' --abbrev=0 origin/main`), fetch, and list the
 commits since it on `origin/main`. Read `docs/dev/specs/release-follow-ups.md` for items due
 in this release.
 

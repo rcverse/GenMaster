@@ -27,7 +27,7 @@ automatic repair or another live provider call.
 ## Deferred provider-surface scope
 
 Consider these only when a concrete task demonstrates the need: custom request headers,
-configurable transport timeouts, Chat `input_audio` parts, per-part `detail` on the OpenAI
+configurable timeouts for Gemini uploads and batch calls, Chat `input_audio` parts, per-part `detail` on the OpenAI
 formats, JSON repair, Gemini batch extras, native Anthropic support and OpenAI provider batch.
 None was selected for the completed provider-surface release.
 
