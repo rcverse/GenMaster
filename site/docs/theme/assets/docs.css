@@ -141,6 +141,16 @@
   .md-header__inner, .md-main__inner { padding-inline: 0; } .to-home:last-child { margin-right: 1rem; }
   .md-header .md-logo { display: block; margin: 0 .2rem !important; padding: .3rem 0 !important; order: 1; } .md-header__title { order: 2; } .md-header__title ~ * { order: 3; }
 }
+@media (max-width: 76.2344em) {
+  /* Targets a finger can hit: 44px */
+  .md-header .md-header__button.md-icon { padding: .6rem; margin: 0; } .md-nav--primary .md-nav__link { padding-block: .55rem; margin-top: 0; } .elsewhere { row-gap: 0; } .elsewhere a { padding-block: .7rem; }
+}
+@media (max-width: 59.9844em) {
+  /* The page's contents open from the bar, where the button covers no text */
+  .md-sidebar--secondary { top: .3rem; bottom: auto; right: 4.4rem; z-index: 5; } .md-sidebar--secondary .md-sidebar__scrollwrap { flex-direction: column; }
+  .md-sidebar--secondary .md-sidebar__inner { top: 2.5rem; bottom: auto; right: -4rem; width: min(15rem, 88vw); max-height: 70vh; border: 1px solid var(--edge); }
+  .md-sidebar--secondary .md-sidebar-button { width: 2.2rem; height: 2.2rem; padding: 0; align-items: center; justify-content: center; color: var(--ink); background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; } .md-sidebar--secondary .md-sidebar-button::after { width: 1.1rem; height: 1.1rem; }
+}
 @media (max-width: 44.98em) {
   .md-header__title { visibility: hidden; }
   .md-typeset h1 + p { font-size: 1.05rem; }
