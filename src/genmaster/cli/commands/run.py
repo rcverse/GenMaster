@@ -570,6 +570,17 @@ def resume(
             "results and pay again."
         ),
     ),
+    timeout_seconds: int | None = typer.Option(
+        None,
+        "--timeout-seconds",
+        metavar="N",
+        min=1,
+        max=recipes.MAX_TIMEOUT_SECONDS,
+        help=(
+            "How long this resume waits for each answer, in seconds; omit to wait as long as the "
+            "run's recipe says. The run keeps its recipe."
+        ),
+    ),
     yes: bool = typer.Option(
         False, "--yes", help="Grant permission to execute provider requests; required headlessly."
     ),
@@ -596,6 +607,7 @@ def resume(
                 job_ids=job,
                 rerun_resolved=rerun_resolved,
                 abandon_batch=abandon_batch,
+                timeout_seconds=timeout_seconds,
             )
         ),
     )

@@ -303,10 +303,12 @@ def normalized_arguments(request: Any) -> dict[str, Any]:
     """Normalize supported request arguments for creation and approval evidence."""
     data = asdict(request)
     data.pop("plan_id", None)
-    # Previews saved before this setting existed do not name it, so an ordinary one is left out.
+    # Previews saved before these settings existed do not name them, so ordinary ones are left out.
     definition = data.get("definition")
     if definition and definition["timeout_seconds"] == DEFAULT_TIMEOUT_SECONDS:
         del definition["timeout_seconds"]
+    if data.get("timeout_seconds", 0) is None:
+        del data["timeout_seconds"]
 
     def normalize(value):
         if isinstance(value, Path):

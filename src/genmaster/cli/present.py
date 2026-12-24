@@ -656,9 +656,9 @@ def failure_context(evidence: OperationalError | None, message: str | None) -> E
                 "GenMaster stopped waiting. The provider may have gone on working, so this row "
                 "may already be charged.",
                 (
-                    "A run keeps the waiting time it started with. To wait longer, use "
-                    "`genmaster recipe update PROJECT RECIPE --timeout-seconds N` and start "
-                    "a new run, which sends every row again.",
+                    "To wait longer, preview a resume with "
+                    "`genmaster run resume PROJECT RUN --timeout-seconds N --dry-run`. For later "
+                    "runs, use `genmaster recipe update PROJECT RECIPE --timeout-seconds N`.",
                 ),
             )
     return _operational_error_context(evidence)

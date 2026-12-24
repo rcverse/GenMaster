@@ -562,6 +562,8 @@ class ResumeRunPlan:
     job_counts: dict[str, int] = field(default_factory=dict)
     log_path: Path = Path("run.log")
     rerun_resolved: bool = False
+    # Set when this resume waits for a different time than the run's recipes say.
+    timeout_seconds: int | None = None
     possibly_billed_count: int = 0
     failure_reason_counts: dict[str, int] = field(default_factory=dict)
     replay_counts: dict[str, int] = field(default_factory=dict)
@@ -703,6 +705,8 @@ class ResumeRunRequest(RunRequest):
     limit: int | None = None
     job_ids: list[str] | None = None
     rerun_resolved: bool = False
+    # How long to wait for each answer, in place of what the run's recipes say.
+    timeout_seconds: int | None = field(default=None, kw_only=True)
     plan_id: str | None = field(default=None, kw_only=True)
 
 
@@ -2109,6 +2113,7 @@ def plan_resume_run_jobs(
     limit: int | None = None,
     rerun_resolved: bool = False,
     abandon_batch: bool = False,
+    timeout_seconds: int | None = None,
 ) -> ResumeRunPlan:
     """Build a resume forecast for one production run."""
 
@@ -2145,6 +2150,8 @@ def plan_resume_run_jobs(
             batch_action = "abandon"
         else:
             batch_action = "submit"
+            if timeout_seconds is not None:
+                raise ValueError("A batch does not use --timeout-seconds; omit it.")
         selection = ResumeSelection(
             [
                 record.job_id
@@ -2186,7 +2193,9 @@ def plan_resume_run_jobs(
         category = manifest.status if manifest.status in {"completed", "skipped"} else "failed"
         if category != "failed" or manifest.status.startswith("failed"):
             replay_counts[category] += 1
-    frozen_configs = load_run_recipe_configs(RunPaths.for_root(run_root))
+    frozen_configs = _waiting(
+        load_run_recipe_configs(RunPaths.for_root(run_root)), timeout_seconds
+    )
     if target_job_ids or batch_action:
         for name, config in frozen_configs.items():
             load_run_output_schema(paths, config, recipe_name=name)
@@ -2270,6 +2279,7 @@ def plan_resume_run_jobs(
         },
         log_path=resolve_run_log_path(run_root),
         rerun_resolved=rerun_resolved,
+        timeout_seconds=timeout_seconds,
         possibly_billed_count=possibly_billed_count,
         failure_reason_counts=failure_reason_counts,
         replay_counts=replay_counts,
@@ -2297,7 +2307,11 @@ def _execute_resume_jobs(
                 operation="resume jobs",
                 project_name=project_root.name,
             )
-        return _prepare_run_execution(plan.run_root, env_path=project_root / ".env")
+        return _prepare_run_execution(
+            plan.run_root,
+            env_path=project_root / ".env",
+            timeout_seconds=plan.timeout_seconds,
+        )
 
     if plan.batch_action in {"submit", "abandon"}:
         with nullcontext() if caller_locked else run_mutation_lock(plan.run_root):
@@ -2405,11 +2419,32 @@ def run_log_only():
     return console_logging(enabled=False)
 
 
-def _prepare_run_execution(run_root: Path, *, env_path: Path | None) -> ConnectorFor:
+def _waiting(
+    configs: dict[str, RecipeConfig], timeout_seconds: int | None
+) -> dict[str, RecipeConfig]:
+    """The run's recipes with one resume's waiting time; the frozen files stay as they are."""
+
+    if timeout_seconds is None:
+        return configs
+    return {
+        name: config.model_copy(
+            update={
+                "generation": config.generation.model_copy(
+                    update={"timeout_seconds": timeout_seconds}
+                )
+            }
+        )
+        for name, config in configs.items()
+    }
+
+
+def _prepare_run_execution(
+    run_root: Path, *, env_path: Path | None, timeout_seconds: int | None = None
+) -> ConnectorFor:
     """Return a per-recipe connector factory over the run's frozen recipe configs."""
 
     configure_logging(run_root)
-    configs = load_run_recipe_configs(RunPaths.for_root(run_root))
+    configs = _waiting(load_run_recipe_configs(RunPaths.for_root(run_root)), timeout_seconds)
     cache: dict[str, ProviderConnector] = {}
 
     def connector_for(recipe_name: str) -> ProviderConnector:
@@ -2941,6 +2976,7 @@ def plan_resume(request: ResumeRunRequest) -> ResumeRunPlan:
             limit=request.limit,
             rerun_resolved=request.rerun_resolved,
             abandon_batch=request.abandon_batch,
+            timeout_seconds=request.timeout_seconds,
         )
         return replace(
             plan, **plans.preview_fields(request, "run.resume", _resume_intent(plan))
@@ -3622,8 +3658,10 @@ def empty_resume_preview(plan: ResumeRunPlan) -> ResumeRunResult:
 def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
     run_root = Path(receipt["run_roots"][0])
     manifest = RunManifest.model_validate(read_run_record(run_root))
-    configs = load_run_recipe_configs(
-        RunPaths.for_root(run_root), allow_retired_api_formats=True
+    timeout_seconds = receipt["arguments"].get("timeout_seconds")
+    configs = _waiting(
+        load_run_recipe_configs(RunPaths.for_root(run_root), allow_retired_api_formats=True),
+        timeout_seconds,
     )
     frozen_rows = _frozen_rows_by_recipe(run_root)
     snapshot = RunStorage(run_root).snapshot()
@@ -3667,6 +3705,7 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
         empty_target_reason=("This plan was already applied; no requests dispatched."),
         applied=True,
         credential_checked=False,
+        timeout_seconds=timeout_seconds,
     )
     return replace(
         plan,

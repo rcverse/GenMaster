@@ -145,6 +145,92 @@ def test_a_batch_keeps_its_own_waiting_time(operator: Operator) -> None:
     assert limits == {"120"}
 
 
+@pytest.fixture
+def timed_out(operator: Operator) -> Path:
+    """A run whose one row was given up on after the recipe's one second."""
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "delay": 1.5}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title", extra=["--timeout-seconds", "1"]).exit_code == 0
+    return operator.run("demo")
+
+
+def test_a_resume_can_wait_longer_than_its_run(operator: Operator, timed_out: Path) -> None:
+    frozen = RunStorage(timed_out).recipe_config_file("summary").read_bytes()
+    resume = ["run", "resume", "demo", timed_out.name]
+    assert "waits up to 1 s" in operator.ok(*resume, "--dry-run").output
+
+    longer = [*resume, "--timeout-seconds", "30"]
+    assert "waits up to 30 s" in operator.ok(*longer, "--dry-run").output
+    plan_id = operator.preview(*longer)
+    applied = operator.data("run", "apply", "--id", plan_id, "--yes")
+    # Only the row that ran out of time is sent, and the run keeps its own recipe.
+    assert applied["processed_job_ids"] == ["0001"]
+    assert applied["job_counts"] == {"completed": 2}
+    assert RunStorage(timed_out).recipe_config_file("summary").read_bytes() == frozen
+
+    approvals = operator.data("run", "status", "demo", timed_out.name)["summary"][
+        "approval_history"
+    ]
+    assert approvals[-1]["arguments"]["timeout_seconds"] == 30
+    sent = len(fake_provider.CALLS)
+    again = operator.ok("run", "apply", "--id", plan_id).output
+    assert "waits up to 30 s" in again
+    assert len(fake_provider.CALLS) == sent
+
+
+def test_a_resume_may_send_directly_and_go_back_to_the_ordinary_wait(
+    operator: Operator, timed_out: Path
+) -> None:
+    resume = ["run", "resume", "demo", timed_out.name, "--timeout-seconds"]
+    assert "waits up to" not in operator.ok(*resume, "120", "--dry-run").output
+    assert operator.data(*resume, "30", "--yes")["job_counts"] == {"completed": 2}
+
+
+def test_a_resume_without_the_option_is_saved_as_before(
+    operator: Operator, timed_out: Path
+) -> None:
+    plan_id = operator.preview("run", "resume", "demo", timed_out.name)
+    saved = (operator.workspace / "plans" / f"{plan_id}.jsonl").read_text().splitlines()[0]
+    assert "timeout_seconds" not in json.loads(saved)["arguments"]
+
+
+@pytest.mark.parametrize("value", ["0", "86401"])
+def test_a_resume_refuses_a_wait_outside_its_range(
+    operator: Operator, timed_out: Path, value: str
+) -> None:
+    refused = operator.cli("run", "resume", "demo", timed_out.name, "--timeout-seconds", value)
+    assert refused.exit_code == 2
+
+
+def test_a_resume_that_submits_a_batch_refuses_the_option(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_gemini.reset()
+    server = fake_gemini.serve(0)
+    try:
+        operator.project("demo", [["title"], ["ROW-1"]])
+        address = f"http://127.0.0.1:{server.server_address[1]}"
+        extra = ["--api-format", "gemini", "--base-url", address]
+        assert operator.recipe("demo", "title", extra=extra).exit_code == 0
+
+        def interrupt(*_: object, **__: object) -> None:
+            raise KeyboardInterrupt
+
+        with monkeypatch.context() as stopped:
+            stopped.setattr("genmaster.runs.batch._submit_prepared_batch", interrupt)
+            operator.cli("run", "start", "demo", "--batch", "--yes")
+        [run] = operator.data("run", "list", "demo")
+        refused = operator.data(
+            "run", "resume", "demo", run["run_name"], "--timeout-seconds", "300", "--dry-run"
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()
+
+    assert "--timeout-seconds" in refused["message"]
+
+
 @pytest.mark.parametrize("operation", ["batch_status", "batch_submit", "batch_collect"])
 def test_a_batch_call_that_timed_out_does_not_advise_the_setting(operation: str) -> None:
     from genmaster.cli.present import failure_context

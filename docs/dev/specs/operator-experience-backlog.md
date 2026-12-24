@@ -88,8 +88,7 @@ This is the one still open.
 4. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
 5. **Smaller items:** a status column for rows without an answer; fewer empty lines in
-   `recipe.yaml`; the default model (`gemini-3.8-flash` today); a longer waiting time for a run
-   that has already started, whose timed-out rows can otherwise only be sent again in a new run.
+   `recipe.yaml`; the default model (`gemini-3.8-flash` today).
 
 ## Decisions
 
