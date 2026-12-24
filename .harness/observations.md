@@ -6,3 +6,5 @@ appearing twice gets a real fix. This file is public.
 - 2026-12-24 · `tests/e2e/test_gemini_wire.py::test_batch_lifecycle_over_the_wire[False]` failed in one
   of two full parallel runs (the stand-in answered `batches/2` where the test expects `batches/1`), and
   passed alone. Possibly flaky; cause not found.
+- 2026-12-25 · `site/record.py` could not finish: 0.3.0 gave setup a new question and nobody recorded the
+  page again, so nothing noticed. No check runs the recorder.
