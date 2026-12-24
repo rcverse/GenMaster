@@ -83,6 +83,8 @@ Batch poll: collected (JobState.JOB_STATE_SUCCEEDED)
 Add `--timeout-minutes 60` to stop waiting after an hour. Collecting never submits
 anything, so you can run it as often as you like. `run status` reads only your own disk.
 
+Sending a batch exits 1 when Google refuses it, or when it is not known whether it arrived.
+
 With `--wait`, exit status is 0 only when the answers were collected. Without it, exit status is
 also 0 when the batch has not ended yet. It is 1 when Google could not be asked, when the results
 could not be saved, and when the batch ended without results.

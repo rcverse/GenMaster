@@ -53,7 +53,8 @@ genmaster run inspect review screening --answers --job 0007
 
 | Cause | What to do |
 |---|---|
-| Rate limit, server error, timeout or dropped connection | Wait, then resume. |
+| Rate limit, server error or dropped connection | Wait, then resume. |
+| No answer in time | Resume, and [wait longer](#give-slow-rows-more-time) if the service is slow. |
 | Wrong key, or no credit left | Fix the account or the key, then resume. |
 | Missing attached file | Put the file back at the same path, then resume. |
 | Wrong model, settings, schema or instructions | Correct the recipe and start a new run. |
@@ -109,6 +110,19 @@ A row is possibly billed when an answer came back, or when GenMaster cannot tell
 provider did the work. Timeouts, dropped connections and server errors are of this kind. Some
 failures are repeated automatically before they reach you. See [Statuses and
 retries](../reference/statuses.md#automatic-retries).
+
+## Give slow rows more time
+
+A row that ran out of time shows `Request timed out.`, and the resume preview counts it as
+`Timed out`. A resume waits as long as the run's recipe says, 120 seconds unless you changed it. To
+wait longer, say how many seconds:
+
+```bash
+genmaster run resume review screening --timeout-seconds 1200 --dry-run
+```
+
+The wait applies to this resume alone, and the run keeps its recipe. The preview shows it on the
+`Settings` line. For later runs, [set it in the recipe](provider.md#wait-longer-for-slow-answers).
 
 ## Leave a row out
 

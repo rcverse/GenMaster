@@ -142,9 +142,9 @@ to stderr, so do not merge it into the records with `2>&1`. [Output and exit
 statuses](../reference/output.md) lists the records and fields.
 
 The exit status says whether the command ran. It does not say whether the rows succeeded. A
-run with failed rows, or one stopped early by a signal, still exits 0. Check `run_state`
-and `job_counts`. To send failed rows again, see [Deal with failed rows](failures.md). Each
-resend needs a new preview and `--yes`.
+run with failed rows, or one stopped early by a signal, still exits 0. A Gemini batch that was not
+accepted exits 1. Check `run_state` and `job_counts`. To send failed rows again, see [Deal with
+failed rows](failures.md). Each resend needs a new preview and `--yes`.
 
 ## Repeat a command safely
 

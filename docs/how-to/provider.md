@@ -141,6 +141,20 @@ does not take, convert the files or choose another provider.
 [`recipe update`](../commands/recipe.md#genmaster-recipe-update) has a `--clear-` option for each
 of these.
 
+## Wait longer for slow answers
+
+GenMaster waits 120 seconds for each answer. Some services take longer, above all on a cheaper
+tier: Google aims for 1 to 15 minutes on Gemini's `flex` tier. A row that GenMaster stops waiting
+for fails, and you may still be charged for it. Set a longer wait before you use such a service:
+
+```bash
+genmaster recipe update review screen --timeout-seconds 1200
+```
+
+The preview shows the wait on its `Settings` line when it is not 120. It is GenMaster's own setting
+and is not sent to the provider. Uploads and Gemini batches do not use it. If rows have already run
+out of time, see [Deal with failed rows](failures.md#give-slow-rows-more-time).
+
 ## Pass other fields with extras
 
 Anything else your provider accepts, such as temperature, goes in extras: a JSON object added

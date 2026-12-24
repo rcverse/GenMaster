@@ -85,22 +85,23 @@ To set them for every run of a project, use
 options.
 
 Your options on the command win over the run's saved choice, which wins over the project's. Renamed
-headings are combined. Two things can surprise you:
+headings are combined. Two things to know:
 
-- A saved column order still applies when you later give only `--source-column` or
-  `--generated-column`. It can hide a column you asked for, or fail with
-  `Unknown column_order entries`. Give `--column-order` too.
-- `project update` does not check column names. A misspelt one makes later exports fail with
-  `Unknown source columns` or `Unknown generated columns`.
+- A column order saved for the project says which columns come first. The others follow, and a name
+  that is not there is ignored. To leave columns out of every export, save `--source-column` and
+  `--generated-column` instead. An order you give to `run export` still sets the exact columns, and
+  one saved with `--save-override` repeats them.
+- `project update` does not check column names. A misspelt `--source-column` or
+  `--generated-column` makes later exports fail with `Unknown source columns` or `Unknown generated
+  columns`.
 
-To clear saved project columns, run:
+To clear a saved project choice, use the `--clear-` option for it:
 
 ```bash
-genmaster project configure review --section export
+genmaster project update review --clear-column-order
 ```
 
-A renamed heading can only be removed by editing `project.yaml`, and a run's saved choice can be
-replaced but not removed.
+A run's saved choice can be replaced but not removed.
 
 ## Export part of a run
 
@@ -161,9 +162,10 @@ change the export.
 - An XLSX cell holds at most 32,767 characters and no control characters. GenMaster cuts longer
   text, removes those characters, and gives the number of cells it changed under `Excel limits`.
   Use `csv` or `jsonl` to keep the whole text.
-- A spreadsheet may run a CSV cell that starts with `=`, `+`, `-` or `@` as a formula. GenMaster
-  writes such text unchanged, whether it came from your data or from the model. XLSX stores it as
-  plain text, so open that instead.
+- A spreadsheet may run a CSV cell as a formula when it starts with `=`, `+`, `-`, `@`, a tab or a
+  carriage return. GenMaster writes such text unchanged, whether it came from your data or from the
+  model, and gives the number of cells under `Spreadsheets`. A plain number such as `-5` is not
+  counted. XLSX stores the text as text, so open that instead.
 - The CSV is UTF-8 without a byte order mark. If accented letters look wrong, import it and choose
   UTF-8.
 - If you rerun a finished row with `--rerun-resolved` and the new attempt fails, the export keeps

@@ -14,15 +14,20 @@ A row that fails does not change the exit status. Read the rows with
 | `0` after `--dry-run` | The preview was made. Nothing was sent. |
 | `0` after answering no at a prompt | Nothing was done. |
 | `0` after the first Ctrl-C or `SIGTERM` during a send | The run stopped. Rows may be left. |
-| `0` after a batch that failed to submit | The command finished, but no batch is running. |
 | `0` after `run batch-collect` | It did its job, or the batch has not ended yet. |
 | `0` after `run batch-collect --wait` | Only when `wait_result.outcome` is `collected`. |
 | `1` from any command | The command failed. |
 | `1` after Ctrl-C at a prompt | The command was cancelled. |
 | `1` after a second Ctrl-C during a send | The command was cancelled at once. |
+| `1` after sending a Gemini batch | The batch was refused, or it is not known whether it arrived. See below. |
 | `1` after `run batch-collect` | The answers could not be had. The causes are below. |
 | `2` from any command | The command line was wrong, such as an unknown option or a missing argument. |
 | `130` after `run batch-collect --wait` | You pressed Ctrl-C while it was waiting. |
+
+`run start`, `run one-shot`, `run resume` and `run apply` exit 1 when they send a Gemini batch that
+was not accepted. They still print the `result` record. A `run_state` of `submission_failed` means
+that no batch exists. `submission_unknown` means that one may exist, so
+[collect](../commands/run.md#genmaster-run-batch-collect) before you send anything again.
 
 `run batch-collect` exits 1 when the provider could not be asked, when the results could not be
 saved, or when the batch ended without results, including one that failed to submit. With
@@ -138,6 +143,7 @@ them in `data` too, by recipe name.
 | `possibly_billed_count` | `run resume` | How many of the rows to be sent may already have been billed. |
 | `failure_reason_counts` | `run resume` | How many of the rows to be sent failed before, for each reason. |
 | `replay_counts` | `run resume` | Counts of the rows that would be sent again. |
+| `timeout_seconds` | `run resume` | The wait given with `--timeout-seconds`, or null to wait as the run's recipe says. |
 
 ## Fields in result records
 
@@ -195,6 +201,8 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `earlier_answer_job_ids` | `run export` | Rows exported with the answer from before a failed attempt. |
 | `shortened_cells` | `run export`, `sample run`, `sample compare` | XLSX cells cut to Excel's length limit. |
 | `cleaned_cells` | `run export`, `sample run`, `sample compare` | XLSX cells with control characters removed. |
+| `formula_like_cells` | `run export` | CSV cells that begin like a formula, which a spreadsheet may run. They are written unchanged. |
+| `skill_differences` | `workspace` | Installed copies of the skill that differ from this version. Each has `path`, `installed_version`, `version` and `check_command`. |
 | `problem` | `project list`, each entry | Why that project could not be read. |
 
 `wait_result.outcome` is `collected`, `terminal_failure`, `timeout`, `unresolved`,

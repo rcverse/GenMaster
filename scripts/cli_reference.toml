@@ -166,10 +166,10 @@ person = true
 example = "genmaster setup"
 
 [commands."skill"]
-does = "Install or print the operating instructions for a coding agent."
+does = "Install, print or remove the operating instructions for a coding agent."
 sends = "No."
 cost = "No."
-writes = "The skill, in your agent skills folders. With `--print` or `--dry-run`, nothing."
+writes = "The skill, in your agent skills folders. With `--remove`, deletes it from there. With `--print` or `--dry-run`, nothing."
 example = "genmaster skill"
 
 [commands."workspace"]
@@ -343,15 +343,15 @@ options = ["--api-format", "--model", "--api-key-env", "--base-url", "--clear-ba
 
 [[groups]]
 name = "Pace and retries"
-options = ["--concurrency", "--retry-count"]
+options = ["--concurrency", "--retry-count", "--timeout-seconds"]
 
 [[groups]]
 name = "Defaults"
-options = ["--default-recipe", "--default-sample-set", "--recipe-field"]
+options = ["--default-recipe", "--clear-default-recipe", "--default-sample-set", "--clear-default-sample-set", "--recipe-field", "--clear-recipe-field"]
 
 [[groups]]
 name = "Export"
-options = ["--format", "--allow-partial", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override"]
+options = ["--format", "--allow-partial", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override", "--clear-source-columns", "--clear-generated-columns", "--clear-column-order", "--clear-display-names"]
 
 [[groups]]
 name = "Logs"

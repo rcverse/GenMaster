@@ -56,6 +56,8 @@ match, as [After an upgrade](commands/workspace.md#after-an-upgrade) shows.
 
 ## Remove
 
+If you installed the skill, [remove it](commands/workspace.md#remove-the-skill) first. Then:
+
 ```bash
 uv tool uninstall genmaster
 ```

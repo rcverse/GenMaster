@@ -155,7 +155,7 @@ Installs or prints the skill, which is the operating instructions a coding agent
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No. | No. | The skill, in your agent skills folders. With `--print` or `--dry-run`, nothing. | Yes. |
+| No. | No. | The skill, in your agent skills folders. With `--remove`, deletes it from there. With `--print` or `--dry-run`, nothing. | Yes. |
 
 ```text
 genmaster skill [OPTIONS]
@@ -167,15 +167,16 @@ genmaster skill
 
 | Option | What it does |
 | --- | --- |
-| `--agent AGENT` | Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. One of `claude`, `agents`. |
+| `--agent AGENT` | Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. With `--remove`, the one agent to remove it for. One of `claude`, `agents`. |
 | `--print` | Print the skill with absolute reference paths; installs nothing. |
-| `--force` | Grant permission to replace an installed skill that differs. |
-| `--dry-run` | Show what would be installed without writing anything. |
-| `--yes` | Grant permission to install; required headlessly. |
+| `--remove` | Delete the installed skill: only a copy or link that GenMaster installed, after showing what would go. |
+| `--force` | Grant permission to replace or remove an installed skill that differs. |
+| `--dry-run` | Show what would be installed or removed, and whether an installed copy differs. |
+| `--yes` | Grant permission to install or remove; required headlessly. |
 
 <!-- /cli -->
 
-**Result.** Without `--print`, the command installs these:
+**Result.** Without `--print` or `--remove`, the command installs these:
 
 | Command | What it writes |
 | --- | --- |
@@ -206,7 +207,8 @@ only local files.
 
 With `--output jsonl`, the `plan` record lists `targets`, each with `path`, `kind`, `link_to` and
 `state`, beside `source`, `version`, `force_required` and `same_folder`, which is `null` unless
-one copy serves both paths. The result gives each target an `outcome` of `installed` or `current`.
+one copy serves both paths. `installed_version` is the version of a copy that differs, or null.
+The result gives each target an `outcome` of `installed` or `current`.
 `--print` returns `text` and `package_path`.
 
 See also: [Work with a coding agent](../how-to/agent.md).
@@ -214,19 +216,22 @@ See also: [Work with a coding agent](../how-to/agent.md).
 ### After an upgrade
 
 The installed skill carries the version number, so an upgrade of GenMaster makes your copy
-differ. GenMaster does not warn you. Check it, with the same `--agent` choice as before:
+differ. [`genmaster workspace`](#genmaster-workspace) says so. Check it, with the same `--agent`
+choice as before:
 
 ```bash
 genmaster skill --dry-run
 ```
 
-The check shows the old copy like this, with paths shortened:
+The check shows the old copy like this, with paths shortened. The line cut here gives the version of
+that copy and of this GenMaster:
 
 ```console
 $ genmaster skill --dry-run
 [...]
 ◇ Targets
   would_replace copy  ~/.agents/skills/genmaster
+[...]
   current symlink     ~/.claude/skills/genmaster
   points to           ~/.agents/skills/genmaster
 ◆ GenMaster · Skill
@@ -243,7 +248,27 @@ Then replace it:
 genmaster skill --force --yes
 ```
 
-No command uninstalls the skill. Delete the folders listed above.
+### Remove the skill
+
+See what would be deleted:
+
+```bash
+genmaster skill --remove --dry-run
+```
+
+Then delete it:
+
+```bash
+genmaster skill --remove --yes
+```
+
+GenMaster deletes only a copy or link that it installed. Anything else in those places is listed as
+`keep` and stays. A copy that differs from this version may hold your own changes, so it also needs
+`--force`. That includes a copy from an older version. With `--agent`, only that agent's copy goes,
+and a link to it. Remove the skill before you uninstall GenMaster.
+
+With `--output jsonl`, the `state` of each target is `remove`, `remove_changed` or `keep`, and its
+`outcome` is `removed` or `kept`.
 
 ## `genmaster workspace`
 
@@ -265,8 +290,9 @@ genmaster workspace
 
 <!-- /cli -->
 
-**Result.** The workspace's path, whether it exists and how many projects it holds. The command
-creates nothing and exits 0 even when there is no workspace.
+**Result.** The workspace's path, whether it exists and how many projects it holds. If a skill that
+GenMaster installed differs from this version, a `Skill` line says so and names the command to
+check it. The command creates nothing and exits 0 even when there is no workspace.
 
 ```console
 $ genmaster workspace
@@ -278,7 +304,8 @@ $ genmaster workspace
   Projects  1
 ```
 
-With `--output jsonl` the fields are `workspace_root`, `exists` and `project_count`.
+With `--output jsonl` the fields are `workspace_root`, `exists`, `project_count` and
+`skill_differences`.
 
 See also: [How the workspace is found](#how-the-workspace-is-found), [Files and run
 records](../reference/files.md).

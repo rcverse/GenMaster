@@ -133,7 +133,7 @@ This table shows a synchronous request with the default retry limit of three.
 | 500, 502, 504, 408, 409, 425 | 1 | `failed_request` | yes |
 | Other 4xx, such as 400 or 401 | 1 | `failed_request` | no |
 | Could not connect | up to 4 attempts to connect | `failed_request` | no |
-| No reply within 120 seconds, or connection dropped | 1 | `failed_request` | yes |
+| No reply within the recipe's `timeout_seconds`, 120 by default, or connection dropped | 1 | `failed_request` | yes |
 | Empty answer, or a tool call | 1 | `failed_request` | yes |
 | Cut-off or refused answer with text | 1 | `failed_validation` | yes |
 | Answer does not fit the schema | 1 | `failed_validation` | yes |

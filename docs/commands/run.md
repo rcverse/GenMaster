@@ -37,7 +37,7 @@ genmaster run start review --recipe v2 --limit 4 --dry-run
 | --- | --- |
 | `--recipe NAME` | Recipe to run. Without it, the project's default recipe, or the newest if no default is set. |
 | `--limit N` | Bound this invocation to at most N jobs; not with `--batch`. |
-| `--batch` | Use Gemini's asynchronous batch API for every row; collect results with run batch-collect. |
+| `--batch` | Use Gemini's asynchronous batch API for every row; collect results with run batch-collect. Exits 1 if the batch is refused or may not have arrived. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
 | `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
@@ -268,6 +268,10 @@ genmaster run resume review screening --scope pending --dry-run
 | `--rerun-resolved` | Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. Execution still requires `--yes`. |
 | `--abandon-batch` | Give up a Gemini batch that GenMaster cannot confirm, find or collect, so that its rows can be sent and paid for again. The preview shows the statement you agree to, and sending needs `--yes`. If the submission was never confirmed, first check in Google's console that no batch has the name the preview shows. |
 
+| Pace and retries | What it does |
+| --- | --- |
+| `--timeout-seconds N` | How long this resume waits for each answer, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe. |
+
 | Preview and permission | What it does |
 | --- | --- |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
@@ -449,7 +453,7 @@ genmaster run export review screening
 
 | Export | What it does |
 | --- | --- |
-| `--format FORMAT` | Export artifact format; selection and readiness rules are the same for all formats. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`. |
+| `--format FORMAT` | Export artifact format; selection and readiness rules are the same for all formats. Text that begins like a formula is safe to open in xlsx, and csv leaves it to the spreadsheet. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`. |
 | `--allow-partial` | Export while rows are pending or failed, leaving them out. Without it, a terminal asks and a script is refused. |
 | `--source-column COLUMN` | Repeatable source column to include. |
 | `--generated-column COLUMN` | Repeatable generated column to include. |
@@ -488,7 +492,7 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 | --- | --- |
 | `--recipe-name NAME` | Name for the generated recipe. **Required.** |
 | `--limit N` | Send the first N source rows; freeze all rows and leave the rest pending. Not with `--batch`. |
-| `--batch` | Use Gemini's asynchronous batch API; requires no media resolution. Collect with run batch-collect. |
+| `--batch` | Use Gemini's asynchronous batch API; requires no media resolution. Collect with run batch-collect. Exits 1 if the batch is refused or may not have arrived. |
 
 | Prompt | What it does |
 | --- | --- |
@@ -526,6 +530,7 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 | --- | --- |
 | `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
 | `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
+| `--timeout-seconds N` | How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
 
 | Preview and permission | What it does |
 | --- | --- |

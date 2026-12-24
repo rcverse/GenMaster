@@ -72,6 +72,7 @@ genmaster recipe create review v2 --prompt-mode default \
 | --- | --- |
 | `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
 | `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
+| `--timeout-seconds N` | How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
 
 <!-- /cli -->
 
@@ -213,6 +214,7 @@ genmaster recipe update review v2 --concurrency 2
 | --- | --- |
 | `--concurrency N` | Set simultaneous-request limit; must be >= 1. |
 | `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. |
+| `--timeout-seconds N` | How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. |
 
 <!-- /cli -->
 

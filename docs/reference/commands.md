@@ -15,7 +15,7 @@ A command that sends data asks first. `--dry-run` shows what would be sent and s
 | --- | --- | --- | --- | --- |
 | [`genmaster setup`](../commands/workspace.md#genmaster-setup) | Guide you through a project, a first recipe and its key. | No | Yes | No |
 | [`genmaster workspace`](../commands/workspace.md#genmaster-workspace) | Show which workspace commands run here would use. | No | No | Yes |
-| [`genmaster skill`](../commands/workspace.md#genmaster-skill) | Install or print the operating instructions for a coding agent. | No | Yes | Yes |
+| [`genmaster skill`](../commands/workspace.md#genmaster-skill) | Install, print or remove the operating instructions for a coding agent. | No | Yes | Yes |
 
 ## 1. Bring your data
 

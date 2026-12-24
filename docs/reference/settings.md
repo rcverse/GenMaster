@@ -27,26 +27,26 @@ logging:
 ```
 
 An option in the table belongs to `genmaster project update` unless it says otherwise. To
-clear a value, use `genmaster project configure PROJECT`, which `update` cannot do.
+clear a value, give `update` the option in the last column.
 
 | Key | Meaning | Default | Option | To clear |
 |---|---|---|---|---|
 | `project.name` | project name | | set by `project create` | |
 | `project.created_at` | when it was created | | none | |
 | `project.source_file` | the data copy; leave as it is | `source.csv` | none | |
-| `project.default_recipe` | recipe used when a command names none | empty | `--default-recipe` | `--section defaults` |
-| `project.recipe_field` | column that [chooses each row's recipe](../how-to/per-row.md) | empty | `--recipe-field` | `--section defaults` |
-| `project.default_sample_set` | sample set used when a sample run names none | empty | `--default-sample-set` | `--section defaults` |
-| `export.source_columns` | your columns to export; empty means all | `[]` | `--source-column` | `--section export` |
-| `export.generated_columns` | answer columns to export; empty means all | `[]` | `--generated-column` | `--section export` |
-| `export.column_order` | order of columns; empty means yours, then the answer's | `[]` | `--column-order` | `--section export` |
-| `export.display_names` | new headings, as `COLUMN=NAME` | `{}` | `--display-name` | edit the file |
+| `project.default_recipe` | recipe used when a command names none | empty | `--default-recipe` | `--clear-default-recipe` |
+| `project.recipe_field` | column that [chooses each row's recipe](../how-to/per-row.md) | empty | `--recipe-field` | `--clear-recipe-field` |
+| `project.default_sample_set` | sample set used when a sample run names none | empty | `--default-sample-set` | `--clear-default-sample-set` |
+| `export.source_columns` | your columns to export; empty means all | `[]` | `--source-column` | `--clear-source-columns` |
+| `export.generated_columns` | answer columns to export; empty means all | `[]` | `--generated-column` | `--clear-generated-columns` |
+| `export.column_order` | columns to put first; the others follow, yours and then the answer's | `[]` | `--column-order` | `--clear-column-order` |
+| `export.display_names` | new headings, as `COLUMN=NAME` | `{}` | `--display-name` | `--clear-display-names` |
 | `logging.console_level` | `DEBUG`, `INFO`, `WARNING` or `ERROR` | `INFO` | `--console-level` | set another value |
 | `logging.file_level` | level written to the run's log | `DEBUG` | `--file-level` | set another value |
 | `logging.file_path` | log file, relative to the run folder | `run.log` | `--file-path` | set another value |
 
-The list options and `--display-name` replace the whole saved value, so repeat every entry you
-want to keep.
+The list options replace the whole saved value, so repeat every entry you want to keep.
+`--display-name` adds to the saved headings.
 
 ## recipe.yaml
 
@@ -112,6 +112,7 @@ options belong to `update`.
 | `generation.media_resolution` | detail for Gemini images, video, PDFs | not sent | `--media-resolution` | `--clear-media-resolution` |
 | `generation.concurrency` | requests at a time, 1 or more | `5` | `--concurrency` | |
 | `generation.retry_count` | [automatic retries](statuses.md), 0 or more | `3` | `--retry-count` | |
+| `generation.timeout_seconds` | seconds to wait for each answer, 1 to 86400 | `120`, not written in the file | `--timeout-seconds` | `--timeout-seconds 120` |
 | `generation.strict_schema` | ask for strict schema enforcement | `false` | `--strict-schema` | `--no-strict-schema` |
 | `generation.extra_body` | extra request fields | `{}` | `--extra-body`, `--extra-body-file` | `--extra-body '{}'` |
 
@@ -122,7 +123,8 @@ accept any non-empty text, and `"none"` is sent as a value.
 ## Settings by API format
 
 The request field each setting becomes. A refused setting stops the recipe being saved.
-`generation.concurrency` and `generation.retry_count` are used by GenMaster and never sent.
+`generation.concurrency`, `generation.retry_count` and `generation.timeout_seconds` are used by
+GenMaster and never sent.
 
 | Setting | gemini | openai-responses | openai-chat |
 |---|---|---|---|

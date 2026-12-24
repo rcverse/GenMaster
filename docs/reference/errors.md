@@ -10,8 +10,9 @@ own values. Messages that say all there is to say are not listed.
 > a saved preview did, run `genmaster run apply --id ID` without `--yes`. If it asks
 > `Apply this saved plan and send its data?`, answer no. That preview was never applied.
 
-A command that fails exits 1. A wrong option or missing argument exits 2. A row that fails
-does not make the run command fail: the run still exits 0, and the message is in
+A command that fails exits 1, and so does sending a Gemini batch that was not accepted. A wrong
+option or missing argument exits 2. A row that fails does not make the run command fail: the run
+still exits 0, and the message is in
 [`run inspect`](../commands/run.md#genmaster-run-inspect).
 
 ## Installing, setting up and projects
@@ -104,10 +105,10 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Error code: 401` | With the `gemini` format, the provider refused the request. The rest of the line is its answer. | Usually the key. |
 | `Error code: 403` | With the `gemini` format, the provider refused the request. | Usually the key. |
 | `Error code: 404` | With the `gemini` format, the provider refused the request. | Usually the model or address. |
-| `Request timed out.` | No reply in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. |
+| `Request timed out.` | No reply in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
 | `Connection error.` | No usable reply. | Check the endpoint. Preview a resume and read the billing count. |
 | `Connection refused` | No usable reply. | Check the endpoint. Preview a resume and read the billing count. |
-| `timed out` | No reply in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. |
+| `timed out` | No reply in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
 | `Attempt has dispatch evidence but no terminal report` | The process was killed while a request was out. It may be billed. | Preview a resume. See [After a crash or a power cut](../how-to/run.md#after-a-crash-or-a-power-cut). |
 | `Stopped before an automatic retry.` | You stopped the run during a wait. | Resume when ready. |
 | `Provider returned an unsupported result mode` | The reply was not a text answer, for example a tool call. | Check the model and any extras. |
@@ -151,9 +152,9 @@ message.
 | --- | --- | --- |
 | `Partial export detected` | Rows are pending or failed. | Finish them, or add `--allow-partial`. |
 | `name both a source column and a generated column` | An answer property has the name of one of your columns. | Leave one of them out with `--source-column` or `--generated-column`. `--display-name` does not help. See [Export the answers](../how-to/export.md). |
-| `Unknown source columns` | An option, or a choice saved earlier, names a column this run does not have. | Give the column options again, `--column-order` included. See [Export the answers](../how-to/export.md#save-your-choice). |
-| `Unknown generated columns` | An option, or a choice saved earlier, names a column this run does not have. | Give the column options again, `--column-order` included. See [Export the answers](../how-to/export.md#save-your-choice). |
-| `Unknown column_order entries` | An option, or a choice saved earlier, names a column this run does not have. | Give the column options again, `--column-order` included. See [Export the answers](../how-to/export.md#save-your-choice). |
+| `Unknown source columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--source-column` again with the right name. See [Export the answers](../how-to/export.md#save-your-choice). |
+| `Unknown generated columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--generated-column` again with the right name. See [Export the answers](../how-to/export.md#save-your-choice). |
+| `Unknown column_order entries` | `--column-order` names a column this export does not have. | Correct the name, or add the column with `--source-column` or `--generated-column`. |
 | `JSONL export requires distinct output names` | Two columns would get one key. | Change `--display-name`. |
 | `Compare requires at least two sample runs.` | Fewer than two `--run` options. | Name two sample runs of one sample set. |
 | `must use the same` | The runs come from different sample sets or data. | Name two sample runs of one sample set. |

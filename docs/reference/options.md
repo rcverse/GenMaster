@@ -14,7 +14,7 @@ In [`run resume`](../commands/run.md#genmaster-run-resume): Give up a Gemini bat
 
 Form: `--agent AGENT`.
 
-In [`skill`](../commands/workspace.md#genmaster-skill): Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. One of `claude`, `agents`.
+In [`skill`](../commands/workspace.md#genmaster-skill): Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. With `--remove`, the one agent to remove it for. One of `claude`, `agents`.
 
 ## `--allow-partial`
 
@@ -58,9 +58,9 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaf
 
 ## `--batch`
 
-In [`run start`](../commands/run.md#genmaster-run-start): Use Gemini's asynchronous batch API for every row; collect results with run batch-collect.
+In [`run start`](../commands/run.md#genmaster-run-start): Use Gemini's asynchronous batch API for every row; collect results with run batch-collect. Exits 1 if the batch is refused or may not have arrived.
 
-In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Use Gemini's asynchronous batch API; requires no media resolution. Collect with run batch-collect.
+In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Use Gemini's asynchronous batch API; requires no media resolution. Collect with run batch-collect. Exits 1 if the batch is refused or may not have arrived.
 
 ## `--clear-attachment-fields`
 
@@ -70,9 +70,29 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear attac
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the saved provider base URL.
 
+## `--clear-column-order`
+
+In [`project update`](../commands/project.md#genmaster-project-update): Clear the saved column order.
+
+## `--clear-default-recipe`
+
+In [`project update`](../commands/project.md#genmaster-project-update): Clear the default recipe. A recipe column needs one, so clear that too.
+
+## `--clear-default-sample-set`
+
+In [`project update`](../commands/project.md#genmaster-project-update): Clear the default sample set.
+
+## `--clear-display-names`
+
+In [`project update`](../commands/project.md#genmaster-project-update): Clear every saved export header rename.
+
 ## `--clear-fields`
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear selected fields; cannot be combined with `--field`.
+
+## `--clear-generated-columns`
+
+In [`project update`](../commands/project.md#genmaster-project-update): Clear the saved generated columns, so exports have them all.
 
 ## `--clear-max-output-tokens`
 
@@ -94,9 +114,17 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Remove the 
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the per-row provider options column; cannot be combined with `--provider-options-field`.
 
+## `--clear-recipe-field`
+
+In [`project update`](../commands/project.md#genmaster-project-update): Clear the recipe column, so every row uses one recipe.
+
 ## `--clear-schema`
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the saved schema; cannot be combined with `--schema`.
+
+## `--clear-source-columns`
+
+In [`project update`](../commands/project.md#genmaster-project-update): Clear the saved source columns, so exports have them all.
 
 ## `--clear-thinking-level`
 
@@ -112,7 +140,7 @@ In [`project create`](../commands/project.md#genmaster-project-create): Repeatab
 
 Form: `--column-order COLUMN`.
 
-In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export column order; replaces the saved order.
+In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export column order; replaces the saved order. Columns it does not name follow the ones it does.
 
 In [`run export`](../commands/run.md#genmaster-run-export): Repeatable output column order.
 
@@ -154,13 +182,13 @@ In [`project update`](../commands/project.md#genmaster-project-update): Sample s
 
 Form: `--display-name COLUMN=NAME`.
 
-In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export header rename in COLUMN=NAME form.
+In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export header rename in COLUMN=NAME form; adds to the saved names.
 
 In [`run export`](../commands/run.md#genmaster-run-export): Repeatable output header rename in COLUMN=NAME form.
 
 ## `--dry-run`
 
-In [`skill`](../commands/workspace.md#genmaster-skill): Show what would be installed without writing anything.
+In [`skill`](../commands/workspace.md#genmaster-skill): Show what would be installed or removed, and whether an installed copy differs.
 
 In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../commands/run.md#genmaster-run-start), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Save a local preview without writing run artifacts or spending.
 
@@ -206,7 +234,7 @@ In [`project update`](../commands/project.md#genmaster-project-update): Relative
 
 ## `--force`
 
-In [`skill`](../commands/workspace.md#genmaster-skill): Grant permission to replace an installed skill that differs.
+In [`skill`](../commands/workspace.md#genmaster-skill): Grant permission to replace or remove an installed skill that differs.
 
 In [`project reset`](../commands/project.md#genmaster-project-reset), [`project remove`](../commands/project.md#genmaster-project-remove): Grant destructive permission; required with `--no-input`.
 
@@ -214,7 +242,7 @@ In [`project reset`](../commands/project.md#genmaster-project-reset), [`project 
 
 Form: `--format FORMAT`.
 
-In [`run export`](../commands/run.md#genmaster-run-export): Export artifact format; selection and readiness rules are the same for all formats. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`.
+In [`run export`](../commands/run.md#genmaster-run-export): Export artifact format; selection and readiness rules are the same for all formats. Text that begins like a formula is safe to open in xlsx, and csv leaves it to the spreadsheet. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`.
 
 ## `--generated-column`
 
@@ -362,6 +390,10 @@ In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name for the gen
 
 In [`project create`](../commands/project.md#genmaster-project-create): Include nested files; valid only when `--data` names a directory.
 
+## `--remove`
+
+In [`skill`](../commands/workspace.md#genmaster-skill): Delete the installed skill: only a copy or link that GenMaster installed, after showing what would go.
+
 ## `--rerun-resolved`
 
 In [`run resume`](../commands/run.md#genmaster-run-resume): Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. Execution still requires `--yes`.
@@ -484,6 +516,16 @@ Form: `--timeout-minutes MINUTES`.
 
 In [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect): Bound `--wait` polling to this many minutes; timeout retains provider ownership. Omit for unbounded waiting. An in-flight SDK call uses its transport timeout.
 
+## `--timeout-seconds`
+
+Form: `--timeout-seconds N`.
+
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`.
+
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch.
+
+In [`run resume`](../commands/run.md#genmaster-run-resume): How long this resume waits for each answer, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe.
+
 ## `--version`
 
 In [`genmaster`](../commands/workspace.md#global-options): Print the installed GenMaster version and exit.
@@ -504,7 +546,7 @@ In [`genmaster`](../commands/workspace.md#global-options): GenMaster workspace d
 
 ## `--yes`
 
-In [`skill`](../commands/workspace.md#genmaster-skill): Grant permission to install; required headlessly.
+In [`skill`](../commands/workspace.md#genmaster-skill): Grant permission to install or remove; required headlessly.
 
 In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../commands/run.md#genmaster-run-start), [`run one-shot`](../commands/run.md#genmaster-run-one-shot), [`run resume`](../commands/run.md#genmaster-run-resume): Grant permission to execute provider requests; required headlessly.
 

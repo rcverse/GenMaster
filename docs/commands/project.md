@@ -132,15 +132,22 @@ genmaster project update review --default-recipe v2
 | Defaults | What it does |
 | --- | --- |
 | `--default-recipe RECIPE` | Recipe used when a run omits `--recipe`. |
+| `--clear-default-recipe` | Clear the default recipe. A recipe column needs one, so clear that too. |
 | `--default-sample-set SAMPLE_SET` | Sample set used when sample run omits `--sample-set`. |
+| `--clear-default-sample-set` | Clear the default sample set. |
 | `--recipe-field COLUMN` | Source column whose nonblank value selects a row's recipe. |
+| `--clear-recipe-field` | Clear the recipe column, so every row uses one recipe. |
 
 | Export | What it does |
 | --- | --- |
 | `--source-column COLUMN` | Repeatable export source column; replaces the saved source-column list. |
+| `--clear-source-columns` | Clear the saved source columns, so exports have them all. |
 | `--generated-column COLUMN` | Repeatable export generated column; replaces the saved generated-column list. |
-| `--column-order COLUMN` | Repeatable export column order; replaces the saved order. |
-| `--display-name COLUMN=NAME` | Repeatable export header rename in COLUMN=NAME form. |
+| `--clear-generated-columns` | Clear the saved generated columns, so exports have them all. |
+| `--column-order COLUMN` | Repeatable export column order; replaces the saved order. Columns it does not name follow the ones it does. |
+| `--clear-column-order` | Clear the saved column order. |
+| `--display-name COLUMN=NAME` | Repeatable export header rename in COLUMN=NAME form; adds to the saved names. |
+| `--clear-display-names` | Clear every saved export header rename. |
 
 | Logs | What it does |
 | --- | --- |
@@ -152,9 +159,10 @@ genmaster project update review --default-recipe v2
 
 **Result.** The project's `project.yaml` holds the new settings.
 
-Options you leave out stay as they are. A repeatable option replaces its whole saved list, and
-`--display-name` replaces every saved rename, so give them all each time. `update` cannot clear
-a setting. Use [`project configure`](#genmaster-project-configure) for that.
+Options you leave out stay as they are. A repeatable option replaces its whole saved list, except
+`--display-name`, which adds to the saved headings. A `--clear-...` option removes one setting, and
+cannot be given with the option that sets it. The logging settings always have a value, so set
+another one instead.
 
 A default recipe or sample set must exist. `--recipe-field` must name a column of your data and
 needs a default recipe, which you may set in the same command. The export options do not check
