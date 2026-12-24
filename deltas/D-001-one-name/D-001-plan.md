@@ -8,7 +8,7 @@
   generated parts of `docs/commands/` and `docs/reference/`, `scripts/cli_reference.toml` · check: a
   sweep of the program's strings for the replaced names, plus the CLI and end-to-end tests — red on a
   screen that keeps an old name beside a new one, and on a remedy that stops firing for a reworded error
-- [ ] T2 what is saved, sent and printed for scripts is the same as in 0.3.0 — serves A12 · respects
+- [x] T2 what is saved, sent and printed for scripts is the same as in 0.3.0 — serves A12 · respects
   Decision 5 · boundary: none in the repo unless a difference is found · check: one scripted walk run by
   the starting program and by this one against the stand-in, comparing `recipe.yaml`, requests, JSONL
   field names and codes, export columns and run files, then this program opening, resuming and exporting
