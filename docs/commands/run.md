@@ -102,7 +102,7 @@ records](../reference/files.md) for where previews are kept.
 
 ## `genmaster run inspect`
 
-Reads a run: which rows need attention, every attempt of one row, or the answers.
+Reads a run: which rows need attention, every attempt of one row, or the responses.
 
 <!-- cli: genmaster run inspect -->
 
@@ -134,12 +134,12 @@ genmaster run inspect review screening --answers
 of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
-sent, with the start of each column the recipe uses. Add `--job` for one row and its answer in
-full. A row without a usable answer shows its status, and with `--job` the text that came back.
+sent, with the start of each column the recipe uses. Add `--job` for one row and its response in
+full. A row without a usable response shows its status, and with `--job` the text that came back.
 
 It reads production and sample runs.
 
-See also: [Read the answers](../how-to/try.md#read-the-answers), [Deal with failed
+See also: [Read the responses](../how-to/try.md#read-the-responses), [Deal with failed
 rows](../how-to/failures.md).
 
 ## `genmaster run status`
@@ -319,7 +319,7 @@ genmaster run stop review screening
 
 <!-- /cli -->
 
-**Result.** It waits for the requests already sent, whose answers are saved. The other rows stay
+**Result.** It waits for the requests already sent, whose responses are saved. The other rows stay
 pending. It prints `Stopped no` if nothing holds the run. It acts on production runs only and does
 not cancel a Gemini batch at Google.
 
@@ -357,7 +357,7 @@ See also: [Deal with failed rows](../how-to/failures.md).
 
 ## `genmaster run accept`
 
-Makes one attempt the chosen answer for a row.
+Makes one attempt the chosen response for a row.
 
 <!-- cli: genmaster run accept -->
 
@@ -386,10 +386,10 @@ genmaster run accept review screening 0004 attempt_001 --reason "First response 
 
 <!-- /cli -->
 
-**Result.** The row counts as resolved and its chosen answer is exported. A reason is required,
+**Result.** The row counts as resolved and its chosen response is exported. A reason is required,
 and you should write one that is not empty. `run inspect --job` shows the attempt IDs.
 
-See also: [Choose a different answer](../how-to/failures.md#choose-a-different-answer) for which
+See also: [Choose a different response](../how-to/failures.md#choose-a-different-response) for which
 attempts can be accepted.
 
 ## `genmaster run skip`
@@ -423,14 +423,14 @@ genmaster run skip review screening JOB --reason "Duplicate paper"
 <!-- /cli -->
 
 **Result.** It acts at once, even on a completed row. Always give a reason that is not empty. If
-the row has an answer you can accept, the skip prints the `run accept` command that brings it back
+the row has a response you can accept, the skip prints the `run accept` command that brings it back
 at no cost.
 
 See also: [Leave a row out](../how-to/failures.md#leave-a-row-out).
 
 ## `genmaster run export`
 
-Writes the answers beside your source columns into a new file.
+Writes the responses beside your source columns into a new file.
 
 <!-- cli: genmaster run export -->
 
@@ -463,10 +463,11 @@ genmaster run export review screening
 
 <!-- /cli -->
 
-**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no answer,
-it asks at a terminal whether to export the ones that do. A script has to add `--allow-partial`.
+**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no usable
+response, it asks at a terminal whether to export the ones that do. A script has to add
+`--allow-partial`.
 
-See also: [Export the answers](../how-to/export.md) for formats and columns.
+See also: [Export the responses](../how-to/export.md) for formats and columns.
 
 ## `genmaster run one-shot`
 
@@ -507,7 +508,7 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 | `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
 | `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
 
-| Answers | What it does |
+| Response | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`. |
 | `--schema PATH` | JSON schema file for structured output. |

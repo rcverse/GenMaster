@@ -1,6 +1,6 @@
-# Export the answers
+# Export the responses
 
-Step 6 of 6. At the end you have one file with your rows and their answers, checked against your
+Step 6 of 6. At the end you have one file with your rows and their responses, checked against your
 data. You need a [run whose rows have been sent](run.md). Exporting reads local files only, sends
 nothing and costs nothing.
 
@@ -23,25 +23,25 @@ $ genmaster run export review screening
 `screening` is the run's label. You can also give the full run name. The file goes into the run's
 `exports` folder, and you cannot choose another place. Each export makes a new file.
 
-Check two lines: `Partial` says whether rows were left out for want of an answer, and `Rows` counts
-them by status. Then [join on your ID and count](#join-on-your-id-and-count).
+Check two lines: `Partial` says whether rows were left out for want of a usable response, and
+`Rows` counts them by status. Then [join on your ID and count](#join-on-your-id-and-count).
 
 ## Choose the format
 
 | Format | Use it when |
 | --- | --- |
-| `--format xlsx`, the default | A person will read or filter the answers in a spreadsheet. |
-| `--format csv` | Another program needs a table, or an answer is very long. |
+| `--format xlsx`, the default | A person will read or filter the responses in a spreadsheet. |
+| `--format csv` | Another program needs a table, or a response is very long. |
 | `--format jsonl` | A program needs numbers, booleans, lists and objects to keep their types. |
 
 The exact layout of each is in [Output and exit statuses](../reference/output.md#export-files).
 
 ## Choose and rename columns
 
-By default you get every column of your data, then the answer. An answer is one `response_text`
+By default you get every column of your data, then the response. A response is one `response_text`
 column, or one column for each top-level property of your schema.
 
-`--source-column` picks your columns and `--generated-column` picks answer columns. Repeat an
+`--source-column` picks your columns and `--generated-column` picks response columns. Repeat an
 option for each column.
 
 ```bash
@@ -50,7 +50,7 @@ genmaster run export review screening --format csv --source-column id \
   --display-name decision=screen_decision
 ```
 
-That file starts like this, recorded with a local stand-in that gives scripted answers:
+That file starts like this, recorded with a local stand-in that gives scripted responses:
 
 ```text
 id,screen_decision,reason
@@ -61,11 +61,11 @@ Each of the two options narrows its own side only. When no [choice is saved](#sa
 
 | You give | The file has |
 |---|---|
-| Neither | All your columns, then all answer columns. |
-| `--source-column id` only | `id`, then all answer columns. |
+| Neither | All your columns, then all response columns. |
+| `--source-column id` only | `id`, then all response columns. |
 | `--generated-column decision` only | All your columns, then `decision`. |
 
-For answers only, with none of your columns, name the exact columns with `--column-order`:
+For responses only, with none of your columns, name the exact columns with `--column-order`:
 
 ```bash
 genmaster run export review screening --format csv \
@@ -106,7 +106,7 @@ A run's saved choice can be replaced but not removed.
 ## Export part of a run
 
 If rows are pending or failed, the command says how many and asks whether to export the ones with
-answers. Where it cannot ask, it refuses:
+responses. Where it cannot ask, it refuses:
 
 ```console
 $ genmaster run export review v2-production-20261223-175940
@@ -116,8 +116,8 @@ $ genmaster run export review v2-production-20261223-175940
 [...]
 ```
 
-Add `--allow-partial` to export the rows that have answers without being asked. Rows without an
-answer are left out entirely, with no placeholder and no status column.
+Add `--allow-partial` to export the rows that have a usable response without being asked. Rows
+without a usable response are left out entirely, with no placeholder and no status column.
 
 [Skipped rows](failures.md#leave-a-row-out) are always left out, and the export is not called
 partial. After skipping one row of a finished run, the export reports:
@@ -149,7 +149,7 @@ print("missing:", sorted(set(sent) - set(got)))
 ```
 
 ```console
-$ python3 check_ids.py abstracts.csv answers.csv
+$ python3 check_ids.py abstracts.csv responses.csv
 12 rows sent, 11 rows exported
 missing: ['12']
 ```
@@ -157,7 +157,7 @@ missing: ['12']
 The values come from the copy of your data that the run holds, so later edits to your file do not
 change the export.
 
-## Excel limits, CSV formulas and earlier answers
+## Excel limits, CSV formulas and earlier responses
 
 - An XLSX cell holds at most 32,767 characters and no control characters. GenMaster cuts longer
   text, removes those characters, and gives the number of cells it changed under `Excel limits`.
@@ -169,12 +169,12 @@ change the export.
 - The CSV is UTF-8 without a byte order mark. If accented letters look wrong, import it and choose
   UTF-8.
 - If you rerun a finished row with `--rerun-resolved` and the new attempt fails, the export keeps
-  the earlier answer and is not partial. The result lists those rows under `Earlier answers`, and
-  so does `run status`. The file itself does not mark them.
+  the earlier response and is not partial. The result lists those rows under `Earlier responses`,
+  and so does `run status`. The file itself does not mark them.
 
 ## When it goes wrong
 
-- **A column is both yours and the answer's**, for example your data already has a `decision`
+- **A column is both yours and the response's**, for example your data already has a `decision`
   column. Name the columns to keep with `--source-column` or `--generated-column`. To keep both,
   rename the property in the schema and start a new run.
 - **A Gemini batch still holds the rows.** [Collect it](batch.md) first.

@@ -1,9 +1,9 @@
 # Vary the recipe by row
 
-At the end you have one run in which some rows are treated differently: other instructions, another
-model or a different setting. A recipe column picks a whole recipe for each row. A column of extras
-changes provider settings for a row and keeps the recipe. If the only difference is in the data,
-put it in a [column the recipe sends](recipe.md) instead.
+At the end you have one run in which some rows are treated differently: another prompt, another
+model or a different setting. A recipe column picks a whole recipe for each row. A column of extra
+settings changes provider settings for a row and keeps the recipe. If the only difference is in the
+data, put it in a [column the recipe sends](recipe.md) instead.
 
 It changes step 2, [Write a recipe](recipe.md). Steps 4 and 5 run as usual. You need a
 [project](data.md), a [recipe](recipe.md) and a [key](provider.md).
@@ -63,7 +63,7 @@ genmaster project configure mixed --section defaults
 
 ## Change provider settings for one row
 
-Add a column whose cells hold a JSON object of extra request fields. In CSV, quote the cell and
+Add a column whose cells hold a JSON object of extra settings. In CSV, quote the cell and
 double the quotes inside it:
 
 ```csv
@@ -79,13 +79,13 @@ genmaster recipe update mixed summary --provider-options-field options
 ```
 
 With `{"temperature": 0.2}` as the recipe's `--extra-body`, row 1 was sent with
-`temperature` 0.2 and row 2 with 0. [Connect a model](provider.md) explains extra fields.
+`temperature` 0.2 and row 2 with 0. [Connect a model](provider.md) explains extra settings.
 
-- A blank cell leaves the recipe's extras as they are.
+- A blank cell leaves the recipe's extra settings as they are.
 - A row's field replaces the recipe's field of the same name. Nested objects are replaced
   whole, not merged.
-- Extras cannot override what the recipe sets through its own options, such as the model or the
-  thinking level.
+- Extra settings cannot override what the recipe sets through its own options, such as the model or
+  the thinking level.
 - The column is not added to the prompt unless you also name it with `--field`.
 - Gemini batch refuses a recipe that has this column, even if every cell is blank.
 
@@ -104,10 +104,10 @@ Nothing is sent for that row, and the other rows run. To get the reason, run:
 genmaster run inspect PROJECT RUN --job JOB
 ```
 
-For a bad cell of extras it reads:
+For a bad cell of extra settings it reads:
 
 ```text
-Provider options column 'options' must hold a JSON object. This row's cell is not valid
+Extra settings column 'options' must hold a JSON object. This row's cell is not valid
 JSON (Expecting value at line 1 column 1). Correct the source cell and create a new run:
 this run reads its frozen row, so it would fail the same way again.
 ```
@@ -116,7 +116,7 @@ A run holds its own copy of the rows, so resuming it cannot pick up a corrected 
 [skip the row](failures.md), or correct the data and start a new run.
 
 > [!IMPORTANT]
-> A new run sends every row again, including those that already have answers, and you pay for
+> A new run sends every row again, including those that already have responses, and you pay for
 > them again. Check the JSON in your cells before you apply the first preview.
 
 The exact options are under [`project update`](../commands/project.md#genmaster-project-update),

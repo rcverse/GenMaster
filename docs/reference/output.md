@@ -20,7 +20,7 @@ A row that fails does not change the exit status. Read the rows with
 | `1` after Ctrl-C at a prompt | The command was cancelled. |
 | `1` after a second Ctrl-C during a send | The command was cancelled at once. |
 | `1` after sending a Gemini batch | The batch was refused, or it is not known whether it arrived. See below. |
-| `1` after `run batch-collect` | The answers could not be had. The causes are below. |
+| `1` after `run batch-collect` | The responses could not be had. The causes are below. |
 | `2` from any command | The command line was wrong, such as an unknown option or a missing argument. |
 | `130` after `run batch-collect --wait` | You pressed Ctrl-C while it was waiting. |
 
@@ -82,7 +82,7 @@ records, then the end record. A `--dry-run` prints `plan` and a `result` with
 | `kind` | Meaning |
 | --- | --- |
 | `job_started` | A row is about to be sent. |
-| `job_completed` | A row has an answer. |
+| `job_completed` | A row has a usable response. |
 | `job_failed` | A row failed. The command carries on. |
 | `job_not_dispatched` | A row was left unsent because the run is stopping. |
 | `retry_wait` | GenMaster is waiting before an automatic retry. |
@@ -184,21 +184,21 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `provider_report` | `run inspect --job`, each attempt | What the provider said about the call, such as the model and token use. |
 | `provider_mismatches` | `run inspect --job`, each attempt | Where the provider's report differs from what was asked, such as another model. |
 | `row_count` | `run inspect --answers` | Rows in the run. |
-| `answered_rows` | `run inspect --answers` | Rows with an answer. |
-| `tallies` | `run inspect --answers` | For an answer column with few values, how often each occurs. |
+| `answered_rows` | `run inspect --answers` | Rows with a usable response. |
+| `tallies` | `run inspect --answers` | For a response column with few values, how often each occurs. |
 | `rows` | `run inspect --answers` | The rows. Each has `job_id`, `status`, `source_row_data`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
 | `job_id` | `run inspect --answers` (each row), `run accept`, `run skip` | The row's job number. |
 | `status` | `run inspect --answers`, each row | The job's status. |
 | `source_row_data` | `run inspect --answers`, each row | The row of your data. |
-| `answer` | `run inspect --answers`, each row | The chosen answer, or null. |
+| `answer` | `run inspect --answers`, each row | The chosen response, or null. |
 | `unusable_answer` | `run inspect --answers`, each row | Text that came back but cannot be used as it is. |
-| `earlier_answer` | `run inspect --answers`, each row | True when the latest attempt failed and this answer is from before it. |
+| `earlier_answer` | `run inspect --answers`, each row | True when the latest attempt failed and this response is from before it. |
 | `last_error` | `run inspect --answers`, each row | The row's latest error. |
 | `reason` | `run accept`, `run skip` | The reason you gave. |
 | `undo_command` | `run skip` | Brings the row back at no cost, or null. |
 | `export_path` | `run export` | The file that was written. |
 | `partial` | `run export` | Some rows are not in the file. |
-| `earlier_answer_job_ids` | `run export` | Rows exported with the answer from before a failed attempt. |
+| `earlier_answer_job_ids` | `run export` | Rows exported with the response from before a failed attempt. |
 | `shortened_cells` | `run export`, `sample run`, `sample compare` | XLSX cells cut to Excel's length limit. |
 | `cleaned_cells` | `run export`, `sample run`, `sample compare` | XLSX cells with control characters removed. |
 | `formula_like_cells` | `run export` | CSV cells that begin like a formula, which a spreadsheet may run. They are written unchanged. |
@@ -276,9 +276,9 @@ permission.
 | `provider_status_code` | The HTTP status, when available. |
 | `provider_retry_after` | The delay the provider asked for, when available. |
 
-`response_received` means the provider replied. It does not mean the answer was finished or
+`response_received` means the provider replied. It does not mean the response was finished or
 billed. `resend_safe` means there is evidence that no generation request was made.
-`bounded_retry` marks a reply that GenMaster retries a limited number of times, which may
+`bounded_retry` marks a response that GenMaster retries a limited number of times, which may
 still be billed.
 
 ## Export files
@@ -286,12 +286,12 @@ still be billed.
 `run export` writes `RUN-export-DATE-TIME.EXT` in the run's `exports` folder, with the time
 in UTC. It never overwrites a file, and only your user account can read it. It has one row
 per exported row, in the order of your data. It holds the chosen columns of your data and
-of the answer, and no ID, status or error column of its own.
+of the response, and no ID, status or error column of its own.
 
-With no schema, the answer column is `response_text`. With a schema, there is one column for each
+With no schema, the response column is `response_text`. With a schema, there is one column for each
 top-level property. A run with several recipes has every recipe's columns, the default recipe's
 first. A row leaves the other recipes' columns empty. To choose columns, and for which rows are
-left out and what can be lost, see [Export the answers](../how-to/export.md).
+left out and what can be lost, see [Export the responses](../how-to/export.md).
 
 | | XLSX | CSV | JSONL |
 | --- | --- | --- | --- |
@@ -300,10 +300,10 @@ left out and what can be lost, see [Export the answers](../how-to/export.md).
 | Numbers | Number cells | Digits | Numbers |
 | True and false | Boolean cells | `True`, `False` | `true`, `false` |
 | Null | Empty cell | Empty | `null` |
-| Lists and objects | JSON text, keys sorted | JSON text, keys sorted | JSON, order as answered |
-| Property missing from an answer | Empty cell | Empty | `""` |
+| Lists and objects | JSON text, keys sorted | JSON text, keys sorted | JSON, order as received |
+| Property missing from a response | Empty cell | Empty | `""` |
 
-XLSX headings are bold, and your columns and the answer columns have different fill
+XLSX headings are bold, and your columns and the response columns have different fill
 colours. The first row is frozen, a filter is set and text wraps. No cell is stored as a
 formula. CSV is UTF-8 without a byte order mark, with CRLF line ends. JSONL is UTF-8 and
 has no `protocol` record around each line. It refuses two columns with the same heading.

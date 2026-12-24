@@ -7,12 +7,12 @@ charged for, what GenMaster repeats by itself, and what it cannot do.
 
 GenMaster sends requests only to the provider named in the recipe. Each request carries one row:
 
-- your instructions;
+- your prompt;
 - the columns the recipe lists, and no others;
 - the schema, if the recipe has one;
 - the files named in that row's attachment columns;
 - the model settings, and any
-  [extra request fields](how-to/provider.md#pass-other-fields-with-extras) you added.
+  [extra settings](how-to/provider.md#pass-extra-settings) you added.
 
 The preview lists the columns, the service and the settings. To see the finished request for one
 row as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request).
@@ -34,7 +34,7 @@ files. `run batch-collect` contacts Google to fetch results.
 
 ## What stays on your disk
 
-The workspace holds a copy of your CSV, the exact text of every request, every answer, and any key
+The workspace holds a copy of your CSV, the exact text of every request, every response, and any key
 you saved. Attached files stay where they are and are not copied. None of it is encrypted. Treat
 the folder as you would treat the data itself.
 
@@ -58,8 +58,8 @@ provider's prices, run a few rows, and look at the token counts in `run status` 
 | Gemini batch | Every row of a new run, including rows you tried in an earlier run |
 
 A failed row can still cost money. If the connection drops or the provider takes too long, the
-model may have done the work and only the answer was lost. GenMaster marks such a row as possibly
-billed, and the preview of a resume counts them. An answer that fails your schema was also
+model may have done the work and only the response was lost. GenMaster marks such a row as possibly
+billed, and the preview of a resume counts them. A response that fails your schema was also
 received, so expect to pay for it.
 
 ## What is repeated automatically
@@ -74,7 +74,7 @@ By default it repeats a request at most three times. `--retry-count` changes tha
 still charge for a request it declined with 429 or 503.
 
 Everything else is left for you to decide: timeouts, dropped connections, other server errors, and
-answers that are wrong or cut off. [Deal with failed rows](how-to/failures.md) covers them.
+responses that are wrong or cut off. [Deal with failed rows](how-to/failures.md) covers them.
 
 After ten rows in a row fail, for any reason, a run stops sending new ones.
 
@@ -91,15 +91,15 @@ protection. If you run the command twice, you pay twice.
 
 - **Work across rows.** Each request holds one row. GenMaster cannot find themes across interviews,
   spot duplicates or compare one row with another.
-- **Judge the answers.** It checks the shape of a structured answer. It does not score accuracy or
-  compare answers with labels.
+- **Judge the responses.** It checks the shape of structured output. It does not score accuracy or
+  compare responses with labels.
 - **Hold a conversation.** There is no memory between rows, no follow-up question and no tool use.
-- **Produce images or audio.** It can send them. The answer is always text.
+- **Produce images or audio.** It can send them. The response is always text.
 - **Switch provider by itself.** If one fails, GenMaster does not try another.
 - **Tell you the price.** It records the tokens the provider reports.
 - **Keep very long text in Excel.** An Excel cell holds 32,767 characters. An Excel export cuts
   the rest and tells you how many cells it cut. CSV and JSON Lines keep it all.
-- **Give the same answer twice.** Models vary, and a provider can change the model behind a name. A
-  run records what was asked and what came back, which is not the same as being repeatable.
+- **Give the same response twice.** Models vary, and a provider can change the model behind a name.
+  A run records what was asked and what came back, which is not the same as being repeatable.
 - **Use a provider's batch service, except Google's.** [Use Gemini batch](how-to/batch.md) covers
   that one.

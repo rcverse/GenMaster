@@ -62,9 +62,9 @@ genmaster recipe update PROJECT RECIPE --api-format FORMAT --model MODEL \
   --api-key-env NAME
 ```
 
-For settings and extras, see [Connect a model](../how-to/provider.md) and
+For settings, extra ones included, see [Connect a model](../how-to/provider.md) and
 [Settings](settings.md). For schema messages, see
-[Get structured answers](../how-to/structured-answers.md).
+[Get structured output](../how-to/structured-answers.md).
 
 ## Preview and apply
 
@@ -82,13 +82,13 @@ Nothing has been sent when you see these.
 | `Batch runs require the gemini API format` | The recipe uses another format. | Run without `--batch`. |
 | `Batch runs cannot carry media_resolution` | Gemini batch has no such setting. | Clear it, or run without `--batch`. |
 | `A batch runs one recipe` | The recipe column picks several. | Run without `--batch`. |
-| `Batch runs cannot carry generation.extra_body` | Gemini batch takes no extras. | Remove them, or run without `--batch`. |
-| `per-row provider options` | Gemini batch takes no extras. | Remove them, or run without `--batch`. |
+| `Batch runs cannot carry generation.extra_body` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
+| `extra settings per row` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
 | `Saved plan 'ID' is missing` | Wrong ID or wrong workspace. | Preview again, or give the right `--workspace`. |
 | `Invalid plan ID` | The ID is not 16 characters from 0-9 and a-f. | Copy the ID that the preview printed after `--id`. |
-| `Previewed intent changed; preview again with --dry-run before spending.` | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |
-| `intent changed` | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |
-| `changed after planning` | Data, instructions, settings or run state changed since the preview. | Make a new preview and read it. |
+| `Previewed intent changed; preview again with --dry-run before spending.` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
+| `intent changed` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
+| `changed after planning` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `Saved preview uses` a retired format name, shape or arguments | The preview is from an older version. | Preview again. |
 | `Applied plan has missing run artifacts` | The preview was applied and its run folder has since gone. | Find out what happened to the run before you send again. |
 | `Plan 'ID' never sent anything.` | GenMaster 0.2.0 started two runs in the same second and kept only one. | Preview again. |
@@ -100,26 +100,26 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Provider request failed during chat completion` | The provider answered with an error, shown after `Provider message:`. | Act on that message, and on the advice `run inspect --job` adds. A 404 is usually a wrong model or address. |
-| `Provider request failed during response creation` | The provider answered with an error, shown after `Provider message:`. | Act on that message, and on the advice `run inspect --job` adds. A 404 is usually a wrong model or address. |
-| `Error code: 401` | With the `gemini` format, the provider refused the request. The rest of the line is its answer. | Usually the key. |
+| `Provider request failed during chat completion` | The provider replied with an error, shown after `Provider message:`. | Act on that message, and on the advice `run inspect --job` adds. A 404 is usually a wrong model or address. |
+| `Provider request failed during response creation` | The provider replied with an error, shown after `Provider message:`. | Act on that message, and on the advice `run inspect --job` adds. A 404 is usually a wrong model or address. |
+| `Error code: 401` | With the `gemini` format, the provider refused the request. The rest of the line is the provider's own message. | Usually the key. |
 | `Error code: 403` | With the `gemini` format, the provider refused the request. | Usually the key. |
 | `Error code: 404` | With the `gemini` format, the provider refused the request. | Usually the model or address. |
-| `Request timed out.` | No reply in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
-| `Connection error.` | No usable reply. | Check the endpoint. Preview a resume and read the billing count. |
-| `Connection refused` | No usable reply. | Check the endpoint. Preview a resume and read the billing count. |
-| `timed out` | No reply in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
+| `Request timed out.` | No response in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
+| `Connection error.` | No usable response. | Check the endpoint. Preview a resume and read the billing count. |
+| `Connection refused` | No usable response. | Check the endpoint. Preview a resume and read the billing count. |
+| `timed out` | No response in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
 | `Attempt has dispatch evidence but no terminal report` | The process was killed while a request was out. It may be billed. | Preview a resume. See [After a crash or a power cut](../how-to/run.md#after-a-crash-or-a-power-cut). |
 | `Stopped before an automatic retry.` | You stopped the run during a wait. | Resume when ready. |
-| `Provider returned an unsupported result mode` | The reply was not a text answer, for example a tool call. | Check the model and any extras. |
-| `no usable text` | The reply had no text. | Check the model and any extras. |
+| `Provider returned an unsupported result mode` | The response was not a text response, for example a tool call. | Check the model and any extra settings. |
+| `no usable text` | The response had no text. | Check the model and any extra settings. |
 | `Attached source file is missing` | The file in the cell is not there. | Put the file back, then resume. |
 | `This row has nothing to send` | The recipe sends only files, and the row has none. | Skip the row, or add its file to the data of a new project. |
 | `Attachment path must be absolute` | A relative path in a cell. | A run keeps its cells. Fix the CSV in a new project, or skip the row. |
 | `named in this row does not exist in the project` | The recipe column names an unknown recipe. | Fix the CSV and start a new run, or skip the row. |
-| `Provider options column 'NAME' must hold a JSON object` | A bad cell. Nothing was sent for it. | Fix the CSV and start a new run, or skip the row. |
-| `Structured output is not valid JSON.` | The answer arrived but did not fit. It is billed. | Resume, skip, or change the recipe and start a new run. |
-| `failed schema validation` | The answer arrived but did not fit. It is billed. | Resume, skip, or change the recipe and start a new run. |
+| `Extra settings column 'NAME' must hold a JSON object` | A bad cell. Nothing was sent for it. | Fix the CSV and start a new run, or skip the row. |
+| `Structured output is not valid JSON.` | The response arrived but did not fit. It is billed. | Resume, skip, or change the recipe and start a new run. |
+| `failed schema validation` | The response arrived but did not fit. It is billed. | Resume, skip, or change the recipe and start a new run. |
 | `Kill switch fired  yes` | Ten rows failed in a row, so no more were started. | Read the latest error with `run inspect --job` before sending more. |
 | `Execution stopped after repeated failures` | Ten rows failed in a row, so no more were started. | Read the latest error with `run inspect --job` before sending more. |
 
@@ -140,9 +140,9 @@ message.
 | `Multiple production runs exist` | The command needs one run. | Give the full run name. |
 | `is a sample run. Only run status and run inspect read sample runs` | Sample runs cannot be resumed, exported or changed. | Preview a new sample run. |
 | `Run resolution requires an interactive human terminal.` | `run resolve` asks questions. | Use `run inspect`, `run resume`, `run accept` and `run skip`. |
-| `Cannot select a request-failed attempt.` | There is no answer to accept. | Resume or skip the row. |
-| `Cannot select a cancelled attempt` | There is no answer to accept. | Resume or skip the row. |
-| `Cannot select a failed-validation attempt without an export payload.` | A structured answer that failed its check cannot be accepted. | Resume, skip, or change the recipe. |
+| `Cannot select a request-failed attempt.` | There is no usable response to accept. | Resume or skip the row. |
+| `Cannot select a cancelled attempt` | There is no usable response to accept. | Resume or skip the row. |
+| `Cannot select a failed-validation attempt without an export payload.` | Structured output that failed its check cannot be accepted. | Resume, skip, or change the recipe. |
 | `Selecting a failed-validation attempt requires an override reason.` | No reason given. | Add `--reason`. |
 | `was frozen under parameter contract` | The run was made by an older version with different request rules. | Start a new run from the recipe. The old run can still be read and exported. |
 
@@ -151,9 +151,9 @@ message.
 | Message | Cause | What to do |
 | --- | --- | --- |
 | `Partial export detected` | Rows are pending or failed. | Finish them, or add `--allow-partial`. |
-| `name both a source column and a generated column` | An answer property has the name of one of your columns. | Leave one of them out with `--source-column` or `--generated-column`. `--display-name` does not help. See [Export the answers](../how-to/export.md). |
-| `Unknown source columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--source-column` again with the right name. See [Export the answers](../how-to/export.md#save-your-choice). |
-| `Unknown generated columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--generated-column` again with the right name. See [Export the answers](../how-to/export.md#save-your-choice). |
+| `name both a source column and a generated column` | A response property has the name of one of your columns. | Leave one of them out with `--source-column` or `--generated-column`. `--display-name` does not help. See [Export the responses](../how-to/export.md). |
+| `Unknown source columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--source-column` again with the right name. See [Export the responses](../how-to/export.md#save-your-choice). |
+| `Unknown generated columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--generated-column` again with the right name. See [Export the responses](../how-to/export.md#save-your-choice). |
 | `Unknown column_order entries` | `--column-order` names a column this export does not have. | Correct the name, or add the column with `--source-column` or `--generated-column`. |
 | `JSONL export requires distinct output names` | Two columns would get one key. | Change `--display-name`. |
 | `Compare requires at least two sample runs.` | Fewer than two `--run` options. | Name two sample runs of one sample set. |

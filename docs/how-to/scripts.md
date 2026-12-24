@@ -55,7 +55,7 @@ run=$(tail -n 1 apply.jsonl | jq -r .data.run_name)
 # 4. Check the rows. A failed row does not make the command fail.
 tail -n 1 apply.jsonl | jq -c '.data | {run_state, job_counts}'
 if [ "$(tail -n 1 apply.jsonl | jq -r .data.run_state)" != complete ]; then
-  echo "Not every row has an answer. Look at run $run." >&2
+  echo "Not every row has a usable response. Look at run $run." >&2
   exit 1
 fi
 
@@ -77,14 +77,14 @@ P2,Moss,summary::role
 P3,Lichen,summary::role
 ```
 
-`summary::role` is the stand-in's scripted answer. When the stand-in rejects one row, the
+`summary::role` is the stand-in's scripted response. When the stand-in rejects one row, the
 script prints this and exits with status 1:
 
 ```console
 $ ./screen.sh
 {"run_state":"needs_resolution","job_counts":{"completed":2,"failed_request":1}}
 [...]
-Not every row has an answer. Look at run summary-production-20261223-180140.
+Not every row has a usable response. Look at run summary-production-20261223-180140.
 ```
 
 ## Run it every night

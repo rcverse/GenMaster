@@ -125,25 +125,25 @@ the reference.
 | The provider's documentation | Do this |
 |---|---|
 | describes that field | use the GenMaster setting |
-| offers the same control under another name or shape | leave the setting unset and pass the provider's field as an extra |
+| offers the same control under another name or shape | leave the setting unset and pass the provider's field as an extra setting |
 | says the field is ignored, or never mentions it | leave the setting unset; there may be no equivalent |
 
-A provider can ignore a field or an attached file and still answer normally. For a schema it
+A provider can ignore a field or an attached file and still respond normally. For a schema it
 does not take in the request, use [schema-in-prompt](structured-answers.md). For a file type it
 does not take, convert the files or choose another provider.
 
 - `--thinking-level` is sent as you type it. Accepted levels differ between models. Leave it out
   to use the model's own default.
-- `--max-output-tokens` limits the answer's length. A cut-off answer fails and may still be
+- `--max-output-tokens` limits the response's length. A cut-off response fails and may still be
   charged.
 - `--media-resolution` is for images, video and PDFs with `gemini` only.
 
 [`recipe update`](../commands/recipe.md#genmaster-recipe-update) has a `--clear-` option for each
 of these.
 
-## Wait longer for slow answers
+## Wait longer for slow responses
 
-GenMaster waits 120 seconds for each answer. Some services take longer, above all on a cheaper
+GenMaster waits 120 seconds for each response. Some services take longer, above all on a cheaper
 tier: Google aims for 1 to 15 minutes on Gemini's `flex` tier. A row that GenMaster stops waiting
 for fails, and you may still be charged for it. Set a longer wait before you use such a service:
 
@@ -155,20 +155,20 @@ The preview shows the wait on its `Settings` line when it is not 120. It is GenM
 and is not sent to the provider. Uploads and Gemini batches do not use it. If rows have already run
 out of time, see [Deal with failed rows](failures.md#give-slow-rows-more-time).
 
-## Pass other fields with extras
+## Pass extra settings
 
-Anything else your provider accepts, such as temperature, goes in extras: a JSON object added
-to every request.
+Anything else your provider accepts, such as temperature, goes in extra settings: a JSON object
+added to every request.
 
 ```bash
 genmaster recipe update review other --extra-body '{"temperature": 0.2}'
 ```
 
-`--extra-body-file` reads the object from a file. On update, the new extras replace all the old
-ones, and `'{}'` removes them. GenMaster does not check what your provider makes of them, and
-[refuses some](../reference/settings.md#extras-that-are-refused). If a Chat service wants
-`max_completion_tokens` and rejects `max_tokens`, leave `--max-output-tokens` unset and pass
-it as an extra.
+`--extra-body-file` reads the object from a file. On update, the new extra settings replace all the
+old ones, and `'{}'` removes them. GenMaster does not check what your provider makes of them, and
+[refuses some](../reference/settings.md#extra-settings-that-are-refused). If a Chat service wants
+`max_completion_tokens` and rejects `max_tokens`, leave `--max-output-tokens` unset and pass it as
+an extra.
 
 ## Try three rows first
 
@@ -177,7 +177,7 @@ genmaster run start review --recipe other --limit 3 --dry-run
 ```
 
 Check the `To`, `Key`, `Sends` and `Request` lines. Then apply the preview with its ID. These
-three rows are sent and may be charged. Read the answers:
+three rows are sent and may be charged. Read the responses:
 
 ```bash
 genmaster run inspect review RUN --answers
@@ -190,8 +190,8 @@ genmaster run inspect review RUN --job 0001
 ```
 
 It shows the last error, if any, in the provider's words. Where the provider
-reports them, it also shows the model that answered and the tokens used. A mismatch line means the
-reply disagrees with what was sent. When the answers look right, [run the rest](run.md).
+reports them, it also shows the model that responded and the tokens used. A mismatch line means the
+response disagrees with what was sent. When the responses look right, [run the rest](run.md).
 
 ## When it goes wrong
 

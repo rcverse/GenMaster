@@ -13,7 +13,7 @@
   the starting program and by this one against the stand-in, comparing `recipe.yaml`, requests, JSONL
   field names and codes, export columns and run files, then this program opening, resuming and exporting
   the first one's workspace — red on a renamed JSONL field
-- [ ] T3 README, the docs, the glossary, `llms.txt`, `PRODUCT.md` and `DESIGN.md` use the names, and their
+- [x] T3 README, the docs, the glossary, `llms.txt`, `PRODUCT.md` and `DESIGN.md` use the names, and their
   recorded output is from the changed program — serves A10 · respects Decisions 1, 6 · boundary:
   `README.md`, `docs/` outside `docs/dev/`, `llms.txt`, `PRODUCT.md`, `DESIGN.md`, `zensical.toml`, the
   tests that read them · check: the sweep over those files, recorded blocks compared with the program's

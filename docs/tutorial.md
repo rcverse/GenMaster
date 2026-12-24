@@ -3,11 +3,11 @@
 Take one small job through all six steps and finish with a workbook. Does caffeine improve
 cognitive performance in adults? Before reading any papers in full, you have to decide which ones
 belong in the review. You write that decision down once, try it on four abstracts, check the
-answers, then run the other eight.
+responses, then run the other eight.
 
 The twelve abstracts are invented. The output on this page is real. It was recorded with a
-local stand-in that gives scripted answers, so it says nothing about how well a real
-model does. Your own answers will differ.
+local stand-in that gives scripted responses, so it says nothing about how well a real
+model does. Your own responses will differ.
 
 > [!IMPORTANT]
 > Following along with a real model sends twelve titles and abstracts to your provider and
@@ -24,10 +24,10 @@ Download raw file.
 | File | What it is |
 |---|---|
 | [abstracts.csv](assets/abstracts.csv) | Twelve rows with an `id`, a `title` and an `abstract`. |
-| [screen-v2.txt](assets/screen-v2.txt) | The instructions: what to decide, and by which criteria. |
-| [schema.json](assets/schema.json) | The shape of each answer: a decision and a reason. |
+| [screen-v2.txt](assets/screen-v2.txt) | The prompt: what to decide, and by which criteria. |
+| [schema.json](assets/schema.json) | The shape of each response: a decision and a reason. |
 
-The instructions are the part worth reading. Here is `screen-v2.txt` in full:
+The prompt is the part worth reading. Here is `screen-v2.txt` in full:
 
 ```text title="screen-v2.txt"
 Screen each study for a systematic review of caffeine and cognitive performance in adults.
@@ -37,7 +37,7 @@ Exclude animal studies, reviews, corrections, studies of one person, and studies
 Answer maybe when the abstract alone cannot settle it.
 ```
 
-The schema allows three decisions and nothing else, so an answer such as "probably" fails the
+The schema allows three decisions and nothing else, so a response such as "probably" fails the
 check instead of reaching your workbook.
 
 ## Or give the task to a coding agent
@@ -49,7 +49,7 @@ you. Give it the task in ordinary words:
 > workbook. Let's try the first four papers together before deciding whether to continue.
 
 The agent asks before it reads the data and before it sends anything. You still judge the
-answers, so read [Check the answers](#check-the-answers) before you approve the rest.
+responses, so read [Check the responses](#check-the-responses) before you approve the rest.
 
 ## 1. Bring your data
 
@@ -64,7 +64,7 @@ GenMaster does from here on.
 
 ## 2. Write a recipe
 
-A recipe is your saved setup: the instructions, the columns to send, the model and how to run it.
+A recipe is your saved setup: the prompt, the columns to send, the model and how to run it.
 
 ```bash
 genmaster recipe create review v2 --prompt-mode default \
@@ -103,9 +103,9 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 ◉ Recipe · v2
   To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
   Key       ✓ GEMINI_API_KEY found in your environment
-  Sends     fields title, abstract · no files
-  Asking    instructions system_prompt.txt
-  Answer    JSON, checked against the schema
+  Sends     columns title, abstract · no files
+  Prompt    system_prompt.txt
+  Response  structured output, checked against the schema
   Settings  2 at a time · up to 3 retries
   Request   response_format=json (schema: schema.json), store=false
 ◆ GenMaster · Dry Run
@@ -119,7 +119,7 @@ model that will receive them; here it is the local stand-in. `Sends` is the colu
 your computer.
 
 If that is what you want, apply the preview. Use the ID that your own preview printed.
-`--yes` is your approval to send the data and pay for the answers.
+`--yes` is your approval to send the data and pay for the responses.
 
 ```bash
 genmaster run apply --id 595409038cdc9f45 --yes
@@ -147,14 +147,14 @@ are long, so give yours a label and use that from here on:
 genmaster run label review v2-production-20261223-175940 screening
 ```
 
-### Check the answers
+### Check the responses
 
-Read each answer against its abstract:
+Read each response against its abstract:
 
 ```console
 $ genmaster run inspect review screening --answers
 [...]
-# How the answers fall
+# How the responses fall
   decision  include 2 · exclude 2
 
 0001  include · Adult RCT with placebo.
@@ -176,18 +176,18 @@ $ genmaster run inspect review screening --answers
   8 rows have not been sent yet.
 ```
 
-Each abstract is cut to one line here. To read one in full with its answer, add `--job 0004`.
+Each abstract is cut to one line here. To read one in full with its response, add `--job 0004`.
 
 Row 4 is the one to think about. The trial compares caffeine with a placebo in adults and
 measures reaction time, so it meets the criteria. They say nothing about statistical
-significance. Had the model excluded it for its p-value, the instructions would need a sentence
+significance. Had the model excluded it for its p-value, the prompt would need a sentence
 about that.
 
 The schema has checked that every decision is one of the three allowed words. It cannot check
 that the decision is right. That is your part.
 
-Had an answer been wrong, you would change the instructions in a copy of the recipe and try the
-same four again. [If the answers are wrong](how-to/try.md#if-the-answers-are-wrong) shows how.
+Had a response been wrong, you would change the prompt in a copy of the recipe and try the
+same four again. [If the responses are wrong](how-to/try.md#if-the-responses-are-wrong) shows how.
 
 ## 5. Run the rest
 
@@ -211,7 +211,7 @@ This is a new preview with a new ID. The first four papers are not sent again. A
 genmaster run apply --id 3f2937f06bb57b5f --yes
 ```
 
-## 6. Export the answers
+## 6. Export the responses
 
 ```bash
 genmaster run export review screening
@@ -233,8 +233,8 @@ genmaster run export review screening
 The workbook has your three columns followed by `decision` and `reason`, one line per paper.
 Compare it with [the recorded one](assets/screening.xlsx).
 
-Now look at paper 11. Everyone in that trial drank decaf, and the scripted answer is "maybe". It
-is a valid answer, and a strict reviewer would still exclude the paper. Reading a few answers
+Now look at paper 11. Everyone in that trial drank decaf, and the scripted response is "maybe". It
+is a valid response, and a strict reviewer would still exclude the paper. Reading a few responses
 like this one, before you rely on the rest, is the part of the job that stays yours.
 
 Those are the six steps of every job. To do the same with your own rows, start at [Bring your

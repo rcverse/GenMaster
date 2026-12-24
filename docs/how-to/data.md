@@ -115,16 +115,16 @@ refused until there is at least one row.
 
 Only the columns your recipe names are sent, along with any files. The others stay on your
 computer and come back in the [export](export.md), so keep what you need to make sense of the
-answers:
+responses:
 
-- **An ID.** It lets you join the answers to your other data. Make it unique.
-- **A title or source**, so you can check an answer without looking the row up.
+- **An ID.** It lets you join the responses to your other data. Make it unique.
+- **A title or source**, so you can check a response without looking the row up.
 - **Groups you will compare**, such as year or site.
 
 Name columns with letters, digits and underscores, starting with a letter or underscore. A
-[customised prompt](recipe.md#write-your-own-template) cannot refer to any other kind of name.
-The export adds the answer as columns: `response_text`, or one for each part of a [structured
-answer](structured-answers.md). A preview is refused when your data already has a column of that
+[customised prompt](recipe.md#write-the-whole-prompt-yourself) cannot refer to any other kind of
+name. The export adds the response as columns: `response_text`, or one for each part of [structured
+output](structured-answers.md). A preview is refused when your data already has a column of that
 name.
 
 ## Work with corrected data

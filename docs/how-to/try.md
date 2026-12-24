@@ -1,6 +1,6 @@
 # Try a few rows
 
-Step 4 of 6. At the end you have a run with a few answers that you have read, so you know whether
+Step 4 of 6. At the end you have a run with a few responses that you have read, so you know whether
 the recipe works before you pay for every row. You need a [project](data.md), a
 [recipe](recipe.md) and a [key](provider.md).
 
@@ -19,9 +19,9 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 ◉ Recipe · v2
   To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
   Key       ✓ GEMINI_API_KEY found in your environment
-  Sends     fields title, abstract · no files
-  Asking    instructions system_prompt.txt
-  Answer    JSON, checked against the schema
+  Sends     columns title, abstract · no files
+  Prompt    system_prompt.txt
+  Response  structured output, checked against the schema
   Settings  2 at a time · up to 3 retries
   Request   response_format=json (schema: schema.json), store=false
 ◆ GenMaster · Dry Run
@@ -30,7 +30,8 @@ Spending requires the user's approval of this plan. To run exactly this:
 genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
-The address in this example is a local stand-in that gives scripted answers. A preview does not show a price.
+The address in this example is a local stand-in that gives scripted responses. A preview does not
+show a price.
 
 Without `--dry-run`, `run start` shows the same preview and then asks whether to send.
 
@@ -85,12 +86,12 @@ The result names the run. Run names are long, so give yours a label and use that
 genmaster run label review v2-production-20261223-175940 screening
 ```
 
-## Read the answers
+## Read the responses
 
 ```console
 $ genmaster run inspect review screening --answers
 [...]
-# How the answers fall
+# How the responses fall
   decision  include 2 · exclude 2
 
 0001  include · Adult RCT with placebo.
@@ -112,15 +113,15 @@ $ genmaster run inspect review screening --answers
   8 rows have not been sent yet.
 ```
 
-Read each answer against its row. GenMaster can check that an answer has the right shape. It
-cannot check that the answer is right. Each abstract is cut to one line here, and `--job 0004`
-shows one row and its answer in full.
+Read each response against its row. GenMaster can check that a response has the right shape. It
+cannot check that the response is right. Each abstract is cut to one line here, and `--job 0004`
+shows one row and its response in full.
 
-If the answers are good, [run the rest](run.md).
+If the responses are good, [run the rest](run.md).
 
-## If the answers are wrong
+## If the responses are wrong
 
-An answer can pass every check and still be wrong. Then the instructions need to change. Save them
+A response can pass every check and still be wrong. Then the prompt needs to change. Save it
 as a new file and put them in a copy of the recipe:
 
 ```bash
@@ -135,7 +136,7 @@ genmaster run start review --recipe v3 --limit 4 --dry-run
 ```
 
 This makes a new run, so you pay for the four rows again. Do not resume the first run for this,
-because a run keeps the instructions it began with. You can leave that run as it is. Its unsent
+because a run keeps the prompt it began with. You can leave that run as it is. Its unsent
 rows cost nothing.
 
 [Compare recipes](compare.md) tests two versions side by side on the same rows.
@@ -149,7 +150,7 @@ the provider would get for that row, with every word in place:
 $ genmaster run start review --recipe v2 --dry-run --show-row 2
 [...]
 ▣ Request · row 0002 of 12, as v2 would send it
-  Instructions
+  Prompt
   │ Screen each study for a systematic review of caffeine and cognitive performance in
   │ adults.
   [...]
@@ -164,7 +165,7 @@ $ genmaster run start review --recipe v2 --dry-run --show-row 2
   │ (n = 1). Productivity peaked at cup five and collapsed at cup six.
   │ </ABSTRACT>
 
-  Answer must match  the schema, in the request
+  Response must match  the schema, in the request
   │ decision: include | exclude | maybe
   │ reason: string
 
@@ -202,7 +203,7 @@ counts only the rows it will send.
 | `Key` | Whether a key was found, and where. A missing key stops the apply. |
 | `Sends` | The columns and attachment columns that leave your computer. |
 | `Asking` | The prompt files. |
-| `Answer` | Plain text, or JSON checked against your schema. |
+| `Response` | Free text, or structured output checked against your schema. |
 | `Settings` | How many requests run at once, and the automatic retry limit. |
 | `Request` | Settings that GenMaster adds to each request. |
 
@@ -211,7 +212,7 @@ counts only the rows it will send.
 - **The key line shows no key.** The apply would stop. [Connect a model](provider.md) shows how to
   save one.
 - **Rows show `failed_request` or `failed_validation`.** The first means the request did not
-  succeed. The second means an answer came back and failed its checks. See [Deal with failed
+  succeed. The second means a response came back and failed its checks. See [Deal with failed
   rows](failures.md).
 - **The run stopped early.** Ten rows in a row failed. See [When ten rows fail in a
   row](run.md#when-ten-rows-fail-in-a-row).

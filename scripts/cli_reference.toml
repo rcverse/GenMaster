@@ -334,7 +334,7 @@ name = "Data"
 options = ["--data", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
 
 [[groups]]
-name = "Answers"
+name = "Response"
 options = ["--structured-output", "--schema", "--schema-mode", "--strict-schema", "--clear-schema"]
 
 [[groups]]

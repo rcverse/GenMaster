@@ -49,7 +49,7 @@ genmaster recipe create review v2 --prompt-mode default \
 | `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
 | `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
 
-| Answers | What it does |
+| Response | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`. |
 | `--schema PATH` | JSON schema file for structured output. |
@@ -83,7 +83,7 @@ Columns must exist in the project's data. An existing name is refused. The setti
 against the API format before anything is saved.
 
 See also: [Write a recipe](../how-to/recipe.md), [Connect a model](../how-to/provider.md) for
-formats, models and extra fields, [Get structured answers](../how-to/structured-answers.md) for
+formats, models and extra settings, [Get structured output](../how-to/structured-answers.md) for
 the schema options, [Vary the recipe by row](../how-to/per-row.md) for
 `--provider-options-field`, [Settings](../reference/settings.md) for the saved file.
 
@@ -111,7 +111,7 @@ genmaster recipe list review
 
 <!-- /cli -->
 
-**Result.** Each recipe's name, prompt mode, model and whether its answers are structured.
+**Result.** Each recipe's name, prompt mode, model and whether it asks for structured output.
 
 See also: [`recipe show`](#genmaster-recipe-show) for one recipe.
 
@@ -186,7 +186,7 @@ genmaster recipe update review v2 --concurrency 2
 | `--provider-options-field COLUMN` | Set the CSV column holding extra settings for each row; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it. |
 | `--clear-provider-options-field` | Clear the extra settings column; cannot be combined with `--provider-options-field`. |
 
-| Answers | What it does |
+| Response | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Enable or disable structured output; `--schema` supplies its schema. |
 | `--schema PATH` | Replace the structured-output JSON schema. |
@@ -220,21 +220,21 @@ genmaster recipe update review v2 --concurrency 2
 
 **Result.** The recipe folder holds the change. Existing runs keep the recipe they started with.
 
-Options you leave out stay as they are. That includes `--structured-output` and
-`--strict-schema`: leaving them out keeps the saved value. The result is checked as a new recipe
-would be. Repeatable column options and extras replace what was saved. Setting and clearing the
-same thing in one command is refused.
+Options you leave out stay as they are. That includes `--structured-output` and `--strict-schema`:
+leaving them out keeps the saved value. The result is checked as a new recipe would be. Repeatable
+column options and extra settings replace what was saved. Setting and clearing the same thing in
+one command is refused.
 
 Some changes need a second option:
 
 | Change | Also give |
 |---|---|
 | Switch prompt mode | The files the new mode requires. Old files are not reused. |
-| Turn structured answers on | `--schema` |
+| Turn structured output on | `--schema` |
 | Turn them off on a strict recipe | `--no-strict-schema` |
 | Change API format | `--model` and `--api-key-env`; with a saved base URL, `--base-url` or `--clear-base-url` |
 
-Turning structured answers off with `--no-structured-output` removes the saved schema.
+Turning structured output off with `--no-structured-output` removes the saved schema.
 
 See also: [Write a recipe](../how-to/recipe.md), [`recipe duplicate`](#genmaster-recipe-duplicate)
 to keep the old version.
@@ -300,7 +300,7 @@ genmaster recipe configure review v2
 **Result.** The saved recipe. It needs a terminal, and it shows the result and asks before saving.
 
 The file lists show files in the current folder. When editing, choose a section and then the
-fields to change, using the space bar to tick each one. It cannot set extra fields. Use [`recipe
+settings to change, using the space bar to tick each one. It cannot set extra settings. Use [`recipe
 update`](#genmaster-recipe-update) with `--extra-body`.
 
 See also: [Write a recipe](../how-to/recipe.md), [`setup`](workspace.md#genmaster-setup).

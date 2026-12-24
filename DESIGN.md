@@ -141,7 +141,7 @@ The page looks printed in a single ink. Headings, text, rules and icons are shad
 
 A person has been over the page with a pen. Orange handwriting points at the line that matters, and a pale blue highlighter marks the words to catch when skimming. These explain; they are never there to fill a space.
 
-Demonstrations are real. What a window shows was recorded from GenMaster, and it plays out in the order it happens: a prompt is sent, a request is assembled from the reader's own files, an answer comes back and lands in their spreadsheet.
+Demonstrations are real. What a window shows was recorded from GenMaster, and it plays out in the order it happens: a prompt is sent, a request is assembled from the reader's own files, a response comes back and lands in their spreadsheet.
 
 **Key Characteristics:**
 - One indigo in many shades; every other colour has a single job.
@@ -166,10 +166,10 @@ One indigo and its tints on near-white, with a few colours that each mean one th
 - **Added Blue** (#e4eefa): the columns GenMaster adds to a spreadsheet.
 - **Sky** (#a9cdf2): in dark windows, values that came from the reader, and the Send button.
 
-### Tertiary: pen, answers and failure
+### Tertiary: pen, responses and failure
 - **Pen Orange** (#c04a00 on paper, #ffb765 in dark windows): handwriting only.
 - **Daidai** (#ee7800): the chevron and full stop of the logo, and nothing else. It is 2.8:1 on Paper, so it cannot carry text.
-- **Include, Maybe and Exclude** (#b7c5b3, #d3c6a2, #d2b7b9): muted green, mustard and red behind an answer, each with its own dark text.
+- **Include, Maybe and Exclude** (#b7c5b3, #d3c6a2, #d2b7b9): muted green, mustard and red behind a response, each with its own dark text.
 - **Failure Red** (#853e44): a paper that failed.
 
 ### Neutral
@@ -178,7 +178,7 @@ One indigo and its tints on near-white, with a few colours that each mean one th
 - **Sheet White** (#ffffff): the reader's spreadsheet.
 - **Edge** (#c4cfdb): 1px rules around files and between their parts.
 - **Night** (#16191d), **Night Bar** (#23282e) and **Night Line** (#3a4149): a window, its title bar and its rules, with warm text (#ece8de) and dim text (#a5a69f).
-- **Leaf** (#a3cc9b), **Sand** (#dfc283) and **Teal** (#8fc7bd): inside windows only. Leaf is success and the model's answer, Sand is waiting or a question, Teal is a key or a command.
+- **Leaf** (#a3cc9b), **Sand** (#dfc283) and **Teal** (#8fc7bd): inside windows only. Leaf is success and the model's response, Sand is waiting or a question, Teal is a key or a command.
 
 ### Named Rules
 **The One Job Rule.** A colour that is not a shade of the ink means one thing everywhere. If a new element needs a colour to stand out, use size, weight or space instead.
@@ -261,8 +261,8 @@ The recipe is shown as the files GenMaster saves: a title bar with the file name
 ### Spreadsheet (signature component)
 Sheet White with an uneven edge and light creases, set in Archivo. The reader's columns stay white, and GenMaster's arrive in Added Blue. The row being followed is bold.
 
-### Answers
-A word on a flat block of its colour, at least 4.9rem wide so that a column of answers lines up. The word is always there; colour is never the only signal.
+### Responses
+A word on a flat block of its colour, at least 4.9rem wide so that a column of responses lines up. The word is always there; colour is never the only signal.
 
 ### Handwritten note
 A few words in Pen Orange, usually with an arrow to the exact thing they explain. Notes are written on from left to right when they come into view.
@@ -304,7 +304,7 @@ The same ink with the lamp off: #111c28, darker than Ai Night, as the paper and 
 - **Do** print the page in shades of Deep Ai (#264263), and let size and space make the hierarchy.
 - **Do** show software in dark windows, the recipe as its real files, and the reader's data on white paper.
 - **Do** mark what was added in light blue, and leave what the reader brought white.
-- **Do** record commands, requests and output from GenMaster, and say that the papers and answers are made up.
+- **Do** record commands, requests and output from GenMaster, and say that the papers and responses are made up.
 - **Do** keep each frame the same size while its contents change.
 - **Do** start a demonstration once the reader has stopped to look, and keep replay in view.
 - **Do** show the finished state without movement under `prefers-reduced-motion: reduce`.

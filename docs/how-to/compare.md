@@ -1,8 +1,8 @@
 # Compare recipes
 
-At the end you have one workbook with the answers of two or more recipes side by side, on the same
-rows. Use this when you want to choose between two sets of instructions, two models or two
-settings. GenMaster does not score the answers. You read them and decide.
+At the end you have one workbook with the responses of two or more recipes side by side, on the same
+rows. Use this when you want to choose between two prompts, two models or two
+settings. GenMaster does not score the responses. You read them and decide.
 
 It adds to step 4, [Try a few rows](try.md), before you [run the rest](run.md). You need a project,
 the recipes to compare and a [key](provider.md). To make a second version of a recipe, see
@@ -42,7 +42,7 @@ $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-r
 > and a production run later sends those eight rows again.
 
 Below the first lines, the preview describes each recipe in turn. Check that they differ only
-where you meant them to. If you are comparing instructions, the model and settings should match.
+where you meant them to. If you are comparing prompts, the model and settings should match.
 Add `--show-row 1` to read the first row's finished request for each recipe.
 
 Apply the preview with the ID it prints:
@@ -74,7 +74,7 @@ The recipes run one after the other, not at the same time.
 ## Read the workbook
 
 The `Comparison` sheet has one line per row of the sample. Your own columns come first, named
-`source:title` and so on, then each recipe's answer in columns named after the recipe. These are
+`source:title` and so on, then each recipe's response in columns named after the recipe. These are
 four lines from the caffeine review, where `v1` asks for a decision and `v2` also states the
 criteria:
 
@@ -85,12 +85,12 @@ criteria:
 | A systematic review of systematic reviews | maybe | exclude |
 | Thinking you had coffee | include | maybe |
 
-Start with the rows where the recipes disagree. For each one, ask which answer you would have
-given, and which sentence in the instructions led to it. A row that both recipes get wrong
-usually means the instructions leave something out.
+Start with the rows where the recipes disagree. For each one, ask which response you would have
+given, and which sentence in the prompt led to it. A row that both recipes get wrong
+usually means the prompt leaves something out.
 
 A recipe that failed on a row shows `[FAILED_REQUEST]` or `[FAILED_VALIDATION]` there. The other
-sheets hold each recipe's answers on their own.
+sheets hold each recipe's responses on their own.
 
 ## Compare sample runs you already have
 

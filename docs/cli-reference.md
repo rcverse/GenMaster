@@ -37,8 +37,8 @@ records](reference/files.md).
 
 ### Operating runs
 
-Watching, stopping and resuming runs are covered in [Run the rest](how-to/run.md), and labelling
-in [Try a few rows](how-to/try.md). Exporting is covered in [Export the answers](how-to/export.md).
+Watching, stopping and resuming runs are covered in [Run the rest](how-to/run.md), and labelling in
+[Try a few rows](how-to/try.md). Exporting is covered in [Export the responses](how-to/export.md).
 
 ### API keys
 
@@ -62,8 +62,8 @@ Everything a run writes to disk is described in [Files and run records](referenc
 
 ## Generation parameter contract
 
-Which settings each API format accepts, the request field each one becomes, and how to pass other
-fields through `generation.extra_body`: see [Connect a model](how-to/provider.md) and
+Which settings each API format accepts, the request field each one becomes, and how to pass
+extra settings through `generation.extra_body`: see [Connect a model](how-to/provider.md) and
 [Settings](reference/settings.md).
 
 ### Prompt authoring
@@ -76,13 +76,13 @@ See [What the model receives](how-to/recipe.md#what-the-model-receives).
 
 ### Schema delivery modes
 
-See [Get structured answers](how-to/structured-answers.md).
+See [Get structured output](how-to/structured-answers.md).
 
 ### Per-row recipes
 
 See [Choose the recipe for each row](how-to/per-row.md#choose-the-recipe-for-each-row).
 
-### Per-row extras
+### Per-row extra settings
 
 See [Change provider settings for one row](how-to/per-row.md#change-provider-settings-for-one-row).
 

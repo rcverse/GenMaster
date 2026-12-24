@@ -335,8 +335,9 @@ def _plan_groups(value: object) -> list[KvGroup]:
                 )
             )
             if value.failure_reason_counts:
+                words = {"invalid_answer": "Invalid response"}
                 reasons = ", ".join(
-                    f"{reason.replace('_', ' ').capitalize()}: {count}"
+                    f"{words.get(reason, reason.replace('_', ' ').capitalize())}: {count}"
                     for reason, count in sorted(value.failure_reason_counts.items())
                 )
                 resume_rows.append(("Failure reasons", reasons))
