@@ -8,3 +8,5 @@ D-001-one-name · opened 2026-12-24
 - 2026-12-25 · review: delta — Codex, gpt-6.2-sol, high — contract: 5 must-fix, 0 noted; critics: 4 must-fix, 1 noted (the comment in a new workspace's .gitignore says responses; its patterns are the same, so it stays)
 - 2026-12-25 · ruled: acceptance of the walkthrough — "fine on my hand"; a second review by Neon, high, to run without the owner → reviews/delta-2; the merge — "merge as you see fit"
 - 2026-12-25 · review: delta, second look at the repairs — Neon, gemini-4-neon-high — correctness: 2 must-fix, 0 noted; wording and docs: 5 must-fix, 0 noted
+- 2026-12-25 · acceptance: approved at db6a50a ("fine on my hand"); the repairs after it, 80e4a73, ship under "make review autonomous and merge as you see fit"
+- 2026-12-25 · close: delta — ready to merge
