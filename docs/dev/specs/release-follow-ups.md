@@ -51,11 +51,3 @@ with environment proxies. Open:
 - `[build-system]` pins `uv_build>=0.9.4,<0.10.0`; uv's documentation shows the 0.13 line.
   Whether to move the pin or switch to Hatchling (the more common backend for new PyPI
   projects, and easier for source-based distributions) is an open choice.
-
-## Tests
-
-`tests/e2e/test_walk.py::test_two_processes_apply_one_plan_create_and_dispatch_once` has
-failed under parallel load before and passed alone. It has no timing assumption beyond a
-30-second budget and passed in every parallel suite run since. If it fails under
-`pytest -n auto`, rerun it alone before treating the failure as a regression, and diagnose
-it if it recurs.

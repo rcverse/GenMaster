@@ -20,7 +20,7 @@ from genmaster.app.serialization import to_json_value
 from genmaster.io import utc_now
 from genmaster.project.models import DEFAULT_TIMEOUT_SECONDS
 from genmaster.providers.registry import retired_api_format_message
-from genmaster.runs.locking import LocalMutationLockError
+from genmaster.runs.locking import LocalMutationLockError, project_mutation_lock
 from genmaster.runs.models import RunManifest
 from genmaster.runs.service import fingerprint_intent
 from genmaster.runs.storage import RunPaths, read_run_record, workspace_run_roots, write_run_record
@@ -349,6 +349,23 @@ def refuse_removed_arguments(arguments: dict) -> None:
     check(arguments)
 
 
+def _run_is_on_disk(workspace: Path, root: Path, command: str) -> bool:
+    """Whether a run recorded as made is there.
+
+    A preview is recorded as applied just before its run is published, both under one lock. A
+    reader that finds no run waits for that lock and looks again before calling it missing.
+    """
+    manifest = RunPaths.for_root(root).manifest_file
+    if manifest.is_file():
+        return True
+    # run one-shot makes the project as well, so it holds the workspace's lock instead.
+    holder = workspace if command == "run.one-shot" else root.parents[1]
+    if holder.is_dir():
+        with project_mutation_lock(holder):
+            pass
+    return manifest.is_file()
+
+
 def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict) -> dict | None:
     """Locate receipts or surviving approval traces using original saved identity."""
     saved = read_records(workspace, plan_id)
@@ -388,7 +405,7 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
     if trace["command"] != command or trace["arguments"] != arguments:
         raise ValueError("Applied plan arguments changed; preview again with --dry-run.")
     for root in trace["run_roots"]:
-        if not (RunPaths.for_root(Path(root)).manifest_file).is_file():
+        if not _run_is_on_disk(workspace, Path(root), command):
             raise ValueError(
                 "Applied plan has missing run artifacts; replay cannot create replacements. "
                 "Inspect remaining artifacts, then preview new work separately."
