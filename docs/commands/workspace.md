@@ -127,8 +127,8 @@ Then it asks about the recipe:
 10. `Structured output?`. If yes, `Schema mode` and `Schema file`, then for some formats
     `Request strict schema enforcement?`
 11. If you are customising: `Model`, `Base URL`, `Max output tokens`, `Thinking level`,
-    `Media resolution`, `Concurrency` and `Retry count`. A question the format has no use for
-    is left out.
+    `Media resolution`, `Concurrency`, `Retry count` and `Seconds to wait for each response`. A
+    question the format has no use for is left out.
 12. `API key environment variable`
 13. A review, then `Save this recipe?`
 

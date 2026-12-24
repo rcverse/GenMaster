@@ -23,7 +23,7 @@ Wait+Screen /Recipe name/
 Enter
 Wait+Screen /Prompt mode/
 Enter
-Wait+Screen /Instructions file/
+Wait+Screen /Prompt file/
 Down 2
 Sleep 250ms
 Show
@@ -31,7 +31,7 @@ Sleep 2.5s
 Enter
 Wait+Screen /Add user suffix/
 Enter
-Wait+Screen /Choose CSV fields/
+Wait+Screen /Choose the columns/
 Sleep 400ms
 Down
 Space
@@ -50,7 +50,7 @@ Wait+Screen /Customize generation/
 Type "y"
 Wait+Screen /API format/
 Enter
-Wait+Screen /Structured JSON output/
+Wait+Screen /Structured output/
 Show
 Sleep 1s
 Type "y"

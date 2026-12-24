@@ -19,7 +19,7 @@
   tests that read them · check: the sweep over those files, recorded blocks compared with the program's
   real output, the docs tests and the website build — red on a page quoting a label the program does not
   print, and on a broken link
-- [ ] T4 the home page and the recording scripts use the names — serves A11 · respects Decision 8 ·
+- [x] T4 the home page and the recording scripts use the names — serves A11 · respects Decision 8 ·
   boundary: `site/`, `demo/` · check: re-record, build, and read the page in a browser at two widths;
   the sweep over the page's text — red on a page that disagrees with its recordings
 - [ ] T5 the agent's skill and cards use the names, and the held card redesign still applies — serves A8,

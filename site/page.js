@@ -159,7 +159,7 @@ async function trackScene(wait) {
   } finally { on(track, false, 'playing'); on([...cells, ...cues]); }
 }
 
-/* Two prompts on the same papers: the first recipe's answers, then the stricter recipe, then what it changes. */
+/* Two prompts on the same papers: the first recipe's responses, then the stricter recipe, then what it changes. */
 const pair = $('.compare .body');
 async function pairScene(wait) {
   const table = $('.versus', pair), rows = $$('tbody tr', table), heads = $$('th', table), later = $('.later', pair), added = $('mark', later), said = $$('.second', pair), parts = $$('.d, .why, .versus .hand', pair);
@@ -219,7 +219,7 @@ function choose(tab, focus) {
 tabs.forEach((t, i) => { t.addEventListener('click', () => choose(t)); t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); choose(tabs[1 - i], true); } }); });
 if (location.hash === '#terminal') choose(tabs[1]);
 
-/* Adding to a recipe. Each value travels from the spreadsheet or the setup into the request, then the answers come back as columns. */
+/* Adding to a recipe. Each value travels from the spreadsheet or the setup into the request, then the responses come back as columns. */
 const desk = $('#s-build'), picks = $$('[data-pick]', desk), status = $('.status', desk), LABELS = { prompt: 'your prompt', schema: 'schema.json', model: '', thinking: '', setting: '' };
 const pane = $('.win', desk), views = $$('[data-view-of]', desk);
 let wanted = '';
