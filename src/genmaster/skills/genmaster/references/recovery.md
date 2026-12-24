@@ -85,6 +85,9 @@ the selection, repeated IDs count once, and `--limit` applies after de-duplicati
 a row after a later unsent or declined try if an earlier try may have reached the provider.
 `failure_reason_counts` describes each selected failed row's latest failure, with categories
 `rejected`, `rate_limited`, `timed_out`, `invalid_answer` and `other`; pending rows are excluded.
+A resume waits as long as the run's recipe says, so `timed_out` rows get no more time than before.
+When the service needs longer, propose `run resume --timeout-seconds N`, which applies to that
+resume alone, and raise the recipe's own `--timeout-seconds` for later runs.
 
 `possibly_billed: false` for an ordinary 4xx decline, including 429, reflects the convention that
 the provider declined the generation request; billing is unverified. Only affirmative evidence

@@ -85,12 +85,19 @@ def test_default_dry_run_plans_a_copy_and_a_symlink_and_writes_nothing(tmp_path:
     assert plan["data"]["version"] == genmaster.__version__
     assert plan["data"]["force_required"] is False
     assert plan["data"]["targets"] == [
-        {"path": str(canonical), "kind": "copy", "state": "create", "link_to": None},
+        {
+            "path": str(canonical),
+            "kind": "copy",
+            "state": "create",
+            "link_to": None,
+            "installed_version": None,
+        },
         {
             "path": str(tmp_path / ".claude/skills/genmaster"),
             "kind": "symlink",
             "state": "create",
             "link_to": str(canonical),
+            "installed_version": None,
         },
     ]
     assert outcome["event"] == "result" and outcome["data"] == {"executed": False}

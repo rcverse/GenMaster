@@ -497,6 +497,7 @@ class GeminiConnector:
     """Official Gemini connector backed by the Google GenAI SDK."""
 
     api_format = "gemini"
+    # For uploads and batch calls; an answer waits for the recipe's timeout_seconds.
     SDK_TIMEOUT_MILLISECONDS = 120_000
 
     def __init__(
@@ -593,7 +594,9 @@ class GeminiConnector:
             if uploaded_files:
                 create_kwargs["input"] = _interaction_input(prepared, uploaded_files)
 
-            response = client.interactions.create(**create_kwargs)
+            response = client.interactions.create(
+                **create_kwargs, timeout=self.generation.timeout_seconds
+            )
         except (
             ProviderAmbiguousError,
             ProviderTransientError,

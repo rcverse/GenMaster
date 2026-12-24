@@ -203,6 +203,7 @@ def render_recipe_request_review(value: recipes.CreateRecipeRequest) -> None:
                     ("Media resolution", value.definition.media_resolution),
                     ("Concurrency", value.definition.concurrency),
                     ("Retries", value.definition.retry_count),
+                    ("Wait for each answer", f"{value.definition.timeout_seconds} s"),
                     ("Strict schema", value.definition.strict_schema),
                 ],
                 "◉",
@@ -366,12 +367,33 @@ def _plan_groups(value: object) -> list[KvGroup]:
                     for row in [
                         (f"{target.state} {target.kind}", target.path),
                         *([("points to", target.link_to)] if target.link_to else []),
+                        *_skill_difference_rows(target.installed_version, value.version),
                     ]
                 ]
                 + ([("same folder", value.same_folder)] if value.same_folder else []),
             ),
         ]
+    if isinstance(value, skills.SkillRemovalPlan):
+        words = {"remove": "remove", "remove_changed": "remove changed", "keep": "keep"}
+        rows: list[tuple[str, object]] = []
+        for target in value.targets:
+            rows.append((f"{words[target.state]} {target.kind}", target.path))
+            if target.state == "keep":
+                rows.append(("", "not installed by GenMaster"))
+            elif target.state == "remove_changed":
+                rows.extend(_skill_difference_rows(target.installed_version, value.version))
+        return [KvGroup("Remove the skill", rows or [("Skill", "not installed")], "▶")]
     raise TypeError(f"No human plan renderer for {type(value).__name__}.")
+
+
+def _skill_difference_rows(installed: str | None, current: str) -> list[tuple[str, object]]:
+    return [("installed", _skill_versions(installed, current))] if installed else []
+
+
+def _skill_versions(installed: str, current: str) -> str:
+    if installed == current:
+        return f"version {installed} like this one, but its text differs"
+    return f"version {installed}, and this is {current}"
 
 
 def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
@@ -706,6 +728,8 @@ def _settings_line(
         if batch
         else [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
     )
+    if not batch and generation.timeout_seconds != recipes.DEFAULT_TIMEOUT_SECONDS:
+        parts.append(f"waits up to {generation.timeout_seconds} s for each answer")
     for label, setting in (
         ("max output tokens", generation.max_output_tokens),
         ("thinking", generation.thinking_level),
@@ -820,6 +844,15 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Root", value.workspace_root),
                     ("Exists", value.exists),
                     ("Projects", value.project_count),
+                    *(
+                        (
+                            "Skill",
+                            f"{item.path} is "
+                            f"{_skill_versions(item.installed_version, item.version)}. "
+                            f"See {item.check_command}",
+                        )
+                        for item in value.skill_differences
+                    ),
                 ],
             )
         ]
@@ -1030,6 +1063,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Rows", _count_line(value.job_counts)),
                     *_earlier_answer_rows(value.earlier_answer_job_ids),
                     *_excel_limit_rows(value, "export with --format csv"),
+                    *_formula_rows(value.formula_like_cells),
                     ("State", value.run_state),
                 ],
                 "▣",
@@ -1107,6 +1141,9 @@ def _result_groups(value: object) -> list[KvGroup]:
         return [
             KvGroup("Installed", [(target.outcome, target.path) for target in value.targets])
         ]
+    if isinstance(value, skills.SkillRemovalResult):
+        done = [(target.outcome, target.path) for target in value.targets]
+        return [KvGroup("Removed", done or [("nothing", "no skill was installed")])]
     raise TypeError(f"No human result renderer for {type(value).__name__}.")
 
 
@@ -1133,6 +1170,17 @@ def _excel_limit_rows(
         return []
     return [
         ("Excel limits", f"{' and '.join(changes)}. For the full text, {full_text}"),
+    ]
+
+
+def _formula_rows(count: int) -> list[tuple[str, object]]:
+    if not count:
+        return []
+    begin, them = ("begins", "it") if count == 1 else ("begin", "them")
+    return [
+        ("Spreadsheets", f"{_cells(count)} {begin} like a formula, and a spreadsheet may run "
+                         f"{them} when it opens this file. The Excel format is safe to open: "
+                         "export with --format xlsx"),
     ]
 
 
@@ -1416,6 +1464,7 @@ def _generation_rows(
         ("Media resolution", getattr(value, "media_resolution")),
         ("Concurrency", getattr(value, "concurrency")),
         ("Retries", getattr(value, "retry_count")),
+        ("Wait for each answer", f"{getattr(value, 'timeout_seconds')} s"),
         ("Strict schema", getattr(value, "strict_schema")),
         ("Extra body", getattr(value, "extra_body", None) or None),
     ]

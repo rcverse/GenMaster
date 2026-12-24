@@ -79,6 +79,9 @@ Offer the skill, so later sessions know GenMaster without being told. Preview it
 `genmaster skill --yes` on the user's yes. The skill is saved outside the task folder, so your
 own app may ask the user for permission once; if the write is blocked, retry with that
 permission. A blocked write is not a GenMaster failure, and never bypass the sandbox.
+If the user later wants the skill gone, show `genmaster skill --remove --dry-run`, then run
+`genmaster skill --remove --yes` on their yes. A copy that differs also needs `--force`: say that
+their own changes to it would be lost. Remove the skill before uninstalling GenMaster.
 
 Reply words: `Install skill` (the folders it writes to, from the preview; later sessions read
 it there; next, the folder) and `Skip` (nothing written; a later session needs to be pointed at

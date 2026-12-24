@@ -144,6 +144,7 @@ def collect_recipe_request(
     media = current_generation.media_resolution
     concurrency = current_generation.concurrency
     retry_count = current_generation.retry_count
+    timeout_seconds = current_generation.timeout_seconds
     if customize_generation:
         handled = recipes.handled_curated_controls(cast(ApiFormat, api_format))
         model = _model_choice(model)
@@ -166,6 +167,10 @@ def collect_recipe_request(
             )
         concurrency = interaction.input_number("Concurrency", default=concurrency, minimum=1)
         retry_count = interaction.input_number("Retry count", default=retry_count, minimum=0)
+        timeout_seconds = interaction.input_number(
+            "Seconds to wait for each answer", default=timeout_seconds, minimum=1,
+            maximum=recipes.MAX_TIMEOUT_SECONDS,
+        )
     api_key_env = (
         interaction.input_text(
             "API key environment variable",
@@ -195,6 +200,7 @@ def collect_recipe_request(
             media_resolution=media,
             concurrency=concurrency,
             retry_count=retry_count,
+            timeout_seconds=timeout_seconds,
             strict_schema=strict,
         ),
     )
@@ -396,13 +402,14 @@ def _generation_updates(current):
         ("max_output_tokens", "Max output tokens"),
         ("concurrency", "Concurrency"),
         ("retry_count", "Retry count"),
+        ("timeout_seconds", "Seconds to wait for each answer"),
     ]
     if recipes.format_allows_base_url(current.api_format):
         fields.insert(2, ("base_url", "Base URL"))
     if "thinking_level" in handled:
-        fields.insert(-2, ("thinking_level", "Thinking level"))
+        fields.insert(-3, ("thinking_level", "Thinking level"))
     if "media_resolution" in handled:
-        fields.insert(-2, ("media_resolution", "Media resolution"))
+        fields.insert(-3, ("media_resolution", "Media resolution"))
     selected = _selected_recipe_fields(fields)
     labels = dict(fields)
     updates: dict[str, object] = {}
@@ -431,7 +438,7 @@ def _generation_updates(current):
         "thinking_level",
         "media_resolution",
     }
-    numeric = {"max_output_tokens", "concurrency", "retry_count"}
+    numeric = {"max_output_tokens", "concurrency", "retry_count", "timeout_seconds"}
     for field in selected:
         if field == "api_format":
             continue
@@ -450,7 +457,8 @@ def _generation_updates(current):
                 _optional_number(labels[field], old)
                 if field in optional
                 else interaction.input_number(
-                    labels[field], default=old, minimum=0 if field == "retry_count" else 1
+                    labels[field], default=old, minimum=0 if field == "retry_count" else 1,
+                    maximum=recipes.MAX_TIMEOUT_SECONDS if field == "timeout_seconds" else None,
                 )
             )
         elif field == "api_key_env":

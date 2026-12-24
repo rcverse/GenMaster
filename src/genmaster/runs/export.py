@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -58,15 +59,22 @@ class ResolvedExportColumns(BaseModel):
 _FAILED_STATUSES = {"failed_request", "failed_validation"}
 # The most characters one Excel cell can hold.
 XLSX_CELL_LIMIT = 32_767
+# Text a spreadsheet may take for a formula. A signed number is only a number.
+_FORMULA_START = re.compile(
+    r"[=@\t\r]|[+-](?!(\d[\d,]*\.?\d*|\.\d+)(e[+-]?\d+)?%?\Z)", re.IGNORECASE
+)
 
 
 @dataclass
 class WrittenExport:
-    """One written file, and the cells its format could not hold unchanged."""
+    """One written file, and the cells its reader should know about."""
 
     path: Path
+    # Excel: cells it could not hold unchanged.
     shortened_cells: int = 0
     cleaned_cells: int = 0
+    # CSV: cells a spreadsheet may run as a formula when it opens the file.
+    formula_like_cells: int = 0
 
 
 def write_export(
@@ -191,6 +199,12 @@ def _write_export(
         _atomic_save_workbook(workbook, export_path)
     else:
         _atomic_save_rows(export_path, headers, rows, format=format)
+        if format == "csv":
+            written.formula_like_cells = sum(
+                isinstance(value, str) and _FORMULA_START.match(value) is not None
+                for row in (headers, *rows)
+                for value in row
+            )
     bind_logger(run=run_root.name).info(
         "export_generated path={} rows={} partial={}",
         export_path,
@@ -339,12 +353,22 @@ def _resolve_export_settings(
         or project_defaults.generated_columns
         or list_available_generated_columns(run_root)
     )
-    resolved_column_order = (
-        column_order
-        or run_override.column_order
-        or project_defaults.column_order
-        or (resolved_source_columns + resolved_generated_columns)
-    )
+    resolved_column_order = column_order
+    if not resolved_column_order:
+        # A run's saved choice is the columns in its order; its lists can hold more.
+        if run_override.column_order:
+            exported = set(run_override.column_order)
+            if not source_columns:
+                resolved_source_columns = [c for c in resolved_source_columns if c in exported]
+            if not generated_columns:
+                resolved_generated_columns = [
+                    c for c in resolved_generated_columns if c in exported
+                ]
+        # A saved order arranges the columns that are there; the others follow.
+        chosen = resolved_source_columns + resolved_generated_columns
+        saved_order = run_override.column_order or project_defaults.column_order
+        ordered = [column for column in saved_order if column in chosen]
+        resolved_column_order = ordered + [c for c in chosen if c not in ordered]
     resolved_display_names = dict(project_defaults.display_names)
     resolved_display_names.update(run_override.display_names)
     if display_names is not None:

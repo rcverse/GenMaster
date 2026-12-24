@@ -11,6 +11,12 @@ from typer.testing import CliRunner, Result
 from genmaster.cli.app import app
 
 
+@pytest.fixture(autouse=True)
+def _empty_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The command looks for an installed skill, so keep it away from the real home."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+
 def _workspace_record(workspace: Path, output: str) -> Result:
     invoked = CliRunner().invoke(
         app, ["--workspace", str(workspace), "--output", output, "workspace"]
@@ -32,6 +38,7 @@ def test_workspace_reports_a_missing_root(tmp_path: Path, output: str) -> None:
             "workspace_root": str(workspace),
             "exists": False,
             "project_count": None,
+            "skill_differences": [],
         }
     else:
         assert "Workspace" in invoked.stdout
@@ -52,6 +59,7 @@ def test_workspace_reports_an_empty_workspace(tmp_path: Path, output: str) -> No
             "workspace_root": str(workspace),
             "exists": True,
             "project_count": 0,
+            "skill_differences": [],
         }
     else:
         projects_line = next(

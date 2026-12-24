@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from genmaster.errors import GenerationConfigError
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
@@ -12,6 +19,8 @@ from genmaster.types import ApiFormat, PromptMode, SchemaMode
 SelectionMode = Literal["random_rows", "random_percent"]
 DEFAULT_API_FORMAT: ApiFormat = "gemini"
 DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_TIMEOUT_SECONDS = 120
+MAX_TIMEOUT_SECONDS = 86_400
 
 
 class ProjectSection(BaseModel):
@@ -133,6 +142,10 @@ class RecipeGenerationConfig(BaseModel):
     media_resolution: Optional[str] = None
     concurrency: int = Field(default=5, ge=1)
     retry_count: int = Field(default=3, ge=0)
+    # How long GenMaster waits for each answer. Never sent to the provider.
+    timeout_seconds: int = Field(
+        default=DEFAULT_TIMEOUT_SECONDS, ge=1, le=MAX_TIMEOUT_SECONDS
+    )
     strict_schema: bool = False
     extra_body: Dict[str, Any] = Field(default_factory=dict)
 
@@ -145,6 +158,15 @@ class RecipeGenerationConfig(BaseModel):
                 "field to use the model default."
             )
         return value
+
+    @model_serializer(mode="wrap")
+    def _omit_the_ordinary_timeout(self, handler: Any) -> Dict[str, Any]:
+        # Saved previews and runs are identified by these values, and many were written
+        # before the setting existed, so it is recorded only where it differs.
+        values = handler(self)
+        if values.get("timeout_seconds") == DEFAULT_TIMEOUT_SECONDS:
+            del values["timeout_seconds"]
+        return values
 
 
 def resolve_authoring_model(

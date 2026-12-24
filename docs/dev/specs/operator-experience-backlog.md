@@ -41,9 +41,6 @@ Two principles follow, both proposals:
 - **Rows without an answer.** Skipped rows are dropped from an export while the run counts as
   complete. This extends A7 in [deferred-work.md](deferred-work.md), which covers partial
   exports.
-- **Slow service tiers.** Every adapter sets a fixed 120-second request timeout. Gemini's
-  half-price `flex` tier can take 1 to 15 minutes, so a recipe can choose a tier that the
-  timeout defeats.
 
 ### One idea, several names
 
@@ -75,13 +72,10 @@ On the page, a reader followed one idea across sections only once it kept one na
 ## Defects
 
 Found on 23 December 2026 by running every command against local stand-ins and reading the code.
-These are the ones still open.
+This is the one still open.
 
-- **D35.** CSV exports write text that begins with `=` or `@` unchanged, so a spreadsheet may run it.
-- **D36.** `project update` cannot clear a setting, `--display-name` replaces every saved name, and a
-  saved column order makes later single-column options fail.
-- **D37.** An installed skill that no longer matches the package gives no warning, and no command
-  uninstalls it.
+- **D39.** A column whose name contains `=` cannot be given a new heading: `--display-name` splits
+  at the first `=`. Found on 24 December 2026.
 
 ## Candidates, in suggested order
 
@@ -93,17 +87,15 @@ These are the ones still open.
    folder. It passes the skill tests on a copy and has not been tried with an agent.
 4. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
-5. **Smaller items:** a status column for rows without an answer; an adjustable request timeout;
-   fewer empty lines in `recipe.yaml`; the default model (`gemini-3.8-flash` today);
-   an error status when a batch submission fails, which `run batch-collect` already gives.
+5. **Smaller items:** a status column for rows without an answer; fewer empty lines in
+   `recipe.yaml`; the default model (`gemini-3.8-flash` today).
 
 ## Decisions
 
 Agreed on 23 December 2026:
 
 - **Names:** labels change, saved field names do not.
-- **Next round:** the candidates above, D35, D36 and D37. The adjustable request timeout
-  comes first, because a slow Gemini tier can time out after it is charged.
+- **Next round:** the candidates above.
 
 Compare the current and revised skill on the same few tasks.
 `tests/e2e/agent_eval.py` already prepares fixtures and grades evidence. Running agents uses quota,

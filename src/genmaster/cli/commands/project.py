@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import typer
 
@@ -105,7 +106,8 @@ def show(
         "\b\nExamples:\n"
         "  genmaster project update demo --default-recipe summary\n"
         "  genmaster project update demo --source-column title --source-column abstract "
-        "--display-name abstract=Abstract"
+        "--display-name abstract=Abstract\n"
+        "  genmaster project update demo --clear-column-order"
     )
 )
 def update(
@@ -114,11 +116,19 @@ def update(
     default_recipe: str | None = typer.Option(
         None, "--default-recipe", metavar="RECIPE", help="Recipe used when a run omits --recipe."
     ),
+    clear_default_recipe: bool = typer.Option(
+        False,
+        "--clear-default-recipe",
+        help="Clear the default recipe. A recipe column needs one, so clear that too.",
+    ),
     default_sample_set: str | None = typer.Option(
         None,
         "--default-sample-set",
         metavar="SAMPLE_SET",
         help="Sample set used when sample run omits --sample-set.",
+    ),
+    clear_default_sample_set: bool = typer.Option(
+        False, "--clear-default-sample-set", help="Clear the default sample set."
     ),
     recipe_field: str | None = typer.Option(
         None,
@@ -126,11 +136,19 @@ def update(
         metavar="COLUMN",
         help="Source column whose nonblank value selects a row's recipe.",
     ),
+    clear_recipe_field: bool = typer.Option(
+        False, "--clear-recipe-field", help="Clear the recipe column, so every row uses one recipe."
+    ),
     source_column: list[str] | None = typer.Option(
         None,
         "--source-column",
         metavar="COLUMN",
         help="Repeatable export source column; replaces the saved source-column list.",
+    ),
+    clear_source_columns: bool = typer.Option(
+        False,
+        "--clear-source-columns",
+        help="Clear the saved source columns, so exports have them all.",
     ),
     generated_column: list[str] | None = typer.Option(
         None,
@@ -138,17 +156,31 @@ def update(
         metavar="COLUMN",
         help="Repeatable export generated column; replaces the saved generated-column list.",
     ),
+    clear_generated_columns: bool = typer.Option(
+        False,
+        "--clear-generated-columns",
+        help="Clear the saved generated columns, so exports have them all.",
+    ),
     column_order: list[str] | None = typer.Option(
         None,
         "--column-order",
         metavar="COLUMN",
-        help="Repeatable export column order; replaces the saved order.",
+        help=(
+            "Repeatable export column order; replaces the saved order. Columns it does not "
+            "name follow the ones it does."
+        ),
+    ),
+    clear_column_order: bool = typer.Option(
+        False, "--clear-column-order", help="Clear the saved column order."
     ),
     display_name: list[str] | None = typer.Option(
         None,
         "--display-name",
         metavar="COLUMN=NAME",
-        help="Repeatable export header rename in COLUMN=NAME form.",
+        help="Repeatable export header rename in COLUMN=NAME form; adds to the saved names.",
+    ),
+    clear_display_names: bool = typer.Option(
+        False, "--clear-display-names", help="Clear every saved export header rename."
     ),
     console_level: str | None = typer.Option(
         None,
@@ -172,25 +204,35 @@ def update(
         help="Relative run log path inside the run workspace.",
     ),
 ) -> None:
-    """Patch project, export, or logging settings; omitted options stay unchanged."""
+    """Patch project settings; omitted options stay unchanged and clear flags remove values."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.update")
     try:
-        display_names = _display_names(display_name) if display_name is not None else projects.UNSET
+        display_names = _display_names(display_name) if display_name is not None else None
     except ValueError as error:
         output.fail(projects.AppError("invalid_request", str(error)))
+
+    def patch(value: Any, clear: bool, label: str, cleared: Any = None) -> Any:
+        if value is not None and clear:
+            output.fail(projects.AppError("invalid_request", f"Cannot set and clear {label}."))
+        if clear:
+            return cleared
+        return value if value is not None else projects.UNSET
+
     request = projects.UpdateProjectRequest(
         workspace_root=context.workspace_root,
         project_name=project,
-        default_recipe=default_recipe if default_recipe is not None else projects.UNSET,
-        default_sample_set=(
-            default_sample_set if default_sample_set is not None else projects.UNSET
+        default_recipe=patch(default_recipe, clear_default_recipe, "default recipe"),
+        default_sample_set=patch(
+            default_sample_set, clear_default_sample_set, "default sample set"
         ),
-        recipe_field=recipe_field if recipe_field is not None else projects.UNSET,
-        source_columns=source_column if source_column is not None else projects.UNSET,
-        generated_columns=(generated_column if generated_column is not None else projects.UNSET),
-        column_order=column_order if column_order is not None else projects.UNSET,
-        display_names=display_names,
+        recipe_field=patch(recipe_field, clear_recipe_field, "recipe field"),
+        source_columns=patch(source_column, clear_source_columns, "source columns", []),
+        generated_columns=patch(
+            generated_column, clear_generated_columns, "generated columns", []
+        ),
+        column_order=patch(column_order, clear_column_order, "column order", []),
+        display_names=patch(display_names, clear_display_names, "display names"),
         console_level=console_level if console_level is not None else projects.UNSET,
         file_level=file_level if file_level is not None else projects.UNSET,
         file_path=file_path if file_path is not None else projects.UNSET,

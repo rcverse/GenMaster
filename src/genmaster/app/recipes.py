@@ -17,6 +17,8 @@ from genmaster.app.projects import _existing_workspace_project_root, show_projec
 from genmaster.csv_input import load_source_rows, read_csv_headers
 from genmaster.project.models import DEFAULT_API_FORMAT, RecipeConfig
 from genmaster.project.models import DEFAULT_MODEL as DEFAULT_MODEL
+from genmaster.project.models import DEFAULT_TIMEOUT_SECONDS as DEFAULT_TIMEOUT_SECONDS
+from genmaster.project.models import MAX_TIMEOUT_SECONDS as MAX_TIMEOUT_SECONDS
 from genmaster.project.models import RecipeGenerationConfig as RecipeGenerationConfig
 from genmaster.project.paths import ProjectPaths
 from genmaster.project.service import (
@@ -58,6 +60,7 @@ class RecipeDefinition:
     media_resolution: str | None = None
     concurrency: int = 5
     retry_count: int = 3
+    timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
     strict_schema: bool = False
     extra_body: dict[str, Any] = field(default_factory=dict)
     provider_options_field: str | None = None
@@ -122,6 +125,7 @@ class UpdateRecipeRequest:
     media_resolution: str | None | _Unset = UNSET
     concurrency: int | _Unset = UNSET
     retry_count: int | _Unset = UNSET
+    timeout_seconds: int | _Unset = UNSET
     strict_schema: bool | _Unset = UNSET
     extra_body: dict[str, Any] | _Unset = UNSET
     provider_options_field: str | None | _Unset = UNSET
@@ -332,6 +336,7 @@ def preview_recipe_update(request: UpdateRecipeRequest) -> CreateRecipeRequest:
             media_resolution=_value(request.media_resolution, generation.media_resolution),
             concurrency=_value(request.concurrency, generation.concurrency),
             retry_count=_value(request.retry_count, generation.retry_count),
+            timeout_seconds=_value(request.timeout_seconds, generation.timeout_seconds),
             strict_schema=_value(request.strict_schema, generation.strict_schema),
             extra_body=_value(request.extra_body, dict(generation.extra_body)),
             provider_options_field=_value(

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
 from shutil import copy2, rmtree
+from typing import cast
 
 from genmaster.app.errors import (
     ACTIVE_OR_UNCERTAIN_BATCH,
@@ -16,6 +17,7 @@ from genmaster.app.errors import (
     RECIPE_NOT_FOUND,
     AppError,
 )
+from genmaster.app.skills import SkillDifference, installed_differences
 from genmaster.csv_input import load_source_rows, read_csv_headers
 from genmaster.file_input import (
     ATTACHMENT_COLUMN,
@@ -76,7 +78,8 @@ class UpdateProjectRequest:
     source_columns: list[str] | _Unset = UNSET
     generated_columns: list[str] | _Unset = UNSET
     column_order: list[str] | _Unset = UNSET
-    display_names: dict[str, str] | _Unset = UNSET
+    # Added to the saved names; None removes them all.
+    display_names: dict[str, str] | None | _Unset = UNSET
     console_level: str | _Unset = UNSET
     file_level: str | _Unset = UNSET
     file_path: str | _Unset = UNSET
@@ -122,6 +125,8 @@ class WorkspaceStatus:
     workspace_root: Path
     exists: bool
     project_count: int | None  # None when the workspace does not exist on disk
+    # Installed copies of the operator skill that are not this version's.
+    skill_differences: list[SkillDifference] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -262,12 +267,12 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
 def workspace_status(workspace_root: Path) -> WorkspaceStatus:
     """Inspect the resolved workspace without creating or modifying anything."""
 
-    if not workspace_root.is_dir():
-        return WorkspaceStatus(workspace_root=workspace_root, exists=False, project_count=None)
+    exists = workspace_root.is_dir()
     return WorkspaceStatus(
         workspace_root=workspace_root,
-        exists=True,
-        project_count=len(_workspace_project_names(workspace_root)),
+        exists=exists,
+        project_count=len(_workspace_project_names(workspace_root)) if exists else None,
+        skill_differences=installed_differences(Path.home()),
     )
 
 
@@ -325,6 +330,10 @@ def update_project(request: UpdateProjectRequest) -> ProjectView:
         if value is not UNSET:
             kwargs[field_name] = value
     try:
+        if "display_names" in kwargs:
+            added = cast("dict[str, str] | None", request.display_names)
+            saved = load_project_config(project_root).export.display_names
+            kwargs["display_names"] = {} if added is None else {**saved, **added}
         update_project_settings(project_root, **kwargs)  # type: ignore[arg-type]
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc

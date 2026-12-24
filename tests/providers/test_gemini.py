@@ -222,6 +222,7 @@ def test_gemini_connector_passes_runtime_generation_options_system_and_schema() 
             {"type": "text", "mime_type": "application/json", "schema": schema}
         ],
         "store": False,
+        "timeout": 120,
     }
 
 
@@ -234,6 +235,7 @@ def test_gemini_connector_uses_string_input_and_omits_unused_options() -> None:
         "model": "gemini-2.5-flash",
         "input": "row payload",
         "store": False,
+        "timeout": 120,
     }
 
 
@@ -395,6 +397,7 @@ def test_gemini_attachment_becomes_typed_interaction_media(
             media_item,
         ],
         "store": False,
+        "timeout": 120,
     }
     assert files.deleted == ["files/uploaded-1"]
 

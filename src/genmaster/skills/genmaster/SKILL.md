@@ -111,7 +111,8 @@ If the version differs from this skill's
 `metadata.genmaster-version`, this copy is stale: tell the user, then read and follow the skill
 that ships with the installed CLI, `genmaster skill --print`. Offer to update the installed
 copy; with their agreement, preview with `genmaster skill --dry-run` and replace it with
-`--force --yes`. For command syntax and behaviour, trust the installed command's `--help`.
+`--force --yes`. `genmaster workspace` also names an installed copy that differs. For command
+syntax and behaviour, trust the installed command's `--help`.
 This skill governs your consent and spending procedure.
 
 ## Discover command syntax and service support where they are owned
@@ -156,9 +157,10 @@ the same decisions with `run status`, `run inspect --job`, a resume preview, `ru
 
 ## Read a result by its state and counts, not its exit code
 
-Exit 0 means the command ran, not that the work is done: a dry run, a run drained by its first
-interrupt and a failed batch submission all exit 0. `run batch-collect` exits 1 when it got no
-answers, a timed-out wait included; read its result before calling that a failure.
+Exit 0 means the command ran, not that the work is done: a dry run and a run drained by its first
+interrupt both exit 0. Batch work exits 1 when it needs attention and still prints its result:
+sending one that the provider refused or whose arrival is uncertain, and `run batch-collect` when
+it got no answers, a timed-out wait included. Read that result before calling it a failure.
 `run_state: complete` means the requests finished, not that the user's task is done; `incomplete` means rows are still pending and none
 failed, as after a pilot. Report partial work as partial, give counts by
 state, and name the next decision that belongs to the user.

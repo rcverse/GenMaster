@@ -8,7 +8,7 @@ from typing import Any
 import typer
 
 from genmaster.app.errors import INVALID_REQUEST, AppError
-from genmaster.app.recipes import DEFAULT_API_FORMAT, DEFAULT_MODEL
+from genmaster.app.recipes import DEFAULT_API_FORMAT, DEFAULT_MODEL, DEFAULT_TIMEOUT_SECONDS
 
 PROMPT_MODE = typer.Option(
         ...,
@@ -157,6 +157,15 @@ RETRY_COUNT = typer.Option(
             "Must be >= 0."
         ),
     )
+
+TIMEOUT_HELP = (
+    "How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service "
+    "tier can need 900 or more. Never sent to the provider, and not used by Gemini batch."
+)
+
+TIMEOUT_SECONDS = typer.Option(
+    DEFAULT_TIMEOUT_SECONDS, "--timeout-seconds", metavar="N", help=TIMEOUT_HELP
+)
 
 STRICT_SCHEMA = typer.Option(
         False,

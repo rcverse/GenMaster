@@ -666,6 +666,31 @@ def test_an_xlsx_export_counts_the_cells_it_had_to_change(operator: Operator) ->
     assert "Excel" not in operator.ok("run", "export", "demo", run.name, "--format", "csv").output
 
 
+def test_a_csv_export_counts_the_cells_a_spreadsheet_may_run(operator: Operator) -> None:
+    risky = ["=1+1", "+cmd", "-2+3", "- a point", "@SUM(1)", "\t=1", "\r=1"]
+    harmless = ["-5", "+5", "-1,234.5", "-3e-4", "+12%", "a = b", "", "'=1"]
+    operator.project("demo", [["title", "=note"], *([text, "x"] for text in risky + harmless)])
+    assert operator.recipe("demo", "=note").exit_code == 0
+    run = operator.run("demo")
+
+    exported = operator.data("run", "export", "demo", run.name, "--format", "csv")
+    # The heading counts too, and nothing in the file is changed.
+    assert exported["formula_like_cells"] == len(risky) + 1
+    with open(exported["export_path"], newline="") as handle:
+        assert [row[0] for row in csv.reader(handle)][1:] == risky + harmless
+    shown = operator.ok("run", "export", "demo", run.name, "--format", "csv").output
+    assert "8 cells begin like a formula" in shown
+    assert "--format xlsx" in shown
+
+    for other in ("xlsx", "jsonl"):
+        assert operator.data(
+            "run", "export", "demo", run.name, "--format", other
+        )["formula_like_cells"] == 0
+    answers = ["--column-order", "response_text"]
+    quiet = operator.ok("run", "export", "demo", run.name, "--format", "csv", *answers).output
+    assert "formula" not in quiet
+
+
 def test_a_comparison_counts_the_cells_it_had_to_change(operator: Operator) -> None:
     fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "text": "x" * 40_000}
     operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
