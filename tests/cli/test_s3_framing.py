@@ -130,7 +130,7 @@ def test_operator_guides_cover_field_review_attachment_pilots_and_repeated_failu
 
     stages = _flat("src/genmaster/skills/genmaster/references/stages.md")
     for fragment in [
-        "correct answers depend on the attached files",
+        "correct responses depend on the attached files",
         "quotes the file",
         "same validation error",
         "made-up file",

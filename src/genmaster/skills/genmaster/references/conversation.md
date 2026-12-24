@@ -8,9 +8,9 @@ open each card with its heading, every time you show it:
 | Card | Heading |
 |---|---|
 | Plan | **Choose what to read** |
-| Job | **Agree the request** |
+| Recipe | **Agree the recipe** |
 | Send | **Send <n> rows**, with the preview's row count |
-| Results | **Check the answers** |
+| Results | **Check the responses** |
 | Problem | **Resolve <a failed row / n failed rows / the paused run>**, naming what needs the decision |
 | Hand-back | **Your files are ready** |
 
@@ -51,7 +51,7 @@ installation file and give its filename when it helps identify it. Explain a pre
 the saved plan for what will be sent. Keep plan IDs and run names in `GENMASTER.md`.
 
 Explain a decision through the action it authorises. For example: “Ready to try these
-three answers? I'll send their text and our coding instructions to the model you chose.
+three responses? I'll send their text and our prompt to the model you chose.
 The IDs stay here.” Include the complete preview details before asking.
 
 If the host requires a skill citation or quotation, put it on one short source line

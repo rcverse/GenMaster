@@ -46,7 +46,7 @@ For a waiting task, adapt this opening and first decision to what you found:
 
 ```text
 Welcome to GenMaster! I can help you code these survey answers. We'll get GenMaster set up,
-then try three answers and look at the results together.
+then try three responses and look at the results together.
 
 Step 1 of 3 · Install GenMaster
 I found uv. It can install GenMaster from PyPI, the public Python package index, and
@@ -181,7 +181,7 @@ for later schemas, attachments or settings.
 
 ## Close with the receipt
 
-Tell the user what worked. Show the three trial answers and include:
+Tell the user what worked. Show the three trial responses and include:
 
 - the GenMaster version and where it is installed;
 - where the skill is installed, or that it was skipped;

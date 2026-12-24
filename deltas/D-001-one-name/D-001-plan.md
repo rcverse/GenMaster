@@ -22,7 +22,7 @@
 - [x] T4 the home page and the recording scripts use the names — serves A11 · respects Decision 8 ·
   boundary: `site/`, `demo/` · check: re-record, build, and read the page in a browser at two widths;
   the sweep over the page's text — red on a page that disagrees with its recordings
-- [ ] T5 the agent's skill and cards use the names, and the held card redesign still applies — serves A8,
+- [x] T5 the agent's skill and cards use the names, and the held card redesign still applies — serves A8,
   A9 · respects Decision 4 · boundary: `src/genmaster/skills/`, `tests/test_skill_content.py`,
   `docs/dev/specs/skill-recipe-card.patch`, `docs/dev/specs/operator-experience-backlog.md` · check: the
   skill tests, the sweep over the skill, every row and rule of each card matched one to one with its

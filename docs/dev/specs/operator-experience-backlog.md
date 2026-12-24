@@ -38,20 +38,9 @@ Two principles follow, both proposals:
 
 ### Problems that appear after approval
 
-- **Rows without an answer.** Skipped rows are dropped from an export while the run counts as
+- **Rows without a usable response.** Skipped rows are dropped from an export while the run counts as
   complete. This extends A7 in [deferred-work.md](deferred-work.md), which covers partial
   exports.
-
-### One idea, several names
-
-| Idea | Names in use |
-|---|---|
-| The prompt | "Instructions file" (setup), `--prompt-instructions` (CLI), `system_prompt_file` (recipe), "Instructions" (Send card), saved as `system_prompt.txt` whatever the user called it |
-| What comes back | "Structured JSON output" (setup), `structured_output` (recipe), "Answer format" (Send card), "answer contract" (skill) |
-| Columns sent | "CSV fields" (setup), `selected_fields` (recipe), "Sent per row" (Send card) |
-| The saved setup | "recipe" (CLI), but the skill's card is "Agree the request" |
-
-On the page, a reader followed one idea across sections only once it kept one name.
 
 ### The first recipe costs too much attention
 
@@ -79,22 +68,22 @@ This is the one still open.
 
 ## Candidates, in suggested order
 
-1. **Agree one name per idea,** then change setup, help, recipe files, cards and docs together.
-   Saved field names are a compatibility question; labels are not.
-2. **Let the CLI produce the Send card's facts,** leaving the skill the question, the
+1. **Let the CLI produce the Send card's facts,** leaving the skill the question, the
    recommendation and the consent rules.
-3. **Turn the Job card into a Recipe card.** Drafted as `skill-recipe-card.patch`, in this
-   folder. It passes the skill tests on a copy and has not been tried with an agent.
-4. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
+2. **Give the Recipe card a table.** Drafted as `skill-recipe-card.patch`, in this folder. It
+   passes the skill tests on a copy and has not been tried with an agent.
+3. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
-5. **Smaller items:** a status column for rows without an answer; fewer empty lines in
+4. **Smaller items:** a status column for rows without a usable response; fewer empty lines in
    `recipe.yaml`; the default model (`gemini-3.8-flash` today).
 
 ## Decisions
 
 Agreed on 23 December 2026:
 
-- **Names:** labels change, saved field names do not.
+- **Names:** the glossary's names are used everywhere. Options and saved names keep theirs until
+  the output protocol or the recipe format takes a new version for another reason: `--answers` and
+  the `answer` field, `--provider-options-field`, `--extra-body`, `selected_fields`.
 - **Next round:** the candidates above.
 
 Compare the current and revised skill on the same few tasks.

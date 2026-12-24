@@ -374,8 +374,8 @@ def test_every_preview_is_shown_as_the_send_card() -> None:
 @pytest.mark.parametrize(
     ("reference", "heading", "question"),
     [
-        ("intake", "Show the Job card", "Does the proposed wording and answer format fit"),
-        ("stages", "Show the Results card", "Do these answers look right"),
+        ("intake", "Show the Recipe card", "Do the proposed prompt and response format fit"),
+        ("stages", "Show the Results card", "Do these responses look right"),
         ("recovery", "Show the Problem card", "Would you rather try to recover"),
         ("handback", "Show the Hand-back card", "Does this give you what you need"),
     ],
@@ -392,9 +392,9 @@ def test_step_cards_give_the_user_a_concrete_decision(
 
 CARD_HEADINGS = [
     ("intake", "Open with the Plan card", "**Choose what to read**"),
-    ("intake", "Show the Job card", "**Agree the request**"),
+    ("intake", "Show the Recipe card", "**Agree the recipe**"),
     ("send", "Show every preview as the Send card", "**Send <n> rows**"),
-    ("stages", "Show the Results card", "**Check the answers**"),
+    ("stages", "Show the Results card", "**Check the responses**"),
     ("recovery", "Show the Problem card", "**Resolve <"),
     ("handback", "Show the Hand-back card", "**Your files are ready**"),
 ]
@@ -439,7 +439,7 @@ def test_the_send_card_names_everything_a_request_carries() -> None:
     skill = (SKILL_DIR / "SKILL.md").read_text()
     card = _normalized(SKILL_DIR / "references/send.md")
     assert "nothing else leaves this machine" not in card
-    for row in ("**Sent per row**", "**Instructions**", "**Answer format**", "**Row options**"):
+    for row in ("**Columns sent**", "**Prompt**", "**Response**", "**Extra settings**"):
         assert row in card, row
     assert "never the whole prompt" in card
     # A simple-mode recipe can send a system prompt and a user suffix, both named.
@@ -449,7 +449,7 @@ def test_the_send_card_names_everything_a_request_carries() -> None:
     assert "Fill every row from the preview" not in card
     assert "the prompt and schema files the user agreed" in card
     consent = re.sub(r"\s+", " ", _section(skill, "## Ask before you look at the data"))
-    assert "the agreed instructions, the row content and attachment bytes" in consent
+    assert "the agreed prompt, the row content and attachment bytes" in consent
 
 
 def test_the_four_steps_are_the_task_procedure_and_each_names_its_reference() -> None:
