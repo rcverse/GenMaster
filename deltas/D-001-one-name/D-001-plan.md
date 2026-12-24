@@ -28,3 +28,9 @@
   skill tests, the sweep over the skill, every row and rule of each card matched one to one with its
   0.3.0 version, `git apply --check` on the patch — red on a disclosure that went missing
   - review: a person about to pay — does any card disclose less, or ask for less approval, than it did?
+- [x] T6 repair what the review found: accepted responses counted apart, prompt parts and their columns
+  named in a shown request, one row per prompt file, `Columns to send`, and the docs and skill lines
+  that went wrong — serves A2, A3, A4, A6, A7, A9, A10 · respects Decision 5 · boundary: the human
+  views, `prompts.py`, option help, `docs/`, `send.md`, their tests, `site/data/` · check: new tests for
+  the accepted response and the shown request, and every message the error index lists found in the
+  program — red on each fault the review showed

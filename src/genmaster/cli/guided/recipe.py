@@ -269,7 +269,7 @@ def _recipe_section_request(context, form, section):
              else "Prompt file"),
             ("prompt_user", "User prompt file" if config.prompt.mode == "customized"
              else "User suffix file"),
-            ("selected_fields", "Columns sent"),
+            ("selected_fields", "Columns to send"),
             ("attachment_path_fields", "Attachment columns"),
             ("provider_options_field", "Extra settings column"),
         ]
@@ -323,7 +323,7 @@ def _recipe_section_request(context, form, section):
                 form.source_headers, form.preview_rows, list(config.input.selected_fields)
             )
             updates["selected_fields"] = value
-            changes["Columns sent"] = (config.input.selected_fields, value)
+            changes["Columns to send"] = (config.input.selected_fields, value)
         if "attachment_path_fields" in selected:
             value = interaction.select_many(
                 "Attachment columns",

@@ -168,7 +168,7 @@ genmaster recipe update review other --extra-body '{"temperature": 0.2}'
 old ones, and `'{}'` removes them. GenMaster does not check what your provider makes of them, and
 [refuses some](../reference/settings.md#extra-settings-that-are-refused). If a Chat service wants
 `max_completion_tokens` and rejects `max_tokens`, leave `--max-output-tokens` unset and pass it as
-an extra.
+an extra setting.
 
 ## Try three rows first
 

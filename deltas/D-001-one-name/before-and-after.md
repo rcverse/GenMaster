@@ -56,7 +56,7 @@ The questions about the project and the key did not change.
 +  Prompt mode            customized
 +  System prompt file     system_prompt.txt
 +  User prompt file       prompt.txt
-+  Columns sent           title, abstract
++  Columns to send        title, abstract
 +  Attachment columns     –
 +  Extra settings column  options
 +  Structured output      no
@@ -159,10 +159,11 @@ The questions about the project and the key did not change.
    Request   seed=4, rows may add or replace fields from options
  ▣ Request · row 0002 of 6, as v2 would send it
 -  Instructions
-+  System prompt
++  System prompt  from title
    │ Screen "Tea in mice".
    │
-   Message  from title, abstract
+-  Message  from title, abstract
++  User prompt  from title, abstract
    │ Title: Tea in mice
    │ A study of mice.
    │
@@ -205,6 +206,28 @@ The questions about the project and the key did not change.
  0006  [failed_request]
        Espresso
        An RCT ROW-FAIL.
+```
+
+## One row whose response failed its check
+
+```diff
+-◆ GenMaster · Answers
++◆ GenMaster · Responses
+   Row 0003 of v1-production-20261224-120000: failed_validation.
+ ◇ Your row
+   id
+   │ 3
+   title
+   │ A review
+   abstract
+   │ A review ROW-BAD.
+   options
+   │
+-▣ No answer
++▣ No usable response
+   ⚠ Not usable. Structured output is not valid JSON.
+   What came back
+   │ this is not json at all
 ```
 
 ## The agent's card for settling the recipe
@@ -278,4 +301,97 @@ The questions about the project and the key did not change.
 -Do these answers look right to you, or would you change something before we continue?
 +Do these responses look right to you, or would you change something before we continue?
  If you're happy with them, I'll prepare a preview for the remaining rows for you to review.
+```
+
+## The home page: every sentence and label that changed
+
+```diff
+-Agree the request
++Agree the recipe
+-Sent for each
++Columns sent
+-Shall I send these four, so you can see how the answers look?
++Shall I send these four, so you can see how the responses look?
+-Check the answers
+-Four answers, and all of them fit the schema.
++Check the responses
++Four responses, and all of them fit the schema.
+-All 12 papers have an answer: 3 include, 7 exclude, 2 maybe. The Excel file has them beside your original data.
++All 12 papers have a response: 3 include, 7 exclude, 2 maybe. The Excel file has them beside your original data.
+-Check those answers
++Check those responses
+-# Set up a recipe, and add your key? Recipe name paper-screener? Instructions file prompt.txt? Choose CSV fields for each prompt title, abstract? Structured JSON output? Yes? Schema file schema.json? Model gemini-helium? Store an API key for this project now? Yes? GEMINI_API_KEY ********✓ Setup complete
+-# Try four papers. It shows what it will send, then asks$ genmaster run start caffeine-review --limit 4 Sending 4 of 12 rows from source.csv (the first 4) To gemini · gemini-helium Key ✓ GEMINI_API_KEY found in the project's .env Sends fields title, abstract · no filesRun 4 jobs? [y/N]: yJobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4 / 4✓ 4 succeeded ✗ 0 failed
+-# Save those four answers, and read them beside your data$ genmaster run export caffeine-review screening --allow-partial --format csv Rows completed 4 · pending 8
++# Set up a recipe, and add your key? Recipe name paper-screener? Prompt file prompt.txt? Choose the columns to send title, abstract? Structured output? Yes? Schema file schema.json? Model gemini-helium? Store an API key for this project now? Yes? GEMINI_API_KEY ********✓ Setup complete
++# Try four papers. It shows what it will send, then asks$ genmaster run start caffeine-review --limit 4 Sending 4 of 12 rows from source.csv (the first 4) To gemini · gemini-helium Key ✓ GEMINI_API_KEY found in the project's .env Sends columns title, abstract · no filesRun 4 jobs? [y/N]: yJobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4 / 4✓ 4 succeeded ✗ 0 failed
++# Save those four responses, and read them beside your data$ genmaster run export caffeine-review screening --allow-partial --format csv Rows completed 4 · pending 8
+-Check those answers
++Check those responses
+-You see a few answers beside your data, then decide.
++You see a few responses beside your data, then decide.
+-Agree the request
++Agree the recipe
+-$ genmaster setup? Recipe name paper-screener? Instructions file prompt.txt? Choose CSV fields for each prompt title, abstract? Structured JSON output? No? Model gemini-helium? Concurrency 5? Retry count 3? Save this recipe? Yes
++$ genmaster setup? Recipe name paper-screener? Prompt file prompt.txt? Choose the columns to send title, abstract? Structured output? No? Model gemini-helium? Concurrency 5? Retry count 3? Save this recipe? Yes
+-Checks structured outputagainst your schema, and sets bad answers aside
++Checks structured outputagainst your schema, and sets bad ones aside
+-A recipe can be as simple as a prompt and the columns to send. GenMaster sends your prompt with each paper’s title and abstract, one paper at a time. The model replies in plain text, and its replies become a new column when you export.
++A recipe can be as simple as a prompt and the columns to send. GenMaster sends your prompt with each paper’s title and abstract, one paper at a time. The model responds in plain text, and its responses become a new column when you export.
+-Plain text is easy to read but hard to sort or count. Add a schema that names the fields you want, such as a decision and a reason, and each becomes its own column when you export. An answer that doesn’t fit is marked as failed, and you can send that paper again.
++Plain text is easy to read but hard to sort or count. Add a schema that names the fields you want, such as a decision and a reason, and each becomes its own column when you export. A response that doesn’t fit is marked as failed, and you can send that paper again.
+-the answer, added when you export
++the response, added when you export
+-Answer
++Response
+-puts every answer in a file
++puts every response in a file
+-puts every answer in a file
++puts every response in a file
+-your schema: the only answers allowed
++your schema: the only responses allowed
+-puts every answer in a file
++puts every response in a file
+-puts every answer in a file
++puts every response in a file
+-puts every answer in a file
++puts every response in a file
+-Your first prompt is rarely the one you keep. Save each version as a recipe, run them on the same papers, and see which answers change before you run everything.
++Your first prompt is rarely the one you keep. Save each version as a recipe, run them on the same papers, and see which responses change before you run everything.
+-This run of twelve papers met a busy provider, an answer with a field missing and a dropped connection, and was then stopped. One resume finished it.
++This run of twelve papers met a busy provider, a response with a field missing and a dropped connection, and was then stopped. One resume finished it.
+-no reply, so it asks before resending
++no response, so it asks before resending
+-1answered
+-2answered
+-3answered
++1received
++2received
++3received
+-5answered
++5received
+-7answered
+-8answered
+-9no reply
+-10answered
++7received
++8received
++9no response
++10received
+-6answered
++6received
+-9answered
++9received
+-11answered
+-12answered
++11received
++12received
+-events.jsonl, with each request, answer and error
++events.jsonl, with each request, response and error
+-Failed answers and errors are kept too. Resume a run, and only the unfinished papers are sent.
++Failed responses and errors are kept too. Resume a run, and only the unfinished papers are sent.
+-Start with a few items, check the answers, then run the rest.
++Start with a few items, check the responses, then run the rest.
+-The papers and answers are made up for this page. Commands and output come from GenMaster itself, run against a stand-in for the provider, and are shortened.
++The papers and responses are made up for this page. Commands and output come from GenMaster itself, run against a stand-in for the provider, and are shortened.
 ```

@@ -74,13 +74,17 @@ that the question setup asked is the line the preview shows.
    `Structured output?`, `Extra settings column`. The number, order, defaults and conditions of the
    questions are unchanged.
 2. The recipe review, `recipe show`, `recipe create` and `recipe update` results use one label per
-   setting, the same label setup used: `Prompt file`, `Columns sent`, `Attachment columns`,
-   `Extra settings column`, `Extra settings`, `Structured output`. A project's source view says `Columns`.
+   setting, the same label setup used: `Prompt file`, `Columns to send`, `Attachment columns`,
+   `Extra settings column`, `Extra settings`, `Structured output`. In customised mode a chosen column
+   that neither prompt part uses is not sent, so only a preview's `Sends` line and the Send card's
+   `Columns sent` state what leaves. A project's source view says `Columns`.
 3. A preview says `Sends  columns …`, `Prompt  …` naming each file by its part, `Response  structured
    output, checked against the schema` or `Response  free text`, and names extra settings as such, both
-   those in the recipe and those from a column. `--show-row` does the same for one request.
+   those in the recipe and those from a column. `--show-row` does the same for one request; in
+   customised mode it shows a `System prompt` and a `User prompt`, each with its own columns.
 4. The views of a run, its rows and one job say "response". A count of rows that have one counts usable
-   responses and says "usable". A response that failed its check is never presented as usable.
+   responses and says "usable". A response that failed its check is never presented as usable: one the
+   user accepted is counted apart and marked `accepted after a failed check`.
 5. The menus of `recipe configure` and `project configure` ask which *settings* to change; "field" is
    left for a field of a provider's request, of a schema or of JSON output.
 6. `--help` for every command uses the names; metavars, option names, defaults and exit statuses are
@@ -102,7 +106,8 @@ that the question setup asked is the line the preview shows.
     description search engines show.
 12. Unchanged, compared before and after for the same input: `recipe.yaml`, the request the stand-in
     receives, `--output jsonl` field names and codes, saved previews, export columns and run layout. A
-    workspace made by 0.3.0 opens, previews, resumes and exports.
+    workspace made by 0.3.0 opens, previews, resumes and exports. The sentence of an error message uses
+    the names wherever it appears, in JSON output and new run records too.
 
 ### Decisions
 1. The glossary carries the names. Its entries become: **Prompt**, the text you write that says what to

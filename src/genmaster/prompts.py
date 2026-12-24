@@ -44,11 +44,11 @@ def _customized_parts(
     template: str, selected_fields: Iterable[str],
 ) -> list[tuple[str, str | None]]:
     """Parse the restricted template grammar and validate its selected fields."""
-    remedy = "Use selected {field_name} placeholders and {{ or }} for literal braces."
+    remedy = "Use {column_name} placeholders and {{ or }} for literal braces."
     try:
         parsed = list(Formatter().parse(template))
     except ValueError as error:
-        raise PromptValidationError(f"Malformed customized template: {error}. {remedy}") from error
+        raise PromptValidationError(f"Malformed customized prompt: {error}. {remedy}") from error
     parts = []
     canonical = []
     for literal, field, specification, conversion in parsed:
@@ -65,7 +65,7 @@ def _customized_parts(
     # restricted grammar to reject the empty specification as well.
     if "".join(canonical) != template:
         raise PromptValidationError(
-            f"Customized templates do not support format specifications. {remedy}"
+            f"Customized prompts do not support format specifications. {remedy}"
         )
     placeholders = [field for _, field in parts if field is not None]
     selected_list = list(selected_fields)
@@ -75,7 +75,7 @@ def _customized_parts(
         selected_fields_list = ", ".join(selected_list) if selected_list else "-"
         raise PromptValidationError(
             "Customized prompt contains placeholders that are not columns to send: "
-            f"{', '.join(unknown)}. Columns sent: {selected_fields_list}."
+            f"{', '.join(unknown)}. Columns to send: {selected_fields_list}."
         )
     return parts
 

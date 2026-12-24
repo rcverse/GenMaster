@@ -202,7 +202,7 @@ counts only the rows it will send.
 | `To` | The API format, model and address that receive your data. |
 | `Key` | Whether a key was found, and where. A missing key stops the apply. |
 | `Sends` | The columns and attachment columns that leave your computer. |
-| `Asking` | The prompt files. |
+| `Prompt` | The prompt files. |
 | `Response` | Free text, or structured output checked against your schema. |
 | `Settings` | How many requests run at once, and the automatic retry limit. |
 | `Request` | Settings that GenMaster adds to each request. |

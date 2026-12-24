@@ -155,7 +155,7 @@ attempt:
 jq -c 'select(.job_id=="0005") | {attempt_id, event, data}' events.jsonl
 ```
 
-An attempt that got a response back is possibly billed. So is one that was dispatched and has no
+An attempt whose model sent something back is possibly billed. So is one that was dispatched and has no
 clear result, as after a crash, a timeout or a server error. A request that was never sent is not,
 and nor is one the provider declined with a 4xx response other than 408, 409 or 425. [Statuses and
 retries](statuses.md#outcomes) lists each case.
@@ -194,7 +194,8 @@ $ jq -r 'select(.source_row_data.id=="12") | .job_id' jobs.jsonl
 0012
 ```
 
-The text sent for one row, apart from the prompt:
+The message sent for one row. In customised mode this is the user prompt, with the row's values
+filled in:
 
 ```console
 $ jq -r 'select(.event=="prepared" and .job_id=="0004") | .data.request_text' events.jsonl
@@ -207,7 +208,7 @@ Caffeine and reaction time (p = 0.051)
 </ABSTRACT>
 ```
 
-Use `.data.system_instruction` for the prompt. The response exactly as it came back:
+Use `.data.system_instruction` for the prompt, or for the system prompt in customised mode. The response exactly as it came back:
 
 ```console
 $ jq -r 'select(.event=="response_received" and .job_id=="0004") | .data.raw_response' events.jsonl

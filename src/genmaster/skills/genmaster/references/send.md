@@ -25,7 +25,7 @@ names to check in the chosen provider's documentation. Approved extra settings
 from a column may add or replace provider fields per row; disclose their column and that effect on
 the card.
 When `prompt_roles.schema_block` names a file, disclose that its schema block is appended to
-the prompt, and carry the schema delivery mode into Response.
+the prompt part the preview names, the system prompt in customised mode, and carry the schema delivery mode into Response.
 Carry any schema warnings onto the card with their source and path. They are advisory findings,
 not proof that the chosen endpoint or model will reject or enforce the schema.
 When `unsendable_rows` is not empty, those rows will fail before anything is sent for them: say how

@@ -40,7 +40,7 @@ genmaster recipe create review v2 --prompt-mode default \
 | Prompt | What it does |
 | --- | --- |
 | `--prompt-mode MODE` | How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.** |
-| `--prompt-instructions FILE` | Prompt file, sent as written. Required in default. In customized, the optional system prompt, with {column} placeholders. |
+| `--prompt-instructions FILE` | Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders. |
 | `--prompt-user FILE` | Optional literal suffix in default; required complete user prompt in customized. |
 
 | Data | What it does |

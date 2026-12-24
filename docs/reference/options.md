@@ -330,7 +330,7 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Print the skill with abs
 
 Form: `--prompt-instructions FILE`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Prompt file, sent as written. Required in default. In customized, the optional system prompt, with {column} placeholders.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the prompt, or the customized system prompt; omission preserves it.
 

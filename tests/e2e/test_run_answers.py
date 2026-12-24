@@ -168,6 +168,26 @@ def test_a_sample_run_and_an_earlier_answer(operator: Operator) -> None:
     assert "response from before a failed rerun" in shown
 
 
+def test_a_response_accepted_after_a_failed_check_is_not_counted_as_usable(
+    operator: Operator,
+) -> None:
+    fake_provider.SCRIPT["ROW-2"] = {"kind": "ok", "text": "cut sh", "finish_reason": "length"}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"], ["ROW-3"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo")
+    show = ("run", "inspect", "demo", run.name, "--answers")
+    assert "2 of 3 rows have a usable response." in operator.ok(*show).output
+
+    operator.ok("run", "accept", "demo", run.name, "0002", "attempt_001", "--reason", "Enough")
+
+    shown = " ".join(operator.ok(*show).output.split())
+    assert "2 of 3 rows have a usable response. 1 more was accepted after a failed check." in shown
+    assert "cut sh (accepted after a failed check)" in shown
+    one = operator.ok(*show, "--job", "0002").output
+    assert "Accepted after a failed check" in one and "cut sh" in one
+    assert _answers(operator, run.name)["answered_rows"] == 3
+
+
 def test_inspection_without_the_option_prints_no_answers(
     operator: Operator, screened: Path
 ) -> None:

@@ -40,7 +40,7 @@ genmaster recipe create review v2 --prompt-mode default \
   Prompt mode            default
   Prompt file            system_prompt.txt
   User suffix            –
-  Columns sent           title, abstract
+  Columns to send        title, abstract
   Attachment columns     –
   Extra settings column  –
   Structured output      yes
@@ -52,7 +52,7 @@ genmaster recipe create review v2 --prompt-mode default \
 [...]
 ```
 
-Check three lines: `Columns sent` is what leaves your computer, `Model` is what receives it, and
+Check three lines: `Columns to send` is what leaves your computer, `Model` is what receives it, and
 `API key variable` is the name your key goes under.
 
 - Name each column to send with `--field`, in the order you want the model to read them. A column

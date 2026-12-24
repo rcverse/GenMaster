@@ -67,6 +67,27 @@ def test_prompt_roles_across_all_preview_kinds(tmp_path, mode, kind):
         assert f'then suffix {user_file}' in text
 
 
+@pytest.mark.parametrize('kind', ['start', 'resume'])
+def test_a_shown_request_names_each_prompt_part_and_its_own_columns(tmp_path, kind):
+    from typer.testing import CliRunner
+
+    from genmaster.cli.app import app
+    from genmaster.runs.service import RunCreateRequest, create_run
+
+    root, _, _, _ = create(tmp_path)
+    args = ['run', 'start', 'demo', '--recipe', 'two']
+    if kind == 'resume':
+        create_run(RunCreateRequest(root, 'two', 'production', 'frozen', None))
+        args = ['run', 'resume', 'demo', 'frozen']
+    shown = CliRunner().invoke(
+        app, ['--workspace', str(tmp_path / 'genmaster'), *args, '--dry-run', '--show-row', '1'],
+        env={'COLUMNS': '200', 'TERM': 'dumb'})
+    assert shown.exit_code == 0, shown.output
+    request = [' '.join(line.split()) for line in shown.stdout.split('▣ Request')[1].splitlines()]
+    assert 'System prompt from policy, title' in request
+    assert 'User prompt from title' in request
+
+
 def test_user_only_and_default_without_suffix_have_explicit_role_shape(tmp_path):
     root, source, _, user = create(tmp_path)
     forecast = plan(invoke(tmp_path, 'run', 'one-shot', '--data', str(source),

@@ -8,3 +8,6 @@ appearing twice gets a real fix. This file is public.
   passed alone. Possibly flaky; cause not found.
 - 2026-12-25 · `site/record.py` could not finish: 0.3.0 gave setup a new question and nobody recorded the
   page again, so nothing noticed. No check runs the recorder.
+- 2026-12-25 · `tests/cli/test_unexpected_boundary.py::test_console_entrypoint_has_one_unexpected_error_boundary`
+  failed once in a parallel run (the message did not reach the captured stderr), and passed in every
+  repeat. Possibly flaky; cause not found.

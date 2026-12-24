@@ -106,8 +106,8 @@ genmaster run apply --id ID --yes
 > billed` counts the rows that may already have cost money. A row declined with 429 is not
 > counted, but GenMaster cannot prove it was free.
 
-A row is possibly billed when a response came back, or when GenMaster cannot tell whether the
-provider did the work. Timeouts, dropped connections and server errors are of this kind. Some
+A row is possibly billed when the model sent something back, or when GenMaster cannot tell whether
+the provider did the work. Timeouts, dropped connections and server errors are of this kind. Some
 failures are repeated automatically before they reach you. See [Statuses and
 retries](../reference/statuses.md#automatic-retries).
 

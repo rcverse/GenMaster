@@ -23,7 +23,7 @@ PROMPT_MODE = typer.Option(
 
 PROMPT_INSTRUCTIONS = typer.Option(
         None, "--prompt-instructions", metavar="FILE",
-        help=("Prompt file, sent as written. Required in default. In customized, "
+        help=("Prompt file. Required in default, where it is sent as written. In customized, "
               "the optional system prompt, with {column} placeholders."),
     )
 

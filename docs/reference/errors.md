@@ -41,7 +41,7 @@ still exits 0, and the message is in
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Selected input fields are missing from the source CSV` | A column name does not match. | Use a name from the list in the message. |
+| `Columns to send are missing from the source CSV` | A column name does not match. | Use a name from the list in the message. |
 | `'utf-8' codec can't decode` | A prompt file is not UTF-8. The message does not name it. | Save your prompt files as UTF-8. |
 | `validation error for RecipeGenerationConfig` | A number is out of range or a value is empty. | Fix the setting named below that line. |
 | `Unknown generation key(s)` | A hand edit added a setting GenMaster does not know. | Fix `recipe.yaml`. |
@@ -53,7 +53,7 @@ still exits 0, and the message is in
 | `generation.api_key_env is required` | The recipe names no key variable. | Add `--api-key-env NAME`. |
 | `Custom base_url must be an absolute HTTPS URL` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
 | `must use HTTPS` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
-| `extra_body keys colliding with parameters` | An extra repeats something GenMaster sets itself. | Remove that key. |
+| `extra_body keys colliding with parameters` | An extra setting repeats something GenMaster sets itself. | Remove that key. |
 
 A change of format needs the key variable even if you keep the same one:
 
