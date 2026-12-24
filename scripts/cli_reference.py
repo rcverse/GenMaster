@@ -77,10 +77,10 @@ def _prose(text: str | None) -> str:
 
 
 def _description(option: Any) -> str:
-    parts = [_prose(option.help)]
+    parts = [_prose((option.help or "").removeprefix("Required. "))]
     if choices := _choices(option):
         parts.append("One of " + ", ".join(f"`{choice}`" for choice in choices) + ".")
-    if option.required:
+    if _required(option):
         parts.append("**Required.**")
     elif option.is_flag and option.secondary_opts and option.default is not None:
         chosen = option.opts if option.default else option.secondary_opts
@@ -107,7 +107,12 @@ def _script(facts: dict[str, Any]) -> str:
 def _options(command: Any) -> list[Any]:
     """The options a reader may use, required ones first."""
     shown = [p for p in command.params if p.param_type_name == "option" and not p.hidden]
-    return sorted(shown, key=lambda option: not option.required)
+    return sorted(shown, key=lambda option: not _required(option))
+
+
+def _required(option: Any) -> bool:
+    """Some options are checked by the command itself, and only their help says they are needed."""
+    return option.required or (option.help or "").startswith("Required. ")
 
 
 def _grouped(options: list[Any]) -> list[tuple[str, list[Any]]]:
@@ -136,8 +141,7 @@ def block(path: str, command: Any) -> str:
         "", "```text", usage, "```", "", "```bash", facts["example"], "```"]
     if arguments:
         lines += _table("Argument", "What it is", [
-            (f"`{a.name.upper()}`", _prose(a.help or FACTS["arguments"][a.name])
-             + ("" if a.required else " Optional."))
+            (f"`{a.name.upper()}`", _prose(a.help) + ("" if a.required else " Optional."))
             for a in arguments])
     for name, chosen in _grouped(options):
         lines += _table(name, "What it does", [(_option(o), _description(o)) for o in chosen])

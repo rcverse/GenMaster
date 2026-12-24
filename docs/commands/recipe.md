@@ -58,10 +58,10 @@ genmaster recipe create review v2 --prompt-mode default \
 
 | Provider | What it does |
 | --- | --- |
+| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.** |
 | `--api-format FORMAT` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
 | `--model MODEL` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
 | `--base-url URL` | Custom provider base URL where supported, including Gemini proxies. |
-| `--api-key-env ENV_VAR` | Environment variable that holds the provider API key; required, and the value is never printed or saved. |
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
@@ -78,9 +78,8 @@ genmaster recipe create review v2 --prompt-mode default \
 **Result.** A recipe folder. The files you name are copied into it as `system_prompt.txt`,
 `user_suffix.txt`, `prompt.txt` and `schema.json`. Later edits to your originals are not seen.
 
-`--api-key-env` is required, although the table above does not mark it. Columns must exist in the
-project's data. An existing name is refused. The settings are checked against the API format
-before anything is saved.
+Columns must exist in the project's data. An existing name is refused. The settings are checked
+against the API format before anything is saved.
 
 See also: [Write a recipe](../how-to/recipe.md), [Connect a model](../how-to/provider.md) for
 formats, models and extra fields, [Get structured answers](../how-to/structured-answers.md) for

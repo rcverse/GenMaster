@@ -8,7 +8,7 @@ others go after it.
 
 ## `--abandon-batch`
 
-In [`run resume`](../commands/run.md#genmaster-run-resume): Abandon and authorize re-spend with `--yes`. For submission_unknown, attest in the provider console that no live batch has this display name. For collection_failed, attest that provider work succeeded and you abandon its results and pay again.
+In [`run resume`](../commands/run.md#genmaster-run-resume): Give up a Gemini batch that GenMaster cannot confirm, find or collect, so that its rows can be sent and paid for again. The preview shows the statement you agree to, and sending needs `--yes`. If the submission was never confirmed, first check in Google's console that no batch has the name the preview shows.
 
 ## `--agent`
 
@@ -36,7 +36,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change requ
 
 Form: `--api-key-env ENV_VAR`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Environment variable that holds the provider API key; required, and the value is never printed or saved.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.**
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaffirm the API-key variable; a recipe always names one, so there is no clear. Format changes require an explicit value.
 
@@ -164,7 +164,7 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Show what would be insta
 
 In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../commands/run.md#genmaster-run-start), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Save a local preview without writing run artifacts or spending.
 
-In [`run apply`](../commands/run.md#genmaster-run-apply): Recheck without saving or consuming.
+In [`run apply`](../commands/run.md#genmaster-run-apply): Check a saved preview again, or see what it already did. Sends and saves nothing.
 
 In [`run resume`](../commands/run.md#genmaster-run-resume): Save a local resume preview without writing attempts or spending.
 
@@ -342,9 +342,9 @@ In [`run skip`](../commands/run.md#genmaster-run-skip): Operator reason recorded
 
 Form: `--recipe NAME`.
 
-In [`sample run`](../commands/sample.md#genmaster-sample-run): Repeatable recipe to run; omit to use the project's recipe selection.
+In [`sample run`](../commands/sample.md#genmaster-sample-run): Recipe to run; repeat it to compare several. Without it, the project's default recipe, or the newest if no default is set.
 
-In [`run start`](../commands/run.md#genmaster-run-start): Recipe to run; omit to use the project default.
+In [`run start`](../commands/run.md#genmaster-run-start): Recipe to run. Without it, the project's default recipe, or the newest if no default is set.
 
 ## `--recipe-field`
 
@@ -394,7 +394,7 @@ In [`sample compare`](../commands/sample.md#genmaster-sample-compare): Repeatabl
 
 Form: `--sample-set NAME`.
 
-In [`sample run`](../commands/sample.md#genmaster-sample-run): Sample set to use; omit to use the project's default or resolved selection.
+In [`sample run`](../commands/sample.md#genmaster-sample-run): Sample set to use. Without it, the project's default, or its only sample set.
 
 ## `--save-override`
 

@@ -35,7 +35,7 @@ genmaster run start review --recipe v2 --limit 4 --dry-run
 
 | Option | What it does |
 | --- | --- |
-| `--recipe NAME` | Recipe to run; omit to use the project default. |
+| `--recipe NAME` | Recipe to run. Without it, the project's default recipe, or the newest if no default is set. |
 | `--limit N` | Bound this invocation to at most N jobs; not with `--batch`. |
 | `--batch` | Use Gemini's asynchronous batch API for every row; collect results with run batch-collect. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
@@ -80,7 +80,7 @@ genmaster run apply --id ID --yes
 | --- | --- |
 | `--id ID` | Saved preview ID in this workspace. **Required.** |
 | `--yes` | Approve the saved intent and data transfer. |
-| `--dry-run` | Recheck without saving or consuming. |
+| `--dry-run` | Check a saved preview again, or see what it already did. Sends and saves nothing. |
 
 <!-- /cli -->
 
@@ -266,7 +266,7 @@ genmaster run resume review screening --scope pending --dry-run
 | `--limit N` | Bound this invocation to at most N jobs. |
 | `--job JOB` | Repeatable job id; narrows the selection to these jobs. `--scope` still applies. |
 | `--rerun-resolved` | Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. Execution still requires `--yes`. |
-| `--abandon-batch` | Abandon and authorize re-spend with `--yes`. For submission_unknown, attest in the provider console that no live batch has this display name. For collection_failed, attest that provider work succeeded and you abandon its results and pay again. |
+| `--abandon-batch` | Give up a Gemini batch that GenMaster cannot confirm, find or collect, so that its rows can be sent and paid for again. The preview shows the statement you agree to, and sending needs `--yes`. If the submission was never confirmed, first check in Google's console that no batch has the name the preview shows. |
 
 | Preview and permission | What it does |
 | --- | --- |
@@ -512,10 +512,10 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 | Provider | What it does |
 | --- | --- |
+| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.** |
 | `--api-format FORMAT` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
 | `--model MODEL` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
 | `--base-url URL` | Custom provider base URL where supported, including Gemini proxies. |
-| `--api-key-env ENV_VAR` | Environment variable that holds the provider API key; required, and the value is never printed or saved. |
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |

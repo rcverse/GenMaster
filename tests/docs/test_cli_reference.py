@@ -29,3 +29,13 @@ def test_the_command_list_has_every_command_once() -> None:
     assert Counter([*listed, "genmaster"]) == Counter(reference.commands().keys())
     known = {name.removeprefix("genmaster ") for name in reference.commands()}
     assert set(reference.FACTS["commands"]) == known
+
+
+def test_every_argument_and_option_says_what_it_is() -> None:
+    silent = [
+        f"{path} {parameter.name}"
+        for path, command in reference.commands().items()
+        for parameter in command.params
+        if not getattr(parameter, "hidden", False) and not (parameter.help or "").strip()
+    ]
+    assert not silent

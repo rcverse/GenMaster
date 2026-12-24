@@ -135,8 +135,8 @@ genmaster sample run review --sample-set pilot --recipe v2 --dry-run
 
 | Option | What it does |
 | --- | --- |
-| `--sample-set NAME` | Sample set to use; omit to use the project's default or resolved selection. |
-| `--recipe NAME` | Repeatable recipe to run; omit to use the project's recipe selection. |
+| `--sample-set NAME` | Sample set to use. Without it, the project's default, or its only sample set. |
+| `--recipe NAME` | Recipe to run; repeat it to compare several. Without it, the project's default recipe, or the newest if no default is set. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
 | `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |

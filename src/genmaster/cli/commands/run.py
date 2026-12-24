@@ -42,7 +42,9 @@ def apply_saved_plan(
     ctx: typer.Context,
     plan_id: str = typer.Option(..., "--id", help="Saved preview ID in this workspace."),
     yes: bool = typer.Option(False, "--yes", help="Approve the saved intent and data transfer."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Recheck without saving or consuming."),
+    dry_run: bool = typer.Option(False, "--dry-run", help=(
+        "Check a saved preview again, or see what it already did. Sends and saves nothing."
+    )),
 ) -> None:
     """Apply a saved start, one-shot, resume, or sample preview. Replays never spend."""
     from genmaster.app import plans, samples
@@ -161,7 +163,13 @@ def start(
     ctx: typer.Context,
     project: str = typer.Argument(..., help="Project whose source and recipe to run."),
     recipe: str | None = typer.Option(
-        None, "--recipe", metavar="NAME", help="Recipe to run; omit to use the project default."
+        None,
+        "--recipe",
+        metavar="NAME",
+        help=(
+            "Recipe to run. Without it, the project's default recipe, or the newest if no "
+            "default is set."
+        ),
     ),
     limit: int | None = typer.Option(
         None,
@@ -550,10 +558,10 @@ def resume(
         False,
         "--abandon-batch",
         help=(
-            "Abandon and authorize re-spend with --yes. For submission_unknown, attest in "
-            "the provider console that no live batch has this display name. For "
-            "collection_failed, attest that provider work succeeded and you abandon its "
-            "results and pay again."
+            "Give up a Gemini batch that GenMaster cannot confirm, find or collect, so that "
+            "its rows can be sent and paid for again. The preview shows the statement you "
+            "agree to, and sending needs --yes. If the submission was never confirmed, first "
+            "check in Google's console that no batch has the name the preview shows."
         ),
     ),
     yes: bool = typer.Option(
@@ -819,7 +827,9 @@ def _display_names(values: list[str]) -> dict[str, str]:
 
 @run_app.command(name="stop", epilog="\b\nExamples:\n  genmaster run stop demo run-20260830")
 def stop(
-    ctx: typer.Context, project: str = typer.Argument(...), run: str = typer.Argument(...)
+    ctx: typer.Context,
+    project: str = typer.Argument(..., help="Project containing the run."),
+    run: str = typer.Argument(..., help="Run name or unique label."),
 ) -> None:
     """Drain a production run's local synchronous generation and wait for its lock to release."""
     context = invocation_context(ctx)

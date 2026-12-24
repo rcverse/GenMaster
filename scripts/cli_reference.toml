@@ -320,11 +320,6 @@ example = """genmaster sample compare review --run v1-sample-20261223-175948-863
 "--rerun-resolved" = "Every row it adds is sent and may be charged for again."
 "--max-output-tokens" = "The setting in `recipe.yaml` is `generation.max_output_tokens`. See [Settings by API format](settings.md#settings-by-api-format)."
 
-# For an argument that has no help text of its own.
-[arguments]
-project = "Project containing the run."
-run = "Run name or unique label."
-
 # Commands with more than six options show them in these groups, in this order.
 [[groups]]
 name = "What to run"
