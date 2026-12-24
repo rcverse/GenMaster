@@ -16,7 +16,7 @@ def test_validate_customized_prompt_rejects_unknown_placeholders() -> None:
     from genmaster.errors import PromptValidationError
     from genmaster.prompts import validate_customized_prompt
 
-    with pytest.raises(PromptValidationError, match="Selected fields: title, body"):
+    with pytest.raises(PromptValidationError, match="Columns sent: title, body"):
         validate_customized_prompt(
             "Summarize {title} using {missing}.",
             selected_fields=["title", "body"],

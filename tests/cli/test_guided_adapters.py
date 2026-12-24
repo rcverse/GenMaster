@@ -51,7 +51,7 @@ def test_guided_recipe_builds_same_request_as_atomic_values(tmp_path: Path, monk
         recipe=None,
     )
     monkeypatch.setattr(guided_recipe.recipes, "load_recipe_form_context", lambda *args: form)
-    # Prompt mode, the per-row provider options column ("" is its "None" choice), then the
+    # Prompt mode, the extra settings column ("" is its "None" choice), then the
     # generation prompts.
     selections = iter(["default", "", "gemini", "none", "none"])
     monkeypatch.setattr(

@@ -97,7 +97,7 @@ def collect_recipe_request(
             default=api_format,
         )
     structured = interaction.confirm(
-        "Structured JSON output?",
+        "Structured output?",
         default=existing.config.schema_config.structured_output if existing else False,
     )
     schema_mode = cast(
@@ -168,7 +168,7 @@ def collect_recipe_request(
         concurrency = interaction.input_number("Concurrency", default=concurrency, minimum=1)
         retry_count = interaction.input_number("Retry count", default=retry_count, minimum=0)
         timeout_seconds = interaction.input_number(
-            "Seconds to wait for each answer", default=timeout_seconds, minimum=1,
+            "Seconds to wait for each response", default=timeout_seconds, minimum=1,
             maximum=recipes.MAX_TIMEOUT_SECONDS,
         )
     api_key_env = (
@@ -232,14 +232,14 @@ def configure_recipe(context: InvocationContext, project: str, name: str) -> Non
     section = interaction.select_one(
         "Section",
         [
-            interaction.ChoiceItem("prompt", "Prompt and input"),
+            interaction.ChoiceItem("prompt", "Prompt and columns"),
             interaction.ChoiceItem("schema", "Structured output"),
             interaction.ChoiceItem("generation", "Generation"),
         ],
     )
     request, changes = _recipe_section_request(context, form, section)
     if not changes:
-        HumanScreen.inline().warning("No fields selected; nothing changed.").render()
+        HumanScreen.inline().warning("No settings selected; nothing changed.").render()
         return
     if section == "prompt":
         render_recipe_prompt_changes(request, changes)
@@ -265,12 +265,13 @@ def _recipe_section_request(context, form, section):
     if section == "prompt":
         labels = [
             ("prompt_mode", "Prompt mode"),
-            ("prompt_instructions", "Instructions file"),
-            ("prompt_user", "User template file" if config.prompt.mode == "customized"
+            ("prompt_instructions", "System prompt file" if config.prompt.mode == "customized"
+             else "Prompt file"),
+            ("prompt_user", "User prompt file" if config.prompt.mode == "customized"
              else "User suffix file"),
-            ("selected_fields", "Selected fields"),
+            ("selected_fields", "Columns sent"),
             ("attachment_path_fields", "Attachment columns"),
-            ("provider_options_field", "Provider options column"),
+            ("provider_options_field", "Extra settings column"),
         ]
         selected = _selected_recipe_fields(labels)
         if "prompt_mode" in selected:
@@ -295,18 +296,19 @@ def _recipe_section_request(context, form, section):
                                 if config.prompt.system_prompt_file else None)
             old_user_name = config.prompt.prompt_file or config.prompt.user_suffix_file
             old_user = existing.recipe_root / old_user_name if old_user_name else None
-            changes["Instructions file"] = (old_instructions, instructions)
-            changes["User template file" if mode == "customized" else "User suffix file"] = (
+            changes["System prompt file" if mode == "customized" else "Prompt file"] = (
+                old_instructions, instructions)
+            changes["User prompt file" if mode == "customized" else "User suffix file"] = (
                 old_user, user)
         else:
             known = [existing.recipe_root / name for name in existing.asset_files]
             for key, filename, label, required in (
                 ("prompt_instructions", config.prompt.system_prompt_file,
-                 "Instruction template file" if mode == "customized" else "Instructions file",
+                 "System prompt file" if mode == "customized" else "Prompt file",
                  mode == "default"),
                 ("prompt_user", config.prompt.prompt_file if mode == "customized"
                  else config.prompt.user_suffix_file,
-                 "User template file" if mode == "customized" else "User suffix file",
+                 "User prompt file" if mode == "customized" else "User suffix file",
                  mode == "customized"),
             ):
                 if key not in selected:
@@ -321,7 +323,7 @@ def _recipe_section_request(context, form, section):
                 form.source_headers, form.preview_rows, list(config.input.selected_fields)
             )
             updates["selected_fields"] = value
-            changes["Selected fields"] = (config.input.selected_fields, value)
+            changes["Columns sent"] = (config.input.selected_fields, value)
         if "attachment_path_fields" in selected:
             value = interaction.select_many(
                 "Attachment columns",
@@ -338,7 +340,7 @@ def _recipe_section_request(context, form, section):
         if "provider_options_field" in selected:
             value = _select_options_field(form.source_headers, config.input.provider_options_field)
             updates["provider_options_field"] = value
-            changes["Provider options column"] = (
+            changes["Extra settings column"] = (
                 config.input.provider_options_field,
                 value,
             )
@@ -402,7 +404,7 @@ def _generation_updates(current):
         ("max_output_tokens", "Max output tokens"),
         ("concurrency", "Concurrency"),
         ("retry_count", "Retry count"),
-        ("timeout_seconds", "Seconds to wait for each answer"),
+        ("timeout_seconds", "Seconds to wait for each response"),
     ]
     if recipes.format_allows_base_url(current.api_format):
         fields.insert(2, ("base_url", "Base URL"))
@@ -488,7 +490,7 @@ def _select_options_field(headers: list[str], current: str | None) -> str | None
     """
 
     value = interaction.select_one(
-        "Per-row provider options column",
+        "Extra settings column",
         [
             interaction.ChoiceItem("", "None"),
             *[interaction.ChoiceItem(header, header) for header in headers],
@@ -501,7 +503,7 @@ def _select_options_field(headers: list[str], current: str | None) -> str | None
 def _selected_recipe_fields(values):
     return set(
         interaction.select_many(
-            "Fields to change",
+            "Settings to change",
             [interaction.ChoiceItem(value, label, enabled=False) for value, label in values],
             min_count=0,
         )
@@ -690,10 +692,10 @@ def _collect_prompt_paths(
     user = existing.recipe_root / user_name if existing and user_name else None
     if mode == "default":
         instructions = _choose_prompt_asset(
-            "Instructions file", instructions, required=True, known=known)
+            "Prompt file", instructions, required=True, known=known)
         user = _choose_prompt_asset("User suffix file", user, required=False, known=known)
     else:
-        user = _choose_prompt_asset("User template file", user, required=True, known=known)
+        user = _choose_prompt_asset("User prompt file", user, required=True, known=known)
         instructions = _choose_prompt_asset(
-            "Instruction template file", instructions, required=False, known=known)
+            "System prompt file", instructions, required=False, known=known)
     return recipes.prompt_paths_for_roles(mode, instructions, user)

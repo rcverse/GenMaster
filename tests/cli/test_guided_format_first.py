@@ -39,7 +39,7 @@ def _collect(
         calls["confirm"].append(message)
         if message in {"Customize generation settings?", "Save this recipe?"}:
             return True
-        if message == "Structured JSON output?":
+        if message == "Structured output?":
             return structured
         return False
 

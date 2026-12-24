@@ -109,7 +109,7 @@ def test_instruction_grammar_refuses_without_saving(tmp_path, bad):
     instructions.write_text(bad)
     result = invoke(tmp_path, 'recipe', 'create', 'demo', 'bad', *flags(instructions, user))
     assert result.exit_code == 1, result.output
-    assert ('literal braces' in result.stdout or 'not selected' in result.stdout)
+    assert ('literal braces' in result.stdout or 'not columns to send' in result.stdout)
     assert not (root / 'recipes/bad').exists()
 
 
@@ -283,6 +283,6 @@ def test_customized_authored_suffix_is_refused(tmp_path):
 
     from genmaster.project.models import RecipePromptConfig
 
-    with pytest.raises(ValidationError, match='complete user template'):
+    with pytest.raises(ValidationError, match='complete user prompt'):
         RecipePromptConfig(mode='customized', prompt_file='prompt.txt',
                            user_suffix_file='suffix.txt')

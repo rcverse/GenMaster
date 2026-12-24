@@ -350,7 +350,7 @@ def _refuse_work_in_progress(project_root: Path) -> None:
         if run_liveness(run_root)["lock_held"]:
             raise AppError(
                 INVALID_REQUEST,
-                f"Nothing was deleted: run {name} is still working, and its answers would be "
+                f"Nothing was deleted: run {name} is still working, and its responses would be "
                 f"lost. If it is sending, stop it with genmaster run stop {project} {name}, or "
                 "press Ctrl-C where a sample run was started. Then repeat this command.",
                 details={"project": project, "run": name},
@@ -366,7 +366,7 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 ACTIVE_OR_UNCERTAIN_BATCH,
                 f"Nothing was deleted: the provider may still hold the batch of run {name}, "
-                "and its answers would be lost. Collect it first with genmaster run "
+                "and its responses would be lost. Collect it first with genmaster run "
                 f"batch-collect {project} {name}, then repeat this command.",
                 details={"project": project, "run": name, "batch_state": batch.state},
             )

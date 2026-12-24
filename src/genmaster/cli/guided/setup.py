@@ -73,7 +73,7 @@ def run_setup(context: InvocationContext) -> None:
 
         _phase(
             "2/3 Recipe",
-            "A recipe controls what each row sends and how responses are validated.",
+            "A recipe controls what each row sends and how responses are checked.",
             "You can edit one section later with genmaster recipe configure PROJECT RECIPE.",
         )
         form = recipes.load_recipe_form_context(context.workspace_root, project, None)

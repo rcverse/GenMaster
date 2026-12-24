@@ -58,12 +58,12 @@ def test_prompt_roles_across_all_preview_kinds(tmp_path, mode, kind):
     text = ' '.join(human.stdout.split())
     instructions_file, user_file = expected['instructions']['file'], expected['user']['file']
     sent = list(dict.fromkeys(expected['instructions']['fields'] + expected['user']['fields']))
-    assert f"Sends fields {', '.join(sent)}" in text
+    assert f"Sends columns {', '.join(sent)}" in text
     if mode == 'customized':
-        assert f'Asking template {user_file} with title' in text
-        assert f'instructions {instructions_file} with policy, title' in text
+        assert f'Prompt user prompt {user_file} with title' in text
+        assert f'system prompt {instructions_file} with policy, title' in text
     else:
-        assert f'Asking instructions {instructions_file}' in text
+        assert f'Prompt {instructions_file}' in text
         assert f'then suffix {user_file}' in text
 
 

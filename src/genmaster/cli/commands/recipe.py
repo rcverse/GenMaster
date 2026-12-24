@@ -57,7 +57,7 @@ def create(
     extra_body_file: list[Path] | None = recipe_options.EXTRA_BODY_FILE,
     strict_schema: bool = recipe_options.STRICT_SCHEMA,
 ) -> None:
-    """Create a recipe from explicit prompt, input, schema, and generation settings."""
+    """Create a recipe from explicit prompt, column, schema, and generation settings."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "recipe.create")
     request = recipes.CreateRecipeRequest(
@@ -139,15 +139,15 @@ def update(
     ),
     prompt_instructions: Path | None = typer.Option(
         None, "--prompt-instructions", metavar="FILE",
-        help="Replace instructions; omission preserves them in either mode.",
+        help="Replace the prompt, or the customized system prompt; omission preserves it.",
     ),
     prompt_user: Path | None = typer.Option(
         None, "--prompt-user", metavar="FILE",
-        help="Replace the default suffix or customized user template; omission preserves it.",
+        help="Replace the default suffix or customized user prompt; omission preserves it.",
     ),
     clear_prompt_instructions: bool = typer.Option(
         False, "--clear-prompt-instructions",
-        help="Remove optional customized instructions; default instructions are required.",
+        help="Remove the optional customized system prompt; default mode requires its prompt.",
     ),
     clear_prompt_user: bool = typer.Option(
         False, "--clear-prompt-user", help="Remove the optional default user suffix.",
@@ -156,10 +156,10 @@ def update(
         None,
         "--field",
         metavar="COLUMN",
-        help="Replace selected CSV fields, repeatable; use --clear-fields to clear them.",
+        help="Replace the columns to send, repeatable; use --clear-fields to clear them.",
     ),
     clear_fields: bool = typer.Option(
-        False, "--clear-fields", help="Clear selected fields; cannot be combined with --field."
+        False, "--clear-fields", help="Clear the columns to send; not with --field."
     ),
     attachment_field: list[str] | None = typer.Option(
         None,
@@ -180,8 +180,8 @@ def update(
         "--provider-options-field",
         metavar="COLUMN",
         help=(
-            "Set the CSV column holding per-row provider extras; supported on normal runs of "
-            "all three formats, refused by Gemini batch. Use "
+            "Set the CSV column holding extra settings for each row; supported on normal runs "
+            "of all three formats, refused by Gemini batch. Use "
             "--clear-provider-options-field to remove it."
         ),
     ),
@@ -189,7 +189,7 @@ def update(
         False,
         "--clear-provider-options-field",
         help=(
-            "Clear the per-row provider options column; cannot be combined with "
+            "Clear the extra settings column; cannot be combined with "
             "--provider-options-field."
         ),
     ),
@@ -312,14 +312,14 @@ def update(
         recipe_name=name,
         prompt_mode=cast(PromptMode, prompt_mode) if prompt_mode is not None else unset,
         prompt_instructions=_patch_optional(
-            output, prompt_instructions, clear_prompt_instructions, "prompt instructions"),
+            output, prompt_instructions, clear_prompt_instructions, "prompt"),
         prompt_user=_patch_optional(output, prompt_user, clear_prompt_user, "user prompt"),
-        selected_fields=_patch_list(output, field, clear_fields, "fields"),
+        selected_fields=_patch_list(output, field, clear_fields, "columns"),
         attachment_path_fields=_patch_list(
-            output, attachment_field, clear_attachment_fields, "attachment fields"
+            output, attachment_field, clear_attachment_fields, "attachment columns"
         ),
         provider_options_field=_patch_optional(
-            output, provider_options_field, clear_provider_options_field, "provider options field"
+            output, provider_options_field, clear_provider_options_field, "extra settings column"
         ),
         structured_output=structured_output if structured_output is not None else unset,
         schema_path=_patch_optional(output, schema, clear_schema, "schema"),

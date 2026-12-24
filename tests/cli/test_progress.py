@@ -261,7 +261,7 @@ def test_stopped_run_says_so_beside_the_counts() -> None:
     output = stream.getvalue()
     frame = output.rsplit("GenMaster · Production run", 1)[1]
     assert "Stopped: finishing 2 requests already sent; unsent rows stay pending." in frame
-    assert "Ctrl-C now quits without their answers." in " ".join(frame.split())
+    assert "Ctrl-C now quits without their responses." in " ".join(frame.split())
 
 
 def test_wrapped_failure_and_log_lines_keep_their_indent() -> None:

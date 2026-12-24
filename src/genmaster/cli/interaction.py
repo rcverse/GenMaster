@@ -220,10 +220,10 @@ def choose_csv_fields(
         for header in headers
     ]
     return select_many(
-        "Choose CSV fields for each prompt",
+        "Choose the columns to send",
         choices,
         min_count=1,
-        instruction="\nSpace selects fields. Enter accepts.",
+        instruction="\nSpace selects columns. Enter accepts.",
     )
 
 
@@ -234,7 +234,7 @@ def choose_recipes(recipe_names: list[str], defaults: list[str]) -> list[str]:
         for name in recipe_names
     ]
     return select_many(
-        "Choose prompt recipes",
+        "Choose recipes",
         choices,
         min_count=1,
         instruction="Space selects recipes. Enter accepts.",

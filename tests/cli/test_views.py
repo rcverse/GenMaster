@@ -879,10 +879,10 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
 
     output = stream.getvalue()
     assert (
-        len(re.findall(r"^  Provider options column\s+request_options\s*$", output, re.MULTILINE))
+        len(re.findall(r"^  Extra settings column\s+request_options\s*$", output, re.MULTILINE))
         == 1
     )
-    assert output.count("per-row options from request_options") == 3
+    assert output.count("extra settings per row from request_options") == 3
     assert "Unexpected error" not in output
 
 

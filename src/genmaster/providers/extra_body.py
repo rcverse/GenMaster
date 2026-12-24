@@ -148,7 +148,7 @@ def check_response_mode_rules(
             "request per row and reads one text result, so streamed, asynchronous, "
             "multi-choice, tool-calling and non-text responses are outside its contract. "
             "Fix generation.extra_body and create a new run if a run already froze these "
-            "extras."
+            "extra settings."
         )
 
 
@@ -171,8 +171,8 @@ def check_cache_options(options: Mapping[str, Any]) -> None:
     if options.get("prewarm"):
         raise GenerationConfigError(
             "extra_body sets prompt_cache_options.prewarm: a prewarm prepares the "
-            "cache without generating an answer, and GenMaster sends one request per "
-            "row and reads one answer. Remove prewarm."
+            "cache without generating a response, and GenMaster sends one request per "
+            "row and reads one response. Remove prewarm."
         )
     if "comparison_response_id" in options:
         raise GenerationConfigError(
@@ -191,7 +191,7 @@ def effort_collision_error(api_format: str, extras_spelling: str) -> GenerationC
         f"generation.thinking_level — GenMaster composes thinking_level into "
         f"{extras_spelling}, so the request would carry two effort decisions (refused "
         f"even when they are equal). Clear generation.thinking_level to drive effort "
-        f"from extras, or remove {extras_spelling} from extras."
+        f"from extra settings, or remove {extras_spelling} from them."
     )
 
 
@@ -199,14 +199,14 @@ def format_owned_error(api_format: str, field: str) -> GenerationConfigError:
     return GenerationConfigError(
         f"extra_body sets {field}, but this recipe has structured output "
         f"on: the frozen schema owns {field} on the {api_format} format. "
-        "Remove it from extras — the recipe's schema is the only schema route."
+        "Remove it from the extra settings — the recipe's schema is the only schema route."
     )
 
 
 def schema_through_extras_error(container: str) -> GenerationConfigError:
     return GenerationConfigError(
         f"extra_body sets {container} with a json_schema format: a schema through "
-        "extras would bypass GenMaster's frozen schema, local validation, and request "
+        "extra settings would bypass GenMaster's frozen schema, local validation, and request "
         "evidence. Use the recipe's structured-output schema setting instead."
     )
 
@@ -215,5 +215,5 @@ def undocumented_format_mode_error(container: str) -> GenerationConfigError:
     return GenerationConfigError(
         f"extra_body sets {container} with an unsupported format mode: with "
         "structured output off, only the documented text and json_object modes may be "
-        "selected through extras. Fix the format, or remove it."
+        "selected through extra settings. Fix the format, or remove it."
     )

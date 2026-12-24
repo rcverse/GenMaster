@@ -39,21 +39,21 @@ genmaster recipe create review v2 --prompt-mode default \
 
 | Prompt | What it does |
 | --- | --- |
-| `--prompt-mode MODE` | Prompt assembly: default uses instructions plus optional suffix; customized uses a user template, and optionally an instruction template, with {field} placeholders. One of `default`, `customized`. **Required.** |
-| `--prompt-instructions FILE` | Literal instructions required in default; optional instruction template in customized. |
-| `--prompt-user FILE` | Optional literal suffix in default; required complete user template in customized. |
+| `--prompt-mode MODE` | How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.** |
+| `--prompt-instructions FILE` | Prompt file, sent as written. Required in default. In customized, the optional system prompt, with {column} placeholders. |
+| `--prompt-user FILE` | Optional literal suffix in default; required complete user prompt in customized. |
 
 | Data | What it does |
 | --- | --- |
-| `--field COLUMN` | Repeatable CSV field included in the generated prompt; omit for no selected fields. |
+| `--field COLUMN` | Repeatable CSV column to send with each row; omit to send none. |
 | `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
-| `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of per-row provider extras; supported on normal runs of all three formats. Gemini batch refuses it. |
+| `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
 
 | Answers | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`. |
 | `--schema PATH` | JSON schema file for structured output. |
-| `--schema-mode MODE` | Send the schema in the provider request or append it to the prompt instructions; prompt mode requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
+| `--schema-mode MODE` | Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
 | `--strict-schema` / `--no-strict-schema` | Request strict schema enforcement; only relevant to structured output. Default: `--no-strict-schema`. |
 
 | Provider | What it does |
@@ -65,14 +65,14 @@ genmaster recipe create review v2 --prompt-mode default \
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
-| `--extra-body JSON` | Repeatable JSON object of provider extras; duplicate top-level keys refuse. On update, replaces saved extras; {} clears them; omission preserves them. |
-| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extras; {} clears them. |
+| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. On update, replaces saved extra settings; {} clears them; omission preserves them. |
+| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extra settings; {} clears them. |
 
 | Pace and retries | What it does |
 | --- | --- |
 | `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
 | `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
-| `--timeout-seconds N` | How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
+| `--timeout-seconds N` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
 
 <!-- /cli -->
 
@@ -172,19 +172,19 @@ genmaster recipe update review v2 --concurrency 2
 | Prompt | What it does |
 | --- | --- |
 | `--prompt-mode MODE` | Change prompt assembly mode; omitted values stay unchanged. One of `default`, `customized`. |
-| `--prompt-instructions FILE` | Replace instructions; omission preserves them in either mode. |
-| `--prompt-user FILE` | Replace the default suffix or customized user template; omission preserves it. |
-| `--clear-prompt-instructions` | Remove optional customized instructions; default instructions are required. |
+| `--prompt-instructions FILE` | Replace the prompt, or the customized system prompt; omission preserves it. |
+| `--prompt-user FILE` | Replace the default suffix or customized user prompt; omission preserves it. |
+| `--clear-prompt-instructions` | Remove the optional customized system prompt; default mode requires its prompt. |
 | `--clear-prompt-user` | Remove the optional default user suffix. |
 
 | Data | What it does |
 | --- | --- |
-| `--field COLUMN` | Replace selected CSV fields, repeatable; use `--clear-fields` to clear them. |
-| `--clear-fields` | Clear selected fields; cannot be combined with `--field`. |
+| `--field COLUMN` | Replace the columns to send, repeatable; use `--clear-fields` to clear them. |
+| `--clear-fields` | Clear the columns to send; not with `--field`. |
 | `--attachment-field COLUMN` | Replace attachment-path columns, repeatable; use `--clear-attachment-fields` to clear them. |
 | `--clear-attachment-fields` | Clear attachment columns; cannot be combined with `--attachment-field`. |
-| `--provider-options-field COLUMN` | Set the CSV column holding per-row provider extras; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it. |
-| `--clear-provider-options-field` | Clear the per-row provider options column; cannot be combined with `--provider-options-field`. |
+| `--provider-options-field COLUMN` | Set the CSV column holding extra settings for each row; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it. |
+| `--clear-provider-options-field` | Clear the extra settings column; cannot be combined with `--provider-options-field`. |
 
 | Answers | What it does |
 | --- | --- |
@@ -207,14 +207,14 @@ genmaster recipe update review v2 --concurrency 2
 | `--clear-thinking-level` | Clear the reasoning level. |
 | `--media-resolution LEVEL` | Set the Gemini image, video and PDF attachment resolution (e.g. low, medium, high, ultra_high). |
 | `--clear-media-resolution` | Clear the media resolution. |
-| `--extra-body JSON` | Repeatable JSON object of provider extras; duplicate top-level keys refuse. On update, replaces saved extras; {} clears them; omission preserves them. |
-| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extras; {} clears them. |
+| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. On update, replaces saved extra settings; {} clears them; omission preserves them. |
+| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extra settings; {} clears them. |
 
 | Pace and retries | What it does |
 | --- | --- |
 | `--concurrency N` | Set simultaneous-request limit; must be >= 1. |
 | `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. |
-| `--timeout-seconds N` | How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. |
+| `--timeout-seconds N` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. |
 
 <!-- /cli -->
 

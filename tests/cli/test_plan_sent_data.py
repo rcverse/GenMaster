@@ -43,7 +43,7 @@ def test_run_start_human_plan_shows_prompt_mode_and_fields(tmp_path: Path) -> No
     )
 
     assert invoked.exit_code == 0, invoked.stdout
-    assert "Sends fields title, body" in " ".join(invoked.stdout.split())
+    assert "Sends columns title, body" in " ".join(invoked.stdout.split())
 
 
 def test_sample_plan_names_prompt_mode_and_fields_per_recipe(tmp_path: Path) -> None:
@@ -106,8 +106,8 @@ def test_resume_plan_names_the_frozen_prompt_mode_and_fields(tmp_path: Path) -> 
                                env={"COLUMNS": "200", "TERM": "dumb"})
     assert human.exit_code == 0, human.stdout
     text = " ".join(human.stdout.split())
-    assert "Asking template" in text
-    assert "Sends fields title" in text
+    assert "Prompt user prompt" in text
+    assert "Sends columns title" in text
 
 
 def test_resume_plan_names_the_frozen_provider_options_column(tmp_path: Path) -> None:
@@ -144,7 +144,7 @@ def test_resume_plan_names_the_frozen_provider_options_column(tmp_path: Path) ->
     human = CliRunner().invoke(app, [*workspace, "run", "resume", "demo", "run-opts",
                                      "--dry-run"], env={"COLUMNS": "200", "TERM": "dumb"})
     assert human.exit_code == 0, human.stdout
-    assert "per-row options from body" in " ".join(human.stdout.split())
+    assert "extra settings per row from body" in " ".join(human.stdout.split())
 
 
 def test_customized_one_shot_forecast_preserves_authored_selection(tmp_path, monkeypatch) -> None:

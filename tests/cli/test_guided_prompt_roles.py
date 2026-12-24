@@ -55,12 +55,12 @@ def test_guided_customized_create_collects_both_roles_and_reviews(tmp_path, monk
             'customized' if label == 'Prompt mode' else kw.get('default', '')))
 
     def confirm(label, **kw):
-        return label in ['Add instruction template file?', 'Save this recipe?']
+        return label in ['Add system prompt file?', 'Save this recipe?']
 
     monkeypatch.setattr(guided.interaction, 'confirm', confirm)
     monkeypatch.setattr(guided.interaction, 'select_prompt_file',
         lambda label, **kw: chosen.append(label) or (
-            instructions if label == 'Instruction template file' else user))
+            instructions if label == 'System prompt file' else user))
     monkeypatch.setattr(guided.interaction, 'choose_csv_fields',
                         lambda *a, **kw: ['title', 'policy'])
     monkeypatch.setattr(guided.interaction, 'select_many', lambda *a, **kw: [])
@@ -68,11 +68,11 @@ def test_guided_customized_create_collects_both_roles_and_reviews(tmp_path, monk
                         lambda label, **kw: kw.get('default', ''))
     request = guided.collect_recipe_request(_context(tmp_path), 'demo', 'guided', form=form)
     assert request is not None
-    assert chosen == ['User template file', 'Instruction template file']
+    assert chosen == ['User prompt file', 'System prompt file']
     assert request.definition.prompt_paths == [user, instructions]
     text = capsys.readouterr().out
-    assert 'Instruction fields' in text and 'policy' in text
-    assert 'Instructions file' in text and 'instructions.txt' in text
+    assert 'Columns in system prompt' in text and 'policy' in text
+    assert 'System prompt file' in text and 'instructions.txt' in text
     recipes.create_recipe(request)
     assert (root / 'recipes/guided/system_prompt.txt').read_text() == instructions.read_text()
 
@@ -104,9 +104,9 @@ def test_guided_change_review_names_role_fields_before_cancel(tmp_path, monkeypa
     monkeypatch.setattr(guided.interaction, 'confirm', lambda *a, **kw: False)
     guided.configure_recipe(_context(tmp_path), 'demo', 'two')
     text = capsys.readouterr().out
-    assert 'Instructions file' in text and 'replacement.txt' in text
-    assert 'Instruction fields' in text and 'unused' in text
-    assert 'User fields' in text and 'title' in text
+    assert 'System prompt file' in text and 'replacement.txt' in text
+    assert 'Columns in system prompt' in text and 'unused' in text
+    assert 'Columns in user prompt' in text and 'title' in text
     assert (root / 'recipes/two/system_prompt.txt').read_text().startswith('  Follow')
 
 
@@ -123,13 +123,13 @@ def test_setup_shared_form_admits_two_templates_only_after_review(tmp_path, monk
             'customized' if label == 'Prompt mode' else kw.get('default', '')))
     monkeypatch.setattr(guided.interaction, 'select_csv_file', lambda *a, **kw: source)
     monkeypatch.setattr(guided.interaction, 'select_prompt_file', lambda label, **kw: (
-        instructions if label == 'Instruction template file' else user))
+        instructions if label == 'System prompt file' else user))
     monkeypatch.setattr(guided.interaction, 'choose_csv_fields',
                         lambda *a, **kw: ['title', 'policy'])
     monkeypatch.setattr(guided.interaction, 'select_many', lambda *a, **kw: [])
     monkeypatch.setattr(guided.interaction, 'confirm', lambda label, **kw: (
         save if label == 'Save this recipe?' else label in [
-            'Create the first recipe now?', 'Add instruction template file?']))
+            'Create the first recipe now?', 'Add system prompt file?']))
     setup.run_setup(_context(tmp_path))
     root = tmp_path / 'genmaster/projects/onboard'
     assert root.is_dir()
@@ -157,14 +157,15 @@ def test_guided_method_switch_collects_destination_roles(tmp_path, monkeypatch, 
     monkeypatch.setattr(guided.interaction, 'select_one', lambda *a, **kw: mode)
     monkeypatch.setattr(guided.interaction, 'confirm', lambda *a, **kw: True)
     monkeypatch.setattr(guided.interaction, 'select_prompt_file', lambda label, **kw: (
-        labels.append(label) or (instructions if 'nstruction' in label else user)))
+        labels.append(label) or (instructions if label.lower().endswith('prompt file')
+                                 and 'User' not in label else user)))
     request, changes = guided._recipe_section_request(_context(tmp_path), form, 'prompt')
-    assert labels == (['Instructions file', 'User suffix file'] if mode == 'default' else
-                      ['User template file', 'Instruction template file'])
+    assert labels == (['Prompt file', 'User suffix file'] if mode == 'default' else
+                      ['User prompt file', 'System prompt file'])
     expected_paths = [instructions, user] if mode == 'default' else [user, instructions]
     assert request.prompt_paths == expected_paths
-    assert 'Instructions file' in changes
-    assert ('User suffix file' if mode == 'default' else 'User template file') in changes
+    assert ('Prompt file' if mode == 'default' else 'System prompt file') in changes
+    assert ('User suffix file' if mode == 'default' else 'User prompt file') in changes
     saved = recipes.update_recipe(request)
     assert saved.config.prompt.mode == mode
 

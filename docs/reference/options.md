@@ -22,7 +22,7 @@ In [`run export`](../commands/run.md#genmaster-run-export): Export while rows ar
 
 ## `--answers`
 
-In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show answers beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data.
+In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data.
 
 ## `--api-format`
 
@@ -88,7 +88,7 @@ In [`project update`](../commands/project.md#genmaster-project-update): Clear ev
 
 ## `--clear-fields`
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear selected fields; cannot be combined with `--field`.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the columns to send; not with `--field`.
 
 ## `--clear-generated-columns`
 
@@ -104,7 +104,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the m
 
 ## `--clear-prompt-instructions`
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Remove optional customized instructions; default instructions are required.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Remove the optional customized system prompt; default mode requires its prompt.
 
 ## `--clear-prompt-user`
 
@@ -112,7 +112,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Remove the 
 
 ## `--clear-provider-options-field`
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the per-row provider options column; cannot be combined with `--provider-options-field`.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the extra settings column; cannot be combined with `--provider-options-field`.
 
 ## `--clear-recipe-field`
 
@@ -204,21 +204,21 @@ In [`project create`](../commands/project.md#genmaster-project-create): Create a
 
 Form: `--extra-body JSON`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON object of provider extras; duplicate top-level keys refuse. On update, replaces saved extras; {} clears them; omission preserves them.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. On update, replaces saved extra settings; {} clears them; omission preserves them.
 
 ## `--extra-body-file`
 
 Form: `--extra-body-file PATH`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extras; {} clears them.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extra settings; {} clears them.
 
 ## `--field`
 
 Form: `--field COLUMN`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable CSV field included in the generated prompt; omit for no selected fields.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable CSV column to send with each row; omit to send none.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace selected CSV fields, repeatable; use `--clear-fields` to clear them.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the columns to send, repeatable; use `--clear-fields` to clear them.
 
 ## `--file-level`
 
@@ -330,15 +330,15 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Print the skill with abs
 
 Form: `--prompt-instructions FILE`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Literal instructions required in default; optional instruction template in customized.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Prompt file, sent as written. Required in default. In customized, the optional system prompt, with {column} placeholders.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace instructions; omission preserves them in either mode.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the prompt, or the customized system prompt; omission preserves it.
 
 ## `--prompt-mode`
 
 Form: `--prompt-mode MODE`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Prompt assembly: default uses instructions plus optional suffix; customized uses a user template, and optionally an instruction template, with {field} placeholders. One of `default`, `customized`. **Required.**
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.**
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change prompt assembly mode; omitted values stay unchanged. One of `default`, `customized`.
 
@@ -346,17 +346,17 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change prom
 
 Form: `--prompt-user FILE`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Optional literal suffix in default; required complete user template in customized.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Optional literal suffix in default; required complete user prompt in customized.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the default suffix or customized user template; omission preserves it.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the default suffix or customized user prompt; omission preserves it.
 
 ## `--provider-options-field`
 
 Form: `--provider-options-field COLUMN`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): CSV column whose cells hold a JSON object of per-row provider extras; supported on normal runs of all three formats. Gemini batch refuses it.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set the CSV column holding per-row provider extras; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set the CSV column holding extra settings for each row; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it.
 
 ## `--reason`
 
@@ -408,7 +408,7 @@ In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-s
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0.
 
-It does not repeat a timeout, or an answer that is wrong or fails your schema. See [Automatic retries](statuses.md#automatic-retries).
+It does not repeat a timeout, or a response that is wrong or fails your schema. See [Automatic retries](statuses.md#automatic-retries).
 
 ## `--rows`
 
@@ -444,7 +444,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the
 
 Form: `--schema-mode MODE`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Send the schema in the provider request or append it to the prompt instructions; prompt mode requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`.
 
 In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change schema delivery mode; omission preserves the saved value. One of `schema-in-request`, `schema-in-prompt`.
 
@@ -520,11 +520,11 @@ In [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect): Bound 
 
 Form: `--timeout-seconds N`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch.
 
-In [`run resume`](../commands/run.md#genmaster-run-resume): How long this resume waits for each answer, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe.
+In [`run resume`](../commands/run.md#genmaster-run-resume): How long this resume waits for each response, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe.
 
 ## `--version`
 

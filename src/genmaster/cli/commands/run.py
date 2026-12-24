@@ -505,12 +505,12 @@ def inspect(
         False,
         "--answers",
         help=(
-            "Show answers beside their rows instead: the first 20, or one in full with --job. "
+            "Show responses beside their rows instead: the first 20, or one in full with --job. "
             "JSONL has every row. It prints your data."
         ),
     ),
 ) -> None:
-    """Inspect one production or sample run, one of its jobs, or its answers."""
+    """Inspect one production or sample run, one of its jobs, or its responses."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.inspect")
     if show_answers:
@@ -520,7 +520,7 @@ def inspect(
                 runs.InspectRunRequest(context.workspace_root, project, run, job)
             ),
         )
-        output.result(view, title="GenMaster · Answers")
+        output.result(view, title="GenMaster · Responses")
         return
     result = app_call(
         output,
@@ -585,7 +585,7 @@ def resume(
         min=1,
         max=recipes.MAX_TIMEOUT_SECONDS,
         help=(
-            "How long this resume waits for each answer, in seconds; omit to wait as long as the "
+            "How long this resume waits for each response, in seconds; omit to wait as long as the "
             "run's recipe says. The run keeps its recipe."
         ),
     ),
@@ -707,7 +707,7 @@ def accept(
 ) -> None:
     """Accept one immutable attempt as a production job's selected output.
 
-    It sends nothing, and brings back a skipped job. A structured answer that failed its
+    It sends nothing, and brings back a skipped job. Structured output that failed its
     check cannot be accepted, whatever the reason.
     """
     context = invocation_context(ctx)

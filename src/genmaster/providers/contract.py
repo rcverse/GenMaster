@@ -49,10 +49,10 @@ DEMOTED_GENERATION_KEYS: tuple[str, ...] = ("seed", "cache_enabled", "cache_ttl_
 
 DEMOTED_KEYS_REMEDY = (
     "Generation setting(s) {keys} in {location} moved to generation.extra_body: seed "
-    "and cache controls are pass-through provider extras now, not curated settings — "
+    "and cache controls are extra settings now, not curated ones — "
     "GenMaster forwards them without owning their meaning. Remove them and put "
     "provider-specific knobs under generation.extra_body instead (Gemini batch "
-    "refuses extras). See docs/cli-reference.md."
+    "refuses extra settings). See docs/cli-reference.md."
 )
 
 

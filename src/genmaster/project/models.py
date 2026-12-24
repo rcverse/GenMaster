@@ -97,7 +97,7 @@ class RecipePromptConfig(BaseModel):
     @model_validator(mode="after")
     def _customized_has_no_suffix(self) -> RecipePromptConfig:
         if self.mode == "customized" and self.user_suffix_file is not None:
-            raise ValueError("Customized mode uses a complete user template, not a user suffix.")
+            raise ValueError("Customized mode uses a complete user prompt, not a user suffix.")
         return self
 
 

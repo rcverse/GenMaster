@@ -20,7 +20,7 @@ def render_default_payload(selected_fields: Iterable[str], row: Dict[str, str]) 
     for field_name in selected_fields:
         if field_name not in row:
             raise PromptValidationError(
-                f"Selected prompt-input field {field_name!r} is missing from the source row."
+                f"Column to send {field_name!r} is missing from the source row."
             )
         tag_name = field_name.upper()
         rendered_blocks.append(f"<{tag_name}>\n{row[field_name]}\n</{tag_name}>")
@@ -74,8 +74,8 @@ def _customized_parts(
     if unknown:
         selected_fields_list = ", ".join(selected_list) if selected_list else "-"
         raise PromptValidationError(
-            "Customized prompt contains placeholders not selected for prompt injection: "
-            f"{', '.join(unknown)}. Selected fields: {selected_fields_list}."
+            "Customized prompt contains placeholders that are not columns to send: "
+            f"{', '.join(unknown)}. Columns sent: {selected_fields_list}."
         )
     return parts
 
@@ -95,7 +95,7 @@ def render_customized_prompt(
         if field is not None:
             if field not in row:
                 raise PromptValidationError(
-                    f"Selected prompt-input field {field!r} is missing from the source row."
+                    f"Column to send {field!r} is missing from the source row."
                 )
             rendered.append(row[field])
     return "".join(rendered)
@@ -166,17 +166,17 @@ def validate_prompt_assets(prompt_mode: str, prompt_paths: Iterable[Path]) -> Li
         path.read_text(encoding="utf-8")
     if prompt_mode == "default":
         if not paths:
-            raise PromptValidationError("Default mode requires a system prompt file.")
+            raise PromptValidationError("Default mode requires a prompt file.")
         if len(paths) > 2:
             raise PromptValidationError(
-                "Default mode supports only a system prompt and optional user suffix."
+                "Default mode supports only a prompt and optional user suffix."
             )
         return paths
 
     if prompt_mode == "customized":
         if len(paths) not in (1, 2):
             raise PromptValidationError(
-                "Customized mode requires a user template and optional instruction template."
+                "Customized mode requires a user prompt and optional system prompt."
             )
         return paths
 

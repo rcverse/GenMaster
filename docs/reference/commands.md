@@ -53,13 +53,13 @@ The recipe names the model. This command saves the key it needs. See [Connect a 
 
 ## 4. Try a few rows
 
-Preview, approve, then read the answers. See [Try a few rows](../how-to/try.md).
+Preview, approve, then read the responses. See [Try a few rows](../how-to/try.md).
 
 | Command | What it does | Sends rows, can cost | Changes files | In a script |
 | --- | --- | --- | --- | --- |
 | [`genmaster run start`](../commands/run.md#genmaster-run-start) | Start a new run: send some or all rows through a recipe. | Yes | Yes | Yes |
 | [`genmaster run apply`](../commands/run.md#genmaster-run-apply) | Carry out a saved preview, exactly as it was shown. | Yes | Yes | Yes |
-| [`genmaster run inspect`](../commands/run.md#genmaster-run-inspect) | Read a run's answers, or every attempt of one row. | No | No | Yes |
+| [`genmaster run inspect`](../commands/run.md#genmaster-run-inspect) | Read a run's responses, or every attempt of one row. | No | No | Yes |
 | [`genmaster run label`](../commands/run.md#genmaster-run-label) | Give a run a short name to use in other commands. | No | Yes | Yes |
 | [`genmaster run status`](../commands/run.md#genmaster-run-status) | Show a run's state and its rows by status. | No | No | Yes |
 | [`genmaster run list`](../commands/run.md#genmaster-run-list) | List a project's runs, with their state and next action. | No | No | Yes |
@@ -72,19 +72,19 @@ Send what is left, stop safely, and settle rows that failed. See [Run the rest](
 | Command | What it does | Sends rows, can cost | Changes files | In a script |
 | --- | --- | --- | --- | --- |
 | [`genmaster run resume`](../commands/run.md#genmaster-run-resume) | Send more of an existing run: pending rows, failed rows or both. | Yes | Yes | Yes |
-| [`genmaster run stop`](../commands/run.md#genmaster-run-stop) | Stop a run that another terminal is sending, without losing answers. | No | Yes | Yes |
+| [`genmaster run stop`](../commands/run.md#genmaster-run-stop) | Stop a run that another terminal is sending, without losing responses. | No | Yes | Yes |
 | [`genmaster run resolve`](../commands/run.md#genmaster-run-resolve) | Work through pending and failed rows, one question at a time. | Only if you choose to send a row again | Yes | No |
-| [`genmaster run accept`](../commands/run.md#genmaster-run-accept) | Choose which attempt is a row's answer. | No | Yes | Yes |
+| [`genmaster run accept`](../commands/run.md#genmaster-run-accept) | Choose which attempt gives a row's response. | No | Yes | Yes |
 | [`genmaster run skip`](../commands/run.md#genmaster-run-skip) | Leave a row out of the run and its export. | No | Yes | Yes |
 | [`genmaster run batch-collect`](../commands/run.md#genmaster-run-batch-collect) | Fetch the results of a Gemini batch and save them. | No rows | Yes | Yes |
 
-## 6. Export the answers
+## 6. Export the responses
 
-See [Export the answers](../how-to/export.md).
+See [Export the responses](../how-to/export.md).
 
 | Command | What it does | Sends rows, can cost | Changes files | In a script |
 | --- | --- | --- | --- | --- |
-| [`genmaster run export`](../commands/run.md#genmaster-run-export) | Write the answers beside your columns, as a workbook, CSV or JSONL. | No | Yes | Yes |
+| [`genmaster run export`](../commands/run.md#genmaster-run-export) | Write the responses beside your columns, as a workbook, CSV or JSONL. | No | Yes | Yes |
 
 ## Compare recipes on a sample
 

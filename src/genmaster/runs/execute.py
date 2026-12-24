@@ -1627,7 +1627,7 @@ def _provider_outcome_failure(
             "request",
             "failed_request",
             f"Provider returned an unsupported result mode ({description}); GenMaster "
-            "consumes one completed text answer per row and cannot execute tool calls or "
+            "consumes one completed text response per row and cannot execute tool calls or "
             "non-text results.",
             False,
         )
@@ -1641,7 +1641,7 @@ def _provider_outcome_failure(
     structured_remedy = (
         " Resume the job with `genmaster run resume`, skip it with `genmaster run skip`, "
         "or correct the recipe and create a new run. "
-        "A structured result requires a validated export payload."
+        "Structured output requires a validated export payload."
     )
     if provider_outcome.kind is OutcomeKind.INCOMPLETE:
         return (
@@ -1666,7 +1666,7 @@ def _provider_outcome_failure(
                 structured_remedy
                 if structured_output
                 else " Accept it with `genmaster run accept` and a reason only if "
-                "the refusal is the answer you want."
+                "the refusal is the response you want."
             ),
             None,
         )

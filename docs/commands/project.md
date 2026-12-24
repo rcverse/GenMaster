@@ -180,7 +180,7 @@ Deletes a project's runs and comparisons, and every answer in them.
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No. | No. | Deletes the `runs/` and `compare/` folders, with every answer in them. | Yes. |
+| No. | No. | Deletes the `runs/` and `compare/` folders, with every response in them. | Yes. |
 
 ```text
 genmaster project reset PROJECT [OPTIONS]
@@ -225,7 +225,7 @@ Deletes a whole project, with its data, recipes, key and answers.
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No. | No. | Deletes the project folder, with its data, recipes, key and answers. | Yes. |
+| No. | No. | Deletes the project folder, with its data, recipes, key and responses. | Yes. |
 
 ```text
 genmaster project remove PROJECT [OPTIONS]

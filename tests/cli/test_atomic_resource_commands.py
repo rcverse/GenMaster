@@ -414,7 +414,7 @@ def test_recipe_create_sets_the_options_column_and_show_reports_it(tmp_path: Pat
     )
 
     assert result.exit_code == 0, result.stdout
-    assert "Provider options column" in result.stdout
+    assert "Extra settings column" in result.stdout
     assert (
         load_recipe_config(project_root, "options-recipe").input.provider_options_field
         == "request_options"
@@ -535,7 +535,7 @@ def test_recipe_update_rejects_setting_and_clearing_the_same_value(tmp_path: Pat
     )
 
     assert result.exit_code == 1
-    assert "Cannot set and clear provider options field." in result.stdout
+    assert "Cannot set and clear extra settings column." in result.stdout
     assert (
         load_recipe_config(project_root, "options-recipe").input.provider_options_field
         == "request_options"

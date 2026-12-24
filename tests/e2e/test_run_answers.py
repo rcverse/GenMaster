@@ -66,7 +66,7 @@ def test_answers_come_with_their_rows(operator: Operator, screened: Path) -> Non
 def test_the_screen_shows_cards(operator: Operator, screened: Path) -> None:
     shown = operator.ok("run", "inspect", "demo", screened.name, "--answers").output
 
-    assert "3 of 6 rows have an answer" in shown
+    assert "3 of 6 rows have a usable response" in shown
     assert "exclude 2 · include 1" in shown
     lines = [line.rstrip() for line in shown.splitlines()]
     card = lines.index("0002  exclude · Animal study.")
@@ -142,7 +142,7 @@ def test_a_pilot_shows_only_the_rows_it_sent(operator: Operator) -> None:
 
     shown = operator.ok("run", "inspect", "demo", pilot, "--answers").output
 
-    assert "2 of 9 rows have an answer" in shown
+    assert "2 of 9 rows have a usable response" in shown
     assert "0002  " in shown and "0003" not in shown
     assert "7 rows have not been sent yet" in shown
     assert len(_answers(operator, pilot)["rows"]) == 9
@@ -165,7 +165,7 @@ def test_a_sample_run_and_an_earlier_answer(operator: Operator) -> None:
     row = _answers(operator, run.name)["rows"][0]
     assert row["earlier_answer"] is True and row["answer"] is not None
     shown = operator.ok("run", "inspect", "demo", run.name, "--answers").output
-    assert "answer from before a failed rerun" in shown
+    assert "response from before a failed rerun" in shown
 
 
 def test_inspection_without_the_option_prints_no_answers(

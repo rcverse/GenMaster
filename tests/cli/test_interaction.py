@@ -303,9 +303,9 @@ def test_choose_csv_fields_uses_three_examples_without_shortcut_noise(
     )
 
     assert result == ["name", "price"]
-    assert captured["message"] == "Choose CSV fields for each prompt"
+    assert captured["message"] == "Choose the columns to send"
     assert captured["min_count"] == 1
-    assert captured["instruction"] == "\nSpace selects fields. Enter accepts."
+    assert captured["instruction"] == "\nSpace selects columns. Enter accepts."
     assert [choice.value for choice in captured["choices"]] == ["name", "price", "category"]
     assert [choice.enabled for choice in captured["choices"]] == [False, False, False]
     assert captured["choices"][0].description == "Lamp | Desk | Bottle | ..."
@@ -408,7 +408,7 @@ def test_choose_recipes_uses_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     result = interaction.choose_recipes(["concise", "detailed"], ["concise"])
 
     assert result == ["concise"]
-    assert captured["message"] == "Choose prompt recipes"
+    assert captured["message"] == "Choose recipes"
     assert captured["min_count"] == 1
     assert [choice.enabled for choice in captured["choices"]] == [True, False]
 

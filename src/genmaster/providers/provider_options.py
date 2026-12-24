@@ -41,9 +41,9 @@ def ensure_row_options_supported(
     if api_format not in ROW_OPTIONS_API_FORMATS:
         supported = ", ".join(sorted(ROW_OPTIONS_API_FORMATS))
         raise GenerationConfigError(
-            f"The {api_format} API format has no provider extras surface, so "
+            f"The {api_format} API format has no place for extra settings, so "
             f"input.provider_options_field {provider_options_field!r} cannot be used with "
-            f"it. Clear the field, or switch the recipe's api_format to {supported} "
+            f"it. Clear that setting, or switch the recipe's api_format to {supported} "
             "and create a new run."
         )
 
@@ -58,9 +58,9 @@ def ensure_batch_provider_options_supported(
     if provider_options_field is None:
         return
     raise GenerationConfigError(
-        "Batch runs cannot carry per-row provider options: input.provider_options_field "
+        "Batch runs cannot carry extra settings per row: input.provider_options_field "
         f"{provider_options_field!r} is configured, and the gemini batch wire shape has "
-        "no extras surface. Clear the field, or run synchronously instead: "
+        "no place for them. Clear that setting, or run synchronously instead: "
         f"{remedy_command}."
     )
 
@@ -97,7 +97,7 @@ def validate_recipe_provider_options(
         available = ", ".join(headers) if headers else "-"
         raise GenerationConfigError(
             _with_remedy(
-                f"Provider options column {provider_options_field!r} is missing from the "
+                f"Extra settings column {provider_options_field!r} is missing from the "
                 f"source CSV. Available headers: {available}. Add that column to the CSV, "
                 "or clear input.provider_options_field in the recipe.",
                 remedy,
@@ -149,8 +149,8 @@ def merge_row_provider_options(
         )
     except GenerationConfigError as error:
         raise RowOptionsError(
-            f"Provider options column {provider_options_field!r} merged over the recipe's "
-            f"generation.extra_body produced extras the {generation.api_format} adapter "
+            f"Extra settings column {provider_options_field!r} merged over the recipe's "
+            f"generation.extra_body produced extra settings the {generation.api_format} adapter "
             f"cannot send: {error} The row cell and the recipe defaults are merged before "
             "validation, so the offending key can come from either one. Correct the CSV "
             "cell or the recipe defaults and create a new run."
@@ -163,14 +163,14 @@ def _parse_options_cell(cell: str, *, column: str) -> dict[str, Any]:
         parsed = json.loads(cell, parse_constant=_reject_non_finite_token)
     except json.JSONDecodeError as error:
         raise RowOptionsError(
-            f"Provider options column {column!r} must hold a JSON object. This row's cell "
+            f"Extra settings column {column!r} must hold a JSON object. This row's cell "
             f"is not valid JSON ({error.msg} at line {error.lineno} column {error.colno}). "
             "Correct the source cell and create a new run: this run reads its frozen row, "
             "so it would fail the same way again."
         ) from error
     except ValueError as error:
         raise RowOptionsError(
-            f"Provider options column {column!r} must hold a JSON object with finite "
+            f"Extra settings column {column!r} must hold a JSON object with finite "
             f"numbers. {error} Correct the source cell and create a new run."
         ) from error
 
@@ -179,7 +179,7 @@ def _parse_options_cell(cell: str, *, column: str) -> dict[str, Any]:
     _reject_non_finite_numbers(parsed, column=column)
     if not isinstance(parsed, dict):
         raise RowOptionsError(
-            f"Provider options column {column!r} must hold a JSON object, but this row's "
+            f"Extra settings column {column!r} must hold a JSON object, but this row's "
             f"cell holds a JSON {_json_value_kind(parsed)}. Wrap the value in an object, or "
             "leave the cell blank to use the recipe's generation.extra_body unchanged, and "
             "create a new run."
@@ -212,7 +212,7 @@ def _reject_non_finite_numbers(value: Any, *, column: str) -> None:
 
 def _non_finite_message(column: str) -> str:
     return (
-        f"Provider options column {column!r} must hold a JSON object with finite numbers, "
+        f"Extra settings column {column!r} must hold a JSON object with finite numbers, "
         "but this row's cell contains a non-finite JSON number. Correct the source cell and "
         "create a new run."
     )

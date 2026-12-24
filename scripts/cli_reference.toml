@@ -31,7 +31,7 @@ commands = ["project configure"]
 
 [[steps]]
 name = "4. Try a few rows"
-about = "Preview, approve, then read the answers. See [Try a few rows](../how-to/try.md)."
+about = "Preview, approve, then read the responses. See [Try a few rows](../how-to/try.md)."
 commands = ["run start", "run apply", "run inspect", "run label", "run status", "run list", "run one-shot"]
 
 [[steps]]
@@ -40,8 +40,8 @@ about = "Send what is left, stop safely, and settle rows that failed. See [Run t
 commands = ["run resume", "run stop", "run resolve", "run accept", "run skip", "run batch-collect"]
 
 [[steps]]
-name = "6. Export the answers"
-about = "See [Export the answers](../how-to/export.md)."
+name = "6. Export the responses"
+about = "See [Export the responses](../how-to/export.md)."
 commands = ["run export"]
 
 [[steps]]
@@ -90,11 +90,11 @@ example = "genmaster run status review screening"
 does = "Fetch the results of a Gemini batch and save them."
 sends = "No rows. It asks Google for the results and to delete the uploaded input files."
 cost = "No, the batch was paid for when it was sent."
-writes = "The answers, into the run."
+writes = "The responses, into the run."
 example = "genmaster run batch-collect review RUN --wait"
 
 [commands."run inspect"]
-does = "Read a run's answers, or every attempt of one row."
+does = "Read a run's responses, or every attempt of one row."
 sends = "No."
 cost = "No."
 writes = "Nothing."
@@ -108,11 +108,11 @@ writes = "New attempts, into the same run. With `--dry-run`, only a saved previe
 example = "genmaster run resume review screening --scope pending --dry-run"
 
 [commands."run accept"]
-does = "Choose which attempt is a row's answer."
+does = "Choose which attempt gives a row's response."
 sends = "No."
 cost = "No."
 writes = "Your choice and reason, into the run."
-example = "genmaster run accept review screening 0004 attempt_001 --reason \"First answer matches\""
+example = "genmaster run accept review screening 0004 attempt_001 --reason \"First response matches\""
 
 [commands."run skip"]
 does = "Leave a row out of the run and its export."
@@ -122,7 +122,7 @@ writes = "Your choice and reason, into the run."
 example = "genmaster run skip review screening JOB --reason \"Duplicate paper\""
 
 [commands."run export"]
-does = "Write the answers beside your columns, as a workbook, CSV or JSONL."
+does = "Write the responses beside your columns, as a workbook, CSV or JSONL."
 sends = "No."
 cost = "No."
 writes = "A new file in the run's `exports/` folder. With `--save-override`, also the column choices, into the run."
@@ -136,10 +136,10 @@ writes = "The label, into the run."
 example = "genmaster run label review RUN screening"
 
 [commands."run stop"]
-does = "Stop a run that another terminal is sending, without losing answers."
+does = "Stop a run that another terminal is sending, without losing responses."
 sends = "No."
 cost = "No."
-writes = "A short-lived request to stop. The terminal that is sending saves the answers."
+writes = "A short-lived request to stop. The terminal that is sending saves the responses."
 example = "genmaster run stop review screening"
 
 [commands."run resolve"]
@@ -211,14 +211,14 @@ example = "genmaster project update review --default-recipe v2"
 does = "Delete a project's runs and comparisons, after approval."
 sends = "No."
 cost = "No."
-writes = "Deletes the `runs/` and `compare/` folders, with every answer in them."
+writes = "Deletes the `runs/` and `compare/` folders, with every response in them."
 example = "genmaster project reset review"
 
 [commands."project remove"]
 does = "Delete a whole project, after approval."
 sends = "No."
 cost = "No."
-writes = "Deletes the project folder, with its data, recipes, key and answers."
+writes = "Deletes the project folder, with its data, recipes, key and responses."
 example = "genmaster project remove review"
 
 [commands."project configure"]
@@ -315,7 +315,7 @@ example = """genmaster sample compare review --run v1-sample-20261223-175948-863
 [notes]
 "--scope" = "No scope selects failed rows only. Name them with `--job`. See [What a resume selects](statuses.md#what-a-resume-selects)."
 "--job" = "To send only failed rows again, repeat it for each one. See [Deal with failed rows](../how-to/failures.md#send-the-failed-rows-again)."
-"--retry-count" = "It does not repeat a timeout, or an answer that is wrong or fails your schema. See [Automatic retries](statuses.md#automatic-retries)."
+"--retry-count" = "It does not repeat a timeout, or a response that is wrong or fails your schema. See [Automatic retries](statuses.md#automatic-retries)."
 "--yes" = "On a command that sends rows, it is your approval to send them and pay. Without a saved preview, running the command twice pays twice. See [Try a few rows](../how-to/try.md#approve)."
 "--rerun-resolved" = "Every row it adds is sent and may be charged for again."
 "--max-output-tokens" = "The setting in `recipe.yaml` is `generation.max_output_tokens`. See [Settings by API format](settings.md#settings-by-api-format)."

@@ -171,7 +171,7 @@ def test_guided_create_passes_schema_mode_and_gates_strict(
             return "openai-responses"
         if message == "Schema mode":
             return schema_mode
-        if message == "Per-row provider options column (openai formats only)":
+        if message == "Extra settings column (openai formats only)":
             return ""
         return kwargs.get("default") if kwargs.get("default") is not None else values[0]
 
@@ -179,7 +179,7 @@ def test_guided_create_passes_schema_mode_and_gates_strict(
         confirm_calls.append(message)
         return message in {
             "Customize generation settings?",
-            "Structured JSON output?",
+            "Structured output?",
             "Save this recipe?",
             "Request strict schema enforcement?",
         }
