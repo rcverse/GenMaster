@@ -155,10 +155,10 @@ attempt:
 jq -c 'select(.job_id=="0005") | {attempt_id, event, data}' events.jsonl
 ```
 
-An attempt whose model sent something back is possibly billed. So is one that was dispatched and has no
-clear result, as after a crash, a timeout or a server error. A request that was never sent is not,
-and nor is one the provider declined with a 4xx response other than 408, 409 or 425. [Statuses and
-retries](statuses.md#outcomes) lists each case.
+An attempt is possibly billed when the model sent something back, or when the request was dispatched
+and has no clear result, as after a crash, a timeout or a server error. A request that was never sent
+is not, and nor is one the provider declined with a 4xx response other than 408, 409 or 425.
+[Statuses and retries](statuses.md#outcomes) lists each case.
 
 ### One row from start to finish
 

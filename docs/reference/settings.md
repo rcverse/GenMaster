@@ -146,7 +146,7 @@ Extra settings are the request fields in `generation.extra_body`. GenMaster chec
 save the recipe, and again for each row's [own extra settings](../how-to/per-row.md). "yes" means
 the format refuses the field.
 
-| Extra | gemini | openai-responses | openai-chat | Allowed when |
+| Extra setting | gemini | openai-responses | openai-chat | Allowed when |
 |---|---|---|---|---|
 | `extra_headers` | yes | yes | yes | |
 | `extra_query` | yes | yes | yes | |

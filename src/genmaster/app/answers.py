@@ -34,6 +34,8 @@ class AnsweredRow:
     earlier_answer: bool = False
     # The columns the request was made from, files by name.
     sent: dict[str, str] = field(default_factory=dict)
+    # The user accepted this answer although its attempt failed the check.
+    accepted_after_failed_check: bool = field(default=False, metadata={"screen_only": True})
 
 
 @dataclass(frozen=True)
@@ -118,6 +120,7 @@ def _answered_rows(run_root: Path) -> list[AnsweredRow]:
                 unusable_answer=unusable,
                 last_error=job.last_error,
                 earlier_answer=job.job_id in earlier,
+                accepted_after_failed_check=answer is not None and job.override_active,
                 sent={
                     **{name: row.get(name, "") for name in columns[config.recipe.name]},
                     **{name: Path(row.get(name, "")).name for name in attached},

@@ -23,7 +23,7 @@ $ genmaster run export review screening
 `screening` is the run's label. You can also give the full run name. The file goes into the run's
 `exports` folder, and you cannot choose another place. Each export makes a new file.
 
-Check two lines: `Partial` says whether rows were left out for want of a usable response, and
+Check two lines: `Partial` says whether rows were left out for want of a chosen response, and
 `Rows` counts them by status. Then [join on your ID and count](#join-on-your-id-and-count).
 
 ## Choose the format
@@ -116,8 +116,8 @@ $ genmaster run export review v2-production-20261223-175940
 [...]
 ```
 
-Add `--allow-partial` to export the rows that have a usable response without being asked. Rows
-without a usable response are left out entirely, with no placeholder and no status column.
+Add `--allow-partial` to export the rows that have a chosen response without being asked. Rows
+without a chosen response are left out entirely, with no placeholder and no status column.
 
 [Skipped rows](failures.md#leave-a-row-out) are always left out, and the export is not called
 partial. After skipping one row of a finished run, the export reports:

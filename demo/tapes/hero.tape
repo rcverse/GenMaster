@@ -44,7 +44,7 @@ Enter
 Hide
 Wait+Screen /Which columns/
 Enter
-Wait+Screen /Per-row provider/
+Wait+Screen /Extra settings column/
 Enter
 Wait+Screen /Customize generation/
 Type "y"
@@ -80,6 +80,8 @@ Backspace
 Type "2"
 Enter
 Wait+Screen /Retry count/
+Enter
+Wait+Screen /Seconds to wait/
 Enter
 Wait+Screen /API key environment variable/
 Enter

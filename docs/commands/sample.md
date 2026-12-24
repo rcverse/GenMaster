@@ -203,7 +203,7 @@ workbooks are kept.
 Name at least two runs, in full. They must come from the same project and the same sample set.
 
 The response columns are the top-level properties of the recipe's schema, or `response_text` when
-the recipe has none. A row without a usable response shows `[FAILED_REQUEST]`,
+the recipe has none. A row without a chosen response shows `[FAILED_REQUEST]`,
 `[FAILED_VALIDATION]`, `[PENDING]` or `[SKIPPED]`.
 
 See also: [Compare recipes](../how-to/compare.md), [Statuses and

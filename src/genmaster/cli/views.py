@@ -63,7 +63,7 @@ def render_plan(
     for group in _plan_groups(value):
         target.group(group)
     for request in shown:
-        _render_shown_request(target, request, _customized_roles(value, request.recipe_name))
+        _render_shown_request(target, request)
     target.render()
 
 
@@ -396,40 +396,24 @@ def _skill_versions(installed: str, current: str) -> str:
     return f"version {installed}, and this is {current}"
 
 
-def _customized_roles(plan: object, recipe: str) -> PromptRoles | None:
-    """A customized recipe's two prompt parts; None when the recipe has one prompt."""
-    if isinstance(plan, runs.ResumeRunPlan):
-        mode, roles = plan.prompt_mode.get(recipe), plan.prompt_roles.get(recipe)
-    elif isinstance(plan, (runs.ProductionRunPlan, samples.SampleRunPlan)):
-        item = next(item for item in plan.recipes if item.recipe_name == recipe)
-        mode, roles = item.prompt_mode, item.prompt_roles
-    elif isinstance(plan, runs.WrapperRunPlan):
-        mode, roles = plan.prompt_mode, plan.prompt_roles
-    else:
-        return None
-    return roles if mode == "customized" else None
-
-
 def _from_columns(columns: Sequence[str]) -> str:
     return f"from {format_list(columns)}" if columns else ""
 
 
-def _render_shown_request(
-    screen: HumanScreen, shown: ShownRequest, roles: PromptRoles | None
-) -> None:
+def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
     """The request as the provider will get it, then what stays behind."""
+    parts = shown.part_columns
     passages = []
     if shown.instructions is not None:
-        system = _from_columns(roles.instructions.fields if roles and roles.instructions else [])
-        passages.append(
-            Passage("System prompt" if roles else "Prompt", system, shown.instructions)
-        )
-    if roles:
-        passages.append(Passage("User prompt", _from_columns(roles.user.fields), shown.message))
-    else:
+        system = _from_columns(parts.get("system_instruction", []) if parts else [])
+        prompt = "Prompt" if parts is None else "System prompt"
+        passages.append(Passage(prompt, system, shown.instructions))
+    if parts is None:
         passages.append(Passage("Message", _from_columns(shown.message_columns), shown.message))
+    else:
+        passages.append(Passage("User prompt", _from_columns(parts["template"]), shown.message))
     if shown.schema is not None:
-        in_prompt = "system prompt" if roles else "prompt"
+        in_prompt = "prompt" if parts is None else "system prompt"
         where = in_prompt if shown.schema_mode == "schema-in-prompt" else "request"
         passages.append(
             Passage(
@@ -493,7 +477,7 @@ def _render_answers(screen: HumanScreen, value: answers.RunAnswersView) -> None:
     if value.job_id is not None:
         _render_one_answer(screen, value)
         return
-    accepted = sum(map(_accepted_after_failing, value.rows))
+    accepted = sum(row.accepted_after_failed_check for row in value.rows)
     usable = f"{value.answered_rows - accepted} of {value.row_count} rows have a usable response."
     if accepted:
         verb = "was" if accepted == 1 else "were"
@@ -522,12 +506,6 @@ def _render_answers(screen: HumanScreen, value: answers.RunAnswersView) -> None:
         screen.closing_note(f"{rows} not been sent yet.")
 
 
-def _accepted_after_failing(row: answers.AnsweredRow) -> bool:
-    return (
-        row.answer is not None and row.status == "failed_validation" and not row.earlier_answer
-    )
-
-
 def _answer_card(row: answers.AnsweredRow) -> Card:
     sent = list(row.sent.values()) or list(row.source_row_data.values())[:1]
     lines = [_flat(text) for text in sent[:_CARD_COLUMNS]]
@@ -542,7 +520,7 @@ def _answer_card(row: answers.AnsweredRow) -> Card:
     )
     if row.earlier_answer:
         headline += " (response from before a failed rerun)"
-    elif _accepted_after_failing(row):
+    if row.accepted_after_failed_check:
         headline += " (accepted after a failed check)"
     return Card(row.job_id, headline, lines)
 
@@ -556,9 +534,12 @@ def _render_one_answer(screen: HumanScreen, value: answers.RunAnswersView) -> No
         symbol=SYMBOLS["entity"],
     )
     if row.answer is not None:
-        warning = "From before a failed rerun" if row.earlier_answer else None
-        if _accepted_after_failing(row):
-            warning = f"Accepted after a failed check. {row.last_error or ''}".rstrip()
+        notes = ["Accepted after a failed check."] if row.accepted_after_failed_check else []
+        if row.earlier_answer:
+            notes.append("From before a failed rerun.")
+        elif notes and row.last_error:
+            notes.append(row.last_error)
+        warning = " ".join(notes) or None
         screen.passages(
             "The response",
             [Passage(name, text=_answer_text(item)) for name, item in row.answer.items()],

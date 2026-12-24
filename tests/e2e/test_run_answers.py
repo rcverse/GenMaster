@@ -188,6 +188,44 @@ def test_a_response_accepted_after_a_failed_check_is_not_counted_as_usable(
     assert _answers(operator, run.name)["answered_rows"] == 3
 
 
+def test_an_accepted_response_stays_marked_whatever_came_after(operator: Operator) -> None:
+    """The mark follows the attempt the user chose, not the row's latest status."""
+    cut = {"kind": "ok", "text": "cut short", "finish_reason": "length"}
+    refused = {"kind": "http_error", "status": 400, "message": "refused"}
+    for marker in ("ROW-1", "ROW-2", "ROW-3"):
+        fake_provider.SCRIPT[marker] = cut
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"], ["ROW-3"], ["ROW-4"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo")
+
+    def accept(job: str) -> None:
+        operator.ok("run", "accept", "demo", run.name, job, "attempt_001", "--reason", "Enough")
+
+    def again(job: str, *options: str) -> None:
+        plan = operator.preview("run", "resume", "demo", run.name, "--job", job, *options)
+        operator.ok("run", "apply", "--id", plan, "--yes")
+
+    accept("0001")
+    fake_provider.SCRIPT["ROW-1"] = fake_provider.SCRIPT["ROW-2"] = refused
+    again("0001", "--rerun-resolved")  # accepted, then a rerun failed
+    again("0002")
+    accept("0002")  # a rerun failed, then the first response accepted
+    fake_provider.SCRIPT["ROW-3"] = {"kind": "ok", "text": "whole"}
+    again("0003")
+    accept("0003")  # a rerun passed, and the failed response is preferred
+
+    show = ("run", "inspect", "demo", run.name, "--answers")
+    shown = " ".join(operator.ok(*show).output.split())
+    assert "1 of 4 rows have a usable response. 3 more were accepted after a failed check." in shown
+    assert shown.count("accepted after a failed check)") == 3
+    assert "Accepted after a failed check" in operator.ok(*show, "--job", "0003").output
+    assert _answers(operator, run.name)["answered_rows"] == 4
+    assert set(_answers(operator, run.name)["rows"][0]) == {
+        "job_id", "recipe_name", "status", "source_row_data", "answer", "unusable_answer",
+        "last_error", "earlier_answer", "sent",
+    }
+
+
 def test_inspection_without_the_option_prints_no_answers(
     operator: Operator, screened: Path
 ) -> None:

@@ -72,9 +72,9 @@ a response it already has, see [`run accept`](../commands/run.md#genmaster-run-a
 | State | Meaning | Next action |
 |---|---|---|
 | `running` | Another command is sending rows of this run. | `wait` |
-| `complete` | Every job is completed, skipped, or failed with a usable chosen response. | `export` |
+| `complete` | Every job is completed, skipped, or failed with a chosen response. | `export` |
 | `incomplete` | No failures, but some jobs are pending. | `resume` |
-| `needs_resolution` | At least one failed job has no usable response. | `resolve` |
+| `needs_resolution` | At least one failed job has no chosen response. | `resolve` |
 
 After you accept a failed response, the job keeps its failed status, and so does a completed job
 whose rerun failed. Both have a chosen response, so neither keeps the run from being `complete`.
@@ -88,7 +88,7 @@ A sample run has a next action only while it is running.
 | `wait` | Let the command that is sending finish. |
 | `export` | [Export the responses](../how-to/export.md). |
 | `resume` | Preview [`run resume`](../commands/run.md#genmaster-run-resume) to send the rest. |
-| `resolve` | Deal with the rows without a usable response, with [`run resolve`](../commands/run.md#genmaster-run-resolve) or the commands it guides. |
+| `resolve` | Deal with the rows without a chosen response, with [`run resolve`](../commands/run.md#genmaster-run-resolve) or the commands it guides. |
 | `batch-collect` | Run [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect). |
 
 ## Batch states

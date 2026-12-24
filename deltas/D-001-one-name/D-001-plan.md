@@ -34,3 +34,9 @@
   views, `prompts.py`, option help, `docs/`, `send.md`, their tests, `site/data/` · check: new tests for
   the accepted response and the shown request, and every message the error index lists found in the
   program — red on each fault the review showed
+- [x] T7 repair what the second review found: the accepted mark follows the attempt the user chose, a
+  shown request carries its own prompt parts, and the docs say "chosen" where accepted responses count
+  — serves A3, A4, A7, A10, A12 · respects Decision 5 · boundary: the human views, the facts the app
+  hands them, one export message, `docs/`, `demo/tapes/` · check: new tests for three orders of
+  accepting and rerunning, and for a recipe folder copied by hand, each also holding the JSON field
+  names — red on both faults

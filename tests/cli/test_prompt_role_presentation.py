@@ -88,6 +88,27 @@ def test_a_shown_request_names_each_prompt_part_and_its_own_columns(tmp_path, ki
     assert 'User prompt from title' in request
 
 
+def test_a_recipe_folder_copied_by_hand_still_shows_its_request(tmp_path):
+    import shutil
+
+    from typer.testing import CliRunner
+
+    from genmaster.cli.app import app
+
+    root, _, _, _ = create(tmp_path)
+    shutil.copytree(root / 'recipes/two', root / 'recipes/copy')  # its recipe.yaml still says two
+    args = ['run', 'start', 'demo', '--recipe', 'copy', '--dry-run', '--show-row', '1']
+    shown = CliRunner().invoke(app, ['--workspace', str(tmp_path / 'genmaster'), *args],
+                               env={'COLUMNS': '200', 'TERM': 'dumb'})
+    assert shown.exit_code == 0, shown.output
+    assert 'User prompt from title' in ' '.join(shown.stdout.split())
+    [request] = plan(invoke(tmp_path, *args))['shown_requests']
+    assert set(request) == {
+        'row', 'source_row', 'row_count', 'recipe_name', 'instructions', 'message',
+        'message_columns', 'files', 'schema', 'schema_mode', 'blank_columns', 'columns_not_sent',
+        'row_options', 'problem', 'source_row_data'}
+
+
 def test_user_only_and_default_without_suffix_have_explicit_role_shape(tmp_path):
     root, source, _, user = create(tmp_path)
     forecast = plan(invoke(tmp_path, 'run', 'one-shot', '--data', str(source),

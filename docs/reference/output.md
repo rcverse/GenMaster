@@ -184,7 +184,7 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `provider_report` | `run inspect --job`, each attempt | What the provider said about the call, such as the model and token use. |
 | `provider_mismatches` | `run inspect --job`, each attempt | Where the provider's report differs from what was asked, such as another model. |
 | `row_count` | `run inspect --answers` | Rows in the run. |
-| `answered_rows` | `run inspect --answers` | Rows with a usable response. |
+| `answered_rows` | `run inspect --answers` | Rows with a chosen response, accepted ones included. |
 | `tallies` | `run inspect --answers` | For a response column with few values, how often each occurs. |
 | `rows` | `run inspect --answers` | The rows. Each has `job_id`, `status`, `source_row_data`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
 | `job_id` | `run inspect --answers` (each row), `run accept`, `run skip` | The row's job number. |

@@ -122,7 +122,7 @@ If the responses are good, [run the rest](run.md).
 ## If the responses are wrong
 
 A response can pass every check and still be wrong. Then the prompt needs to change. Save it
-as a new file and put them in a copy of the recipe:
+as a new file and put it in a copy of the recipe:
 
 ```bash
 genmaster recipe duplicate review v2 v3

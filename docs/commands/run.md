@@ -135,7 +135,7 @@ of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
 sent, with the start of each column the recipe uses. Add `--job` for one row and its response in
-full. A row without a usable response shows its status, and with `--job` the text that came back.
+full. A row without a chosen response shows its status, and with `--job` the text that came back.
 
 It reads production and sample runs.
 
@@ -463,7 +463,7 @@ genmaster run export review screening
 
 <!-- /cli -->
 
-**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no usable
+**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no chosen
 response, it asks at a terminal whether to export the ones that do. A script has to add
 `--allow-partial`.
 
