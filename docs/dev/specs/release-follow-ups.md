@@ -1,12 +1,23 @@
 # Release follow-ups
 
-Status: open items from the 0.1.0 and 0.2.0 releases, both published on 2026-12-14. Each
-item needs its own approval. Releases go through the `/release` project skill and
-`.github/workflows/release.yml`, which publishes through PyPI trusted publishing. 0.2.0 was the
-first release through that workflow: installed from PyPI into a fresh Python 3.12 environment,
-it printed `0.2.0`, its skill reported `genmaster-version: "0.2.0"`, and both files' SHA-256
-matched the GitHub Release assets. The release plan, the 2026-12-06 release audit and the
-0.1.0 verification record are in git history (`git log --diff-filter=D --name-only -- docs/`).
+Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, and 0.3.0 on 2026-12-24.
+Each item needs its own approval. Releases go through the `/release` project skill and
+`.github/workflows/release.yml`, which publishes through PyPI trusted publishing. 0.3.0 was installed
+from PyPI into a fresh Python 3.12 environment: it printed `0.3.0`, its skill reported
+`genmaster-version: "0.3.0"`, a preview ran without sending anything, and both files' SHA-256 matched
+the GitHub Release assets. Earlier plans and verification records are in git history
+(`git log --diff-filter=D --name-only -- docs/`).
+
+## Found during the 0.3.0 work
+
+- **No live provider call.** Everything new in 0.3.0 was checked against local stand-ins. A changed
+  waiting time, a batch that Google refuses and a batch that Google no longer has were not tried live.
+- **The default model is a generation old.** On 2026-12-24 Google's model page listed
+  `gemini-3.8-flash` as stable and called it the previous generation. Choosing another default is a
+  product decision.
+- **Merging publishes the site before the package.** The site went live when the pull request was
+  merged, and the package followed after the release run and the owner's approval. Until then the docs
+  describe a version nobody can install.
 
 ## Found during the 0.2.0 work
 
