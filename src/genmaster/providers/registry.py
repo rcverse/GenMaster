@@ -67,6 +67,14 @@ def resolve_generation_endpoint(
     )
 
 
+def check_endpoint(generation: RecipeGenerationConfig) -> None:
+    """Refuse an address a frozen run may not send to any more."""
+
+    contract = FORMATS.get(generation.api_format)
+    if contract is not None:
+        validate_endpoint_rules(generation, contract)
+
+
 def validate_configuration(
     generation: RecipeGenerationConfig,
     *,

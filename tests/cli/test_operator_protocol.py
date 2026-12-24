@@ -3,62 +3,47 @@
 import re
 from pathlib import Path
 
-import pytest
-
 from genmaster.cli.jsonl import to_json_value
 from genmaster.cli.results import DryRunResult, ExecutionCancelledResult
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("document", ["docs/cli-reference.md"])
-def test_phase9_docs_describe_saved_apply_inspection_and_cleanup(document):
-    text = re.sub(r"\s+", " ", (ROOT / document).read_text())
-    assert (
-        "Plans, dry runs, and inspect use local artifacts only, without provider clients or writes."
-        not in text
-    )
-    for phrase in [
-        "run apply --id",
-        "plans/ID.jsonl",
-        "plan_id",
-        "run.apply",
-        "--yes",
-        "dispatch_contract_current",
-        "attempt retry",
-        "pre-publication",
-        "forced termination",
-        "consumption evidence",
-    ]:
-        assert phrase in text
+def _flat(relative: str) -> str:
+    return re.sub(r"\s+", " ", (ROOT / relative).read_text())
 
 
-@pytest.mark.parametrize("document", ["docs/cli-reference.md"])
-def test_protocol_docs_distinguish_cli_terminal_variants(document):
-    text = re.sub(r"\s+", " ", (ROOT / document).read_text())
+def test_docs_describe_saved_previews_and_their_single_use():
+    command = _flat("docs/commands/run.md")
+    assert "An ID works once" in command
+    assert "`--yes` without a saved preview has no protection against running twice" in command
+    files = _flat("docs/reference/files.md")
+    assert "`plans/ID.jsonl`" in files
+    assert "`previewed`" in files and "`applied`" in files
+    assert "`plan_id`" in _flat("docs/reference/output.md")
+
+
+def test_output_reference_names_the_unexecuted_result_fields():
+    text = _flat("docs/reference/output.md")
     for result in [DryRunResult(), ExecutionCancelledResult()]:
         for field, value in to_json_value(result).items():
-            assert f"data.{field}={str(value).lower()}" in text
-    assert "run-result records" in text
-    assert "preceding `plan` record" in text
+            assert f'`"{field}": {str(value).lower()}`' in text
 
 
-@pytest.mark.parametrize("document", ["docs/cli-reference.md"])
-def test_protocol_docs_distinguish_all_row_preparation_failure(document):
-    text = re.sub(r"\s+", " ", (ROOT / document).read_text()).lower()
-    assert "all rows" in text
-    assert "no batch state" in text
-    assert "failed_request" in text
+def test_batch_page_covers_rows_that_cannot_be_prepared():
+    text = _flat("docs/how-to/batch.md")
+    assert "becomes `failed_request` and is left out of the batch" in text
+    assert "If no row can be prepared, the command fails and no batch is made" in text
 
 
-@pytest.mark.parametrize("document", ["docs/cli-reference.md"])
-def test_phase7_docs_use_batch_collect_for_retrieval(document):
-    text = re.sub(r"\s+", " ", (ROOT / document).read_text())
+def test_batch_page_uses_batch_collect_and_never_promises_a_resubmission():
+    text = _flat("docs/how-to/batch.md")
     assert "run batch-collect" in text
     assert "run status --wait" not in text
     assert "run status PROJECT RUN --wait" not in text
     assert "48 hours" in text
-    assert "submission ID" in text
+    assert "GenMaster never submits it again on its own" in text
+    assert "that does not prove none exists" in text
 
 
 SKILL = ROOT / "src/genmaster/skills/genmaster"
@@ -72,53 +57,20 @@ def test_operator_protocol_requires_data_sending_consent():
     assert "confirms" in text
 
 
-@pytest.mark.parametrize("document", ["docs/cli-reference.md"])
-def test_phase7_adjudication_documents_legacy_adoption_and_reconciliation(document):
-    text = re.sub(r"\s+", " ", (ROOT / document).read_text())
-    assert "Legacy" in text
-    assert "pre-release GenMaster" in text
-    assert "SDK create retries are disabled" in text
-    assert "at least one reconciliation pass completed successfully" in text
-    assert "not proof of a provider network read" in text
-
-
-@pytest.mark.parametrize("document", ["docs/cli-reference.md"])
-def test_phase8_docs_describe_confirmation_operating_and_export_contract(document):
-    text = re.sub(r"\s+", " ", (ROOT / document).read_text())
-    for phrase in [
-        "run apply --id",
-        "run stop",
-        "--watch",
-        "--section api-key",
-        "observed_at",
-        "first Ctrl-C",
-        "second Ctrl-C",
-        "plans/ID.jsonl",
-        "csv",
-        "jsonl",
-    ]:
-        assert phrase in text
-    assert "attachment bytes remain live" in text.lower()
-    assert "Routes are `plan`, `yes`, and `interactive`" in text
-
-
-@pytest.mark.parametrize("document", ["docs/cli-reference.md"])
-def test_stop_docs_describe_a_request_that_needs_no_process_inspection(document):
-    text = re.sub(r"\s+", " ", (ROOT / document).read_text())
-    assert "needs neither process inspection nor permission to signal" in text
-    assert "A request names one owner" in text
-    assert "liveness does not depend on it" in text
-    # The signal-based caveat no longer describes how stop works.
-    assert "between the final check and the signal" not in text
+def test_docs_describe_watching_stopping_and_live_attachments():
+    run_page = _flat("docs/how-to/run.md")
+    for phrase in ["run apply --id", "run stop", "--watch", "Ctrl-C once", "Ctrl-C twice"]:
+        assert phrase in run_page, phrase
+    assert "attached files are read when they are sent" in _flat("docs/commands/run.md")
+    assert "`observed_at`" in _flat("docs/reference/output.md")
+    assert "--section api-key" in _flat("docs/how-to/provider.md")
 
 
 def test_per_row_recipe_column_is_documented():
-    guide = re.sub(r"\s+", " ", (ROOT / "docs/guide.md").read_text())
-    reference = re.sub(r"\s+", " ", (ROOT / "docs/cli-reference.md").read_text())
-    assert "docs/cli-reference.md#per-row-recipes" in guide
-    assert "### Per-row recipes" in reference
-    assert "project update papers --default-recipe summary --recipe-field recipe" in reference
-    assert "Sample runs ignore the column" in reference
+    page = _flat("docs/how-to/per-row.md")
+    assert "project update mixed --default-recipe summary --recipe-field recipe" in page
+    assert "[sample run](compare.md) ignores the column" in page
+    assert "how-to/per-row.md" in _flat("docs/cli-reference.md")
 
 
 def test_agent_protocol_links_contracts_and_retains_explicit_permissions():
@@ -162,8 +114,9 @@ def test_for_agents_points_to_the_packaged_skill():
         "Read https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md "
         "and help me install and set up GenMaster."
     )
-    guide = (ROOT / "docs/guide.md").read_text()
-    assert skill_path in guide and "onboarding" in guide
+    agent_page = _flat("docs/how-to/agent.md")
+    assert skill_path in agent_page
+    assert coding_agent.split("```text ")[1].split(" ```")[0] in agent_page
     agents = re.sub(r"\s+", " ", (ROOT / "AGENTS.md").read_text())
     assert "src/genmaster/skills/genmaster/" in agents
     llms = re.sub(r"\s+", " ", (ROOT / "llms.txt").read_text())
@@ -186,15 +139,13 @@ def test_for_agents_fit_check_names_the_skills_limits():
 
 
 def test_skill_command_contract_is_documented():
-    reference = re.sub(r"\s+", " ", (ROOT / "docs/cli-reference.md").read_text())
-    guide = re.sub(r"\s+", " ", (ROOT / "docs/guide.md").read_text())
-    assert "genmaster skill [--print] [--agent claude|agents] [--force] [--dry-run] [--yes]" in (
-        reference
-    )
-    assert "## Agent skill" in reference
+    page = _flat("docs/commands/workspace.md")
+    index = _flat("docs/cli-reference.md")
+    # The options themselves are generated from the CLI and checked in tests/docs.
     for phrase in ["~/.agents/skills/genmaster", "~/.claude/skills/genmaster", "`create`",
                    "`current`", "`would_replace`", "`force_required`", "`package_path`",
-                   "before any write"]:
-        assert phrase in reference, phrase
-    assert "genmaster skill --print" in guide
-    assert "docs/cli-reference.md#agent-skill" in guide
+                   "refuses before writing anything"]:
+        assert phrase in page, phrase
+    assert "## Agent skill" in (ROOT / "docs/cli-reference.md").read_text()
+    assert "genmaster skill --print" in index
+    assert "genmaster skill --print" in _flat("docs/how-to/agent.md")

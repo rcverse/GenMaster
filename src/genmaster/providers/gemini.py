@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import time
 from collections.abc import Mapping
 from enum import Enum
@@ -496,6 +497,7 @@ class GeminiConnector:
     """Official Gemini connector backed by the Google GenAI SDK."""
 
     api_format = "gemini"
+    # For uploads and batch calls; an answer waits for the recipe's timeout_seconds.
     SDK_TIMEOUT_MILLISECONDS = 120_000
 
     def __init__(
@@ -592,7 +594,9 @@ class GeminiConnector:
             if uploaded_files:
                 create_kwargs["input"] = _interaction_input(prepared, uploaded_files)
 
-            response = client.interactions.create(**create_kwargs)
+            response = client.interactions.create(
+                **create_kwargs, timeout=self.generation.timeout_seconds
+            )
         except (
             ProviderAmbiguousError,
             ProviderTransientError,
@@ -1213,4 +1217,6 @@ def _classify_gemini_error(
 
 def _safe_gemini_error_message(error: object, *, secret: str | None) -> str:
     secrets = (secret,) if secret else ()
-    return redact_sensitive_text(str(error), secrets=secrets)
+    # The SDK's timeout message goes on to advise a setting of its own client.
+    text = re.sub(r"(Request timed out\.) This is a client-side timeout\..*", r"\1", str(error))
+    return redact_sensitive_text(text, secrets=secrets)

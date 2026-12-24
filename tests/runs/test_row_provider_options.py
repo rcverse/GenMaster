@@ -114,7 +114,6 @@ def _request_for(run_root: Path, job_id: str):
     config = RecipeConfig.model_validate(read_yaml_file(paths.config_file))
     return (
         build_provider_request(
-            paths=paths,
             config=config,
             manifest=load_job_manifest(paths, job_id),
             context=load_run_request_context(paths, config),

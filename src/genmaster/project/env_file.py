@@ -7,11 +7,14 @@ and comments byte-identical. The key value is never logged by these helpers.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 
 def write_project_env_key(env_path: Path, *, var_name: str, value: str) -> None:
-    """Store ``var_name=value`` in the project .env, replacing any existing line.
+    """Store ``var_name=value`` in the project .env as its only line for that variable.
+
+    The reader takes the last line for a variable, so an older one must not follow.
 
     Creates the file with mode 0o600 when missing; an existing file's mode is
     left alone. Blank values are refused.
@@ -31,8 +34,9 @@ def write_project_env_key(env_path: Path, *, var_name: str, value: str) -> None:
     replaced = False
     output: list[str] = []
     for line in lines:
-        if not replaced and _is_var_line(line, var_name):
-            output.append(new_line)
+        if _is_var_line(line, var_name):
+            if not replaced:
+                output.append(("export " if line.split()[0] == "export" else "") + new_line)
             replaced = True
         else:
             output.append(line)
@@ -44,7 +48,7 @@ def write_project_env_key(env_path: Path, *, var_name: str, value: str) -> None:
 
 
 def remove_project_env_key(env_path: Path, *, var_name: str) -> bool:
-    """Remove the ``var_name=`` line from the project .env; never removes the file.
+    """Remove every line that sets ``var_name`` from the project .env; never removes the file.
 
     Returns whether a line was removed.
     """
@@ -60,4 +64,5 @@ def remove_project_env_key(env_path: Path, *, var_name: str) -> bool:
 
 
 def _is_var_line(line: str, var_name: str) -> bool:
-    return line.startswith(f"{var_name}=")
+    """Whether this line sets the variable, in any form the .env reader accepts."""
+    return re.match(rf"\s*(?:export\s+)?'?{re.escape(var_name)}'?\s*=", line) is not None

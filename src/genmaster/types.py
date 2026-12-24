@@ -6,6 +6,7 @@ PromptMode = Literal["default", "customized"]
 ApiFormat = Literal["gemini", "openai-responses", "openai-chat"]
 JobStatus = Literal[
     "pending",
+    "sending",
     "completed",
     "failed_request",
     "failed_validation",

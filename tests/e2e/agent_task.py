@@ -241,7 +241,9 @@ def prepare(root: Path, *, wheel: Path | None = None) -> Path:
 def serve(root: Path) -> None:
     spec = json.loads((root / "fixture.json").read_text())
     record = fake_provider._record
-    fake_provider._record = lambda payload: record({**payload, "_received_at": _now()})
+    fake_provider._record = lambda payload, headers=None: record(
+        {**payload, "_received_at": _now()}, headers
+    )
     fake_provider.main(["--port", str(spec["port"]), "--script", str(root / "stub-script.json"),
                         "--record", str(root / "stub-calls.jsonl")])
 

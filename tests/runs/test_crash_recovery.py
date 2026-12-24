@@ -290,5 +290,5 @@ def test_export_recovery_runs_under_lock_and_keeps_dispatch_unknown_unexportable
 
     monkeypatch.setattr(export, "recover_incomplete_attempts", locked_recovery)
     with pytest.raises(PartialExportRequiredError):
-        export.write_export(root)
+        export.write_export(root).path
     assert observed == [True]

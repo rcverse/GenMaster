@@ -68,7 +68,6 @@ def test_build_provider_request_preserves_system_instruction(tmp_path: Path) -> 
     context = load_run_request_context(paths, config)
 
     request = build_provider_request(
-        paths=paths,
         config=config,
         manifest=load_job_manifest(paths, "0001"),
         context=context,
@@ -123,7 +122,7 @@ def test_zero_field_request_preserves_literal_instructions_suffix_and_files(
     context.prepared_prompt_assets["system_instruction"] = "Literal {{title}} {title}."
     context.prepared_prompt_assets["user_suffix"] = suffix
     request = build_provider_request(
-        paths=paths, config=config, manifest=load_job_manifest(paths, "0001"),
+        config=config, manifest=load_job_manifest(paths, "0001"),
         context=context, schema=None,
     )
     assert request.system_instruction == "Literal {{title}} {title}."
@@ -140,7 +139,6 @@ def test_build_provider_request_defaults_to_empty_extras(tmp_path: Path) -> None
     config = RecipeConfig.model_validate(read_yaml_file(paths.config_file))
 
     request = build_provider_request(
-        paths=paths,
         config=config,
         manifest=load_job_manifest(paths, "0001"),
         context=load_run_request_context(paths, config),
@@ -161,14 +159,12 @@ def test_build_provider_request_copies_recipe_extras_for_each_job(tmp_path: Path
     context = load_run_request_context(paths, config)
 
     first = build_provider_request(
-        paths=paths,
         config=config,
         manifest=load_job_manifest(paths, "0001"),
         context=context,
         schema=None,
     )
     second = build_provider_request(
-        paths=paths,
         config=config,
         manifest=load_job_manifest(paths, "0002"),
         context=context,
@@ -193,7 +189,6 @@ def test_build_provider_request_rejects_a_relative_attachment_path(tmp_path: Pat
 
     try:
         build_provider_request(
-            paths=paths,
             config=config,
             manifest=load_job_manifest(paths, "0001"),
             context=context,
@@ -216,11 +211,11 @@ def test_a_blank_attachment_cell_produces_no_file_part(tmp_path: Path) -> None:
     _set_row_cell(run_root, "0001", "attachment", "")
     config = RecipeConfig.model_validate(read_yaml_file(paths.config_file))
 
-    file_parts = build_file_parts(paths, config, load_job_manifest(paths, "0001"))
+    file_parts = build_file_parts(config, load_job_manifest(paths, "0001"))
 
     assert file_parts == []
+    config.input.selected_fields = ["id"]
     request = build_provider_request(
-        paths=paths,
         config=config,
         manifest=load_job_manifest(paths, "0001"),
         context=load_run_request_context(paths, config),
@@ -237,7 +232,7 @@ def test_two_attachment_columns_produce_two_parts_in_column_order(tmp_path: Path
     paths = RunPaths.for_root(run_root)
     config = RecipeConfig.model_validate(read_yaml_file(paths.config_file))
 
-    file_parts = build_file_parts(paths, config, load_job_manifest(paths, "0001"))
+    file_parts = build_file_parts(config, load_job_manifest(paths, "0001"))
 
     assert [part.path for part in file_parts] == [front, back]
     assert [part.display_name for part in file_parts] == ["front.pdf", "back.pdf"]
@@ -253,7 +248,7 @@ def test_a_blank_cell_in_one_attachment_column_skips_only_that_column(tmp_path: 
     paths = RunPaths.for_root(run_root)
     config = RecipeConfig.model_validate(read_yaml_file(paths.config_file))
 
-    file_parts = build_file_parts(paths, config, load_job_manifest(paths, "0001"))
+    file_parts = build_file_parts(config, load_job_manifest(paths, "0001"))
 
     assert [part.path for part in file_parts] == [back]
 
@@ -270,7 +265,7 @@ def test_a_missing_file_in_any_attachment_column_fails_the_row(tmp_path: Path) -
     config = RecipeConfig.model_validate(read_yaml_file(paths.config_file))
 
     with pytest.raises(ValueError, match="Attached source file is missing"):
-        build_file_parts(paths, config, load_job_manifest(paths, "0001"))
+        build_file_parts(config, load_job_manifest(paths, "0001"))
 
 
 def _two_template_request(tmp_path: Path):
@@ -290,7 +285,7 @@ def _two_template_request(tmp_path: Path):
     (assets / 'prompt.txt').write_text('  Read {title}.\n')
     atomic_write_yaml(paths.config_file, config.model_dump(mode='json', by_alias=True))
     context = load_run_request_context(paths, config)
-    request = build_provider_request(paths=paths, config=config,
+    request = build_provider_request(config=config,
         manifest=load_job_manifest(paths, '0001'), context=context, schema=None)
     return root, request
 

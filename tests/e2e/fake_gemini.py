@@ -36,6 +36,8 @@ an upload file-name marker to an initiate-time HTTP error. ``BATCH_CREATE_ERROR`
 rejects batch creation with an HTTP error before creating any provider batch;
 ``BATCH_CREATE_DROP`` creates the batch and then closes the connection without a
 reply, the lost-reply case a client cannot tell from a failed create.
+``BATCH_CREATE_DELAY`` waits that many seconds before creating the batch, so a test can
+interrupt the client in between.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ import re
 import socketserver
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
@@ -102,6 +105,7 @@ BATCH_STATES: list[str] = [
 RESULT_LINE_OVERRIDES: dict[str, str] = {}
 BATCH_CREATE_ERROR: dict[str, Any] | None = None
 BATCH_CREATE_DROP = False
+BATCH_CREATE_DELAY = 0.0
 BATCH_LIST_PAGE_SIZE = 100
 BATCH_LIST_HIDDEN_POLLS = 0
 
@@ -185,6 +189,7 @@ class Handler(BaseHTTPRequestHandler):
                 behaviour = spec
                 break
 
+        time.sleep(behaviour.get("delay", 0))
         if behaviour["kind"] == "http_error":
             self._send_error(
                 behaviour.get("status", 500),
@@ -340,6 +345,7 @@ class Handler(BaseHTTPRequestHandler):
                 BATCH_CREATE_ERROR.get("message", "injected batch create rejection"),
             )
             return
+        time.sleep(BATCH_CREATE_DELAY)
         batch = payload.get("batch", {})
         input_config = batch.get("inputConfig", {})
         with _LOCK:
@@ -556,14 +562,38 @@ def batch_names() -> list[str]:
         return list(_batches)
 
 
+def forget_batches() -> dict[str, dict[str, Any]]:
+    """Answer 404 for every batch created so far; returns them for ``restore_batches``."""
+
+    with _LOCK:
+        forgotten = dict(_batches)
+        _batches.clear()
+        return forgotten
+
+
+def restore_batches(batches: dict[str, dict[str, Any]]) -> None:
+    with _LOCK:
+        _batches.update(batches)
+
+
+def end_batches(state: str) -> None:
+    """Move every batch to one final state."""
+
+    with _LOCK:
+        for batch in _batches.values():
+            batch["states"] = []
+            batch["current"] = state
+
+
 def reset() -> None:
     """Clear scripted behaviours, recorded calls, and all stored state."""
 
     global RECORD_PATH, BATCH_LIST_PAGE_SIZE, BATCH_LIST_HIDDEN_POLLS, BATCH_CREATE_ERROR
-    global BATCH_CREATE_DROP
+    global BATCH_CREATE_DROP, BATCH_CREATE_DELAY
     with _LOCK:
         BATCH_CREATE_ERROR = None
         BATCH_CREATE_DROP = False
+        BATCH_CREATE_DELAY = 0.0
         BATCH_LIST_PAGE_SIZE = 100
         BATCH_LIST_HIDDEN_POLLS = 0
         SCRIPT.clear()

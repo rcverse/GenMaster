@@ -31,7 +31,8 @@
 <body>
 <a class="skip" href="#recipe">Skip to how it works</a>
 <header class="nav"><a class="mark" href="#" aria-label="GenMaster">{{WORDMARK}}</a>
-<nav aria-label="On this page"><a href="#agent">Agent-native</a><a href="#recipe">Recipes</a><a href="#build">Customise</a><a href="#compare">Compare prompts</a><a href="#record">Errors and records</a></nav>
+<nav aria-label="On this page"><a href="#agent"><span class="full">Agent-native</span><span class="short">Agent</span></a><a href="#recipe">Recipes</a><a href="#build">Customise</a><a href="#compare"><span class="full">Compare prompts</span><span class="short">Compare</span></a><a href="#record"><span class="full">Errors and records</span><span class="short">Records</span></a></nav>
+<a class="repo" href="docs/">Docs</a>
 <a class="repo" href="https://github.com/rcverse/GenMaster"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></header>
 <div class="hop"><button type="button" data-way="-1" aria-label="Previous view" title="Previous view"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M10 16V5M5 9.5l5-5 5 5"/></svg></button><button type="button" data-way="1" aria-label="Next view" title="Next view"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M10 4v11M5 10.500l5 5 5-5"/></svg></button></div>
 <main>
@@ -101,7 +102,7 @@ genmaster setup</pre><button type="button" data-copy="p-cli" aria-label="Copy th
   {{TRACK}}
   <div class="ledger"><p class="choose">Choose any paper above to see its record.</p>{{RECORD}}</div>
   <dl class="points">
-      <div><dt>Errors are handled for you</dt><dd>When your provider is busy, GenMaster <mark>waits and tries again</mark>, doubling the wait each time. If sending again could charge you twice, it asks first.</dd></div>
+      <div><dt>Errors are handled for you</dt><dd>When your provider is busy, GenMaster <mark>waits and tries again</mark>, doubling the wait each time. After a timeout or a dropped connection, it doesn’t send again until you approve.</dd></div>
       <div><dt>Every run has its own record</dt><dd>It keeps the prompt, model and settings, with <mark>fingerprints of your data file and of what you approved</mark>. Change the recipe tomorrow, and this record stays as it was.</dd></div>
       <div><dt>Nothing is lost, even when it fails</dt><dd>Failed answers and errors are kept too. Resume a run, and <mark>only the unfinished papers</mark> are sent.</dd></div>
     </dl>
@@ -109,8 +110,8 @@ genmaster setup</pre><button type="button" data-copy="p-cli" aria-label="Copy th
 
 <section class="key" id="key" aria-labelledby="key-h">
   <div class="grid"><h2 id="key-h">Use the API key you already have</h2>
-  <div class="intro"><p>GenMaster works with the <mark>Gemini API</mark> and <mark>any OpenAI-compatible API</mark>. There’s no GenMaster account. Requests go straight from your computer to your provider, and you pay them directly.</p>
-  <p class="more"><a href="https://github.com/rcverse/GenMaster/blob/main/docs/guide.md#settings-and-your-provider">What depends on your provider and model</a></p></div></div>
+  <div class="intro"><p>GenMaster works with the <mark>Gemini API</mark> and <mark>any service that supports OpenAI’s Responses or Chat Completions API</mark>. There’s no GenMaster account. Requests go straight from your computer to your provider, and you pay them directly.</p>
+  <p class="more"><a href="docs/how-to/provider/#settings-and-your-provider">What depends on your provider and model</a></p></div></div>
 </section>
 
 <section class="close" aria-labelledby="close-h"><div class="grid">
@@ -125,11 +126,11 @@ and help me install and set up GenMaster.</pre><button type="button" data-copy="
 genmaster setup</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install and setup commands">Copy</button></div>
       <p class="alt">No uv? Use <code>pipx install genmaster</code>, or <a href="https://docs.astral.sh/uv/getting-started/installation/">install uv</a> first.</p></div>
     <p>The model sees one item at a time, so GenMaster can’t compare your items, spot duplicates or sum up themes across them.</p>
-    <p>You need Python 3.12 or later, on macOS, Linux, or Windows with WSL, and your own API key from Gemini or any OpenAI-compatible provider. GenMaster is open source, under the MIT licence.</p></div>
+    <p>You need Python 3.12 or later, on macOS, Linux, or Windows with WSL, and your own API key from Gemini or an OpenAI-compatible provider. GenMaster is open source, under the MIT licence.</p></div>
 </div></section>
 </main>
-<footer><div class="ends"><div class="sign"><a href="#" aria-label="GenMaster, back to the top">{{WORDMARK}}</a><p class="hand">Made with love… and tokens 💸 by <a href="https://github.com/rcverse">rcverse</a></p></div><div><h2>Read</h2><ul><li><a href="https://github.com/rcverse/GenMaster/blob/main/docs/cli-reference.md">Command reference</a></li><li><a href="https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md">For coding agents</a></li><li><a href="https://github.com/rcverse/GenMaster/releases">What’s new</a></li></ul></div><div><h2>Project</h2><ul><li><a href="https://github.com/rcverse/GenMaster">Source on GitHub</a></li><li><a href="https://pypi.org/project/genmaster/">Package on PyPI</a></li><li><a href="https://github.com/rcverse/GenMaster/issues">Report a problem</a></li><li><a href="https://github.com/rcverse/GenMaster/blob/main/LICENSE">MIT licence</a></li></ul></div></div>
-<p class="made-up">The papers and answers are made up for this page. Commands and output come from GenMaster 0.2.0, run against a stand-in for the provider, and are shortened.</p></footer>
+<footer><div class="ends"><div class="sign"><a href="#" aria-label="GenMaster, back to the top">{{WORDMARK}}</a><p class="hand">Made with love… and tokens 💸 by <a href="https://github.com/rcverse">rcverse</a></p></div><div><h2>Read</h2><ul><li><a href="docs/">Documentation</a></li><li><a href="https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md">For coding agents</a></li><li><a href="https://github.com/rcverse/GenMaster/releases">What’s new</a></li></ul></div><div><h2>Project</h2><ul><li><a href="https://github.com/rcverse/GenMaster">Source on GitHub</a></li><li><a href="https://pypi.org/project/genmaster/">Package on PyPI</a></li><li><a href="https://github.com/rcverse/GenMaster/issues">Report a problem</a></li><li><a href="https://github.com/rcverse/GenMaster/blob/main/LICENSE">MIT licence</a></li></ul></div></div>
+<p class="made-up">The papers and answers are made up for this page. Commands and output come from GenMaster itself, run against a stand-in for the provider, and are shortened.</p></footer>
 <script>
 {{JS}}
 </script>

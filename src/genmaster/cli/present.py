@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from textwrap import dedent
 
-from rich.console import Console, Group, RenderableType
+from rich.console import Console, ConsoleOptions, Group, RenderableType, RenderResult
 from rich.table import Table
 from rich.text import Text
 from rich.theme import Theme
@@ -138,6 +138,62 @@ def semantic_heading(symbol: str, title: str, *, title_style: str | None = None)
     return Text.assemble((symbol, style), " ", (title, style))
 
 
+@dataclass(frozen=True)
+class Passage:
+    """A label, a short note beside it, and optionally a piece of text shown in full."""
+
+    label: str
+    note: str = ""
+    text: str | None = None
+
+
+@dataclass(frozen=True)
+class Card:
+    """One record: its ID, a headline that may wrap, and lines that are cut to fit."""
+
+    label: str
+    headline: str
+    lines: Sequence[str]
+    headline_style: str = "gm.success"
+
+    # A headline longer than this is cut; the record can be shown in full on its own.
+    MAX_HEADLINE_LINES = 3
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        indent = " " * (len(self.label) + 2)
+        width = max(20, options.max_width - len(indent))
+        headline = Text(printable(self.headline)).wrap(console, width)
+        shown = headline[: self.MAX_HEADLINE_LINES]
+        if len(headline) > len(shown):
+            shown[-1].truncate(width - 2)
+            shown[-1].append(" …")
+        for index, piece in enumerate(shown):
+            piece.stylize(self.headline_style)
+            yield Text.assemble((f"{self.label}  ", "gm.label") if not index else indent, piece)
+        for line in self.lines:
+            text = Text(printable(line), style="gm.muted")
+            text.truncate(width, overflow="ellipsis")
+            yield Text.assemble(indent, text)
+
+
+def printable(text: str) -> str:
+    """Row data and answers are not ours: an escape sequence must not reach the terminal."""
+    return text.replace("\x1b", "␛")
+
+
+class _Quoted:
+    """Text behind a bar, wrapped to the terminal, so its own layout cannot pass for ours."""
+
+    def __init__(self, text: str) -> None:
+        self._text = printable(text)
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        for line in self._text.split("\n"):
+            for piece in Text(line).wrap(console, max(20, options.max_width - 4)) or [Text()]:
+                piece.rstrip()
+                yield Text.assemble(("  │ ", "gm.muted"), piece)
+
+
 class HumanScreen:
     """Build one normal-terminal page with the established spacing and color roles."""
 
@@ -161,6 +217,35 @@ class HumanScreen:
 
     def group(self, group: KvGroup) -> HumanScreen:
         self._blocks.append(self._group(group))
+        return self
+
+    def passages(
+        self, title: str, passages: Sequence[Passage], *, symbol: str, warning: str | None = None
+    ) -> HumanScreen:
+        """Show text exactly as it is, each piece under its own label."""
+        parts: list[RenderableType] = [
+            semantic_heading(symbol, title, title_style="gm.section")
+        ]
+        if warning:
+            parts.append(Text(f"  {SYMBOLS['warning']} {warning}", style="gm.warning"))
+        for index, passage in enumerate(passages):
+            if index and (passage.text is not None or passages[index - 1].text is not None):
+                parts.append(Text())
+            head = Text(f"  {passage.label}", style="gm.label")
+            if passage.note:
+                head.append(f"  {passage.note}", style="gm.muted")
+            parts.append(head)
+            if passage.text is not None:
+                parts.append(_Quoted(passage.text))
+        self._blocks.append(Group(*parts))
+        return self
+
+    def cards(self, cards: Sequence[Card]) -> HumanScreen:
+        self._blocks.extend(cards)
+        return self
+
+    def closing_note(self, message: str) -> HumanScreen:
+        self._blocks.append(Text(f"  {message}", style="gm.muted"))
         return self
 
     def bullets(
@@ -483,7 +568,25 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
             ),
             next_steps=(
                 "Clear the named setting, or switch the recipe's api_format with "
-                "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL.",
+                "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL "
+                "--api-key-env VARIABLE. If the recipe has a base URL, add --base-url URL "
+                "or --clear-base-url.",
+            ),
+        ),
+    ),
+    (
+        ("schema reference",),
+        ErrorContext(
+            category="Schema reference that leads nowhere",
+            why=(
+                "GenMaster checks every answer against this schema. With a reference it "
+                "cannot follow, the answers would be paid for and could not be checked."
+            ),
+            next_steps=(
+                "Saved recipe: correct the file, then save it with genmaster recipe update "
+                "PROJECT NAME --structured-output --schema FILE.",
+                "Existing run: start a new run after that; a run keeps the schema it was "
+                "made with.",
             ),
         ),
     ),
@@ -522,10 +625,47 @@ def _infer_error_context(message: str) -> ErrorContext | None:
     return None
 
 
-def operational_error_context(evidence: OperationalError | None) -> ErrorContext | None:
-    """Explain ownership and retry evidence without interpreting message substrings."""
+def failure_context(evidence: OperationalError | None, message: str | None) -> ErrorContext | None:
+    """Advice on one failure: what its evidence settles, else its own message, else its kind."""
+    specific = _infer_error_context(message or "")
     if evidence is None:
-        return None
+        return specific
+    if evidence.kind == "provider_failure" and evidence.required_permission is None:
+        if specific is not None:
+            return specific
+        if evidence.provider_status_code in {401, 403} or "api key not valid" in (
+            message or ""
+        ).lower():
+            project = evidence.project or "PROJECT"
+            return ErrorContext(
+                "Provider refused the key",
+                "The key is wrong or expired, or it may not use this model or address. A key "
+                "saved in the project's .env is used before one in your shell.",
+                (
+                    "Set the key with "
+                    f"`genmaster project configure {project} --section api-key`.",
+                ),
+            )
+        if (
+            evidence.dispatch_certainty == "unknown"
+            and evidence.provider_status_code is None
+            and "timeout" in (evidence.provider_error_type or "").lower()
+        ):
+            return ErrorContext(
+                "The answer did not arrive in time",
+                "GenMaster stopped waiting. The provider may have gone on working, so this row "
+                "may already be charged.",
+                (
+                    "To wait longer, preview a resume with "
+                    "`genmaster run resume PROJECT RUN --timeout-seconds N --dry-run`. For later "
+                    "runs, use `genmaster recipe update PROJECT RECIPE --timeout-seconds N`.",
+                ),
+            )
+    return _operational_error_context(evidence)
+
+
+def _operational_error_context(evidence: OperationalError) -> ErrorContext | None:
+    """Explain ownership and retry evidence without interpreting message substrings."""
     if evidence.kind == "batch_ownership":
         return ErrorContext(
             "Provider batch owns these jobs",
@@ -563,12 +703,12 @@ def operational_error_context(evidence: OperationalError | None) -> ErrorContext
 
 
 def app_error_context(error: AppError) -> ErrorContext | None:
-    if error.operational_error is not None:
-        return operational_error_context(error.operational_error)
-    return _infer_error_context(error.message)
+    return failure_context(error.operational_error, error.message)
 
 
 def error_next_steps(error: AppError) -> list[str]:
+    if error.next_steps:
+        return error.next_steps
     details = error.details
     project = str(details.get("project", "PROJECT"))
     run = str(details.get("run", "RUN"))

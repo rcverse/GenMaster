@@ -23,7 +23,7 @@ from genmaster.cli.context import InvocationContext, OutputFormat
 def isolate_preview_storage(monkeypatch):
     # These adapter tests deliberately supply synthetic plans without approval
     # metadata. Storage and apply are exercised by the phase-9 real CLI tests.
-    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan: plan)
+    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan, headless: plan)
 
 
 def _context(tmp_path: Path, output: OutputFormat) -> InvocationContext:
@@ -75,7 +75,7 @@ def _one_shot_plan(tmp_path: Path):
         generation=RecipeGenerationConfig(
             api_key_env="GEMINI_API_KEY",
             api_format="openai-chat", model="example-model"),
-        row_count=2,
+        row_count=2, source_row_count=2,
         artifact_destination=Path("runs"),
         schema_mode="schema-in-request",
     )

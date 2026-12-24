@@ -181,10 +181,10 @@ def test_export_repairs_then_exports(tmp_path: Path) -> None:
     case = _cut_before(_sync_run(tmp_path), tmp_path, "case", "finished", "0002")
 
     with pytest.raises(PartialExportRequiredError, match="partial"):
-        write_export(case)
+        write_export(case).path
 
     assert list(case.glob("events.jsonl.torn-*"))
-    assert write_export(case, allow_partial=True).is_file()
+    assert write_export(case, allow_partial=True).path.is_file()
 
 
 def test_append_refuses_after_a_torn_tail_without_repair(tmp_path: Path) -> None:

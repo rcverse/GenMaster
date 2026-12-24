@@ -5,7 +5,9 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import tempfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -27,9 +29,9 @@ from genmaster.runs.state import (
     is_job_accepted_for_downstream_use,
     is_job_exportable,
     job_output_config,
+    jobs_as_of_now,
     load_job_manifests,
     load_run_recipe_configs,
-    project_job_manifests,
     recover_incomplete_attempts,
     selected_attempt_outcome,
 )
@@ -40,7 +42,7 @@ from genmaster.runs.storage import (
     run_source_headers,
     snapshot_read_operation,
 )
-from genmaster.schema import load_json_schema
+from genmaster.schema import answer_columns, load_json_schema
 
 SOURCE_HEADER_FILL = PatternFill(fill_type="solid", fgColor="DCE6F1")
 GENERATED_HEADER_FILL = PatternFill(fill_type="solid", fgColor="E2F0D9")
@@ -54,6 +56,27 @@ class ResolvedExportColumns(BaseModel):
     column_order: list[str] = Field(default_factory=list)
 
 
+_FAILED_STATUSES = {"failed_request", "failed_validation"}
+# The most characters one Excel cell can hold.
+XLSX_CELL_LIMIT = 32_767
+# Text a spreadsheet may take for a formula. A signed number is only a number.
+_FORMULA_START = re.compile(
+    r"[=@\t\r]|[+-](?!(\d[\d,]*\.?\d*|\.\d+)(e[+-]?\d+)?%?\Z)", re.IGNORECASE
+)
+
+
+@dataclass
+class WrittenExport:
+    """One written file, and the cells its reader should know about."""
+
+    path: Path
+    # Excel: cells it could not hold unchanged.
+    shortened_cells: int = 0
+    cleaned_cells: int = 0
+    # CSV: cells a spreadsheet may run as a formula when it opens the file.
+    formula_like_cells: int = 0
+
+
 def write_export(
     run_root: Path,
     *,
@@ -65,7 +88,7 @@ def write_export(
     display_names: dict[str, str] | None = None,
     save_override: bool = False,
     format: str = "xlsx",
-) -> Path:
+) -> WrittenExport:
     """Write an export while serializing mutations for this run."""
 
     with run_mutation_lock(run_root):
@@ -93,7 +116,7 @@ def _write_export(
     display_names: dict[str, str] | None = None,
     save_override: bool = False,
     format: str = "xlsx",
-) -> Path:
+) -> WrittenExport:
     """Write an XLSX export from the accepted selected outputs in a run."""
 
     if format not in {"xlsx", "csv", "jsonl"}:
@@ -160,21 +183,28 @@ def _write_export(
         str(Path(_default_export_name(run_root.name)).with_suffix("." + format)),
     )
     export_path.parent.mkdir(parents=True, exist_ok=True)
+    written = WrittenExport(export_path)
     if format == "xlsx":
         workbook = Workbook()
         sheet = workbook.active
         assert sheet is not None
         sheet.title = "Results"
-        _append_excel_row(sheet, headers)
+        _append_excel_row(sheet, headers, written)
         _style_headers(sheet, set(export_columns.source_columns), export_columns.column_order)
         for row in rows:
-            _append_excel_row(sheet, row)
+            _append_excel_row(sheet, row, written)
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
         _size_and_wrap_columns(sheet)
         _atomic_save_workbook(workbook, export_path)
     else:
         _atomic_save_rows(export_path, headers, rows, format=format)
+        if format == "csv":
+            written.formula_like_cells = sum(
+                isinstance(value, str) and _FORMULA_START.match(value) is not None
+                for row in (headers, *rows)
+                for value in row
+            )
     bind_logger(run=run_root.name).info(
         "export_generated path={} rows={} partial={}",
         export_path,
@@ -191,7 +221,7 @@ def _write_export(
         ).model_dump(mode="json")
         RunStorage(run_root).append("export_settings_changed", data=override)
 
-    return export_path
+    return written
 
 
 def list_available_generated_columns(run_root: Path) -> list[str]:
@@ -223,24 +253,24 @@ def _recipe_generated_columns(
 ) -> list[str]:
     schema_config = config.schema_config
     if not (schema_config.structured_output and schema_config.schema_file):
-        return ["response_text"]
+        return answer_columns(None)
     # Multi-recipe runs freeze each recipe's schema under schema/<recipe>/.
     schema_dir = paths.schema_dir
     schema_dir = RunStorage(paths.root).recipe_asset_dir(recipe_name, "schema")
     schema = load_json_schema(schema_dir / schema_config.schema_file)
-    return list(schema.get("properties", {}).keys())
+    return answer_columns(schema)
 
 
 @snapshot_read_operation()
 def load_export_status(
     run_root: Path, *, manifests: list[JobManifest] | None = None
-) -> dict[str, int | bool]:
+) -> dict[str, Any]:
     """Summarize accepted/export-ready coverage for status and export warnings."""
 
     paths = RunPaths.for_root(run_root)
     validate_run_fingerprint(run_root)
     if manifests is None:
-        manifests = project_job_manifests(paths)
+        manifests = jobs_as_of_now(paths)
     required = [manifest for manifest in manifests if manifest.status != "skipped"]
     run_manifest = RunManifest.model_validate(read_run_record(paths.root))
     configs = load_run_recipe_configs(paths, allow_retired_api_formats=True)
@@ -266,19 +296,36 @@ def load_export_status(
             ),
         )
     ]
+    ready = {manifest.job_id for manifest in exportable}
     return {
         "total_jobs": len(manifests),
         "required_jobs": len(required),
         "accepted_jobs": len(accepted),
         "export_ready_jobs": len(exportable),
+        "export_ready_job_ids": sorted(ready),
         "partial": len(exportable) != len(required),
-        "pending_jobs": sum(1 for manifest in manifests if manifest.status == "pending"),
+        "pending_jobs": sum(
+            1 for manifest in manifests if manifest.status in {"pending", "sending"}
+        ),
         "failed_jobs": sum(
             1
             for manifest in manifests
-            if manifest.status in {"failed_request", "failed_validation"}
+            if manifest.status in _FAILED_STATUSES
         ),
         "skipped_jobs": sum(1 for manifest in manifests if manifest.status == "skipped"),
+        # Failed rows nothing answers for. A failed row whose chosen answer is usable is settled.
+        "unresolved_failed_jobs": sum(
+            1
+            for manifest in required
+            if manifest.status in _FAILED_STATUSES and manifest.job_id not in ready
+        ),
+        # A later attempt failed, so the row still carries the answer from before it.
+        "earlier_answer_job_ids": [
+            manifest.job_id
+            for manifest in exportable
+            if manifest.status in _FAILED_STATUSES
+            and manifest.selected_attempt != manifest.latest_attempt
+        ],
     }
 
 
@@ -306,12 +353,22 @@ def _resolve_export_settings(
         or project_defaults.generated_columns
         or list_available_generated_columns(run_root)
     )
-    resolved_column_order = (
-        column_order
-        or run_override.column_order
-        or project_defaults.column_order
-        or (resolved_source_columns + resolved_generated_columns)
-    )
+    resolved_column_order = column_order
+    if not resolved_column_order:
+        # A run's saved choice is the columns in its order; its lists can hold more.
+        if run_override.column_order:
+            exported = set(run_override.column_order)
+            if not source_columns:
+                resolved_source_columns = [c for c in resolved_source_columns if c in exported]
+            if not generated_columns:
+                resolved_generated_columns = [
+                    c for c in resolved_generated_columns if c in exported
+                ]
+        # A saved order arranges the columns that are there; the others follow.
+        chosen = resolved_source_columns + resolved_generated_columns
+        saved_order = run_override.column_order or project_defaults.column_order
+        ordered = [column for column in saved_order if column in chosen]
+        resolved_column_order = ordered + [c for c in chosen if c not in ordered]
     resolved_display_names = dict(project_defaults.display_names)
     resolved_display_names.update(run_override.display_names)
     if display_names is not None:
@@ -488,24 +545,27 @@ def _atomic_save_workbook(workbook: Workbook, output_path: Path) -> None:
         raise
 
 
-def _append_excel_row(sheet: Any, values: list[Any]) -> None:
+def _append_excel_row(sheet: Any, values: list[Any], written: WrittenExport) -> None:
     """Append values while keeping every string cell explicitly textual."""
 
-    safe_values = [_serialize_excel_value(value) for value in values]
+    safe_values = [_serialize_excel_value(value, written) for value in values]
     sheet.append(safe_values)
     for cell in sheet[sheet.max_row]:
         if isinstance(cell.value, str):
             cell.data_type = "s"
 
 
-def _serialize_excel_value(value: Any) -> Any:
+def _serialize_excel_value(value: Any, written: WrittenExport) -> Any:
     """Convert structured values to deterministic, safe workbook cell values."""
 
     if isinstance(value, (dict, list)):
         value = json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    if isinstance(value, str):
-        return ILLEGAL_CHARACTERS_RE.sub("", value)
-    return value
+    if not isinstance(value, str):
+        return value
+    text = ILLEGAL_CHARACTERS_RE.sub("", value)
+    written.cleaned_cells += text != value
+    written.shortened_cells += len(text) > XLSX_CELL_LIMIT
+    return text[:XLSX_CELL_LIMIT]
 
 
 def _style_headers(sheet: Any, source_columns: set[str], column_order: list[str]) -> None:

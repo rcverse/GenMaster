@@ -360,6 +360,8 @@ def test_gemini_dispatch_sends_exactly_the_recorded_parameters(tmp_path: Path) -
             {"type": "text", "mime_type": "application/json", "schema": SCHEMA}
         ],
     }
+    # How long the client waits is GenMaster's own setting, not part of the request.
+    assert kwargs.pop("timeout") == 120
     assert {key: value for key, value in kwargs.items() if key not in _GEMINI_CONTENT_KEYS} == (
         expected_parameters
     )

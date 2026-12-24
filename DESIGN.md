@@ -1,279 +1,321 @@
 ---
 name: GenMaster
-description: One set of instructions, applied to every row of a CSV, each row on its own.
+description: Batch LLM jobs, set up as a recipe and kept as plain files.
 colors:
-  ai: "#264263"
-  ai-deep: "#1c3249"
-  ai-soft: "#3a5677"
-  ai-wash: "#e4e9ef"
-  on-ai-quiet: "#c9d3df"
-  kinari: "#f7f5ee"
-  kinari-deep: "#efece3"
-  paper: "#fcfbf7"
-  paper-back-1: "#e7e3d8"
-  paper-back-2: "#d6d1c3"
-  sumi: "#1c1b19"
-  sumi-2: "#3a3833"
-  nezumi: "#63605a"
-  nezumi-mark: "#ada9a1"
-  rule: "#d8d3c6"
-  asagi: "#245b55"
-  fuji: "#5c506b"
-  seiji: "#476340"
-  karashi: "#7d6528"
-  suo: "#853e44"
+  ink: "#264263"
+  deep: "#1c3249"
+  mid: "#4d6a8c"
+  quiet: "#536b87"
+  soft: "#8fa6be"
+  edge: "#c4cfdb"
+  tint: "#dbe3ec"
+  wash: "#edf1f5"
+  paper: "#fdfdfc"
+  sheet: "#ffffff"
+  mark: "#dbe9f7"
+  added: "#e4eefa"
+  sky: "#a9cdf2"
+  pen: "#c04a00"
+  pen-on-dark: "#ffb765"
   daidai: "#ee7800"
+  include: "#b7c5b3"
+  on-include: "#22351e"
+  maybe: "#d3c6a2"
+  on-maybe: "#40330f"
+  exclude: "#d2b7b9"
+  on-exclude: "#53232a"
+  failure: "#853e44"
+  night: "#16191d"
+  night-bar: "#23282e"
+  night-line: "#3a4149"
+  night-text: "#ece8de"
+  night-dim: "#a5a69f"
+  leaf: "#a3cc9b"
+  sand: "#dfc283"
+  teal: "#8fc7bd"
 typography:
   display:
     fontFamily: "Archivo, -apple-system, Segoe UI, sans-serif"
-    fontSize: "clamp(2.5rem, 4.6vw, 5.5rem)"
-    fontWeight: 780
-    lineHeight: 0.96
-    letterSpacing: "-0.025em"
-    fontVariation: "\"wdth\" 118"
+    fontSize: "clamp(2.9rem, 8.7vw, 10.2rem)"
+    fontWeight: 620
+    lineHeight: 0.86
+    letterSpacing: "-0.04em"
   headline:
     fontFamily: "Archivo, -apple-system, Segoe UI, sans-serif"
-    fontSize: "clamp(2rem, 3.6vw, 3.25rem)"
-    fontWeight: 750
-    lineHeight: 1.02
-    letterSpacing: "-0.02em"
-    fontVariation: "\"wdth\" 116"
+    fontSize: "clamp(2.2rem, 6.1vw, 6.6rem)"
+    fontWeight: 620
+    lineHeight: 0.92
+    letterSpacing: "-0.04em"
+  headline-held:
+    fontFamily: "Archivo, -apple-system, Segoe UI, sans-serif"
+    fontSize: "40px"
+    fontWeight: 620
+    lineHeight: 0.92
+    letterSpacing: "-0.035em"
   title:
     fontFamily: "Archivo, -apple-system, Segoe UI, sans-serif"
-    fontSize: "1.375rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.01em"
-    fontVariation: "\"wdth\" 110"
+    fontSize: "clamp(1.4rem, 2vw, 2rem)"
+    fontWeight: 680
+    lineHeight: 1.08
+    letterSpacing: "-0.025em"
   body:
-    fontFamily: "Archivo, -apple-system, Segoe UI, sans-serif"
-    fontSize: "1.0625rem"
+    fontFamily: "STIX Two Text, Times New Roman, serif"
+    fontSize: "1.16rem"
     fontWeight: 400
-    lineHeight: 1.55
+    lineHeight: 1.42
+  intro:
+    fontFamily: "STIX Two Text, Times New Roman, serif"
+    fontSize: "clamp(1.2rem, 1.55vw, 1.55rem)"
+    fontWeight: 400
+    lineHeight: 1.3
   label:
     fontFamily: "Archivo, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.9rem"
-    fontWeight: 650
-    fontVariation: "\"wdth\" 78"
+    fontSize: "1rem"
+    fontWeight: 600
   mono:
     fontFamily: "JetBrains Mono, ui-monospace, Menlo, monospace"
     fontSize: "0.82rem"
     fontWeight: 450
-    lineHeight: 1.62
+    lineHeight: 1.55
+  hand:
+    fontFamily: "Nanum Pen Script, Segoe Print, cursive"
+    fontSize: "1.75rem"
+    fontWeight: 400
+    lineHeight: 1
 spacing:
-  gutter: "clamp(20px, 4vw, 56px)"
-  wrap: "1320px"
-  section: "clamp(72px, 9vw, 120px)"
-  field: "14px 22px"
+  pad: "clamp(18px, 2.6vw, 44px)"
+  gap: "clamp(16px, 1.8vw, 28px)"
+  room: "clamp(64px, 6vw, 108px)"
+  under: "clamp(36px, 4.2vw, 68px)"
 components:
-  button-primary:
-    backgroundColor: "{colors.ai}"
-    textColor: "{colors.kinari}"
-    padding: "12px 22px"
-    height: "48px"
-  button-primary-hover:
-    backgroundColor: "{colors.ai-deep}"
-  button-sheet:
-    backgroundColor: "transparent"
-    textColor: "{colors.kinari}"
-    padding: "10px 16px"
-    height: "44px"
-  button-sheet-pressed:
-    backgroundColor: "{colors.kinari}"
-    textColor: "{colors.ai}"
-  folder-tab:
-    backgroundColor: "{colors.paper-back-2}"
-    textColor: "{colors.sumi}"
-    padding: "10px 14px 9px"
-  folder-tab-selected:
-    backgroundColor: "{colors.paper}"
-  sheet:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.sumi}"
-  field-label:
-    textColor: "{colors.nezumi}"
-    typography: "{typography.label}"
-  option:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.sumi}"
-    padding: "6px 14px"
-  option-chosen-include:
-    backgroundColor: "{colors.seiji}"
-    textColor: "{colors.kinari}"
-  option-chosen-maybe:
-    backgroundColor: "{colors.karashi}"
-    textColor: "{colors.kinari}"
-  option-chosen-exclude:
-    backgroundColor: "{colors.suo}"
-    textColor: "{colors.kinari}"
-  term:
-    backgroundColor: "{colors.kinari}"
-    textColor: "{colors.sumi}"
+  copy-button:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.sheet}"
+    width: "78px"
+  copy-button-hover:
+    backgroundColor: "{colors.deep}"
+  send-button:
+    backgroundColor: "{colors.sky}"
+    textColor: "{colors.deep}"
+    padding: "0 16px"
+    height: "40px"
+  send-button-hover:
+    backgroundColor: "{colors.sheet}"
+  section-tab:
+    textColor: "{colors.quiet}"
+    height: "46px"
+  section-tab-selected:
+    textColor: "{colors.ink}"
+  window:
+    backgroundColor: "{colors.night}"
+    textColor: "{colors.night-text}"
     typography: "{typography.mono}"
-    padding: "18px 20px"
-  route-switch-pressed:
-    backgroundColor: "{colors.ai}"
-    textColor: "{colors.kinari}"
-    padding: "14px 26px"
-    height: "52px"
-  step-tab-selected:
-    backgroundColor: "{colors.ai}"
-    textColor: "{colors.kinari}"
-    padding: "16px 20px"
-    height: "60px"
+  window-bar:
+    backgroundColor: "{colors.night-bar}"
+    textColor: "{colors.night-dim}"
+  file:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.deep}"
+  spreadsheet:
+    backgroundColor: "{colors.sheet}"
+  spreadsheet-added:
+    backgroundColor: "{colors.added}"
+  answer-include:
+    backgroundColor: "{colors.include}"
+    textColor: "{colors.on-include}"
+  answer-maybe:
+    backgroundColor: "{colors.maybe}"
+    textColor: "{colors.on-maybe}"
+  answer-exclude:
+    backgroundColor: "{colors.exclude}"
+    textColor: "{colors.on-exclude}"
 ---
 
 # Design System: GenMaster
 
 ## Overview
 
-**Creative North Star: "The Coding Sheet"**
+**Creative North Star: "One Ink"**
 
-GenMaster does one thing many times: it fills in the same form once for every record. The site is that form. Ruled paper sheets lie on a Deep Ai ground, each with labelled fields; the answer to a categorical question is a printed option box, and the chosen box is filled in its pigment. A visitor reads one record's sheet, flips through records, and turns the stack into the full table, so the product's unit of work is the page's unit of composition.
+The page looks printed in a single ink. Headings, text, rules and icons are shades of the brand indigo on near-white paper, and very large headings do most of the work. Because the page itself is so restrained, the things on it can look like what they are: a spreadsheet is a sheet of white paper, a recipe is a pair of plain files, and software is a dark window.
 
-The world is printed, flat and exact. Depth comes from paper overlapping paper, never from blur. Colour is borrowed from the CLI itself: the same mineral pigments mark commands, positives, mixed results and limits in the terminal and on the page, so output transcribed from a real GenMaster run reads the same on a sheet as it did in the shell. Terminal output is printed on kinari, as a sheet among sheets; the page never stages a dark terminal screenshot.
+A person has been over the page with a pen. Orange handwriting points at the line that matters, and a pale blue highlighter marks the words to catch when skimming. These explain; they are never there to fill a space.
 
-It refuses the developer-tool landing page (centred headline, dark terminal screenshot, feature-card row) and the cream editorial broadsheet.
+Demonstrations are real. What a window shows was recorded from GenMaster, and it plays out in the order it happens: a prompt is sent, a request is assembled from the reader's own files, an answer comes back and lands in their spreadsheet.
 
 **Key Characteristics:**
-- Deep Ai ground for the opening and closing regions; kinari and paper for every working surface.
-- 1.5px sumi rules around sheets, 1px warm rules between fields.
-- Square corners everywhere; no blurred shadows.
-- One family, Archivo, set wide and heavy for headings and condensed for field labels.
-- JetBrains Mono only where the text is literally typed or printed by a machine.
-- Categorical answers in option boxes filled with seiji, karashi, suo or nezumi.
+- One indigo in many shades; every other colour has a single job.
+- Very large, tight Archivo headings over quiet serif text.
+- Three materials that never mix: white paper for the reader's data, ruled files for the recipe, dark windows for software.
+- Orange handwriting explains, and light blue marks what was added.
+- Square corners throughout, with a soft shadow only under things that lie on the page.
 
 ## Colors
 
-An indigo ground and unbleached paper, with five muted mineral pigments taken from the CLI's own output colours.
+One indigo and its tints on near-white, with a few colours that each mean one thing.
 
 ### Primary
-- **Deep Ai** (#264263): the ground of the masthead, hero, Get started region and footer; the fill of the primary button, the pressed route switch and the selected run step; the focus ring on paper; text selection.
-- **Ai Night** (#1c3249): primary button hover and the footer ground.
-- **Ai Soft** (#3a5677): inline code chips on the Ai ground and the row dividers inside the Ai column of the comparison table.
-- **Ai Wash** (#e4e9ef): background of output columns and of the answers block on a sheet, marking what GenMaster wrote apart from what the user supplied.
-- **Quiet Ai Text** (#c9d3df): secondary text, nav links and the outline of sheet buttons on the Ai ground.
+- **Deep Ai** (#264263): headings, icons, solid buttons, the opening demo's ground and the closing section. It is the ink the page is printed in.
+- **Ai Night** (#1c3249): body text, and the hover of a solid button.
+- **Mid Ai** (#4d6a8c): secondary text in the recipe's files, and a paper that was sent again.
+- **Quiet Ai** (#536b87): unselected section tabs, notes and other quiet text. It is the lightest shade that may carry text.
+- **Soft Ai** (#8fa6be): dashed outlines, table head rules and disabled icons. It does not carry text the reader needs.
 
-### Secondary: the mineral pigments
-- **Sabi-asagi** (#245b55): commands in transcribed terminal output.
-- **Fuji-nezumi** (#5c506b): emphasised headings inside terminal output.
-- **Seiji** (#476340): include, positive, success; the done portion of progress bars.
-- **Karashi** (#7d6528): maybe, mixed, warning.
-- **Suo** (#853e44): exclude, negative, and stated limits.
+### Secondary: what was added
+- **Highlighter** (pale blue, drawn as an uneven pen stroke): the words to catch in a paragraph, and the lines a step adds to a recipe.
+- **Added Blue** (#e4eefa): the columns GenMaster adds to a spreadsheet.
+- **Sky** (#a9cdf2): in dark windows, values that came from the reader, and the Send button.
 
-### Tertiary: the mark accent
-- **Daidai** (#ee7800): the chevron and full stop of the logo mark, and nothing else. It is 3.6:1 on Deep Ai and 2.6:1 on Kinari, so it never carries text, UI or small marks on the page.
+### Tertiary: pen, answers and failure
+- **Pen Orange** (#c04a00 on paper, #ffb765 in dark windows): handwriting only.
+- **Daidai** (#ee7800): the chevron and full stop of the logo, and nothing else. It is 2.8:1 on Paper, so it cannot carry text.
+- **Include, Maybe and Exclude** (#b7c5b3, #d3c6a2, #d2b7b9): muted green, mustard and red behind an answer, each with its own dark text.
+- **Failure Red** (#853e44): a paper that failed.
 
 ### Neutral
-- **Kinari** (#f7f5ee): the page ground outside the Ai regions, the terminal sheet, the instruction field, and all text on Deep Ai.
-- **Kinari Deep** (#efece3): the "Why" region ground, code chips on paper, the user's turns in a conversation, workbook headers.
-- **Paper** (#fcfbf7): sheets, slips, option boxes and tables.
-- **Paper Back 1 / Paper Back 2** (#e7e3d8 / #d6d1c3): the sheets visible beneath the top sheet, and unselected folder tabs.
-- **Sumi** (#1c1b19): body text and the 1.5px sheet rule.
-- **Sumi 2** (#3a3833): secondary paragraphs on paper.
-- **Nezumi** (#63605a): field labels, row numbers, the agent and user speaker names, quiet terminal text, the neutral chosen option.
-- **Nezumi Mark** (#ada9a1): the outline of the spreadsheet preview.
-- **Rule** (#d8d3c6): 1px dividers between fields and rows; the empty track of a progress bar.
+- **Paper** (#fdfdfc): the page and the recipe's files.
+- **Wash** (#edf1f5): alternate sections, and the ground behind a command to copy.
+- **Sheet White** (#ffffff): the reader's spreadsheet.
+- **Edge** (#c4cfdb): 1px rules around files and between their parts.
+- **Night** (#16191d), **Night Bar** (#23282e) and **Night Line** (#3a4149): a window, its title bar and its rules, with warm text (#ece8de) and dim text (#a5a69f).
+- **Leaf** (#a3cc9b), **Sand** (#dfc283) and **Teal** (#8fc7bd): inside windows only. Leaf is success and the model's answer, Sand is waiting or a question, Teal is a key or a command.
 
 ### Named Rules
-**The CLI Pigment Rule.** A pigment means on the site what it means in the terminal: seiji for include or positive, karashi for maybe or mixed, suo for exclude, negative or a limit, asagi for a command. Never use a pigment for decoration or emphasis without that meaning.
+**The One Job Rule.** A colour that is not a shade of the ink means one thing everywhere. If a new element needs a colour to stand out, use size, weight or space instead.
 
-**The Ai Wash Rule.** Ai Wash marks GenMaster's output columns and answers. User-supplied input stays on paper.
+**The Orange Is Handwriting Rule.** Orange appears in handwriting and in the logo. It is never a button, link, border or background.
 
-**The Mark-Only Accent Rule.** Daidai lives inside the logo files: the chevron and the full stop. It is never text, a UI colour, a highlight or a small mark on Kinari.
+**The Added Is Blue Rule.** Light blue marks what was added: words worth noticing, lines new to a recipe, columns GenMaster wrote. What the reader brought stays white.
 
 ## Typography
 
-**Sans:** Archivo variable (width 62–125%, weight 100–900, self-hosted woff2), falling back to -apple-system and Segoe UI. It carries every heading, label, button and paragraph; its width axis does the work other systems give to a second family.
+**Display Font:** Archivo variable, self-hosted, falling back to the system sans.
+**Body Font:** STIX Two Text, falling back to Times New Roman.
+**Mono Font:** JetBrains Mono, for text a person types or a machine prints.
+**Handwriting:** Nanum Pen Script, for notes.
 
-**Mono:** JetBrains Mono, falling back to ui-monospace and Menlo, for literal commands, transcribed output, file paths and the setup prompt the visitor pastes into an agent.
-
-**Logo letters:** Figtree ExtraBold (800), present only as outlines inside the logo SVGs. The site does not load it as a web font; it is artwork, and Archivo remains the only interface face.
+Archivo is set large and tight, so a heading reads as a shape. STIX Two Text keeps the explanation calm beneath it, and its italic marks the words of a prompt wherever a prompt is quoted.
 
 ### Hierarchy
-- **Display** (780, clamp(2.5rem, 4.6vw, 5.5rem), line-height 0.96, -0.025em, width 118%): the hero headline only.
-- **Headline** (750, clamp(2rem, 3.6vw, 3.25rem), line-height 1.02, -0.02em, width 116%): section headings. A quieter section heading drops to clamp(1.6rem, 2.4vw, 2.1rem) at the same weight and width.
-- **Title** (700, 1.375rem, line-height 1.2, -0.01em, width 110%): card and sheet headings. Sheet heads sit in this wide register too (650 at 110%).
-- **Body** (400, 1.0625rem, line-height 1.55): running text, measured at 32–46rem. Leads rise to 1.1–1.3rem.
-- **Label** (650, 0.9rem, width 78%, Nezumi, sentence case): real form-field labels, table column heads and speaker names. Labels are never uppercased or tracked.
-- **Mono** (450, 0.82rem, line-height 1.62): terminal sheets; 0.72rem in slips; inline code at 0.86em.
+- **Display** (620, clamp(2.9rem, 8.7vw, 10.2rem), 0.86, -0.04em): the opening headline.
+- **Headline** (620, clamp(2.2rem, 6.1vw, 6.6rem), 0.92, -0.04em): every section heading, usually over two lines.
+- **Held headline** (620, 40px, one line): the same heading once it has shrunk beneath the menu bar.
+- **Title** (680, clamp(1.4rem, 2vw, 2rem), 1.08, -0.025em): headings inside a section.
+- **Intro** (400, clamp(1.2rem, 1.55vw, 1.55rem), 1.3): the paragraph beside a section heading, four columns wide.
+- **Body** (400, 1.16rem, 1.42): running text, kept under about 61rem even on wide screens.
+- **Label** (600, about 1rem, Archivo): menu, tabs, buttons and window titles.
+- **Mono** (450, 0.78 to 0.84rem, 1.42 to 1.6): commands, output, YAML and requests, with ligatures off.
+- **Handwriting** (400, 1.3 to 1.8rem, 1): notes of a few words.
 
 ### Named Rules
-**The Width Axis Rule.** Hierarchy is set by width as well as size: headings run wide (110–118%), labels run condensed (78%), body sits at normal width. A new element picks its register from this axis before reaching for a new size.
+**The Same Heading Rule.** Every section heading is the same size and weight. A section that needs room takes it from its spacing or its demonstration, never from its heading.
 
-**The Literal Mono Rule.** Mono appears only where the characters are literally typed or printed by a machine. A heading, label or marketing phrase is never set in mono to look technical.
+**The Literal Mono Rule.** Mono is for characters that are typed or printed by a machine. It is never used to make a label look technical.
 
 ## Layout
 
-A centred wrap of 1320px with a fluid gutter (clamp(20px, 4vw, 56px)). Sections breathe with fluid vertical padding of clamp(72px, 9vw, 120px). The hero splits into two equal columns, copy left and the sheet stack right; later sections use asymmetric two-column grids (5:7, 4:7, 7:5) that collapse to one column at 1080px. The run walkthrough is a single ruled sheet with a 280px step list beside its panel, which becomes a three-column grid of steps at 860px and two columns at 560px. Below 560px, sheets tighten their field padding from 14px 22px to 12px 16px and the paper backs halve their offset.
+Content runs the full width of the window inside a side margin of clamp(18px, 2.6vw, 44px), on twelve columns with a gap of clamp(16px, 1.8vw, 28px). A section heading takes columns 1 to 8 and its introduction columns 9 to 12, aligned to the heading's last line. Every section has the same space above its heading (clamp(64px, 6vw, 108px)). Paper and Wash alternate as section grounds.
 
-Fields inside a sheet stack vertically with 14px 22px padding and a 1px rule between them; everything on a sheet aligns to that inner edge.
+Demonstrations are sized to fit one screen with their heading. From 1161px wide, the headings of the first three sections shrink to one line under the 56px menu bar as their demonstration arrives, and the two arrows in the right margin step through the page's views. The walkthrough of a recipe is the one place where the page briefly holds still.
+
+Below 1160px the menu moves to its own row, which stays on screen, and headings stay as they are. At 1000px the twelve columns become one. A demonstration is then taller than the screen, so it rests in its finished state and has no playback buttons; its notes and highlights are still drawn as they come into view. The opening demonstration fits a phone held upright, and plays at every size. At 640px tables drop the columns they can spare, and the menu uses one word for each section so that all five fit.
+
+In one column nothing scrolls inside the page except the opening demonstration, and everything a person taps on its own is at least 44px high.
+
+**The Steady Frame Rule.** A window keeps one size from its first frame to its last, and nothing below it moves. Content appears, scrolls or is replaced inside the frame.
 
 ## Elevation & Depth
 
-The system is flat. Depth is shown only by sheets of paper lying on one another: the top sheet sits on two solid paper backs offset by 12px and 24px (6px and 12px on small screens), in Paper Back 1 and Paper Back 2. No blurred or translucent shadow appears anywhere.
+Most of the page is flat ink on paper. Only things that lie on the page cast a shadow: a window, a sheet of paper, or a value travelling between them.
 
-**Shadow Vocabulary:** the only `box-shadow` is the selected folder tab's inset rule (`inset 0 1.5px 0 sumi, inset 1.5px 0 0 sumi, inset -1.5px 0 0 sumi`), which draws the tab's three ruled edges so it joins the sheet below.
+**Shadow Vocabulary**
+- **Window** (`box-shadow: 0 1px 2px rgb(20 35 55 / .3), 0 12px 22px rgb(20 35 55 / .16)`): dark windows.
+- **Sheet** (`filter: drop-shadow(0 0 1px rgb(20 35 55 / .45)) drop-shadow(0 6px 12px rgb(20 35 55 / .12))`): the spreadsheet, following its uneven edge.
+- **Travelling value** (`box-shadow: 0 6px 14px rgb(16 30 48 / .28)`): a value on its way from a file to a request.
 
-**The Paper Overlap Rule.** Depth is paper overlapping paper: solid, offset, unblurred. If an element seems to need a shadow to stand out, it needs a rule or a paper tone instead.
+Selection is an ink line 3px thick beneath the word, not a raised or filled tab.
 
 ## Shapes
 
-Every corner is square; the system has no border radius. The one rounded form is the logo tile (radius 22 on its 100-unit grid), which belongs to the mark artwork and never transfers to interface elements. Form comes from rules: 1.5px sumi around sheets, tables, the route switch and the run sheet, and 1px Rule between fields and rows. Option boxes are 1.5px-ruled rectangles. Step numbers sit in 28px square boxes ruled in the current colour. Categorical marks in the spreadsheet preview lead with a 9px solid square of their pigment.
+Corners are square. The recipe's files have a 1px Edge rule. The spreadsheet has no rule: its outline is slightly uneven, as if cut by hand, with faint creases running through paper and print alike. A place that is waiting for something has a dashed Soft Ai outline.
+
+Icons are drawn as 1.5 to 2.2px strokes with square ends. Handwriting has its own arrows, drawn as loose pen strokes with round ends.
 
 ## Components
 
 ### Buttons
-Printed and square. The **primary button** is Deep Ai with kinari text, 48px tall, 12px 22px padding, weight 600, darkening to Ai Night on hover over 0.2s. The **text button** is an underlined word ("Copy") beside inline code. The **sheet button**, used on the Ai ground for the record stepper and the table toggle, is transparent with a 1.5px Quiet Ai Text outline and kinari text; hover and the pressed state invert it to kinari with Ai text; disabled drops to 45% opacity.
+Square and plain. **Copy** is a solid Deep Ai block (78px wide) joined to the text it copies, turning Ai Night on hover. **Send** is Sky with Ai Night text (40px high), and is the only element that glows, because the opening demonstration waits for it. **Playback** buttons are bare icons (44 by 40px) with a faint ground on hover: pause or play, then replay, which is always present. Keyboard focus is a 2px ink outline, offset by 3px, and white or Sky on dark grounds.
 
-### Folder tabs
-Paper tabs above the stack. Unselected tabs are Paper Back 2, lightening to Paper Back 1 on hover; the selected tab turns Paper, gains its inset sumi rule on three sides and overlaps the sheet by 1.5px so tab and sheet read as one piece.
-
-### Sheet (signature component)
-A Paper panel ruled in 1.5px sumi. Its head carries the file name and a tabular record position ("Record 3 of 12") over a 1.5px rule. The instruction field sits on Kinari above a 1.5px rule; data fields follow with condensed Nezumi labels; GenMaster's answers sit together in an Ai Wash block. The same sheet can lay itself out as the full input and output table, with output columns washed in Ai Wash.
-
-### Option boxes
-Every categorical answer prints all its options as 1.5px sumi boxes on paper; the chosen box fills with its pigment (seiji, karashi, suo, or nezumi for a neutral answer) and its text turns kinari at weight 600. When a record fills in, chosen boxes stamp in over 0.5s and text answers write in left to right over 0.6s.
-
-### Terminal sheet
-Transcribed GenMaster output in mono on Kinari, framed by a 1px Rule, never a dark window. Prompts and labels are Nezumi, commands Sabi-asagi at 600, headings Deep Ai or Fuji-nezumi at 700, success Seiji, warnings Karashi. Progress bars draw their done portion in Seiji over a Rule-coloured track.
-
-### Route switch and run steps
-The route switch ("With your agent" / "In the terminal") is a pair of 52px buttons inside a 1.5px sumi frame; the pressed one fills Deep Ai. The run's step list is a column of 60px tabs with numbered square boxes; the selected step fills Deep Ai with kinari text.
-
-### Slip
-A Paper card on the Ai ground holding the setup prompt in a ruled mono block on Kinari, followed by the primary copy button.
-
-### Logo
-The mark is ">Gen." and the wordmark ">GenMaster.", set in Figtree ExtraBold (800) outlines tracked at about -0.02em. The chevron and the full stop are Daidai; the letters are Kinari on Deep Ai, or Deep Ai on light grounds. The chevron is plain, with each end cut square to its arm and a sharp mitred tip. At 29-unit type its stroke is 5 units, matching Figtree's stems; its centreline spans the cap height, with the apex on the cap-height midline; its tip sits 3.5 units (about 0.12em) from the G's glyph origin, 4.4 units from the G's bowl.
-
-- **logo.svg:** ">Gen." in Kinari letters on a Deep Ai tile, rx 22 on a 100 grid.
-- **logo-light.svg:** Deep Ai letters on a Kinari tile with a 1px Rule (#d8d3c6) hairline.
-- **favicon.svg, icon-16.png, icon-32.png, icon-180.png:** ">." alone in Daidai on the Deep Ai tile.
-- **wordmark.svg:** ">GenMaster." in Kinari letters, for Deep Ai grounds.
-- **wordmark-dark.svg:** Deep Ai letters, for light pages.
-
-The page carries no og:image until a social card is made from the mark.
+### Tabs
+Words in a row, with no boxes. The selected one is ink with a 3px line beneath it, and the others are Quiet Ai. In windows and on Deep Ai, the same tabs use white.
 
 ### Navigation
-A 76px masthead on Deep Ai: wordmark.svg at 26px high on the left, plain Quiet Ai Text links on the right that turn kinari and underline on hover. The footer repeats the wordmark at 20px high on Ai Night.
+A 56px bar on Paper that stays in place: the wordmark at 23px high, five section names, GitHub. The section being read has the 3px line.
+
+### Software window (signature component)
+A Night panel with a Night Bar title bar that says what the window is, and what it belongs to on the right. It holds conversations, terminals, requests and run records. Lines arrive in the order they really happen.
+
+### Recipe files (signature component)
+The recipe is shown as the files GenMaster saves: a title bar with the file name in mono, then the prompt in serif italic or the YAML with line numbers. Files sit on Paper with a 1px rule. A step's new lines are highlighted.
+
+### Spreadsheet (signature component)
+Sheet White with an uneven edge and light creases, set in Archivo. The reader's columns stay white, and GenMaster's arrive in Added Blue. The row being followed is bold.
+
+### Answers
+A word on a flat block of its colour, at least 4.9rem wide so that a column of answers lines up. The word is always there; colour is never the only signal.
+
+### Handwritten note
+A few words in Pen Orange, usually with an arrow to the exact thing they explain. Notes are written on from left to right when they come into view.
+
+### Logo
+The wordmark is a chevron, "GenMaster" and a full stop, in Figtree ExtraBold outlines. The chevron and full stop are Daidai; the letters are Deep Ai on light grounds (`wordmark-dark.svg`) and near-white on Deep Ai (`wordmark.svg`). `logo.svg` and `logo-light.svg` hold the short ">Gen." mark. The favicon and icons in `site/static/` hold ">." alone. `site/static/social.png` is the preview image for shared links.
+
+## Documentation
+
+The documentation uses the same ink, fonts and materials, set smaller and quieter, because people come to it to read and to look things up. Its styles are in `site/docs/theme/assets/docs.css`, and `site/docs/pages.py` makes its windows, forms and step strip from plain Markdown when the site is built.
+
+### Type and layout
+- **Page heading:** Archivo 620, clamp(2.1rem, 5.4vw, 3.7rem), 0.94, -0.04em. The paragraph under it is one size larger than the text.
+- **Section heading:** Archivo 640, clamp(1.45rem, 2.4vw, 1.8rem). The Same Heading Rule belongs to the home page. Here headings have levels.
+- **Text:** STIX Two Text at 0.94rem, at most 35rem wide. Windows, files and tables use the full width of the column.
+- **Commands as headings:** a command, option or status is set in mono wherever it is named, in headings, the menu and tables too.
+- The home page's 56px bar and side margin stay. The menu is on the left, the page's own contents on the right.
+
+### Materials
+- **Terminal window:** everything to type. The command is on a Night Bar strip after a `$` that cannot be selected, with the solid Copy button joined to it. What GenMaster printed is beneath, in dim text on Night. Teal is the program, white the command, Sand the options, and Sky with a dashed line the words the reader replaces.
+- **File:** a prompt, YAML or JSON, on Paper with an Edge rule and its name on top. A named text file is in serif italic, as a prompt is on the home page.
+- **Form of a command:** two Edge rules with no ground and no Copy button, because it is not something to paste.
+- **Table:** Archivo, with a 2px ink line under the head. On a phone each row becomes a short list, with the column's name before each value.
+
+### Finding your place
+- **Step strip:** the six steps of a job across the top of a step page, each under a 3px line. The current one is ink and the others are Tint. The steps are numbered, here and in the menu, because their order is the point. Nothing else is numbered.
+- **Menu:** the selected page has the 3px ink line at its left.
+
+### Emphasis
+- The highlighter marks bold words in a paragraph, once or twice a page. In a list, bold only names the item.
+- There is no handwriting. A page of instructions has nothing for it to point at.
+
+### Dark mode
+The same ink with the lamp off: #111c28, darker than Ai Night, as the paper and tints of the indigo as the print. Windows keep their colours and gain a Night Line outline.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** set field labels, column heads and speaker names in Archivo at width 78%, weight 650, Nezumi (#63605a), in sentence case.
-- **Do** print terminal output on Kinari (#f7f5ee) with a 1px Rule (#d8d3c6) frame, transcribed from real GenMaster output.
-- **Do** fill a chosen option with the pigment that carries its meaning in the CLI: Seiji (#476340) include, Karashi (#7d6528) maybe, Suo (#853e44) exclude.
-- **Do** rule sheets and tables in 1.5px Sumi (#1c1b19) and divide fields with 1px Rule (#d8d3c6).
-- **Do** keep every corner square and show depth only by solid offset paper backs.
-- **Do** turn off every animation and transition under `prefers-reduced-motion: reduce`.
+- **Do** print the page in shades of Deep Ai (#264263), and let size and space make the hierarchy.
+- **Do** show software in dark windows, the recipe as its real files, and the reader's data on white paper.
+- **Do** mark what was added in light blue, and leave what the reader brought white.
+- **Do** record commands, requests and output from GenMaster, and say that the papers and answers are made up.
+- **Do** keep each frame the same size while its contents change.
+- **Do** start a demonstration once the reader has stopped to look, and keep replay in view.
+- **Do** show the finished state without movement under `prefers-reduced-motion: reduce`.
+- **Do** test with the separate clicks of a mouse wheel as well as a trackpad.
 
 ### Don't:
-- **Don't** use small, tracked, uppercase labels, kickers or eyebrows above headings.
-- **Don't** use dot-separated chips, section numbers as decoration, or italic accent words in headings.
-- **Don't** set anything in JetBrains Mono that is not a literal command, output, path or prompt.
-- **Don't** show a dark terminal window or screenshot.
-- **Don't** add a blurred shadow or a border radius.
-- **Don't** use a pigment colour for decoration without its CLI meaning.
-- **Don't** use Daidai (#ee7800) outside the logo mark: never as text, UI colour or a small mark on Kinari.
-- **Don't** introduce a second sans or display family; Archivo's width axis provides the range.
+- **Don't** use orange for anything except handwriting and the logo.
+- **Don't** put a small label above a heading, number sections, or string words together with dots.
+- **Don't** make one section's heading smaller than the others to gain space.
+- **Don't** round corners or add gradients.
+- **Don't** make paper look crumpled: the creases should be noticed second.
+- **Don't** let hovering interrupt an animation.
+- **Don't** set anything in JetBrains Mono that is not typed or printed by a machine.
+- **Don't** explain how LLM calls work; show what the reader gives and what comes back.

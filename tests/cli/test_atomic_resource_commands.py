@@ -111,8 +111,8 @@ def test_sample_run_jsonl_dry_run_calls_plan_only(tmp_path: Path, monkeypatch) -
         sample_set_message="Using locked sample set.",
         recipe_message=None,
     )
-    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan: plan)
-    monkeypatch.setattr(samples, "plan_sample_run", lambda request: plan)
+    monkeypatch.setattr("genmaster.app.plans.save_preview", lambda plan, **options: plan)
+    monkeypatch.setattr(samples, "plan_sample_run", lambda request, **options: plan)
     monkeypatch.setattr(
         samples,
         "execute_sample_run",
@@ -326,7 +326,7 @@ def test_one_shot_batch_rejects_openai_format(tmp_path: Path) -> None:
     )
 
     assert result.exit_code == 1
-    assert "Gemini" in result.stdout
+    assert "gemini API format" in result.stdout
 
 
 def test_recipe_update_keeps_a_hand_edited_options_field(tmp_path: Path) -> None:

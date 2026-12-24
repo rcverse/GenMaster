@@ -621,7 +621,8 @@ def test_one_shot_batch_with_the_options_column_never_proceeds(
     with pytest.raises(AppError) as error:
         plan_one_shot(request)
 
-    assert "provider_options_field" in error.value.message or "Gemini" in error.value.message
+    expected = "provider_options_field" if api_format == "gemini" else "gemini API format"
+    assert expected in error.value.message
     assert not (tmp_path / "genmaster").exists()
 
 

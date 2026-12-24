@@ -8,7 +8,7 @@ import os
 import shutil
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from shutil import copy2
 from typing import Any, Literal
@@ -27,6 +27,7 @@ from genmaster.errors import (
     UnknownRunError,
 )
 from genmaster.io import utc_now
+from genmaster.project.models import SampleSetManifest
 from genmaster.project.paths import (
     ProjectPaths,
     atomic_write_yaml,
@@ -270,9 +271,20 @@ def create_run_once(
                 "The previously matched keyed run no longer exists. "
                 "Preview a new creation with --dry-run and apply it after approval."
             )
+        # Names come from a clock with one-second steps, so settle on a free one here, under
+        # the lock, before anything records where this run will be.
+        request = replace(request, run_name=_free_run_name(request))
         if before_publish:
             before_publish(request.project_root / "runs" / request.run_name)
         return RunCreation(_create_run(request), True)
+
+
+def _free_run_name(request: RunCreateRequest) -> str:
+    paths = ProjectPaths.for_root(request.project_root)
+    name, counter = request.run_name, 2
+    while paths.run_root(name).exists():
+        name, counter = f"{request.run_name}-{counter}", counter + 1
+    return name
 
 
 def create_run(request: RunCreateRequest) -> Path:
@@ -481,10 +493,20 @@ def _resolve_selected_row_indices(request: RunCreateRequest, *, total_rows: int)
     if request.sample_set_name is None:
         raise ValueError("Sample runs require a sample set name.")
     sample_set = load_sample_set(request.project_root, request.sample_set_name)
-    project_paths = ProjectPaths.for_root(request.project_root)
-    if sample_set.source_file_hash != compute_csv_hash(project_paths.source_csv):
-        raise ValueError("Sample set no longer matches the current source CSV.")
+    check_sample_set_is_current(request.project_root, sample_set)
     return sample_set.selected_row_indices
+
+
+def check_sample_set_is_current(project_root: Path, sample_set: SampleSetManifest) -> None:
+    """A sample set locks rows by position, so it is only valid for the data it was made from."""
+
+    source_csv = ProjectPaths.for_root(project_root).source_csv
+    if sample_set.source_file_hash != compute_csv_hash(source_csv):
+        raise ValueError(
+            f"Sample set {sample_set.name!r} no longer matches the project's data, which has "
+            "changed since. Make a new one with genmaster sample-set create "
+            f"{project_root.name} NAME --rows {sample_set.selected_row_count}, then preview again."
+        )
 
 
 def _copy_recipe_assets(

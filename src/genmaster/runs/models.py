@@ -114,6 +114,26 @@ def batch_owns_jobs(manifest: BatchManifest | None) -> bool:
     return manifest is not None and manifest.state in PROVIDER_OWNED_BATCH_STATES
 
 
+def batch_is_missing(manifest: BatchManifest) -> bool:
+    """Whether the provider's latest answer was that it has no such batch."""
+    evidence = manifest.operational_error
+    return (
+        manifest.state == "submitted"
+        and evidence is not None
+        and evidence.operation == "batch_status"
+        and evidence.provider_status_code == 404
+    )
+
+
+def batch_can_be_given_up(manifest: BatchManifest) -> bool:
+    """Whether the user may release a batch: nothing known to be live would be lost sight of."""
+    return (
+        manifest.state == "collection_failed"
+        or (manifest.state == "submission_unknown" and manifest.recovery_match_count == 0)
+        or batch_is_missing(manifest)
+    )
+
+
 class ExportOverrideConfig(BaseModel):
     """Run-level export presentation overrides."""
 

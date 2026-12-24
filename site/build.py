@@ -206,7 +206,7 @@ STEPS = [  # the tab, and what it adds to the recipe, with that part marked
     ("Ask a question", "A recipe can be as simple as <mark>a prompt and the columns to send</mark>. GenMaster sends your prompt with each paper’s title and abstract, one paper at a time. The model replies in plain text, and its replies become a new column when you export."),
     ("Attach files", "When the abstract isn’t enough, add <mark>a column of file paths</mark>, and the model reads the files too. Name that column in the recipe, and each file is sent with its row. PDFs, images and recordings all work if your model can read them, and rows without a file are fine."),
     ("Get structured output", "Plain text is easy to read but hard to sort or count. Add <mark>a schema</mark> that names the fields you want, such as a decision and a reason, and each becomes its own column when you export. An answer that doesn’t fit is marked as failed, and you can send that paper again."),
-    ("Take more control", "By default, GenMaster lays out each request for you. You can also <mark>write the whole prompt yourself</mark> and choose where the title and abstract go, or add <mark>any setting your provider’s API accepts</mark>, such as a higher thinking level or priority service."),
+    ("Take more control", "By default, GenMaster lays out each request for you. You can also <mark>write the whole prompt yourself</mark> and choose where the title and abstract go, or <mark>pass further settings to your provider</mark>, such as a higher thinking level or priority service."),
     ("Mix recipes in one run", "Some rows need more than others. Save <mark>a second recipe</mark>, then add a column that says which one each row uses. Here, paper 8 uses one that reads the full paper, and blank rows use your default. It’s still one run and one export."),
 ]
 LEFT = arrow("M84 34C60 22 34 22 8 32M23 17L7 32l19 11")
@@ -219,7 +219,7 @@ SAVED = json.loads((HERE / "data/recipes.json").read_text())
 assert [s.get("system_prompt.txt", "").strip() for s in SAVED[:3]] == [first_ask] * 3 and SAVED[3]["prompt.txt"].strip() == template
 ASK, PLACES = " ".join(esc(first_ask).split()), " ".join(re.sub(r"{([a-z]+)}", r"<b>{\1}</b>", esc(template)).split())
 FIRST_NOTES = {"selected_fields": "columns to send", "system_prompt_file": "your prompt, above", "model": "or any other model", "concurrency": "how to run it"}
-NOTES = [{"selected_fields": "columns to send"}, {"attachment_path_fields": "a column of files"}, {"schema": "asks for your schema"}, {"prompt_file": "your own layout", "extra_body": "any API setting"}]
+NOTES = [{"selected_fields": "columns to send"}, {"attachment_path_fields": "a column of files"}, {"schema": "asks for your schema"}, {"prompt_file": "your own layout", "extra_body": "extra settings"}]
 SENDS = {"model": "model", "schema_file": "schema", "thinking_level": "thinking", "service_tier": "setting"}  # lines whose values travel into the request
 
 

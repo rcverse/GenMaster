@@ -40,7 +40,7 @@ def test_long_text_export_wraps_bounded_columns_without_changing_values(tmp_path
         json.dumps({"summary": text, "label": "long"}),
         json.dumps({"summary": "Short answer", "label": "short"}),
     ]))
-    workbook = load_workbook(write_export(root))
+    workbook = load_workbook(write_export(root).path)
     sheet = workbook.active
     assert sheet is not None
     assert sheet["A2"].value == "Alpha"
@@ -49,10 +49,11 @@ def test_long_text_export_wraps_bounded_columns_without_changing_values(tmp_path
     assert sheet.column_dimensions["B"].width <= 60
     assert 5 <= sheet.column_dimensions["A"].width < 30
     assert all(cell.alignment.wrap_text for row in sheet.iter_rows(min_row=2) for cell in row)
-    with write_export(root, format="csv").open(newline="") as handle:
+    with write_export(root, format="csv").path.open(newline="") as handle:
         assert list(csv.DictReader(handle))[0]["Summary"] == text
     rows = [
-        json.loads(line) for line in write_export(root, format="jsonl").read_text().splitlines()
+        json.loads(line)
+        for line in write_export(root, format="jsonl").path.read_text().splitlines()
     ]
     assert rows[0]["Summary"] == text
 
@@ -148,7 +149,7 @@ def test_export_uses_project_defaults_then_run_overrides_without_mutating_frozen
         column_order=["label", "body"],
         display_names={"label": "Label"},
         save_override=True,
-    )
+    ).path
 
     workbook = load_workbook(export_path)
     sheet = workbook.active
@@ -190,7 +191,7 @@ def test_export_requires_allow_partial_for_failed_validation_without_prior_outpu
         ),
     )
     with pytest.raises(PartialExportRequiredError) as exc_info:
-        write_export(run_root)
+        write_export(run_root).path
 
     assert exc_info.value.pending_jobs == 0
     assert exc_info.value.failed_jobs == 1
@@ -200,7 +201,7 @@ def test_export_requires_allow_partial_for_failed_validation_without_prior_outpu
     assert exc_info.value.partial is True
     assert "allow-partial" in str(exc_info.value)
 
-    export_path = write_export(run_root, allow_partial=True)
+    export_path = write_export(run_root, allow_partial=True).path
     workbook = load_workbook(export_path)
     sheet = workbook.active
     assert sheet is not None
@@ -231,7 +232,7 @@ def test_skipped_job_is_excluded_from_export_and_export_status(tmp_path: Path) -
     skip_run_job(run_root, "0002", reason="Not needed")
 
     export_status = load_export_status(run_root)
-    export_path = write_export(run_root)
+    export_path = write_export(run_root).path
     workbook = load_workbook(export_path)
     sheet = workbook.active
 
@@ -260,7 +261,7 @@ def test_export_requires_partial_confirmation_when_jobs_failed_or_pending(
     execute_run(run_root, FakeConnector([ProviderPermanentError("boom")]), job_ids=["0001"])
 
     with pytest.raises(PartialExportRequiredError) as exc_info:
-        write_export(run_root)
+        write_export(run_root).path
 
     assert exc_info.value.pending_jobs == 1
     assert exc_info.value.failed_jobs == 1
@@ -293,7 +294,7 @@ def test_export_partial_confirmation_counts_dispatch_unknown_jobs(
     assert "dispatch_unknown_jobs" not in status
 
     with pytest.raises(PartialExportRequiredError) as exc_info:
-        write_export(run_root)
+        write_export(run_root).path
 
     assert not hasattr(exc_info.value, "dispatch_unknown_jobs")
     assert exc_info.value.failed_jobs == 1
@@ -306,7 +307,7 @@ def test_export_rejects_unknown_source_columns(tmp_path: Path) -> None:
     run_root = _create_structured_run(tmp_path)
 
     with pytest.raises(ValueError, match="Unknown source columns"):
-        write_export(run_root, source_columns=["missing"])
+        write_export(run_root, source_columns=["missing"]).path
 
 
 def test_export_rejects_unknown_generated_columns(tmp_path: Path) -> None:
@@ -315,7 +316,7 @@ def test_export_rejects_unknown_generated_columns(tmp_path: Path) -> None:
     run_root = _create_structured_run(tmp_path)
 
     with pytest.raises(ValueError, match="Unknown generated columns"):
-        write_export(run_root, generated_columns=["missing"])
+        write_export(run_root, generated_columns=["missing"]).path
 
 
 def test_export_rejects_column_order_entries_outside_selected_columns(tmp_path: Path) -> None:
@@ -329,7 +330,7 @@ def test_export_rejects_column_order_entries_outside_selected_columns(tmp_path: 
             source_columns=["title"],
             generated_columns=["summary"],
             column_order=["title", "missing"],
-        )
+        ).path
 
 
 def test_export_rejects_frozen_run_drift_before_writing_workbook(tmp_path: Path) -> None:
@@ -350,7 +351,7 @@ def test_export_rejects_frozen_run_drift_before_writing_workbook(tmp_path: Path)
     (paths.prompts_dir / "system_prompt.txt").write_text("drifted", encoding="utf-8")
 
     with pytest.raises(ExecutionFingerprintMismatchError, match="Run assets changed"):
-        write_export(run_root)
+        write_export(run_root).path
 
 
 def test_export_forces_untrusted_strings_to_text_and_serializes_structured_values(
@@ -384,7 +385,7 @@ def test_export_forces_untrusted_strings_to_text_and_serializes_structured_value
         source_columns=["title"],
         generated_columns=["summary", "label"],
         column_order=["title", "summary", "label"],
-    )
+    ).path
     sheet = load_workbook(export_path).active
     assert sheet is not None
     assert sheet["A2"].value == "=1+1"
@@ -405,8 +406,8 @@ def test_export_default_name_does_not_overwrite_same_second_artifact(tmp_path: P
         FakeConnector(['{"summary":"A","label":"A"}', '{"summary":"B","label":"B"}']),
     )
 
-    first = write_export(run_root)
-    second = write_export(run_root)
+    first = write_export(run_root).path
+    second = write_export(run_root).path
 
     assert first != second
     assert first.exists()
@@ -436,7 +437,7 @@ def test_export_atomic_failure_preserves_existing_output_and_temp_cleanup(
 
     monkeypatch.setattr(export_module.Workbook, "save", fail_save)
     with pytest.raises(OSError, match="simulated workbook failure"):
-        write_export(run_root, output_path=existing)
+        write_export(run_root, output_path=existing).path
 
     assert existing.read_bytes() == b"existing workbook"
     assert list(existing.parent.glob(f".{existing.name}.*.tmp")) == []
@@ -518,7 +519,7 @@ def test_mixed_recipe_run_exports_one_sheet_with_a_union_header(tmp_path: Path) 
 
     assert list_available_generated_columns(run_root) == ["summary", "response_text"]
 
-    export_path = write_export(run_root)
+    export_path = write_export(run_root).path
     sheet = load_workbook(export_path).active
     assert sheet is not None
 
@@ -575,7 +576,7 @@ def test_collision_remedy_covers_only_unstructured_source_column(tmp_path: Path)
     execute_run(root, FakeConnector(["answer"]))
     for format in ("xlsx", "csv", "jsonl"):
         with pytest.raises(ValueError, match="rename the source CSV header"):
-            write_export(root, source_columns=["response_text"], format=format)
+            write_export(root, source_columns=["response_text"], format=format).path
     assert not (root / "exports").exists()
 
 
@@ -599,7 +600,7 @@ def test_export_refuses_a_source_column_named_like_a_generated_column(
     )
 
     with pytest.raises(ValueError) as exc_info:
-        write_export(run_root, format=export_format)
+        write_export(run_root, format=export_format).path
 
     message = str(exc_info.value)
     assert "'label'" in message
@@ -625,7 +626,7 @@ def test_export_collision_remedy_keeps_the_generated_value(tmp_path: Path) -> No
 
     export_path = write_export(
         run_root, source_columns=["title", "body"], format="jsonl"
-    )
+    ).path
 
     rows = [line for line in export_path.read_text().splitlines() if line]
     assert '"label": "A"' in rows[0] and '"label": "B"' in rows[1]
@@ -662,4 +663,4 @@ def test_export_refuses_a_source_column_named_response_text(tmp_path: Path) -> N
     execute_run(run_root, FakeConnector(["Plain answer"]))
 
     with pytest.raises(ValueError, match="'response_text'"):
-        write_export(run_root, format="csv")
+        write_export(run_root, format="csv").path

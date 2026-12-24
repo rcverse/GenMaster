@@ -26,7 +26,7 @@ Done when: the local tree is clean and equal to `origin/main`, CI is green on th
 ## 2. Classify
 
 Mark each commit as an **observable change** (commands, flags, fields, states, remedies, skill
-text, anything README or the CLI reference describes) or internal. Recommend the bump:
+text, anything README or `docs/` describes) or internal. Recommend the bump:
 `patch` for fixes and wording, `minor` for new or changed observable behaviour, including any
 change an operator must adapt to while the version is below 1.0. `major` is the owner's call.
 With no observable change and nothing a user would notice, recommend no release.
@@ -36,7 +36,7 @@ Done when: every commit since the tag is classified.
 ## 3. Release review
 
 Read `docs/dev/maintenance-concerns.md` and check each entry the classified changes touch
-against its owning code. Check that README, `docs/cli-reference.md`, `llms.txt` and the
+against its owning code. Check that README, `docs/commands/`, `docs/reference/`, `llms.txt` and the
 packaged skill agree with the behaviour being released (AGENTS.md, "CLI Changes").
 
 Done when: every touched entry and document is checked, and each mismatch is either fixed in

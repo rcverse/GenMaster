@@ -2,24 +2,30 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
 import typer
 from rich.text import Text
 
-from genmaster.app import projects, recipes, resolution, runs, samples, skills
+from genmaster.app import answers, projects, recipes, resolution, runs, samples, skills
+from genmaster.app.shown_request import ShownRequest
 from genmaster.cli.present import (
     SYMBOLS,
     AttemptLine,
+    Card,
     ErrorContext,
     HumanScreen,
     KvGroup,
     NextStep,
+    Passage,
     _infer_error_context,
+    failure_context,
     format_list,
     format_optional,
-    operational_error_context,
+    printable,
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
 from genmaster.prompts import PromptRoles
@@ -46,10 +52,18 @@ def render_batch_wait_event(event: runs.BatchWaitEvent) -> None:
     )
 
 
-def render_plan(value: object, *, title: str, screen: HumanScreen | None = None) -> None:
+def render_plan(
+    value: object,
+    *,
+    title: str,
+    screen: HumanScreen | None = None,
+    shown: Sequence[ShownRequest] = (),
+) -> None:
     target = screen or HumanScreen(title)
     for group in _plan_groups(value):
         target.group(group)
+    for request in shown:
+        _render_shown_request(target, request)
     target.render()
 
 
@@ -66,23 +80,31 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
         if value.inspection.evidence_warning:
             target.note(value.inspection.evidence_warning)
         _render_inspection(target, value.inspection)
+    elif isinstance(value, answers.RunAnswersView):
+        _render_answers(target, value)
     elif isinstance(value, resolution.RunResolutionView):
         _render_resolution(target, value)
     elif isinstance(value, resolution.ResolutionJobView):
         _render_resolution_job(target, value)
     else:
         if isinstance(value, runs.RunStatusResult) and value.reconciliation.manifest is not None:
-            target.note("Job counts reflect local evidence. Status does not poll the provider.")
+            checked = value.reconciliation
+            if not checked.reconciled and checked.note is None:
+                target.note("Job counts reflect local evidence. Status does not poll the provider.")
             if value.summary.next_action in {"batch-collect", "resume"}:
                 target.next_steps(
-                    runs.batch_next_steps(
+                    runs.batch_screen_steps(
                         value.summary.project_name, value.reconciliation.manifest
-                    )[:1]
+                    )
                 )
         if isinstance(value, runs.RunStatusResult) and value.summary.evidence_warning:
             target.note(value.summary.evidence_warning)
         for group in _result_groups(value):
             target.group(group)
+        if isinstance(value, runs.SkipJobResult) and value.undo_command:
+            target.next_steps(
+                [NextStep("To bring the row back with the answer it has", value.undo_command)]
+            )
         run_result = value.run if isinstance(value, runs.WrapperRunResult) else value
         if isinstance(run_result, (runs.ProductionRunResult, runs.ResumeRunResult)):
             target.next_steps(
@@ -181,6 +203,7 @@ def render_recipe_request_review(value: recipes.CreateRecipeRequest) -> None:
                     ("Media resolution", value.definition.media_resolution),
                     ("Concurrency", value.definition.concurrency),
                     ("Retries", value.definition.retry_count),
+                    ("Wait for each answer", f"{value.definition.timeout_seconds} s"),
                     ("Strict schema", value.definition.strict_schema),
                 ],
                 "◉",
@@ -193,6 +216,11 @@ def _plan_groups(value: object) -> list[KvGroup]:
     # A preview answers, in order: what leaves the machine, where it goes, what each
     # request asks, and whether the run can start. Unset settings are not sent, so they
     # are not shown.
+    if isinstance(
+        value,
+        (runs.ProductionRunPlan, runs.WrapperRunPlan, samples.SampleRunPlan, runs.ResumeRunPlan),
+    ) and value.applied:
+        return _applied_plan_groups(value)
     if isinstance(value, runs.ProductionRunPlan):
         sending = f"{value.invocation_job_count} of {value.row_count} rows from {value.source_file}"
         if value.job_limit is not None:
@@ -213,19 +241,23 @@ def _plan_groups(value: object) -> list[KvGroup]:
                  + ("" if item.is_known else ", no such recipe"))
                 for item in value.recipe_breakdown
             )
+        rows.extend(_unsendable_lines(value.unsendable_rows))
         rows.append(("Run", f"{value.run_name} (new)"))
         return [
             KvGroup("Run", rows, "▶"),
-            *(_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes),
+            *(
+                _recipe_group(item.recipe_name, _recipe_facts(item, batch=value.batch_requested))
+                for item in value.recipes
+            ),
         ]
     if isinstance(value, runs.WrapperRunPlan):
-        count = min(value.limit, value.row_count) if value.limit else value.row_count
-        sending = f"{count} of {value.row_count} rows from {value.source_csv.name}"
+        sending = f"{value.row_count} of {value.source_row_count} rows from {value.source_csv.name}"
         if value.limit:
-            sending += f" (the first {count})"
+            sending += f" (the first {value.row_count})"
         rows = [("Sending", sending)]
         if value.batch_requested:
             rows.append(("", "as one Gemini batch"))
+        rows.extend(_unsendable_lines(value.unsendable_rows))
         rows.append(
             (
                 "Creates",
@@ -235,7 +267,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         )
         return [
             KvGroup("One-shot run", rows, "▶"),
-            _recipe_group(value.recipe_name, _recipe_facts(value)),
+            _recipe_group(value.recipe_name, _recipe_facts(value, batch=value.batch_requested)),
         ]
     if isinstance(value, samples.SampleRunPlan):
         recipes_count = len(value.recipe_names)
@@ -249,6 +281,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         ]
         if recipes_count > 1:
             rows.append(("", f"then a workbook comparing {format_list(value.recipe_names)}"))
+        rows.extend(_unsendable_lines(value.unsendable_rows, name_recipe=recipes_count > 1))
         return [
             KvGroup("Sample", rows, "▶"),
             *(_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes),
@@ -275,11 +308,17 @@ def _plan_groups(value: object) -> list[KvGroup]:
         ]
         if value.target_job_ids:
             resume_rows.append(("", f"jobs {_job_ranges(value.target_job_ids)}"))
+            if value.batch_requested:
+                resume_rows.append(("", "as one Gemini batch"))
+            elif value.batch_display_name:
+                resume_rows.append(("", "as separate requests, not as a batch"))
+        resume_rows.extend(_unsendable_lines(value.unsendable_rows))
         if value.batch_action:
             resume_rows.extend(
                 [
                     ("Batch action", value.batch_action),
                     ("Batch state", value.expected_batch_state),
+                    ("Batch name", value.batch_display_name),
                     ("Attestation", value.abandonment_attestation),
                 ]
             )
@@ -311,26 +350,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         resume_rows.append(("Run so far", _count_line(value.job_counts)))
         return [
             KvGroup("Resume", resume_rows, "▶"),
-            *(
-                _recipe_group(
-                    name,
-                    _RecipeFacts(
-                        generation=generation,
-                        prompt_mode=value.prompt_mode.get(name),
-                        selected_fields=value.selected_fields.get(name, []),
-                        prompt_roles=value.prompt_roles.get(name),
-                        structured_output=value.structured_outputs.get(name, False),
-                        attachment_path_fields=value.attachment_path_fields.get(name, []),
-                        attachment_forecast=None,
-                        provider_options_field=value.provider_options_field.get(name),
-                        credential_source=value.credential_source.get(name),
-                        credential_checked=value.credential_checked,
-                        request_fields=value.request_fields.get(name, []),
-                        schema_warnings=value.schema_warnings.get(name, []),
-                    ),
-                )
-                for name, generation in value.generations.items()
-            ),
+            *_resume_recipe_groups(value),
         ]
     if isinstance(value, skills.SkillInstallPlan):
         return [
@@ -347,11 +367,239 @@ def _plan_groups(value: object) -> list[KvGroup]:
                     for row in [
                         (f"{target.state} {target.kind}", target.path),
                         *([("points to", target.link_to)] if target.link_to else []),
+                        *_skill_difference_rows(target.installed_version, value.version),
                     ]
-                ],
+                ]
+                + ([("same folder", value.same_folder)] if value.same_folder else []),
             ),
         ]
+    if isinstance(value, skills.SkillRemovalPlan):
+        words = {"remove": "remove", "remove_changed": "remove changed", "keep": "keep"}
+        rows: list[tuple[str, object]] = []
+        for target in value.targets:
+            rows.append((f"{words[target.state]} {target.kind}", target.path))
+            if target.state == "keep":
+                rows.append(("", "not installed by GenMaster"))
+            elif target.state == "remove_changed":
+                rows.extend(_skill_difference_rows(target.installed_version, value.version))
+        return [KvGroup("Remove the skill", rows or [("Skill", "not installed")], "▶")]
     raise TypeError(f"No human plan renderer for {type(value).__name__}.")
+
+
+def _skill_difference_rows(installed: str | None, current: str) -> list[tuple[str, object]]:
+    return [("installed", _skill_versions(installed, current))] if installed else []
+
+
+def _skill_versions(installed: str, current: str) -> str:
+    if installed == current:
+        return f"version {installed} like this one, but its text differs"
+    return f"version {installed}, and this is {current}"
+
+
+def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
+    """The request as the provider will get it, then what stays behind."""
+    passages = []
+    if shown.instructions is not None:
+        passages.append(Passage("Instructions", text=shown.instructions))
+    source = f"from {format_list(shown.message_columns)}" if shown.message_columns else ""
+    passages.append(Passage("Message", source, shown.message))
+    if shown.schema is not None:
+        where = "instructions" if shown.schema_mode == "schema-in-prompt" else "request"
+        passages.append(
+            Passage(
+                "Answer must match",
+                f"the schema, in the {where}",
+                "\n".join(_schema_lines(shown.schema)),
+            )
+        )
+    files = [f"{item.name} ({item.mime_type})" for item in shown.files]
+    passages.append(Passage("Files", format_list(files) if files else "none"))
+    if shown.row_options is not None:
+        passages.append(Passage("Extra fields", json.dumps(shown.row_options, ensure_ascii=False)))
+    if shown.columns_not_sent:
+        kept = [
+            f"{column} = {_one_line(shown.source_row_data[column], 40)}"
+            for column in shown.columns_not_sent
+        ]
+        passages.append(Passage("Not sent", format_list(kept)))
+    title = f"Request · row {shown.row} of {shown.row_count}, as {shown.recipe_name} would send it"
+    if shown.source_row != int(shown.row):
+        title += f" (row {shown.source_row} of your data)"
+    warning = None
+    if shown.problem:
+        warning = f"This row will fail without being sent. {shown.problem}"
+    elif shown.blank_columns:
+        warning = f"Blank in this row: {format_list(shown.blank_columns)}"
+    screen.passages(title, passages, symbol=SYMBOLS["output"], warning=warning)
+
+
+def _schema_lines(schema: dict[str, Any]) -> list[str]:
+    """Each property and its kind, on one line. JSONL output carries the whole schema."""
+    required = schema.get("required", [])
+    lines = []
+    for name, spec in schema.get("properties", {}).items():
+        spec = spec if isinstance(spec, dict) else {}
+        if "enum" in spec:
+            kind = " | ".join(str(value) for value in spec["enum"])
+        else:
+            kind = spec.get("type") or spec.get("$ref", "any").rsplit("/", 1)[-1]
+            kind = " or ".join(kind) if isinstance(kind, list) else str(kind)
+        lines.append(f"{name}: {kind}" + ("" if name in required else " (optional)"))
+    return lines
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split()) or "(blank)"
+
+
+def _one_line(text: str, width: int) -> str:
+    flat = printable(_flat(text))
+    return flat if len(flat) <= width else flat[: width - 4].rstrip() + " ..."
+
+
+# Cards on one screen, and source columns on one card.
+_CARDS_SHOWN = 20
+_CARD_COLUMNS = 6
+
+
+def _render_answers(screen: HumanScreen, value: answers.RunAnswersView) -> None:
+    if value.job_id is not None:
+        _render_one_answer(screen, value)
+        return
+    answered = f"{value.answered_rows} of {value.row_count} rows have an answer"
+    screen.note(f"{value.run_name}: {answered}.")
+    if value.tallies:
+        screen.group(
+            KvGroup(
+                "How the answers fall",
+                [
+                    (column, " · ".join(f"{word} {count}" for word, count in counts.items()))
+                    for column, counts in value.tallies.items()
+                ],
+                SYMBOLS["jobs"],
+            )
+        )
+    # A pilot leaves most rows unsent, and those have nothing to judge yet.
+    handled = [row for row in value.rows if row.status != "pending" or row.answer is not None]
+    waiting = len(value.rows) - len(handled)
+    screen.cards([_answer_card(row) for row in handled[:_CARDS_SHOWN]])
+    if (more := len(handled) - _CARDS_SHOWN) > 0:
+        rows = "1 more row" if more == 1 else f"{more} more rows"
+        screen.closing_note(f"{rows}. Export the run, or use --output jsonl, to see them all.")
+    if waiting:
+        rows = "1 row has" if waiting == 1 else f"{waiting} rows have"
+        screen.closing_note(f"{rows} not been sent yet.")
+
+
+def _answer_card(row: answers.AnsweredRow) -> Card:
+    sent = list(row.sent.values()) or list(row.source_row_data.values())[:1]
+    lines = [_flat(text) for text in sent[:_CARD_COLUMNS]]
+    if len(sent) > _CARD_COLUMNS:
+        lines.append(f"and {len(sent) - _CARD_COLUMNS} more columns")
+    if row.answer is None:
+        return Card(row.job_id, f"[{row.status}]", lines, "gm.warning")
+    named = len(row.answer) > 3
+    headline = " · ".join(
+        f"{name}: {_flat(_answer_text(item))}" if named else _flat(_answer_text(item))
+        for name, item in row.answer.items()
+    )
+    if row.earlier_answer:
+        headline += " (answer from before a failed rerun)"
+    return Card(row.job_id, headline, lines)
+
+
+def _render_one_answer(screen: HumanScreen, value: answers.RunAnswersView) -> None:
+    [row] = value.rows
+    screen.note(f"Row {row.job_id} of {value.run_name}: {row.status}.")
+    screen.passages(
+        "Your row",
+        [Passage(name, text=text) for name, text in row.source_row_data.items()],
+        symbol=SYMBOLS["entity"],
+    )
+    if row.answer is not None:
+        screen.passages(
+            "The answer",
+            [Passage(name, text=_answer_text(item)) for name, item in row.answer.items()],
+            symbol=SYMBOLS["output"],
+            warning="From before a failed rerun" if row.earlier_answer else None,
+        )
+        return
+    came_back = [Passage("What came back", text=row.unusable_answer)] if row.unusable_answer else []
+    screen.passages(
+        "No answer",
+        came_back,
+        symbol=SYMBOLS["output"],
+        warning=f"Not usable. {row.last_error or row.status}"
+        if came_back
+        else row.last_error or row.status,
+    )
+
+
+def _answer_text(value: object) -> str:
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def _applied_plan_groups(
+    value: runs.ProductionRunPlan
+    | runs.WrapperRunPlan
+    | samples.SampleRunPlan
+    | runs.ResumeRunPlan,
+) -> list[KvGroup]:
+    """What an applied preview did, in place of what it would do."""
+    if isinstance(value, samples.SampleRunPlan):
+        names = list(value.planned_run_names.values())
+        groups = [_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes]
+    elif isinstance(value, runs.ResumeRunPlan):
+        names, groups = [value.run_name], _resume_recipe_groups(value)
+    else:
+        names = [value.run_name]
+        items = value.recipes if isinstance(value, runs.ProductionRunPlan) else [value]
+        groups = [
+            _recipe_group(item.recipe_name, _recipe_facts(item, batch=value.batch_requested))
+            for item in items
+        ]
+    status = "already applied; applying it again sends nothing"
+    return [KvGroup("Applied preview", [("Status", status), ("Run", format_list(names))], "▶"),
+            *groups]
+
+
+def _resume_recipe_groups(value: runs.ResumeRunPlan) -> list[KvGroup]:
+    return [
+        _recipe_group(
+            name,
+            _RecipeFacts(
+                generation=generation,
+                prompt_mode=value.prompt_mode.get(name),
+                selected_fields=value.selected_fields.get(name, []),
+                prompt_roles=value.prompt_roles.get(name),
+                structured_output=value.structured_outputs.get(name, False),
+                attachment_path_fields=value.attachment_path_fields.get(name, []),
+                attachment_forecast=None,
+                provider_options_field=value.provider_options_field.get(name),
+                credential_source=value.credential_source.get(name),
+                credential_checked=value.credential_checked,
+                request_fields=value.request_fields.get(name, []),
+                schema_warnings=value.schema_warnings.get(name, []),
+                batch=value.batch_requested,
+            ),
+        )
+        for name, generation in value.generations.items()
+    ]
+
+
+def _unsendable_lines(
+    rows: Sequence[runs.UnsendableRow], *, name_recipe: bool = False
+) -> list[tuple[str, object]]:
+    if not rows:
+        return []
+    count = "1 row" if len(rows) == 1 else f"{len(rows)} rows"
+    lines: list[tuple[str, object]] = [("Will fail", f"{count}, without being sent")]
+    for item in rows[:5]:
+        recipe = f" ({item.recipe_name})" if name_recipe else ""
+        lines.append(("", f"{item.row}{recipe}: {item.reason}"))
+    if len(rows) > 5:
+        lines.append(("", f"and {len(rows) - 5} more"))
+    return lines
 
 
 @dataclass(frozen=True)
@@ -370,10 +618,13 @@ class _RecipeFacts:
     credential_checked: bool
     request_fields: Sequence[str]
     schema_warnings: Sequence[str]
+    batch: bool = False
 
 
 def _recipe_facts(
     item: runs.ProductionRecipePlan | samples.SampleRecipePlan | runs.WrapperRunPlan,
+    *,
+    batch: bool = False,
 ) -> _RecipeFacts:
     return _RecipeFacts(
         generation=item.generation,
@@ -388,6 +639,7 @@ def _recipe_facts(
         credential_checked=item.credential_checked,
         request_fields=item.request_fields,
         schema_warnings=item.schema_warnings,
+        batch=batch,
     )
 
 
@@ -425,7 +677,8 @@ def _recipe_group(name: str, facts: _RecipeFacts) -> KvGroup:
     rows.append(("Sends", sends))
     rows.extend(_asking_rows(prompt_roles, prompt_mode))
     rows.append(("Answer", "JSON, checked against the schema" if structured_output else "text"))
-    rows.append(("Settings", _settings_line(generation, provider_options_field)))
+    if settings := _settings_line(generation, provider_options_field, batch=facts.batch):
+        rows.append(("Settings", settings))
     if request_fields:
         rows.append(("Request", format_list(list(request_fields))))
     if schema_warnings:
@@ -467,9 +720,16 @@ def _asking_rows(roles: PromptRoles | None, mode: str | None) -> list[tuple[str,
 
 
 def _settings_line(
-    generation: runs.RecipeGenerationConfig, provider_options_field: str | None
+    generation: runs.RecipeGenerationConfig, provider_options_field: str | None, *, batch: bool
 ) -> str:
-    parts = [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
+    # The batch service paces its own work, so neither setting applies to a batch.
+    parts = (
+        []
+        if batch
+        else [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
+    )
+    if not batch and generation.timeout_seconds != recipes.DEFAULT_TIMEOUT_SECONDS:
+        parts.append(f"waits up to {generation.timeout_seconds} s for each answer")
     for label, setting in (
         ("max output tokens", generation.max_output_tokens),
         ("thinking", generation.thinking_level),
@@ -524,6 +784,11 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Workspace", value.project_root),
                     ("Source", value.source_file),
                     ("Scanned files", value.scanned_file_count),
+                    *(
+                        [("Hidden files left out", value.hidden_file_count)]
+                        if value.hidden_file_count
+                        else []
+                    ),
                 ],
             )
         ]
@@ -535,6 +800,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Default recipe", value.default_recipe),
                     ("Path", value.project_root),
+                    *([("Problem", value.problem)] if value.problem else []),
                 ],
             )
         ]
@@ -578,6 +844,15 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Root", value.workspace_root),
                     ("Exists", value.exists),
                     ("Projects", value.project_count),
+                    *(
+                        (
+                            "Skill",
+                            f"{item.path} is "
+                            f"{_skill_versions(item.installed_version, item.version)}. "
+                            f"See {item.check_command}",
+                        )
+                        for item in value.skill_differences
+                    ),
                 ],
             )
         ]
@@ -652,6 +927,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     "Batch",
                     [
                         ("State", value.batch.state),
+                        ("Name", value.batch.display_name),
                         ("Provider state", value.batch.provider_state),
                         ("Submitted jobs", value.batch.submitted_job_count),
                         ("Uncertain", value.batch.uncertain),
@@ -701,32 +977,20 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Partial", value.export_status.partial),
                     ("Pending", value.export_status.pending_jobs),
                     ("Failed", value.export_status.failed_jobs),
+                    *_earlier_answer_rows(value.export_status.earlier_answer_job_ids),
                 ],
                 "▣",
             ),
         ]
-        if value.wait_result is not None:
-            groups.append(
-                KvGroup(
-                    "Batch wait",
-                    [
-                        ("Outcome", value.wait_result.outcome),
-                        ("Note", value.wait_result.note),
-                    ],
-                    "▶",
-                )
-            )
-        elif value.reconciliation.manifest is not None:
-            groups.append(
-                KvGroup(
-                    "Batch",
-                    [
-                        ("State", value.reconciliation.manifest.state),
-                        ("Note", value.reconciliation.note),
-                    ],
-                    "▶",
-                )
-            )
+        if (manifest := value.reconciliation.manifest) is not None:
+            batch_rows: list[tuple[str, object]] = [
+                ("State", manifest.state),
+                ("Name", manifest.display_name),
+            ]
+            if value.wait_result is not None:
+                batch_rows.append(("Wait", value.wait_result.outcome))
+            batch_rows.append(("Note", value.reconciliation.note or manifest.last_error))
+            groups.append(KvGroup("Batch", batch_rows, "▶"))
         return groups
     if isinstance(value, runs.ResumeRunResult):
         return [
@@ -797,6 +1061,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Path", value.export_path),
                     ("Partial", value.partial),
                     ("Rows", _count_line(value.job_counts)),
+                    *_earlier_answer_rows(value.earlier_answer_job_ids),
+                    *_excel_limit_rows(value, "export with --format csv"),
+                    *_formula_rows(value.formula_like_cells),
                     ("State", value.run_state),
                 ],
                 "▣",
@@ -814,6 +1081,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                         if value.comparison_path is not None
                         else []
                     ),
+                    *_excel_limit_rows(value, "read events.jsonl in the run's folder"),
                 ],
                 "▶",
             )
@@ -864,6 +1132,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Runs", format_list(value.run_names)),
                     ("Workbook", value.workbook_path),
                     ("Path", value.comparison_root),
+                    *_excel_limit_rows(value, "read events.jsonl in the run's folder"),
                 ],
                 "▣",
             )
@@ -872,7 +1141,51 @@ def _result_groups(value: object) -> list[KvGroup]:
         return [
             KvGroup("Installed", [(target.outcome, target.path) for target in value.targets])
         ]
+    if isinstance(value, skills.SkillRemovalResult):
+        done = [(target.outcome, target.path) for target in value.targets]
+        return [KvGroup("Removed", done or [("nothing", "no skill was installed")])]
     raise TypeError(f"No human result renderer for {type(value).__name__}.")
+
+
+def _earlier_answer_rows(job_ids: list[str]) -> list[tuple[str, object]]:
+    if not job_ids:
+        return []
+    rows = "1 row" if len(job_ids) == 1 else f"{len(job_ids)} rows"
+    shown = ", ".join(job_ids[:5]) + (", ..." if len(job_ids) > 5 else "")
+    return [
+        ("Earlier answers", f"{rows} ({shown}): the latest attempt failed, so the answer from "
+                            "before it is used"),
+    ]
+
+
+def _excel_limit_rows(
+    value: runs.ExportResult | samples.SampleRunResult | samples.ComparisonResult, full_text: str
+) -> list[tuple[str, object]]:
+    changes = []
+    if value.shortened_cells:
+        changes.append(f"{_cells(value.shortened_cells)} cut to 32,767 characters")
+    if value.cleaned_cells:
+        changes.append(f"control characters removed from {_cells(value.cleaned_cells)}")
+    if not changes:
+        return []
+    return [
+        ("Excel limits", f"{' and '.join(changes)}. For the full text, {full_text}"),
+    ]
+
+
+def _formula_rows(count: int) -> list[tuple[str, object]]:
+    if not count:
+        return []
+    begin, them = ("begins", "it") if count == 1 else ("begin", "them")
+    return [
+        ("Spreadsheets", f"{_cells(count)} {begin} like a formula, and a spreadsheet may run "
+                         f"{them} when it opens this file. The Excel format is safe to open: "
+                         "export with --format xlsx"),
+    ]
+
+
+def _cells(count: int) -> str:
+    return "1 cell" if count == 1 else f"{count} cells"
 
 
 def _render_error_context(screen: HumanScreen, context: ErrorContext) -> None:
@@ -988,11 +1301,7 @@ def _render_inspection(
         )
         screen.next_steps(inspection.next_steps)
         if inspection.last_error:
-            context = (
-                operational_error_context(inspection.operational_error)
-                if inspection.operational_error is not None
-                else _infer_error_context(inspection.last_error)
-            )
+            context = failure_context(inspection.operational_error, inspection.last_error)
             if context is not None:
                 _render_error_context(screen, _for_run_type(context, inspection.run_type))
         return
@@ -1040,11 +1349,7 @@ def _render_inspection(
         )
         rendered_categories: set[str] = set()
         for job in inspection.notable_jobs:
-            context = (
-                operational_error_context(job.operational_error)
-                if job.operational_error is not None
-                else _infer_error_context(job.last_error or "")
-            )
+            context = failure_context(job.operational_error, job.last_error)
             if context is None or context.category in rendered_categories:
                 continue
             rendered_categories.add(context.category)
@@ -1128,11 +1433,7 @@ def _render_resolution_job(screen: HumanScreen, value: resolution.ResolutionJobV
         ]
     )
     if value.last_error:
-        context = (
-            operational_error_context(value.operational_error)
-            if value.operational_error is not None
-            else _infer_error_context(value.last_error)
-        )
+        context = failure_context(value.operational_error, value.last_error)
         if context is not None:
             _render_error_context(screen, context)
 
@@ -1163,6 +1464,7 @@ def _generation_rows(
         ("Media resolution", getattr(value, "media_resolution")),
         ("Concurrency", getattr(value, "concurrency")),
         ("Retries", getattr(value, "retry_count")),
+        ("Wait for each answer", f"{getattr(value, 'timeout_seconds')} s"),
         ("Strict schema", getattr(value, "strict_schema")),
         ("Extra body", getattr(value, "extra_body", None) or None),
     ]

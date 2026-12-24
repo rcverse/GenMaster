@@ -23,6 +23,8 @@ from genmaster.app.projects import (
     is_credential_configured,
 )
 from genmaster.app.request_preview import (
+    UnsendableRow,
+    find_unsendable_rows,
     frozen_recipe_request_preview,
     live_recipe_request_preview,
 )
@@ -41,7 +43,7 @@ from genmaster.app.runs import (
 )
 from genmaster.csv_input import read_csv_headers
 from genmaster.io import utc_now
-from genmaster.project.models import RecipeGenerationConfig, SampleSetManifest
+from genmaster.project.models import RecipeConfig, RecipeGenerationConfig, SampleSetManifest
 from genmaster.project.paths import ProjectPaths, read_json_file
 from genmaster.project.sample_sets import (
     SampleSetCreateRequest as StoredSampleSetCreateRequest,
@@ -56,7 +58,7 @@ from genmaster.project.service import (
     recipe_prompt_roles,
     resolve_recipe_selection,
     resolve_sample_set_selection,
-    validate_recipe_schema,
+    validate_recipe_for_run,
 )
 from genmaster.prompts import PromptRoles
 from genmaster.providers.provider_options import validate_recipe_provider_options
@@ -160,6 +162,10 @@ class SampleRunPlan:
     run_artifacts_destination: Path
     sample_set_message: str
     recipe_message: str | None
+    # Rows this preview would send that will fail first, and cost nothing.
+    unsendable_rows: list[UnsendableRow] = field(default_factory=list)
+    # The preview was applied before: this describes that work, and applying it sends nothing.
+    applied: bool = False
     plan_id: str | None = None
     plan_path: Path | None = None
     execution_line: str | None = None
@@ -185,6 +191,8 @@ class SampleRunResult:
     comparison_root: Path | None
     comparison_path: Path | None
     request_reused: bool = False
+    shortened_cells: int = 0
+    cleaned_cells: int = 0
 
 
 @dataclass(frozen=True)
@@ -200,6 +208,9 @@ class ComparisonResult:
     run_names: list[str]
     comparison_root: Path
     workbook_path: Path
+    # Cells cut to Excel's length limit, and cells stripped of control characters.
+    shortened_cells: int = 0
+    cleaned_cells: int = 0
 
 
 def preview_sample_set(request: CreateSampleSetRequest) -> SampleSetPlan:
@@ -339,6 +350,11 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         code = SAMPLE_SET_NOT_FOUND if "sample set" in message.lower() else INVALID_REQUEST
         raise AppError(code, message) from exc
 
+    try:
+        run_service.check_sample_set_is_current(project_root, sample_set)
+    except ValueError as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+
     duplicate_names = sorted({name for name in recipe_names if recipe_names.count(name) > 1})
     if duplicate_names:
         raise AppError(
@@ -348,7 +364,10 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         )
 
     recipe_plans: list[SampleRecipePlan] = []
+    configs: dict[str, RecipeConfig] = {}
+    project_config = load_project_config(project_root)
     sample_rows = _source_rows_for_plan(project_root, sample_set.name)
+    headers = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
     for recipe_name in recipe_names:
         try:
             recipe_file = ProjectPaths.for_root(project_root).recipe_config_file(recipe_name)
@@ -378,6 +397,20 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 f"Recipe {recipe_name!r} does not exist in project {request.project_name!r}.",
                 details={"project": request.project_name, "recipe": recipe_name},
             ) from exc
+        try:
+            validate_recipe_for_run(
+                project_root,
+                config,
+                headers=headers,
+                remedy=(
+                    "Fix the recipe or the source CSV, then start a new sample run: "
+                    f"genmaster sample run {project_config.project.name} "
+                    f"--sample-set {sample_set.name} --recipe {recipe_name} --dry-run."
+                ),
+            )
+        except _EXPECTED_OPERATION_ERRORS as exc:
+            raise _expected_app_error(exc) from exc
+        configs[recipe_name] = config
         recipe_plans.append(
             SampleRecipePlan(
                 recipe_name=recipe_name,
@@ -406,13 +439,6 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
             )
         )
 
-    project_config = load_project_config(project_root)
-    _check_sample_plan_configurations(
-        project_root=project_root,
-        project_name=project_config.project.name,
-        sample_set_name=sample_set.name,
-        recipes=recipe_plans,
-    )
     name_suffix = _name_timestamp()
     planned_names = {
         recipe_name: f"{recipe_name}-sample-{name_suffix}" for recipe_name in recipe_names
@@ -434,56 +460,20 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         run_artifacts_destination=project_root / "runs",
         sample_set_message=sample_set_message,
         recipe_message=recipe_message,
+        unsendable_rows=find_unsendable_rows(
+            (
+                (f"{number:04d}", recipe_name, row)
+                for recipe_name in recipe_names
+                for number, row in enumerate(sample_rows, start=1)
+            ),
+            configs,
+        ),
     )
     try:
         intent = _sample_intent(plan)
         return replace(plan, **plans.preview_fields(request, "sample.run", intent))
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
-
-
-def _check_sample_plan_configurations(
-    *,
-    project_root: Path,
-    project_name: str,
-    sample_set_name: str,
-    recipes: list[SampleRecipePlan],
-) -> None:
-    """Check every explicitly selected recipe's configuration while planning.
-
-    A dry run has to reach the same conclusion as execution preflight without loading
-    credentials, building a provider client, reading attachment bytes, or parsing a single
-    row cell. The project source headers are enough: the sample subset is a copy of source
-    rows, and the project's recipe selector never applies to a sample comparison.
-    """
-
-    from genmaster.providers.registry import validate_configuration
-
-    headers = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
-    for recipe in recipes:
-        try:
-            validate_recipe_schema(
-                project_root, load_recipe_config(project_root, recipe.recipe_name)
-            )
-            validate_configuration(
-                recipe.generation,
-                structured_output=recipe.structured_output,
-                schema_mode=recipe.schema_mode,
-            )
-            validate_recipe_provider_options(
-                generation=recipe.generation,
-                structured_output=recipe.structured_output,
-                schema_mode=recipe.schema_mode,
-                provider_options_field=recipe.provider_options_field,
-                headers=headers,
-                remedy=(
-                    "Fix the recipe or the source CSV, then start a new sample run: "
-                    f"genmaster sample run {project_name} --sample-set {sample_set_name} "
-                    f"--recipe {recipe.recipe_name} --dry-run."
-                ),
-            )
-        except _EXPECTED_OPERATION_ERRORS as exc:
-            raise _expected_app_error(exc) from exc
 
 
 def _execute_sample_run_public(
@@ -576,15 +566,15 @@ def _execute_sample_run(
         else:
             execute_run(run_root, connector, progress_callback=callback)
 
-    comparison_root = write_sample_comparison(created_runs) if len(created_runs) >= 2 else None
+    written = write_sample_comparison(created_runs) if len(created_runs) >= 2 else None
     return SampleRunResult(
         project_name=plan.project_name,
         sample_set_name=plan.sample_set_name,
         runs=[_sample_run_item(run_root) for run_root in created_runs],
-        comparison_root=comparison_root,
-        comparison_path=(
-            comparison_root / "comparison.xlsx" if comparison_root is not None else None
-        ),
+        comparison_root=written.path.parent if written else None,
+        comparison_path=written.path if written else None,
+        shortened_cells=written.shortened_cells if written else 0,
+        cleaned_cells=written.cleaned_cells if written else 0,
     )
 
 
@@ -608,14 +598,16 @@ def compare_sample_runs(request: CompareSampleRunsRequest) -> ComparisonResult:
             )
         run_roots.append(run_root)
     try:
-        comparison_root = write_sample_comparison(run_roots)
+        written = write_sample_comparison(run_roots)
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
     return ComparisonResult(
         project_name=request.project_name,
         run_names=list(request.run_names),
-        comparison_root=comparison_root,
-        workbook_path=comparison_root / "comparison.xlsx",
+        comparison_root=written.path.parent,
+        workbook_path=written.path,
+        shortened_cells=written.shortened_cells,
+        cleaned_cells=written.cleaned_cells,
     )
 
 
@@ -794,5 +786,6 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
             "Plan already applied; recovering recorded sample runs without dispatch."
         ),
         recipe_message=None,
+        applied=True,
         **plans.replay_fields(request, "sample.run", receipt),
     )

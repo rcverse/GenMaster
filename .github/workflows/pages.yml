@@ -1,12 +1,18 @@
 name: Publish website
 
-# Builds site/ and publishes it at https://rcverse.github.io/GenMaster/.
+# Builds the home page from site/ and the documentation from docs/, and publishes them together at
+# https://rcverse.github.io/GenMaster/ and https://rcverse.github.io/GenMaster/docs/.
 on:
   push:
     branches: [main]
     paths:
       - "site/**"
       - "demo/prompts/**"
+      - "docs/**"
+      - "!docs/dev/**"
+      - "llms.txt"
+      - "zensical.toml"
+      - "uv.lock"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -22,11 +28,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      # The build checks the page against the recorded GenMaster output, and stops if they disagree.
-      - run: python site/build.py
+      # The build checks the home page against the recorded GenMaster output, and stops if they
+      # disagree. It also stops on a broken link or heading in the documentation.
+      - run: uv run --locked --group docs python site/docs/build.py
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site/public

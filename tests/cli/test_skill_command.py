@@ -85,12 +85,19 @@ def test_default_dry_run_plans_a_copy_and_a_symlink_and_writes_nothing(tmp_path:
     assert plan["data"]["version"] == genmaster.__version__
     assert plan["data"]["force_required"] is False
     assert plan["data"]["targets"] == [
-        {"path": str(canonical), "kind": "copy", "state": "create", "link_to": None},
+        {
+            "path": str(canonical),
+            "kind": "copy",
+            "state": "create",
+            "link_to": None,
+            "installed_version": None,
+        },
         {
             "path": str(tmp_path / ".claude/skills/genmaster"),
             "kind": "symlink",
             "state": "create",
             "link_to": str(canonical),
+            "installed_version": None,
         },
     ]
     assert outcome["event"] == "result" and outcome["data"] == {"executed": False}
@@ -210,3 +217,46 @@ def test_declining_the_prompt_cancels_without_writing(
     assert result.exit_code == 0, result.stdout
     assert "Cancelled" in result.stdout
     assert not (tmp_path / ".agents").exists() and not (tmp_path / ".claude").exists()
+
+
+def _join_skill_folders(home: Path, link: str) -> None:
+    (home / ".agents/skills").mkdir(parents=True)
+    if link == ".claude/skills":
+        (home / ".claude").mkdir()
+        (home / ".claude/skills").symlink_to(home / ".agents/skills")
+    elif link == ".claude":
+        (home / ".claude").symlink_to(home / ".agents")
+    else:
+        (home / ".agents/skills").rmdir()
+        (home / ".claude/skills").mkdir(parents=True)
+        (home / ".agents/skills").symlink_to(home / ".claude/skills")
+
+
+@pytest.mark.parametrize("link", [".claude/skills", ".claude", ".agents/skills"])
+def test_one_shared_skills_folder_gets_one_real_copy(tmp_path: Path, link: str) -> None:
+    _join_skill_folders(tmp_path, link)
+
+    plan, result = _records(_invoke(tmp_path, "--output", "jsonl", "skill", "--yes"))
+
+    canonical = tmp_path / ".agents/skills/genmaster"
+    claude = tmp_path / ".claude/skills/genmaster"
+    assert [target["path"] for target in plan["data"]["targets"]] == [str(canonical)]
+    assert plan["data"]["same_folder"] == str(claude)
+    assert [target["path"] for target in result["data"]["targets"]] == [str(canonical)]
+    assert not canonical.is_symlink()
+    assert _tree(canonical) == _tree(claude) == _tree(PACKAGE)
+
+    again = _records(_invoke(tmp_path, "--output", "jsonl", "skill", "--yes"))[-1]
+    assert [target["outcome"] for target in again["data"]["targets"]] == ["current"]
+
+
+def test_a_skill_linked_to_itself_is_repaired_without_force(tmp_path: Path) -> None:
+    _join_skill_folders(tmp_path, ".claude/skills")
+    canonical = tmp_path / ".agents/skills/genmaster"
+    canonical.symlink_to(canonical)
+
+    result = _invoke(tmp_path, "skill", "--yes")
+
+    assert result.exit_code == 0, result.output
+    assert "same folder" in result.output
+    assert _tree(canonical) == _tree(PACKAGE)

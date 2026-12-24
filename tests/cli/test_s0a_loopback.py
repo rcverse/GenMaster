@@ -144,10 +144,8 @@ def test_cli_failure_limit_discloses_trigger_and_partial_export_requires_consent
 
 
 def test_read_timeout_resume_preview_discloses_risk_then_apply_recovers(loopback, monkeypatch):
-    from genmaster.providers.openai_compatible import OpenAICompatibleConnector
-
     workspace, _, _, _, mode = loopback
-    monkeypatch.setattr(OpenAICompatibleConnector, "SDK_TIMEOUT_SECONDS", 0.5)
+    invoke(workspace, "recipe", "update", "demo", "summary", "--timeout-seconds", "1")
     mode["hang"] = True
     plan = preview(workspace, ["run", "start", "demo"])
     try:

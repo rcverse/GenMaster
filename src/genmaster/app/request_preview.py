@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -10,11 +11,38 @@ from genmaster.file_input import guess_mime_type
 from genmaster.project.models import RecipeConfig
 from genmaster.project.paths import ProjectPaths
 from genmaster.providers.models import GenerationFilePart, ProviderRequest
-from genmaster.providers.registry import prepare_batch_request, prepare_request
+from genmaster.providers.registry import FORMATS, prepare_batch_request, prepare_request
 from genmaster.providers.request_fields import project_request_fields
-from genmaster.runs.requests import load_run_output_schema
+from genmaster.runs.requests import load_run_output_schema, unsendable_reason
 from genmaster.runs.storage import RunPaths
 from genmaster.schema import load_and_validate_schema, openai_strict_schema_warnings
+
+
+@dataclass(frozen=True)
+class UnsendableRow:
+    """One row of a preview that will fail before anything is sent for it."""
+
+    row: str
+    recipe_name: str
+    reason: str
+
+
+def find_unsendable_rows(
+    rows: Iterable[tuple[str, str, Mapping[str, str]]], configs: Mapping[str, RecipeConfig]
+) -> list[UnsendableRow]:
+    """Check each (job ID, recipe name, row) about to be sent; reads no file content."""
+
+    found = []
+    for job_id, recipe_name, row in rows:
+        config = configs.get(recipe_name)
+        reason = (
+            f"the project has no recipe named {recipe_name}"
+            if config is None
+            else unsendable_reason(config, row)
+        )
+        if reason is not None:
+            found.append(UnsendableRow(job_id, recipe_name, reason))
+    return found
 
 
 class RecipeRequestPreview(TypedDict):
@@ -51,14 +79,18 @@ def recipe_request_preview(
     if schema_filename is None and config.schema_config.schema_file:
         schema_filename = Path(config.schema_config.schema_file).name
     prepare = prepare_batch_request if batch else prepare_request
+    request_fields = project_request_fields(
+        prepare(request, generation),
+        api_format=generation.api_format,
+        schema_filename=schema_filename,
+        provider_options_field=config.input.provider_options_field,
+        batch=batch,
+    )
+    account_settings = FORMATS[generation.api_format].account_settings
+    if account_settings is not None:
+        request_fields += account_settings(generation.base_url)
     return RecipeRequestPreview(
-        request_fields=project_request_fields(
-            prepare(request, generation),
-            api_format=generation.api_format,
-            schema_filename=schema_filename,
-            provider_options_field=config.input.provider_options_field,
-            batch=batch,
-        ),
+        request_fields=request_fields,
         schema_warnings=(
             openai_strict_schema_warnings(
                 schema, api_format=generation.api_format,

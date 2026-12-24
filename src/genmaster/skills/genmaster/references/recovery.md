@@ -71,9 +71,10 @@ Read the attempts and their dispatch/retry evidence before proposing further spe
 | Status | Meaning | Way forward |
 |---|---|---|
 | `pending` | not attempted, or an interrupted attempt that never reached the provider | preview `run resume PROJECT RUN --scope unfinished --dry-run` |
+| `sending` | another command is waiting for its answer | leave it; read status again later |
 | `failed_request` | the request failed or produced no usable result; its delivery may be uncertain | inspect the attempts, then preview `run resume PROJECT RUN --scope unfinished --dry-run`; the preview shows possible charges and last failure reasons |
 | `failed_validation` | an answer came back but did not pass validation, or was cut short or refused | resume; for unstructured output, accept its text with `run accept PROJECT RUN JOB ATTEMPT --reason TEXT`; for structured output, resume, skip, or correct the recipe in a new run |
-| `skipped` | resolved without output, with a reason | nothing, unless the user asks to replay it |
+| `skipped` | resolved without output, with a reason | nothing, unless the user wants it back: `run accept` with an answer it already has costs nothing; otherwise it is replayed |
 
 `unfinished` selects pending and every failed row, including a historical failure marked
 non-retryable. `pending` selects pending rows only. The approved preview covers all selected
@@ -84,6 +85,9 @@ the selection, repeated IDs count once, and `--limit` applies after de-duplicati
 a row after a later unsent or declined try if an earlier try may have reached the provider.
 `failure_reason_counts` describes each selected failed row's latest failure, with categories
 `rejected`, `rate_limited`, `timed_out`, `invalid_answer` and `other`; pending rows are excluded.
+A resume waits as long as the run's recipe says, so `timed_out` rows get no more time than before.
+When the service needs longer, propose `run resume --timeout-seconds N`, which applies to that
+resume alone, and raise the recipe's own `--timeout-seconds` for later runs.
 
 `possibly_billed: false` for an ordinary 4xx decline, including 429, reflects the convention that
 the provider declined the generation request; billing is unverified. Only affirmative evidence
@@ -114,6 +118,7 @@ never submits. Then follow the state:
 | `preparing`, `prepared` | preview `run resume PROJECT RUN --dry-run` to continue preparation and submission |
 | `submitting`, `submission_unknown` | collect to reconcile the submission; zero matches prove nothing, so never resubmit on your own |
 | `submitted`, `collecting` | collect again later, or wait: `run batch-collect PROJECT RUN --wait --timeout-minutes 30` |
+| `submitted`, and collecting reports 404 | the provider does not find the batch. Have the user check the key and their provider console before anything else |
 | `collection_failed` | collect again to recover the paid results |
 | `collected` | results are local; check `run status` and continue with recovery or hand-back |
 | `submission_failed` | no batch was accepted; inspect the failure, then preview ordinary resume |
@@ -122,12 +127,13 @@ never submits. Then follow the state:
 
 Abandoning a batch gives up paid or possibly live work so it can be bought again. It is
 offered only for an unmatched uncertain submission (after the user has checked their provider
-console for a live batch with this run's name) or for a collection failure (after the user
-accepts losing the paid results). The user's attestation goes through a preview,
+console for a live batch with this run's name), for a batch the provider answers 404 for (after
+the same check), or for a collection failure (after the user accepts losing the paid results). The user's attestation goes through a preview,
 `run resume PROJECT RUN --abandon-batch --dry-run`, and its approved application with `--yes`.
 Propose it only after collection has been tried.
 
-`timeout` from a wait means the provider still owns the batch, not that it failed.
+`timeout` from a wait means the provider still owns the batch, not that it failed. `unresolved`
+means waiting longer cannot help: read the note, then follow the table.
 
 After a batch ends in any state other than `collected`, `run_state` keeps reporting that
 batch state even when resumed rows later complete. Read the job counts and `next_action`

@@ -39,8 +39,9 @@ If the user wants to check the provider before any real data leaves, first send 
 of each attached type, containing a short code the prompt doesn't mention, and check that the
 answer repeats it. This check still needs its own saved preview and approval.
 
-Under the user's reading permission, use local inspection to show actual outputs next to
-their inputs. When the user will review a local file instead, export the pilot's results:
+Under the user's reading permission, `run inspect PROJECT RUN --answers` gives every row with its
+answer, `--job JOB` one of them in full; show actual outputs next to their inputs. When the user
+will review a local file instead, export the pilot's results:
 `run export PROJECT RUN --format csv --allow-partial`. The unfinished run needs their choice
 to receive that partial export. Reading generated outputs is part of consent to look; a
 names-only or counts-only route gives the file to the user to inspect themselves.
@@ -79,7 +80,8 @@ instead: one recipe per variant (`recipe duplicate`, then `recipe update`),
 `sample-set create PROJECT pilot --rows 20 --seed 1`, and one
 `sample run PROJECT --sample-set pilot --recipe RECIPE_A --recipe RECIPE_B --dry-run`. Its
 result names a comparison workbook with every variant's answers. A sample run with a single
-recipe produces no workbook. Use samples only to compare: `run status` and `run inspect` read
+recipe produces no workbook; read its answers with `run inspect PROJECT RUN --answers`. Use
+samples only to compare: `run status` and `run inspect` read
 a sample run, but no other `run` command acts on it, and its `next_action` is null once it
 finishes. To retry a sample's failed rows, preview a new sample, which sends every row again
 and needs the user's approval.
@@ -170,9 +172,9 @@ Estimate duration from the pilot's elapsed time scaled to the row count, and say
 ## Monitor without touching the provider
 
 `run status PROJECT RUN` reads local state: run state, counts by job status, next action.
-While the run is executing it shows `run_state: running` and `next_action: wait`. A row with a
-durable dispatch and no terminal report can project as `failed_request` with
-`possibly_billed: true`; treat it as in flight and read status again after the execution ends.
+While the run is executing it shows `run_state: running` and `next_action: wait`, and a row
+waiting for its answer counts as `sending`. If the process that sent it dies, the row reads as
+`failed_request` with `possibly_billed: true`.
 `run inspect PROJECT RUN --job JOB` shows the attempt's dispatch evidence. To stop a synchronous
 run, `run stop PROJECT RUN` drains in-flight requests and waits for the run to release its lock;
 finished rows are kept.

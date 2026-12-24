@@ -303,9 +303,7 @@ def test_two_rows_with_the_same_basename_from_different_folders_both_survive(
 
 
 
-def test_create_run_rejects_existing_run_name(tmp_path: Path) -> None:
-    import pytest
-
+def test_create_run_gives_a_taken_name_the_next_number(tmp_path: Path) -> None:
     from genmaster.project.paths import ProjectPaths
     from genmaster.runs.service import RunCreateRequest, create_run
 
@@ -318,14 +316,14 @@ def test_create_run_rejects_existing_run_name(tmp_path: Path) -> None:
         sample_set_name="smoke-2",
     )
 
-    first_run_root = create_run(request)
+    first = create_run(request)
+    first_files = {path: path.read_bytes() for path in first.rglob("*") if path.is_file()}
+    second = create_run(request)
 
-    with pytest.raises(ValueError, match="already exists"):
-        create_run(request)
-
-    assert first_run_root == ProjectPaths.for_root(project_root).run_root(
-        "summary-sample-20260319-143000"
-    )
+    paths = ProjectPaths.for_root(project_root)
+    assert first == paths.run_root("summary-sample-20260319-143000")
+    assert second == paths.run_root("summary-sample-20260319-143000-2")
+    assert {path: path.read_bytes() for path in first_files} == first_files
 
 
 def test_create_run_failure_does_not_publish_partial_workspace(
@@ -382,7 +380,7 @@ def test_create_run_failure_preserves_existing_destination(
         OSError("must not publish")
     ))
 
-    with pytest.raises(ValueError, match="already exists"):
+    with pytest.raises(OSError, match="must not publish"):
         create_run(
             RunCreateRequest(
                 project_root=project_root,
@@ -447,7 +445,7 @@ def test_sample_run_rejects_stale_sample_set_source_hash(tmp_path: Path) -> None
         "title,body\nAlpha,Changed row\nBeta,Second row\nGamma,Third row\n"
     )
 
-    with pytest.raises(ValueError, match="current source CSV"):
+    with pytest.raises(ValueError, match="no longer matches the project"):
         create_run(
             RunCreateRequest(
                 project_root=project_root,

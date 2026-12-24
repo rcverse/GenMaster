@@ -40,7 +40,7 @@ def test_long_text_comparison_wraps_every_sheet_and_preserves_values(tmp_path: P
         root = create_run(RunCreateRequest(project, recipe, "sample", recipe, "smoke-2"))
         execute_run(root, FakeConnector([text, "Short answer"]))
         roots.append(root)
-    workbook = load_workbook(compare_sample_runs(roots) / "comparison.xlsx")
+    workbook = load_workbook(compare_sample_runs(roots).path.parent / "comparison.xlsx")
     assert len(workbook.worksheets) == 3
     for sheet in workbook.worksheets:
         body = [cell for row in sheet.iter_rows(min_row=2) for cell in row]
@@ -139,7 +139,7 @@ def test_compare_sample_runs_creates_workbook_and_manifest(tmp_path: Path) -> No
     execute_run(run_a, FakeConnector(["A1", "A2"]))
     execute_run(run_b, FakeConnector(["B1", "B2"]))
 
-    compare_root = compare_sample_runs([run_a, run_b])
+    compare_root = compare_sample_runs([run_a, run_b]).path.parent
     workbook = load_workbook(compare_root / "comparison.xlsx")
 
     assert (compare_root / "compare_manifest.json").exists()
@@ -161,7 +161,7 @@ def test_compare_sample_runs_creates_workbook_and_manifest(tmp_path: Path) -> No
         "B2",
     }
 
-    second_compare_root = compare_sample_runs([run_a, run_b])
+    second_compare_root = compare_sample_runs([run_a, run_b]).path.parent
     assert second_compare_root != compare_root
     assert second_compare_root.exists()
 
@@ -211,7 +211,7 @@ def test_compare_forces_untrusted_strings_to_text_and_serializes_structured_valu
     terminal["data"]["parsed_output"] = {"summary": {"z": 1, "a": ["x", "y"]}}
     replace_event_records(run_a, records)
 
-    compare_root = compare_sample_runs([run_a, run_b])
+    compare_root = compare_sample_runs([run_a, run_b]).path.parent
     comparison = load_workbook(compare_root / "comparison.xlsx")["Comparison"]
     assert comparison["A2"].value == "=1+1"
     assert comparison["A2"].data_type == "s"
@@ -239,7 +239,7 @@ def test_compare_sample_runs_rejects_single_sample_run(tmp_path: Path) -> None:
     execute_run(run_a, FakeConnector(["A1", "A2"]))
 
     with pytest.raises(ValueError, match="at least two sample runs"):
-        compare_sample_runs([run_a])
+        compare_sample_runs([run_a]).path.parent
 
 
 def test_compare_rejects_frozen_run_drift_before_writing_artifact(tmp_path: Path) -> None:
@@ -277,7 +277,7 @@ def test_compare_rejects_frozen_run_drift_before_writing_artifact(tmp_path: Path
     )
 
     with pytest.raises(ExecutionFingerprintMismatchError, match="Run assets changed"):
-        compare_sample_runs([run_a, run_b])
+        compare_sample_runs([run_a, run_b]).path.parent
 
 
 def test_compare_sample_runs_rejects_incompatible_inputs(tmp_path: Path) -> None:
@@ -307,7 +307,7 @@ def test_compare_sample_runs_rejects_incompatible_inputs(tmp_path: Path) -> None
     )
 
     with pytest.raises(ValueError, match="sample"):
-        compare_sample_runs([sample_run, production_run])
+        compare_sample_runs([sample_run, production_run]).path.parent
 
 
 def test_compare_sample_runs_rejects_reordered_job_manifest(tmp_path: Path) -> None:
@@ -350,7 +350,7 @@ def test_compare_sample_runs_rejects_reordered_job_manifest(tmp_path: Path) -> N
     from genmaster.errors import ExecutionFingerprintMismatchError
 
     with pytest.raises(ExecutionFingerprintMismatchError, match="Run assets changed"):
-        compare_sample_runs([run_a, run_b])
+        compare_sample_runs([run_a, run_b]).path.parent
 
 
 def test_truncated_frozen_jobs_rejects_events_for_missing_job(tmp_path: Path) -> None:
@@ -390,7 +390,7 @@ def test_truncated_frozen_jobs_rejects_events_for_missing_job(tmp_path: Path) ->
     replace_frozen_jobs(run_b, records)
 
     with pytest.raises(ValueError, match="unknown job"):
-        compare_sample_runs([run_a, run_b])
+        compare_sample_runs([run_a, run_b]).path.parent
 
 
 def test_compare_sample_runs_renders_failed_skipped_and_pending_distinctly(
@@ -431,7 +431,7 @@ def test_compare_sample_runs_renders_failed_skipped_and_pending_distinctly(
     )
     skip_run_job(run_b, "0002", reason="Not needed")
 
-    compare_root = compare_sample_runs([run_a, run_b])
+    compare_root = compare_sample_runs([run_a, run_b]).path.parent
     workbook = load_workbook(compare_root / "comparison.xlsx")
     comparison = workbook["Comparison"]
 
@@ -476,7 +476,7 @@ def test_compare_sample_runs_renders_dispatch_unknown_distinctly(
     )
     execute_run(run_b, FakeConnector(["B2"]), job_ids=["0002"])
 
-    compare_root = compare_sample_runs([run_a, run_b])
+    compare_root = compare_sample_runs([run_a, run_b]).path.parent
     workbook = load_workbook(compare_root / "comparison.xlsx")
     comparison = workbook["Comparison"]
 
@@ -515,7 +515,7 @@ def test_compare_sample_runs_shows_skipped_placeholder_even_when_selected_attemp
     execute_run(run_b, FakeConnector(["B1", "B2"]))
     skip_run_job(run_b, "0001", reason="Not needed")
 
-    compare_root = compare_sample_runs([run_a, run_b])
+    compare_root = compare_sample_runs([run_a, run_b]).path.parent
     workbook = load_workbook(compare_root / "comparison.xlsx")
     comparison = workbook["Comparison"]
 
@@ -557,7 +557,7 @@ def test_compare_sample_runs_hides_output_when_terminal_event_is_missing(
         run_b, event="finished", job_id="0001", attempt_id="attempt_001"
     )
 
-    compare_root = compare_sample_runs([run_a, run_b])
+    compare_root = compare_sample_runs([run_a, run_b]).path.parent
     workbook = load_workbook(compare_root / "comparison.xlsx")
     comparison = workbook["Comparison"]
 

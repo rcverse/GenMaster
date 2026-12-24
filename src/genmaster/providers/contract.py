@@ -2,11 +2,11 @@
 
 Every generation field is classified exactly once. Curated fields are ones GenMaster
 owns: identity (api_format, model, base_url), execution controls (concurrency,
-retry_count, api_key_env), and the common/coordinated controls each format's contract
-must explicitly handle or refuse (max_output_tokens, thinking_level, media_resolution,
-strict_schema). Everything else is pass-through: extra_body. The demoted seed/cache
-keys left the model entirely in the 2026-09-27 contract revision; the raw-YAML audit
-keeps their moved-to-extra_body remedy.
+retry_count, timeout_seconds, api_key_env), and the common/coordinated controls each
+format's contract must explicitly handle or refuse (max_output_tokens, thinking_level,
+media_resolution, strict_schema). Everything else is pass-through: extra_body. The
+demoted seed/cache keys left the model entirely in the 2026-09-27 contract revision; the
+raw-YAML audit keeps their moved-to-extra_body remedy.
 
 This module holds only data declarations and pure helpers. It deliberately imports no
 format module at module level so the connectors can declare their CONTRACT here without
@@ -36,7 +36,9 @@ CURATED_CONTROL_FIELDS: tuple[str, ...] = (
 )
 
 IDENTITY_FIELDS: tuple[str, ...] = ("api_format", "model", "base_url")
-EXECUTION_FIELDS: tuple[str, ...] = ("concurrency", "retry_count", "api_key_env")
+EXECUTION_FIELDS: tuple[str, ...] = (
+    "concurrency", "retry_count", "timeout_seconds", "api_key_env"
+)
 PASS_THROUGH_FIELDS: tuple[str, ...] = ("extra_body",)
 
 # Removed from the curated set on 2026-09-27: pass-through extras now. They are no
@@ -88,6 +90,9 @@ class FormatContract:
     the declaration lives here where the format owns its wire spelling.
     ``fixed_batch_request_fields`` is the same disclosure for the batch wire shape;
     the Gemini batch line carries no ``store``, so it declares none.
+
+    ``account_settings`` names the headers a request to one base URL takes from the
+    user's shell, so previews disclose those too. It gives names, never values.
     """
 
     api_format: ApiFormat
@@ -102,6 +107,7 @@ class FormatContract:
     default_base_url: str | None = None
     fixed_request_fields: tuple[tuple[str, Any], ...] = ()
     fixed_batch_request_fields: tuple[tuple[str, Any], ...] = ()
+    account_settings: Callable[[str | None], list[str]] | None = None
 
 
 def demoted_generation_keys_error(found: Sequence[str], *, location: str) -> GenerationConfigError:
@@ -113,15 +119,13 @@ def demoted_generation_keys_error(found: Sequence[str], *, location: str) -> Gen
 
 
 def validate_endpoint_rules(generation: RecipeGenerationConfig, contract: FormatContract) -> None:
-    """OpenAI custom endpoints must be absolute HTTPS URLs or literal-loopback HTTP."""
+    """A custom endpoint is a plain absolute HTTPS URL, or HTTP on a literal loopback host."""
 
     if generation.base_url and not contract.allows_base_url:
         raise GenerationConfigError(
             f"api_format {generation.api_format} takes no base_url. Clear base_url, "
             "or choose a format that accepts a custom endpoint."
         )
-    if generation.api_format not in {"openai-responses", "openai-chat"}:
-        return
     if not generation.base_url:
         return
 
@@ -148,6 +152,12 @@ def validate_endpoint_rules(generation: RecipeGenerationConfig, contract: Format
     ):
         raise GenerationConfigError(
             "Custom base_url must be an absolute HTTPS URL, or HTTP on a loopback host."
+        )
+
+    if "?" in base_url or "#" in base_url:
+        raise GenerationConfigError(
+            "Custom base_url must not carry a query string or a fragment: each request adds "
+            "its own path to the end of the address. Give the address without ? or #."
         )
 
     if parsed.scheme == "http" and not _is_loopback_literal(hostname):

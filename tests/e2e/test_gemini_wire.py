@@ -786,7 +786,7 @@ def test_batch_terminal_failure_keeps_jobs_pending(
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
     result = _invoke(["run", "batch-collect", "demo", run_root.name, "--wait"])
 
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     manifest = _batch_record(run_root)
     assert manifest["state"] == "failed"
     # A terminal provider failure downloads nothing and finalizes nothing.
@@ -816,7 +816,7 @@ def test_batch_malformed_result_line_refuses_collection(
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
     result = _invoke(["run", "batch-collect", "demo", run_root.name, "--wait"])
 
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     manifest = _batch_record(run_root)
     assert manifest["state"] == "collection_failed"
     assert "expected exactly one response or error" in manifest["last_error"]
@@ -913,7 +913,7 @@ def _uncertain_batch(tmp_path, monkeypatch, gemini_stub, creates):
 
     monkeypatch.setattr(GeminiConnector, "submit_batch", lost_reply)
     result = _invoke(["run", "start", "demo", "--batch", "--yes"])
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     monkeypatch.setattr(GeminiConnector, "submit_batch", submit)
     return _production_run_root(project)
 
@@ -984,7 +984,7 @@ def test_collection_failed_resume_never_dispatches_and_abandon_has_own_attestati
     _invoke(["run", "batch-collect", "demo", root.name])
     _invoke(["run", "batch-collect", "demo", root.name])
     result = _invoke(["run", "batch-collect", "demo", root.name])
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     assert _calls("POST", "/v1beta/interactions") == []
     result = _invoke(["run", "resume", "demo", root.name, "--abandon-batch", "--yes"])
     assert result.exit_code == 0, result.stdout
@@ -1022,7 +1022,7 @@ def test_status_wait_timeout_reports_progress_and_keeps_ownership(
             "0.5",
         ]
     )
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     if output == "jsonl":
         records = [json.loads(line) for line in result.stdout.splitlines()]
         assert [r["event"] for r in records] == ["progress", "result"]
@@ -1288,7 +1288,7 @@ def test_multimatch_status_supersedes_submission_error_permission(
     )
     calls = len(fake_gemini.CALLS)
     result = _invoke(["--output", "jsonl", "run", "batch-collect", "demo", root.name, "--wait"])
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     record = json.loads(result.stdout.splitlines()[-1])["data"]
     assert record["wait_result"]["outcome"] == "unresolved"
     manifest = record["wait_result"]["manifest"]
@@ -1330,7 +1330,7 @@ def test_submission_failed_projection_and_consent_recovery(
                 "--base-url", f"http://127.0.0.1:{gemini_stub}",
                 "--api-key-env", "GEMINI_API_KEY", "--batch", "--yes"]
     result = _invoke(["--output", output, *args])
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     if command == "start":
         root = _production_run_root(project)
     else:
@@ -1681,7 +1681,7 @@ def test_batch_create_rejection_names_uploaded_file_expiry_without_sdk_retry(
         fake_gemini, "BATCH_CREATE_ERROR", {"status": 400, "message": "input file expired"}
     )
     result = _invoke(["run", "start", "demo", "--batch", "--yes"])
-    assert result.exit_code == 0
+    assert result.exit_code == 1
     root = _production_run_root(project)
     manifest = _batch_record(root)
     assert "48 hours" in manifest["last_error"]
@@ -1703,7 +1703,7 @@ def test_batch_collect_wait_on_abandoned_work_stops_without_spend(
     calls = len(_calls("POST", "/v1beta/interactions"))
     result = _invoke(["--output", "jsonl", "run", "batch-collect", "demo", root.name,
                       "--wait", "--timeout-minutes", "0.5"])
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == 1, result.stdout
     data = json.loads(result.stdout.splitlines()[-1])["data"]
     assert data["wait_result"]["outcome"] == "unresolved"
     assert "abandoned" in data["wait_result"]["note"]
@@ -1748,7 +1748,7 @@ def test_collection_reconciled_means_a_successful_pass(
     if case.startswith("wait"):
         args += ["--wait", "--timeout-minutes", "1"]
     result = _invoke(args)
-    assert result.exit_code == 0, result.stdout
+    assert result.exit_code == (1 if case.startswith("wait") else 0), result.stdout
     data = json.loads(result.stdout.splitlines()[-1])["data"]
     assert data["reconciliation"]["reconciled"] is expected
     assert len(fake_gemini.batch_names()) == 1
@@ -1851,7 +1851,7 @@ def test_execution_mode_reports_sync_after_failed_batch_recovery(
     project = _create_project(tmp_path, base_url=f"http://127.0.0.1:{gemini_stub}")
     fake_gemini.BATCH_CREATE_ERROR = {"status": 400, "message": "rejected"}
     started = _invoke(["run", "start", "demo", "--batch", "--yes"])
-    assert started.exit_code == 0, started.stdout
+    assert started.exit_code == 1, started.stdout
     root = _production_run_root(project)
     resumed = _invoke(["run", "resume", "demo", root.name, "--yes"])
     assert resumed.exit_code == 0, resumed.stdout

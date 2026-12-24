@@ -18,7 +18,7 @@ from genmaster.runs.models import (
     RunSnapshot,
     batch_owns_jobs,
 )
-from genmaster.runs.state import selected_attempt_outcome
+from genmaster.runs.state import jobs_as_of_now, selected_attempt_outcome
 from genmaster.runs.storage import (
     RunPaths,
     RunStorage,
@@ -37,7 +37,7 @@ def load_run_inspection(run_root: Path) -> dict[str, Any]:
     manifest = RunManifest.model_validate(read_run_record(paths.root))
     export_status = load_export_status(run_root)
     snapshot = RunStorage(run_root).snapshot()
-    jobs = snapshot.jobs
+    jobs = jobs_as_of_now(paths)
     batch = load_batch_manifest(paths)
 
     notable_jobs = [
@@ -89,7 +89,7 @@ def load_job_inspection(run_root: Path, job_id: str) -> dict[str, Any]:
     if not paths.manifest_file.exists():
         raise ValueError(f"Path is not a run root: {run_root}")
     snapshot = RunStorage(run_root).snapshot()
-    manifest = next((job for job in snapshot.jobs if job.job_id == job_id), None)
+    manifest = next((job for job in jobs_as_of_now(paths) if job.job_id == job_id), None)
     if manifest is None:
         raise ValueError(f"Job {job_id!r} does not exist in run {run_root.name!r}.")
     report = _latest_report(paths, manifest)
@@ -106,7 +106,7 @@ def load_job_inspection(run_root: Path, job_id: str) -> dict[str, Any]:
 
 
 def _latest_report(paths: RunPaths, manifest: JobManifest) -> dict[str, Any]:
-    if not manifest.latest_attempt:
+    if not manifest.latest_attempt or manifest.status == "sending":
         return {}
     return RunStorage(paths.root).snapshot().attempts[
         (manifest.job_id, manifest.latest_attempt)
@@ -275,11 +275,14 @@ def _mapping_value(mapping: Mapping[str, Any], path: tuple[str, ...]) -> Any:
 def _modern_attempt_summary(store, manifest, evidence):
     report = evidence.projected_report()
     request = evidence.request or {}
+    waiting = evidence.report is None and manifest.status == "sending"
+    if waiting:
+        report = {"possibly_billed": report["possibly_billed"]}
     return {
         "attempt_id": evidence.attempt_id,
         "attempt_path": store.events_file,
-        "outcome": _modern_outcome(report),
-        "recovery_projected": evidence.report is None,
+        "outcome": None if waiting else _modern_outcome(report),
+        "recovery_projected": evidence.report is None and not waiting,
         "is_latest": manifest.latest_attempt == evidence.attempt_id,
         "is_selected": manifest.selected_attempt == evidence.attempt_id,
         "has_raw_response": evidence.raw_response is not None,

@@ -32,6 +32,7 @@ import re
 import socketserver
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,8 @@ class LoopbackHTTPServer(ThreadingHTTPServer):
 SCRIPT: dict[str, dict[str, Any]] = {}
 # Every request payload, in arrival order. Also appended to RECORD_PATH if set.
 CALLS: list[dict[str, Any]] = []
+# The headers of each request in CALLS, with lower-case names.
+HEADERS: list[dict[str, str]] = []
 RECORD_PATH: Path | None = None
 _RECORD_LOCK = threading.Lock()
 # Set by reset() so held ("hang") requests end with the walk or test that made them.
@@ -68,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 - stdlib naming
         length = int(self.headers.get("Content-Length", 0))
         payload = json.loads(self.rfile.read(length) or b"{}")
-        _record(payload)
+        _record(payload, {name.lower(): value for name, value in self.headers.items()})
 
         text = json.dumps(payload.get("messages", []))
         behaviour: dict[str, Any] = {"kind": "ok"}
@@ -94,10 +97,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send(behaviour.get("status", 500), body, extra=behaviour.get("headers", {}))
             return
 
+        time.sleep(behaviour.get("delay", 0))
         structured = payload.get("response_format", {}).get("type") == "json_schema"
         if behaviour["kind"] == "bad_json":
             content = "this is not json at all"
-        elif structured:
+        elif structured and "text" not in behaviour:
             schema = payload["response_format"]["json_schema"]["schema"]
             content = json.dumps(_synthesize(schema, text))
         else:
@@ -115,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
                         {
                             "index": 0,
                             "message": {"role": "assistant", "content": content},
-                            "finish_reason": "stop",
+                            "finish_reason": behaviour.get("finish_reason", "stop"),
                         }
                     ],
                     "usage": {
@@ -139,9 +143,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-def _record(payload: dict[str, Any]) -> None:
+def _record(payload: dict[str, Any], headers: dict[str, str] | None = None) -> None:
     with _RECORD_LOCK:
         CALLS.append(payload)
+        HEADERS.append(headers or {})
         if RECORD_PATH is not None:
             with RECORD_PATH.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(payload) + "\n")
@@ -175,6 +180,7 @@ def reset() -> None:
     with _RECORD_LOCK:
         SCRIPT.clear()
         CALLS.clear()
+        HEADERS.clear()
         RECORD_PATH = None
         _RELEASE.set()
         _RELEASE = threading.Event()

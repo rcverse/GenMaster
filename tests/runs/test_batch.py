@@ -1874,7 +1874,7 @@ def test_provider_owned_batch_blocks_export_and_resolution_mutations(tmp_path, m
     _append_batch_state(paths, state=state)
     assert batch_owns_jobs(_batch(paths))
     with pytest.raises(ValueError, match="batch"):
-        write_export(root, allow_partial=True, save_override=True)
+        write_export(root, allow_partial=True, save_override=True).path
     assert not list((root / "exports").glob("*"))
     with pytest.raises(ValueError, match="batch"):
         skip_run_job(root, "0001", reason="operator decision")

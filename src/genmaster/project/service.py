@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from pathlib import Path
 from shutil import copy2, copytree
-from typing import Any, cast
+from typing import Any, TypeVar, cast
+
+from pydantic import BaseModel, ValidationError
 
 from genmaster.csv_input import (
     read_csv_headers,
@@ -44,7 +46,7 @@ from genmaster.prompts import (
 from genmaster.providers.contract import DEMOTED_GENERATION_KEYS, demoted_generation_keys_error
 from genmaster.providers.provider_options import validate_recipe_provider_options
 from genmaster.providers.registry import ensure_authoring_api_format, validate_configuration
-from genmaster.schema import load_and_validate_schema
+from genmaster.schema import answer_columns, load_and_validate_schema
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
 
@@ -76,6 +78,7 @@ class RecipeUpsertRequest:
     media_resolution: str | None | _NotSet = _GENERATION_UNSET
     concurrency: int | _NotSet = _GENERATION_UNSET
     retry_count: int | _NotSet = _GENERATION_UNSET
+    timeout_seconds: int | _NotSet = _GENERATION_UNSET
     strict_schema: bool | _NotSet = _GENERATION_UNSET
     extra_body: dict[str, Any] | _NotSet = _GENERATION_UNSET
     attachment_path_fields: list[str] | _NotSet = _GENERATION_UNSET
@@ -139,11 +142,29 @@ def validate_attachment_columns(source_csv: Path, *, attachment_fields: list[str
             )
 
 
+_Settings = TypeVar("_Settings", bound=BaseModel)
+
+
+def _validated(
+    model: type[_Settings], path: Path, payload: dict[str, Any] | None = None
+) -> _Settings:
+    """Read a settings file a person may have edited, naming the file and the setting at fault."""
+
+    try:
+        return model.model_validate(read_yaml_file(path) if payload is None else payload)
+    except ValidationError as error:
+        problems = "; ".join(
+            f"{'.'.join(map(str, item['loc']))}: {item['msg'].removeprefix('Value error, ')}"
+            for item in error.errors()
+        )
+        raise ValueError(f"{path} has a setting GenMaster cannot use. {problems}") from error
+
+
 def load_project_config(project_root: Path) -> ProjectConfig:
     """Load project.yaml from disk."""
 
     project_paths = ProjectPaths.for_root(project_root)
-    return ProjectConfig.model_validate(read_yaml_file(project_paths.project_file))
+    return _validated(ProjectConfig, project_paths.project_file)
 
 
 # The strict authoring surface of recipe.yaml: every section key GenMaster owns.
@@ -218,7 +239,7 @@ def load_recipe_config(project_root: Path, recipe_name: str) -> RecipeConfig:
     recipe_file = project_paths.recipe_config_file(recipe_name)
     recipe_payload = read_yaml_file(recipe_file)
     _audit_recipe_authoring_keys(recipe_payload, recipe_file=recipe_file)
-    return RecipeConfig.model_validate(recipe_payload)
+    return _validated(RecipeConfig, recipe_file, recipe_payload)
 
 
 def recipe_prompt_fields(project_root: Path, config: RecipeConfig) -> list[str]:
@@ -247,10 +268,75 @@ def recipe_prompt_roles(project_root: Path, config: RecipeConfig) -> PromptRoles
     )
 
 
-def validate_recipe_schema(project_root: Path, config: RecipeConfig) -> None:
-    if config.schema_config.structured_output and config.schema_config.schema_file:
-        root = ProjectPaths.for_root(project_root).recipe_root(config.recipe.name)
-        load_and_validate_schema(root / config.schema_config.schema_file)
+def load_recipe_schema(project_root: Path, config: RecipeConfig) -> dict[str, Any] | None:
+    """Load and validate the recipe's saved schema; None for a text recipe."""
+    if not (config.schema_config.structured_output and config.schema_config.schema_file):
+        return None
+    root = ProjectPaths.for_root(project_root).recipe_root(config.recipe.name)
+    return load_and_validate_schema(root / config.schema_config.schema_file)
+
+
+def validate_recipe_for_run(
+    project_root: Path, config: RecipeConfig, *, headers: list[str], remedy: str
+) -> None:
+    """Check a saved recipe against the project's data before a preview or a request.
+
+    Credential-free, and shared by every planner that starts from a saved recipe: a recipe
+    can stop fitting its project after it was saved, through a hand edit or an upgrade.
+    It reads no row cell, so a malformed cell stays that row's own failure.
+    """
+
+    schema = load_recipe_schema(project_root, config)
+    validate_configuration(
+        config.generation,
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+    )
+    validate_recipe_provider_options(
+        generation=config.generation,
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+        provider_options_field=config.input.provider_options_field,
+        headers=headers,
+        remedy=remedy,
+    )
+    _check_recipe_columns(project_root, config, headers=headers, remedy=remedy)
+    check_answer_columns(
+        answer_columns(schema),
+        load_project_config(project_root).export,
+        headers=headers,
+    )
+
+
+def _check_recipe_columns(
+    project_root: Path, config: RecipeConfig, *, headers: list[str], remedy: str
+) -> None:
+    """Every column a request reads must still be in the project's data."""
+
+    used = [*recipe_prompt_fields(project_root, config), *config.input.attachment_path_fields]
+    missing = [column for column in dict.fromkeys(used) if column not in headers]
+    if missing:
+        raise PromptValidationError(
+            f"Recipe {config.recipe.name!r} reads {', '.join(map(repr, missing))}, which the "
+            f"project's data does not have. Its columns are: {', '.join(headers) or '-'}. {remedy}"
+        )
+
+
+def check_answer_columns(
+    answers: list[str], export: ProjectExportConfig, *, headers: list[str]
+) -> None:
+    """Refuse a run whose export could not hold both a source column and an answer."""
+
+    shared = sorted(
+        set(export.source_columns or headers) & set(export.generated_columns or answers)
+    )
+    if shared:
+        raise ValueError(
+            f"The answer and your data both have {', '.join(map(repr, shared))}, so the export "
+            "could not hold both. Rename that property in the schema, or that column in your data. "
+            "To leave one side out of every export instead, save the columns to keep with "
+            "genmaster project update PROJECT --source-column COLUMN, repeated for each one."
+        )
 
 
 def list_recipes(project_root: Path) -> list[str]:
@@ -396,8 +482,7 @@ def duplicate_recipe(
         raise ValueError(f"Source recipe {source_name!r} does not exist.")
     if target_root.exists():
         raise ValueError(
-            f"A recipe named {target_name!r} already exists. "
-            "Choose a different name with --to."
+            f"A recipe named {target_name!r} already exists. Choose a different new name."
         )
     # Duplicate is authoring: the source must pass the current validator before any
     # file is copied, so a refused recipe never leaves a partial copy behind.
@@ -825,6 +910,8 @@ def _resolve_generation_config(
         current.concurrency = int(cast(int, request.concurrency))
     if request.retry_count is not _GENERATION_UNSET:
         current.retry_count = int(cast(int, request.retry_count))
+    if request.timeout_seconds is not _GENERATION_UNSET:
+        current.timeout_seconds = int(cast(int, request.timeout_seconds))
     if request.strict_schema is not _GENERATION_UNSET:
         current.strict_schema = cast(bool, request.strict_schema)
     if request.extra_body is not _GENERATION_UNSET:

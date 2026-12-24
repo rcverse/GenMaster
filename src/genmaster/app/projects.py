@@ -3,20 +3,28 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
 from shutil import copy2, rmtree
+from typing import cast
 
 from genmaster.app.errors import (
+    ACTIVE_OR_UNCERTAIN_BATCH,
     INVALID_REQUEST,
     PROJECT_ALREADY_EXISTS,
     PROJECT_NOT_FOUND,
     RECIPE_NOT_FOUND,
     AppError,
 )
+from genmaster.app.skills import SkillDifference, installed_differences
 from genmaster.csv_input import load_source_rows, read_csv_headers
-from genmaster.file_input import ATTACHMENT_COLUMN, FOLDER_SOURCE_FIELDS, scan_folder_rows
+from genmaster.file_input import (
+    ATTACHMENT_COLUMN,
+    FOLDER_SOURCE_FIELDS,
+    count_hidden_files,
+    scan_folder_rows,
+)
 from genmaster.project.env_file import remove_project_env_key, write_project_env_key
 from genmaster.project.models import ProjectConfig, RecipeGenerationConfig
 from genmaster.project.paths import (
@@ -33,7 +41,9 @@ from genmaster.project.service import (
     update_project_settings,
 )
 from genmaster.providers.keys import configured_api_key_env, describe_api_key_source
-from genmaster.runs.models import RunManifest
+from genmaster.runs.batch import load_batch_manifest
+from genmaster.runs.locking import run_liveness
+from genmaster.runs.models import RunManifest, batch_can_be_given_up, batch_owns_jobs
 from genmaster.runs.storage import RunPaths, read_run_record
 
 
@@ -68,7 +78,8 @@ class UpdateProjectRequest:
     source_columns: list[str] | _Unset = UNSET
     generated_columns: list[str] | _Unset = UNSET
     column_order: list[str] | _Unset = UNSET
-    display_names: dict[str, str] | _Unset = UNSET
+    # Added to the saved names; None removes them all.
+    display_names: dict[str, str] | None | _Unset = UNSET
     console_level: str | _Unset = UNSET
     file_level: str | _Unset = UNSET
     file_path: str | _Unset = UNSET
@@ -81,6 +92,8 @@ class ProjectSummary:
     project_name: str
     project_root: Path
     default_recipe: str | None
+    # Why this project's settings cannot be read; the other projects are still listed.
+    problem: str | None = None
 
 
 @dataclass(frozen=True)
@@ -91,6 +104,7 @@ class ProjectResult:
     project_root: Path
     source_file: Path | None = None
     scanned_file_count: int | None = None
+    hidden_file_count: int | None = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +125,8 @@ class WorkspaceStatus:
     workspace_root: Path
     exists: bool
     project_count: int | None  # None when the workspace does not exist on disk
+    # Installed copies of the operator skill that are not this version's.
+    skill_differences: list[SkillDifference] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -176,6 +192,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
         raise AppError(INVALID_REQUEST, "--recursive is valid only with a directory source.")
 
     scanned_file_count: int | None = None
+    hidden_file_count: int | None = None
     copy_source: Path | None = None
     if request.data_path is not None:
         source = request.data_path.expanduser()
@@ -183,6 +200,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
             rows = scan_folder_rows(source, recursive=request.recursive)
             fieldnames = FOLDER_SOURCE_FIELDS
             scanned_file_count = len(rows)
+            hidden_file_count = count_hidden_files(source, recursive=request.recursive)
         elif source.is_file() and source.suffix.lower() == ".csv":
             fieldnames = read_csv_headers(source)
             rows = load_source_rows(source)
@@ -242,18 +260,19 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
         project_root=project_root,
         source_file=ProjectPaths.for_root(project_root).source_csv,
         scanned_file_count=scanned_file_count,
+        hidden_file_count=hidden_file_count,
     )
 
 
 def workspace_status(workspace_root: Path) -> WorkspaceStatus:
     """Inspect the resolved workspace without creating or modifying anything."""
 
-    if not workspace_root.is_dir():
-        return WorkspaceStatus(workspace_root=workspace_root, exists=False, project_count=None)
+    exists = workspace_root.is_dir()
     return WorkspaceStatus(
         workspace_root=workspace_root,
-        exists=True,
-        project_count=len(_workspace_project_names(workspace_root)),
+        exists=exists,
+        project_count=len(_workspace_project_names(workspace_root)) if exists else None,
+        skill_differences=installed_differences(Path.home()),
     )
 
 
@@ -263,14 +282,12 @@ def list_projects(workspace_root: Path) -> list[ProjectSummary]:
     summaries: list[ProjectSummary] = []
     for name in _workspace_project_names(workspace_root):
         project_root = _project_root(workspace_root, name)
-        config = load_project_config(project_root)
-        summaries.append(
-            ProjectSummary(
-                project_name=name,
-                project_root=project_root,
-                default_recipe=config.project.default_recipe,
-            )
-        )
+        problem = default_recipe = None
+        try:
+            default_recipe = load_project_config(project_root).project.default_recipe
+        except ValueError as exc:
+            problem = str(exc)
+        summaries.append(ProjectSummary(name, project_root, default_recipe, problem))
     return summaries
 
 
@@ -313,10 +330,46 @@ def update_project(request: UpdateProjectRequest) -> ProjectView:
         if value is not UNSET:
             kwargs[field_name] = value
     try:
+        if "display_names" in kwargs:
+            added = cast("dict[str, str] | None", request.display_names)
+            saved = load_project_config(project_root).export.display_names
+            kwargs["display_names"] = {} if added is None else {**saved, **added}
         update_project_settings(project_root, **kwargs)  # type: ignore[arg-type]
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
     return show_project(request.workspace_root, request.project_name)
+
+
+def _refuse_work_in_progress(project_root: Path) -> None:
+    """Refuse to delete a project whose requests or batch could still return paid answers."""
+
+    project = project_root.name
+    for run_file in sorted(ProjectPaths.for_root(project_root).runs_dir.glob("*/run.json")):
+        run_root = run_file.parent
+        name = run_root.name
+        if run_liveness(run_root)["lock_held"]:
+            raise AppError(
+                INVALID_REQUEST,
+                f"Nothing was deleted: run {name} is still working, and its answers would be "
+                f"lost. If it is sending, stop it with genmaster run stop {project} {name}, or "
+                "press Ctrl-C where a sample run was started. Then repeat this command.",
+                details={"project": project, "run": name},
+            )
+        try:
+            batch = load_batch_manifest(RunPaths.for_root(run_root))
+        except ValueError:
+            # A damaged record cannot be collected either, and deleting it is one way out.
+            continue
+        if batch is None or batch.state in {"preparing", "prepared"}:
+            continue
+        if batch_owns_jobs(batch) and not batch_can_be_given_up(batch):
+            raise AppError(
+                ACTIVE_OR_UNCERTAIN_BATCH,
+                f"Nothing was deleted: the provider may still hold the batch of run {name}, "
+                "and its answers would be lost. Collect it first with genmaster run "
+                f"batch-collect {project} {name}, then repeat this command.",
+                details={"project": project, "run": name, "batch_state": batch.state},
+            )
 
 
 def reset_project(workspace_root: Path, project: str) -> ProjectResult:
@@ -324,6 +377,7 @@ def reset_project(workspace_root: Path, project: str) -> ProjectResult:
 
     project_root = _existing_workspace_project_root(workspace_root, project)
     project_paths = ProjectPaths.for_root(project_root)
+    _refuse_work_in_progress(project_root)
     for path in (project_paths.runs_dir, project_paths.compare_dir):
         if path.exists():
             rmtree(path)
@@ -334,6 +388,7 @@ def remove_project(workspace_root: Path, project: str) -> ProjectResult:
     """Remove one project and all of its artifacts."""
 
     project_root = _existing_workspace_project_root(workspace_root, project)
+    _refuse_work_in_progress(project_root)
     rmtree(project_root)
     return ProjectResult(project_name=project_root.name, project_root=project_root)
 
@@ -428,6 +483,16 @@ def remove_project_api_key(
         suffix=suffix,
         env_path=project_root / ".env",
     )
+
+
+def project_name_problem(name: str) -> str | None:
+    """Why a new project cannot have this name, for a prompt to say at once."""
+
+    try:
+        normalize_workspace_name(name, label="Project")
+    except ValueError as exc:
+        return str(exc)
+    return None
 
 
 def _normalize_name(name: str) -> str:

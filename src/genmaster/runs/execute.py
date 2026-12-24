@@ -404,8 +404,6 @@ def _select_run_attempt(
         raise ValueError(f"Attempt {attempt_id!r} does not exist for job {job_id!r}.")
 
     manifest = load_job_manifest(paths, job_id)
-    if manifest.status == "skipped":
-        raise ValueError("Cannot select an attempt on a skipped job.")
     outcome = load_attempt_outcome(paths, job_id, attempt_id)
     if outcome == "failed_request":
         raise ValueError("Cannot select a request-failed attempt.")
@@ -449,7 +447,8 @@ def skip_run_job(run_root: Path, job_id: str, *, reason: str) -> None:
 
 
 def _skip_run_job(run_root: Path, job_id: str, *, reason: str) -> None:
-
+    if not reason.strip():
+        raise ValueError("Skipping a row needs a reason. Say why with --reason TEXT.")
     paths = RunPaths.for_root(run_root)
     _ensure_batch_mutation_allowed(paths)
     recover_incomplete_attempts(paths)
@@ -902,7 +901,6 @@ def _run_single_job(
     try:
         try:
             provider_request = build_provider_request(
-                paths=paths,
                 config=config,
                 manifest=manifest,
                 context=request_context,

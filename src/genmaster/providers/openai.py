@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import base64
 import copy
+import os
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import urlsplit
 
 from genmaster.errors import (
     GenerationConfigError,
@@ -253,6 +255,53 @@ def loopback_http_client(base_url: str) -> Any | None:
 
     return DefaultHttpxClient(mounts=mounts)
 
+
+# OpenAI's account headers and the shell variables its SDK fills them from.
+_ACCOUNT_SETTINGS = (
+    ("OpenAI-Organization", "OPENAI_ORG_ID"),
+    ("OpenAI-Project", "OPENAI_PROJECT_ID"),
+)
+
+
+def account_settings(base_url: str | None) -> list[str]:
+    """The account headers a request to ``base_url`` takes from the shell, by name.
+
+    They choose which OpenAI account pays, and mean nothing to any other company.
+    """
+    host = urlsplit(base_url or DEFAULT_BASE_URL).hostname or ""
+    if host != "api.openai.com" and not host.endswith(".api.openai.com"):
+        return []
+    return [f"{header} from {name}" for header, name in _ACCOUNT_SETTINGS if os.environ.get(name)]
+
+
+def sdk_client(*, api_key: str, base_url: str, timeout: float) -> Any:
+    """The SDK client both OpenAI formats use, carrying only what the preview shows.
+
+    The SDK also adds headers from the shell: account settings, and anything in
+    OPENAI_CUSTOM_HEADERS, which can even replace the key. It reports the timeout in a
+    header too, which is GenMaster's own setting and stays here.
+    """
+    from openai import OpenAI
+
+    class Client(OpenAI):
+        def _prepare_request(self, request: Any) -> None:
+            request.headers.pop("x-stainless-read-timeout", None)
+
+    # The SDK offers no way to decline this variable, and no GenMaster request uses it.
+    os.environ.pop("OPENAI_CUSTOM_HEADERS", None)
+    client = Client(
+        api_key=api_key,
+        base_url=base_url,
+        timeout=timeout,
+        max_retries=0,
+        http_client=loopback_http_client(base_url),
+    )
+    if not account_settings(base_url):
+        client.organization = None
+        client.project = None
+    return client
+
+
 SUGGESTED_THINKING_LEVELS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
 
@@ -265,6 +314,7 @@ CONTRACT = FormatContract(
     prepare_request=prepare_request,
     suggested_thinking_levels=SUGGESTED_THINKING_LEVELS,
     default_base_url=DEFAULT_BASE_URL,
+    account_settings=account_settings,
     # generate() always sends store: false — a request, not a retention guarantee.
     fixed_request_fields=(("store", False),),
     dispositions={
@@ -287,7 +337,6 @@ class OpenAIConnector:
     """Connector for the OpenAI Responses wire protocol at its frozen endpoint."""
 
     api_format = "openai-responses"
-    SDK_TIMEOUT_SECONDS = 120.0
 
     def __init__(
         self,
@@ -305,15 +354,10 @@ class OpenAIConnector:
         if self._client is not None:
             return self._client
 
-        from openai import OpenAI
-
-        base_url = self.generation.base_url or DEFAULT_BASE_URL
-        self._client = OpenAI(
+        self._client = sdk_client(
             api_key=self.api_key,
-            base_url=base_url,
-            timeout=self.SDK_TIMEOUT_SECONDS,
-            max_retries=0,
-            http_client=loopback_http_client(base_url),
+            base_url=self.generation.base_url or DEFAULT_BASE_URL,
+            timeout=self.generation.timeout_seconds,
         )
         return self._client
 

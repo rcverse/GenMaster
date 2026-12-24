@@ -6,6 +6,7 @@ from typing import Any, Literal, cast
 
 from genmaster.io import read_yaml_file
 from genmaster.project.models import RecipeConfig
+from genmaster.runs.locking import is_sending_elsewhere, run_liveness
 from genmaster.runs.models import (
     AttemptEvidence,
     BatchManifest,
@@ -91,6 +92,28 @@ def load_job_manifests(paths: RunPaths) -> list[JobManifest]:
 
 def project_job_manifests(paths: RunPaths) -> list[JobManifest]:
     return RunStorage(paths.root).snapshot().jobs
+
+
+def jobs_as_of_now(paths: RunPaths) -> list[JobManifest]:
+    """Jobs for a reader: a row another process is still waiting for is sending, not failed.
+
+    The projection reads an unfinished attempt as if its process had died, which is what a
+    later command must assume. While that process holds the run, the row is only on its way.
+    """
+    snapshot = RunStorage(paths.root).snapshot()
+    waiting = {
+        evidence.job_id
+        for evidence in snapshot.attempts.values()
+        if evidence.report is None and evidence.dispatches
+    }
+    if not waiting or not is_sending_elsewhere(run_liveness(paths.root)):
+        return snapshot.jobs
+    return [
+        job.model_copy(update={"status": "sending", "last_error": None})
+        if job.job_id in waiting
+        else job
+        for job in snapshot.jobs
+    ]
 
 
 def recover_incomplete_attempts(paths: RunPaths, *, write: bool = True) -> list[JobManifest]:
@@ -261,19 +284,30 @@ def fold_events(
             if job is None or evidence is None or evidence.report is None:
                 raise ValueError("Acceptance needs an existing terminal attempt.")
             outcome = _attempt_outcome(evidence.report)
-            if job.status == "skipped" or outcome not in {"completed", "failed_validation"}:
+            if outcome not in {"completed", "failed_validation"}:
                 raise ValueError("Attempt is not eligible for acceptance.")
             reason = data.get("reason")
             if outcome == "failed_validation" and (not reason or evidence.raw_response is None):
                 raise ValueError("Failed validation needs a reason and export payload.")
+            if job.status == "skipped":
+                # Choosing an answer undoes the skip: the row reads as its last attempt left it.
+                last = attempts[(job.job_id, job.latest_attempt or evidence.attempt_id)]
+                report = last.projected_report()
+                apply_terminal_job_outcome(
+                    job,
+                    attempt_id=last.attempt_id,
+                    outcome=_attempt_outcome(report),
+                    error=report.get("error"),
+                )
             job.selected_attempt = evidence.attempt_id
             job.override_active = outcome == "failed_validation"
             job.override_reason = reason if job.override_active else None
         elif event.event == "skipped":
-            if job is None or not data.get("reason"):
-                raise ValueError("Skip needs a job and reason.")
+            if job is None:
+                raise ValueError("Skip needs a job.")
             job.status = "skipped"
-            job.last_error = data["reason"]
+            # GenMaster 0.2.0 could record an empty reason; the run stays readable.
+            job.last_error = data.get("reason") or None
         elif event.event == "converted_job_state":
             if job is None or event.origin != "converted":
                 raise ValueError("Converted state requires converter provenance and a job.")

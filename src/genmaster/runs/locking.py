@@ -163,6 +163,26 @@ def read_lock_owner(run_root: Path) -> dict:
     return owner if isinstance(owner, dict) else {}
 
 
+GENERATION_COMMANDS = frozenset(
+    {
+        "genmaster run start",
+        "genmaster run one-shot",
+        "genmaster run resume",
+        "genmaster run apply",
+        "genmaster sample run",
+    }
+)
+
+
+def is_sending_elsewhere(liveness: dict) -> bool:
+    """Whether another process is generating; one reporting its own result has finished."""
+    return (
+        liveness["lock_held"]
+        and liveness["command"] in GENERATION_COMMANDS
+        and liveness["pid"] != os.getpid()
+    )
+
+
 def run_liveness(run_root: Path) -> dict:
     """Probe an existing lock without creating it or changing its owner metadata.
 

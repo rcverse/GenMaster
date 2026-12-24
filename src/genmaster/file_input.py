@@ -41,20 +41,37 @@ def resolve_attachment_path(cell: str) -> Path:
 
 
 def scan_folder_rows(source_dir: Path, *, recursive: bool) -> list[dict[str, str]]:
-    """Generate one source row per file in a folder, naming each file where it already is."""
+    """Generate one source row per file in a folder, naming each file where it already is.
 
-    if not source_dir.is_dir():
-        raise ValueError("Source collection path must be a directory.")
+    Hidden files are left out: they are mostly system files and settings such as ``.env``,
+    and a row's file is sent to a provider.
+    """
 
-    discovered = source_dir.rglob("*") if recursive else source_dir.iterdir()
-    files = sorted(
-        (path for path in discovered if path.is_file()),
-        key=lambda path: path.relative_to(source_dir).as_posix(),
-    )
+    files = [path for path in _folder_files(source_dir, recursive) if not _hidden(path, source_dir)]
     return [
         {"id": f"{index:04d}", ATTACHMENT_COLUMN: str(path.resolve(strict=False))}
         for index, path in enumerate(files, start=1)
     ]
+
+
+def count_hidden_files(source_dir: Path, *, recursive: bool) -> int:
+    """How many files ``scan_folder_rows`` leaves out of the same folder."""
+
+    return sum(_hidden(path, source_dir) for path in _folder_files(source_dir, recursive))
+
+
+def _folder_files(source_dir: Path, recursive: bool) -> list[Path]:
+    if not source_dir.is_dir():
+        raise ValueError("Source collection path must be a directory.")
+    discovered = source_dir.rglob("*") if recursive else source_dir.iterdir()
+    return sorted(
+        (path for path in discovered if path.is_file()),
+        key=lambda path: path.relative_to(source_dir).as_posix(),
+    )
+
+
+def _hidden(path: Path, source_dir: Path) -> bool:
+    return any(part.startswith(".") for part in path.relative_to(source_dir).parts)
 
 
 def guess_mime_type(path: Path) -> str:

@@ -18,8 +18,9 @@ from typing import TYPE_CHECKING, Any, Callable
 from genmaster.app.errors import INVALID_REQUEST, AppError
 from genmaster.app.serialization import to_json_value
 from genmaster.io import utc_now
+from genmaster.project.models import DEFAULT_TIMEOUT_SECONDS
 from genmaster.providers.registry import retired_api_format_message
-from genmaster.runs.locking import LocalMutationLockError
+from genmaster.runs.locking import LocalMutationLockError, project_mutation_lock
 from genmaster.runs.models import RunManifest
 from genmaster.runs.service import fingerprint_intent
 from genmaster.runs.storage import RunPaths, read_run_record, workspace_run_roots, write_run_record
@@ -106,13 +107,16 @@ def append_record(workspace: Path, plan_id: str, record: dict) -> None:
         os.fsync(handle.fileno())
 
 
-def apply_line(workspace: Path, plan_id: str) -> str:
-    return shlex.join(
-        ["genmaster", "--workspace", str(workspace.resolve()), "run", "apply", "--id", plan_id]
-    )
+def apply_line(workspace: Path, plan_id: str, *, headless: bool) -> str:
+    """The command that applies a preview, complete for where it will run.
+
+    A terminal asks for approval. Elsewhere nothing can ask, so the line carries --yes.
+    """
+    words = ["genmaster", "--workspace", str(workspace.resolve()), "run", "apply", "--id", plan_id]
+    return shlex.join([*words, "--yes"] if headless else words)
 
 
-def save_preview(plan: SpendPlan) -> SpendPlan:
+def save_preview(plan: SpendPlan, *, headless: bool = False) -> SpendPlan:
     from secrets import token_hex
 
     assert plan.approval is not None
@@ -120,7 +124,10 @@ def save_preview(plan: SpendPlan) -> SpendPlan:
     plan_id = token_hex(8)
     path = plan_path(workspace, plan_id)
     saved = replace(
-        plan, plan_id=plan_id, plan_path=path, execution_line=apply_line(workspace, plan_id)
+        plan,
+        plan_id=plan_id,
+        plan_path=path,
+        execution_line=apply_line(workspace, plan_id, headless=headless),
     )
     forecast = {
         "protocol": "genmaster/v3",
@@ -198,7 +205,9 @@ def application_request(workspace: Path, plan_id: str):
     return request, origin["command"]
 
 
-def load_application(workspace: Path, plan_id: str) -> tuple[SpendPlan, bool]:
+def load_application(
+    workspace: Path, plan_id: str, *, headless: bool = False
+) -> tuple[SpendPlan, bool]:
     try:
         origin = read_records(workspace, plan_id)[0]
         arguments, command = origin["arguments"], origin["command"]
@@ -234,7 +243,7 @@ def load_application(workspace: Path, plan_id: str) -> tuple[SpendPlan, bool]:
             plan,
             plan_id=plan_id,
             plan_path=plan_path(workspace, plan_id),
-            execution_line=apply_line(workspace, plan_id),
+            execution_line=apply_line(workspace, plan_id, headless=headless),
         ), consumed
     except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
@@ -294,6 +303,12 @@ def normalized_arguments(request: Any) -> dict[str, Any]:
     """Normalize supported request arguments for creation and approval evidence."""
     data = asdict(request)
     data.pop("plan_id", None)
+    # Previews saved before these settings existed do not name them, so ordinary ones are left out.
+    definition = data.get("definition")
+    if definition and definition["timeout_seconds"] == DEFAULT_TIMEOUT_SECONDS:
+        del definition["timeout_seconds"]
+    if data.get("timeout_seconds", 0) is None:
+        del data["timeout_seconds"]
 
     def normalize(value):
         if isinstance(value, Path):
@@ -332,6 +347,23 @@ def refuse_removed_arguments(arguments: dict) -> None:
                 check(item)
 
     check(arguments)
+
+
+def _run_is_on_disk(workspace: Path, root: Path, command: str) -> bool:
+    """Whether a run recorded as made is there.
+
+    A preview is recorded as applied just before its run is published, both under one lock. A
+    reader that finds no run waits for that lock and looks again before calling it missing.
+    """
+    manifest = RunPaths.for_root(root).manifest_file
+    if manifest.is_file():
+        return True
+    # run one-shot makes the project as well, so it holds the workspace's lock instead.
+    holder = workspace if command == "run.one-shot" else root.parents[1]
+    if holder.is_dir():
+        with project_mutation_lock(holder):
+            pass
+    return manifest.is_file()
 
 
 def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict) -> dict | None:
@@ -373,11 +405,19 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
     if trace["command"] != command or trace["arguments"] != arguments:
         raise ValueError("Applied plan arguments changed; preview again with --dry-run.")
     for root in trace["run_roots"]:
-        if not (RunPaths.for_root(Path(root)).manifest_file).is_file():
+        if not _run_is_on_disk(workspace, Path(root), command):
             raise ValueError(
                 "Applied plan has missing run artifacts; replay cannot create replacements. "
                 "Inspect remaining artifacts, then preview new work separately."
             )
+        if command in {"run.start", "run.one-shot"}:
+            owner = read_run_record(Path(root)).get("plan_id")
+            if owner != plan_id:
+                raise ValueError(
+                    f"Plan {plan_id!r} never sent anything. Two runs started in the same second, "
+                    f"and an earlier GenMaster recorded this one against {Path(root).name}, which "
+                    "belongs to the other. Preview again with --dry-run."
+                )
     return trace
 
 

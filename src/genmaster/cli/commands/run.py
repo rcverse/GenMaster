@@ -2,22 +2,25 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal, cast
 
 import typer
 
-from genmaster.app import recipes, runs
+from genmaster.app import answers, recipes, runs
 from genmaster.app.recipes import RecipeDefinition
+from genmaster.cli import interaction
 from genmaster.cli.commands import _recipe_options as recipe_options
 from genmaster.cli.commands._shared import (
+    SHOW_ROW,
     CommandOutput,
     app_call,
     invocation_context,
     require_permission,
 )
 from genmaster.cli.progress import ProgressDisplayContext, RunProgressRenderer
-from genmaster.cli.results import DryRunResult, ExecutionCancelledResult
+from genmaster.cli.results import DryRunResult, ExecutionCancelledResult, TerminalResult
 from genmaster.cli.views import render_batch_wait_event
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
@@ -39,15 +42,23 @@ def apply_saved_plan(
     ctx: typer.Context,
     plan_id: str = typer.Option(..., "--id", help="Saved preview ID in this workspace."),
     yes: bool = typer.Option(False, "--yes", help="Approve the saved intent and data transfer."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Recheck without saving or consuming."),
+    dry_run: bool = typer.Option(False, "--dry-run", help=(
+        "Check a saved preview again, or see what it already did. Sends and saves nothing."
+    )),
 ) -> None:
-    """Apply a saved start, one-shot, resume, or sample preview. Replays never spend."""
+    """Apply a saved start, one-shot, resume, or sample preview. Replays never spend.
+
+    Exits 1 when a batch is refused or may not have arrived; the result is still printed.
+    """
     from genmaster.app import plans, samples
 
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.apply")
     plan, consumed = app_call(
-        output, lambda: plans.load_application(context.workspace_root, plan_id)
+        output,
+        lambda: plans.load_application(
+            context.workspace_root, plan_id, headless=output.headless
+        ),
     )
     output.plan(plan, title="GenMaster · Saved Plan")
     if dry_run:
@@ -113,7 +124,14 @@ def apply_saved_plan(
         )
         with progress:
             result = app_call(output, lambda: plans.execute_application(plan, progress))
-    output.result(result, title="GenMaster · Apply Result")
+    _execution_result(output, result, title="GenMaster · Apply Result")
+
+
+def _execution_result(output: CommandOutput, result: TerminalResult, *, title: str) -> None:
+    """Report finished work, with an error status when its batch was not accepted."""
+    output.result(result, title=title)
+    if runs.submission_fell_short(result):
+        raise typer.Exit(code=1)
 
 
 def _run_execution(
@@ -155,7 +173,13 @@ def start(
     ctx: typer.Context,
     project: str = typer.Argument(..., help="Project whose source and recipe to run."),
     recipe: str | None = typer.Option(
-        None, "--recipe", metavar="NAME", help="Recipe to run; omit to use the project default."
+        None,
+        "--recipe",
+        metavar="NAME",
+        help=(
+            "Recipe to run. Without it, the project's default recipe, or the newest if no "
+            "default is set."
+        ),
     ),
     limit: int | None = typer.Option(
         None,
@@ -169,7 +193,7 @@ def start(
         "--batch",
         help=(
             "Use Gemini's asynchronous batch API for every row; collect results with "
-            "run batch-collect."
+            "run batch-collect. Exits 1 if the batch is refused or may not have arrived."
         ),
     ),
     yes: bool = typer.Option(
@@ -178,6 +202,7 @@ def start(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Save a local preview without writing run artifacts or spending."
     ),
+    show_row: str | None = SHOW_ROW,
 ) -> None:
     """Start production work; --dry-run saves only a local preview."""
     context = invocation_context(ctx)
@@ -188,9 +213,10 @@ def start(
             runs.StartRunRequest(context.workspace_root, project, recipe, limit, batch)
         ),
     )
+    shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Run Preview")
+    output.plan(plan, title="GenMaster · Run Preview", shown=shown)
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
@@ -207,7 +233,8 @@ def start(
         return
     if not yes:
         plan = runs.approve_interactively(plan)
-    output.result(_run_execution(output, plan), title="GenMaster · Production Result")
+    result = _run_execution(output, plan)
+    _execution_result(output, result, title="GenMaster · Production Result")
 
 
 @run_app.command(
@@ -250,6 +277,7 @@ def one_shot(
     media_resolution: str | None = recipe_options.MEDIA_RESOLUTION,
     concurrency: int = recipe_options.CONCURRENCY,
     retry_count: int = recipe_options.RETRY_COUNT,
+    timeout_seconds: int = recipe_options.TIMEOUT_SECONDS,
     extra_body: list[str] | None = recipe_options.EXTRA_BODY,
     extra_body_file: list[Path] | None = recipe_options.EXTRA_BODY_FILE,
     strict_schema: bool = recipe_options.STRICT_SCHEMA,
@@ -265,7 +293,8 @@ def one_shot(
         "--batch",
         help=(
             "Use Gemini's asynchronous batch API; requires no media resolution. "
-            "Collect with run batch-collect."
+            "Collect with run batch-collect. Exits 1 if the batch is refused or may not have "
+            "arrived."
         ),
     ),
     yes: bool = typer.Option(
@@ -274,6 +303,7 @@ def one_shot(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Save a local preview without writing run artifacts or spending."
     ),
+    show_row: str | None = SHOW_ROW,
 ) -> None:
     """Run one CSV while creating normal project, recipe, run, job, and attempt artifacts."""
     context = invocation_context(ctx)
@@ -307,6 +337,7 @@ def one_shot(
             media_resolution=media_resolution,
             concurrency=concurrency,
             retry_count=retry_count,
+            timeout_seconds=timeout_seconds,
             strict_schema=strict_schema,
             extra_body=app_call(
                 output, lambda: recipe_options.parse_extras(extra_body, extra_body_file)
@@ -315,9 +346,10 @@ def one_shot(
         ),
     )
     plan = app_call(output, lambda: runs.plan_one_shot(request))
+    shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · One-shot Preview")
+    output.plan(plan, title="GenMaster · One-shot Preview", shown=shown)
     if dry_run:
         output.result(DryRunResult(), title="GenMaster · Dry Run")
         return
@@ -355,7 +387,7 @@ def one_shot(
         )
         with progress:
             result = app_call(output, lambda: runs.execute_one_shot(plan, progress))
-    output.result(result, title="GenMaster · One-shot Result")
+    _execution_result(output, result, title="GenMaster · One-shot Result")
 
 
 @run_app.command(name="list", epilog="\b\nExamples:\n  genmaster run list demo")
@@ -376,14 +408,14 @@ def status(
     project: str = typer.Argument(..., help="Project containing the run."),
     run: str = typer.Argument(..., help="Run name or unique label."),
     watch: bool = typer.Option(
-        False, "--watch", help="Observe local status until you quit; human terminal only."
+        False, "--watch", help="Redraw local status every second until Ctrl-C; needs a terminal."
     ),
 ) -> None:
     """Show a production or sample run's local state without contacting the provider."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.status")
     if watch:
-        if context.no_input:
+        if context.no_input or not interaction.stdout_is_terminal():
             output.fail(
                 runs.AppError(
                     "invalid_request",
@@ -421,7 +453,10 @@ def batch_collect(
     wait: bool = typer.Option(
         False,
         "--wait",
-        help="Poll a submitted Gemini batch until it reconciles or reaches a terminal state.",
+        help=(
+            "Poll until the batch is collected, ends or needs your attention. "
+            "Exits 0 only when it was collected."
+        ),
     ),
     timeout_minutes: float | None = typer.Option(
         None,
@@ -432,7 +467,11 @@ def batch_collect(
         ),
     ),
 ) -> None:
-    """Fetch and collect existing Gemini batch work; never submit or generate."""
+    """Fetch and collect existing Gemini batch work; never submit or generate.
+
+    Exits 1 when the provider could not be asked, the results could not be saved, or the
+    batch ended without results. A batch that has not ended exits 0 without --wait.
+    """
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.batch-collect")
     callback = output.writer.progress if output.writer is not None else render_batch_wait_event
@@ -445,9 +484,16 @@ def batch_collect(
         ),
     )
     output.result(result, title="GenMaster · Batch Collection")
+    if result.collection_fell_short:
+        raise typer.Exit(code=1)
 
 
-@run_app.command(epilog="\b\nExamples:\n  genmaster run inspect demo run-20260830 --job 0001")
+@run_app.command(
+    epilog=(
+        "\b\nExamples:\n  genmaster run inspect demo run-20260830 --job 0001\n"
+        "  genmaster run inspect demo run-20260830 --answers"
+    )
+)
 def inspect(
     ctx: typer.Context,
     project: str = typer.Argument(..., help="Project containing the run."),
@@ -455,10 +501,27 @@ def inspect(
     job: str | None = typer.Option(
         None, "--job", metavar="JOB", help="Inspect one job id instead of the whole run."
     ),
+    show_answers: bool = typer.Option(
+        False,
+        "--answers",
+        help=(
+            "Show answers beside their rows instead: the first 20, or one in full with --job. "
+            "JSONL has every row. It prints your data."
+        ),
+    ),
 ) -> None:
-    """Inspect one production or sample run, or one of its jobs."""
+    """Inspect one production or sample run, one of its jobs, or its answers."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.inspect")
+    if show_answers:
+        view = app_call(
+            output,
+            lambda: answers.show_answers(
+                runs.InspectRunRequest(context.workspace_root, project, run, job)
+            ),
+        )
+        output.result(view, title="GenMaster · Answers")
+        return
     result = app_call(
         output,
         lambda: runs.inspect_run(runs.InspectRunRequest(context.workspace_root, project, run, job)),
@@ -493,13 +556,15 @@ def resume(
         None, "--limit", metavar="N", min=1, help="Bound this invocation to at most N jobs."
     ),
     job: list[str] | None = typer.Option(
-        None, "--job", metavar="JOB", help="Repeatable job id to target instead of the scope."
+        None, "--job", metavar="JOB", help=(
+            "Repeatable job id; narrows the selection to these jobs. --scope still applies."
+        ),
     ),
     rerun_resolved: bool = typer.Option(
         False,
         "--rerun-resolved",
         help=(
-            "Replay completed, accepted, or skipped jobs intentionally; can bill again. "
+            "Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. "
             "Execution still requires --yes."
         ),
     ),
@@ -507,10 +572,21 @@ def resume(
         False,
         "--abandon-batch",
         help=(
-            "Abandon and authorize re-spend with --yes. For submission_unknown, attest in "
-            "the provider console that no live batch has this display name. For "
-            "collection_failed, attest that provider work succeeded and you abandon its "
-            "results and pay again."
+            "Give up a Gemini batch that GenMaster cannot confirm, find or collect, so that "
+            "its rows can be sent and paid for again. The preview shows the statement you "
+            "agree to, and sending needs --yes. If the submission was never confirmed, first "
+            "check in Google's console that no batch has the name the preview shows."
+        ),
+    ),
+    timeout_seconds: int | None = typer.Option(
+        None,
+        "--timeout-seconds",
+        metavar="N",
+        min=1,
+        max=recipes.MAX_TIMEOUT_SECONDS,
+        help=(
+            "How long this resume waits for each answer, in seconds; omit to wait as long as the "
+            "run's recipe says. The run keeps its recipe."
         ),
     ),
     yes: bool = typer.Option(
@@ -519,8 +595,12 @@ def resume(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Save a local resume preview without writing attempts or spending."
     ),
+    show_row: str | None = SHOW_ROW,
 ) -> None:
-    """Execute selected jobs of a production run; --dry-run saves only a local preview."""
+    """Execute selected jobs of a production run; --dry-run saves only a local preview.
+
+    Exits 1 when it sends a batch that is refused or may not have arrived.
+    """
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.resume")
     plan = app_call(
@@ -535,12 +615,14 @@ def resume(
                 job_ids=job,
                 rerun_resolved=rerun_resolved,
                 abandon_batch=abandon_batch,
+                timeout_seconds=timeout_seconds,
             )
         ),
     )
+    shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Resume Preview")
+    output.plan(plan, title="GenMaster · Resume Preview", shown=shown)
     if not plan.target_job_ids and plan.batch_action is None:
         output.result(
             app_call(
@@ -588,7 +670,7 @@ def resume(
         )
         with progress:
             result = app_call(output, lambda: runs.execute_resume(plan, progress))
-    output.result(result, title="GenMaster · Resume Result")
+    _execution_result(output, result, title="GenMaster · Resume Result")
 
 
 def _resume_consent_prompt(plan: runs.ResumeRunPlan) -> str:
@@ -623,7 +705,11 @@ def accept(
         ..., "--reason", metavar="TEXT", help="Operator reason recorded with the selection."
     ),
 ) -> None:
-    """Accept one immutable attempt as a production job's selected output."""
+    """Accept one immutable attempt as a production job's selected output.
+
+    It sends nothing, and brings back a skipped job. A structured answer that failed its
+    check cannot be accepted, whatever the reason.
+    """
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.accept")
     result = app_call(
@@ -647,7 +733,7 @@ def skip(
         ..., "--reason", metavar="TEXT", help="Operator reason recorded for the skipped job."
     ),
 ) -> None:
-    """Skip one production-run job with an operator reason."""
+    """Skip one production-run job with an operator reason, at once and without asking."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.skip")
     result = app_call(
@@ -674,12 +760,19 @@ def export(
     format: runs.ExportFormat = typer.Option(
         runs.ExportFormat.XLSX,
         "--format",
-        help="Export artifact format; selection and readiness rules are the same for all formats.",
+        help=(
+            "Export artifact format; selection and readiness rules are the same for all formats. "
+            "Text that begins like a formula is safe to open in xlsx, and csv leaves it to the "
+            "spreadsheet."
+        ),
     ),
     allow_partial: bool = typer.Option(
         False,
         "--allow-partial",
-        help="Grant permission to export while required jobs are incomplete or failed.",
+        help=(
+            "Export while rows are pending or failed, leaving them out. Without it, a terminal "
+            "asks and a script is refused."
+        ),
     ),
     source_column: list[str] | None = typer.Option(
         None, "--source-column", metavar="COLUMN", help="Repeatable source column to include."
@@ -721,7 +814,20 @@ def export(
         save_override,
         format.value,
     )
-    result = app_call(output, lambda: runs.export_run(request))
+    try:
+        result = runs.export_run(request)
+    except runs.AppError as error:
+        if error.code != runs.PARTIAL_EXPORT_REQUIRED or output.headless:
+            output.fail(error)
+        counts = error.details
+        if not typer.confirm(
+            f"Export {counts['export_ready_jobs']} of {counts['required_jobs']} rows? "
+            f"{counts['pending_jobs']} pending and {counts['failed_jobs']} failed are left out.",
+            default=False,
+        ):
+            output.result(ExecutionCancelledResult(), title="GenMaster · Export")
+            return
+        result = app_call(output, lambda: runs.export_run(replace(request, allow_partial=True)))
     output.result(result, title="GenMaster · Export Result")
 
 
@@ -754,7 +860,9 @@ def _display_names(values: list[str]) -> dict[str, str]:
 
 @run_app.command(name="stop", epilog="\b\nExamples:\n  genmaster run stop demo run-20260830")
 def stop(
-    ctx: typer.Context, project: str = typer.Argument(...), run: str = typer.Argument(...)
+    ctx: typer.Context,
+    project: str = typer.Argument(..., help="Project containing the run."),
+    run: str = typer.Argument(..., help="Run name or unique label."),
 ) -> None:
     """Drain a production run's local synchronous generation and wait for its lock to release."""
     context = invocation_context(ctx)

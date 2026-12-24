@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from genmaster.app.recipes import RecipeDefinition
+from genmaster.runs.export import WrittenExport
 
 
 def _write(path: Path, text: str) -> Path:
@@ -152,7 +153,9 @@ def test_multi_recipe_result_keeps_each_run_paired_with_its_paths(
     monkeypatch.setattr(
         app_samples,
         "write_sample_comparison",
-        lambda roots: workspace / "projects/demo/compare/comparison-1",
+        lambda roots: WrittenExport(
+            workspace / "projects/demo/compare/comparison-1/comparison.xlsx"
+        ),
     )
 
     result = execute_sample_run(plan)
@@ -230,7 +233,11 @@ def test_compare_sample_runs_returns_typed_artifact_result(
             )
         )
     compare_root = project_root / "compare/one"
-    monkeypatch.setattr(app_samples, "write_sample_comparison", lambda roots: compare_root)
+    monkeypatch.setattr(
+        app_samples,
+        "write_sample_comparison",
+        lambda roots: WrittenExport(compare_root / "comparison.xlsx"),
+    )
 
     result = compare_sample_runs(
         CompareSampleRunsRequest(workspace, "demo", ["run-a", "run-b"])

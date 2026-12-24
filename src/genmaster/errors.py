@@ -78,8 +78,7 @@ class PartialExportRequiredError(GenMasterError, ValueError):
         counts = f"(pending={pending_jobs}, failed={failed_jobs}"
         counts += ")"
         super().__init__(
-            f"Partial export detected {counts}. "
-            "Re-run with --allow-partial or confirm the partial export."
+            f"Partial export detected {counts}. Re-run with --allow-partial."
         )
 
 

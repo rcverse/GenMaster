@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Union
 
-from genmaster.app import projects, recipes, resolution, runs, samples, skills
+from genmaster.app import answers, projects, recipes, resolution, runs, samples, skills
 
 
 @dataclass(frozen=True)
@@ -58,6 +58,7 @@ TerminalResult = Union[
     runs.ExportResult,
     runs.StopRunResult,
     runs.RunInspectionResult,
+    answers.RunAnswersView,
     resolution.RunResolutionView,
     resolution.ResolutionJobView,
     samples.SampleRunResult,
@@ -66,4 +67,5 @@ TerminalResult = Union[
     samples.ComparisonResult,
     skills.SkillText,
     skills.SkillInstallResult,
+    skills.SkillRemovalResult,
 ]

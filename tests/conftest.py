@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
+
+# Rich fixes a console's width to COLUMNS when the console is made, which is when a test module
+# imports GenMaster. A width the runner exports would then beat the width a test asks for.
+os.environ.pop("COLUMNS", None)
 
 # Provider keys a developer's shell may export. The default suite must not read them.
 _REAL_KEY_VARIABLES = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY")

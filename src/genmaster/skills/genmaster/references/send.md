@@ -17,13 +17,18 @@ design. Use the preview's role facts to identify each instruction file, user tem
 suffix and its fields; Sent per row uses the actual sent-field union, not just the authored
 selection. Match admitted or frozen filenames to the agreed originals. Name each prompt file
 (instructions and user text are both sent) by its name and its opening words, never the
-whole prompt. The Request fields row is the preview's recipe-level forecast, using the
+whole prompt. When the user has allowed you to read their rows, add `--show-row N` to the preview
+command and check one finished request yourself: every placeholder filled, no blank column that
+matters, the right files. Offer to show it to them. It prints row text, so leave it out under
+names-only or counts-only permission. The Request fields row is the preview's recipe-level forecast, using the
 names to check in the chosen provider's documentation. Approved row options may add or
 replace provider fields per row; disclose their column and that effect on the card.
 When `prompt_roles.schema_block` names a file, disclose that its schema block is appended to
 the instructions, and carry the schema delivery mode into Answer format.
 Carry any schema warnings onto the card with their source and path. They are advisory findings,
 not proof that the chosen endpoint or model will reject or enforce the schema.
+When `unsendable_rows` is not empty, those rows will fail before anything is sent for them: say how
+many and why in the Rows row, and offer to correct the data first.
 When the preview lists several recipes, give each its own rows from Sent per
 row to Key. Leave out the Row options row when the recipe sets no options column, and the
 Schema warnings row when there are none. For attachments, include Attachment timing:

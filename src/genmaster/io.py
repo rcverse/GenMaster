@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
 
 
 def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -52,9 +53,19 @@ def read_yaml_file(path: Path) -> dict[str, Any]:
     """Read YAML content from disk."""
 
     yaml = YAML(typ="safe")
-    data = yaml.load(path.read_text())
+    try:
+        data = yaml.load(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{path} is not UTF-8 text. Save it as UTF-8.") from error
+    except YAMLError as error:
+        mark = getattr(error, "problem_mark", None)
+        where = f" at line {mark.line + 1}" if mark is not None else ""
+        problem = getattr(error, "problem", None) or str(error)
+        raise ValueError(f"{path} is not valid YAML{where}: {problem}.") from error
     if data is None:
         return {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must hold named settings, one per line as name: value.")
     return dict(data)
 
 

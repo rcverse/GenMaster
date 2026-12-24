@@ -25,7 +25,9 @@ def run_setup(context: InvocationContext) -> None:
             "A project owns one source CSV and the runs created from it.",
             "Choose the source; GenMaster stores an inspectable copy in the workspace.",
         )
-        project = interaction.input_text("Project name")
+        project = interaction.input_text(
+            "Project name", validate=projects.project_name_problem
+        )
         source_kind = interaction.select_one(
             "Source type",
             [

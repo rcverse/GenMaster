@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Mapping, Optional
 
 from genmaster.file_input import guess_mime_type, resolve_attachment_path, sha256_bytes
 from genmaster.project.models import RecipeConfig
@@ -29,6 +29,20 @@ class RunRequestContext:
 
     prepared_prompt_assets: dict[str, str]
 
+    def columns(self, config: RecipeConfig) -> list[str]:
+        """The columns whose text reaches a request, in the order they first appear."""
+        if config.prompt.mode != "customized":
+            return list(config.input.selected_fields)
+        selected = config.input.selected_fields
+        assets = self.prepared_prompt_assets
+        used = [
+            field
+            for role in ("system_instruction", "template")
+            if role in assets
+            for field in validate_customized_prompt(assets[role], selected)
+        ]
+        return list(dict.fromkeys(used))
+
 
 def load_run_request_context(
     paths: RunPaths,
@@ -36,40 +50,35 @@ def load_run_request_context(
     *,
     recipe_name: str | None = None,
 ) -> RunRequestContext:
-    """Load prompt assets and validate customized placeholders once per run."""
+    """Load a frozen run's prompt assets once for all its requests."""
+
+    return load_request_context(
+        config, lambda name: _resolve_prompt_asset(paths, name, recipe_name=recipe_name)
+    )
+
+
+def load_request_context(
+    config: RecipeConfig, asset: Callable[[str | None], Path]
+) -> RunRequestContext:
+    """Load prompt assets and validate customized placeholders; ``asset`` locates one file."""
 
     if config.prompt.mode == "customized":
-        template_path = _resolve_prompt_asset(
-            paths, config.prompt.prompt_file, recipe_name=recipe_name
-        )
-        template = template_path.read_text(encoding="utf-8")
+        template = asset(config.prompt.prompt_file).read_text(encoding="utf-8")
         validate_customized_prompt(template, config.input.selected_fields)
         prepared = {"template": template}
         if config.prompt.system_prompt_file:
-            instructions = _resolve_prompt_asset(
-                paths, config.prompt.system_prompt_file, recipe_name=recipe_name,
-            ).read_text(encoding="utf-8")
+            instructions = asset(config.prompt.system_prompt_file).read_text(encoding="utf-8")
             validate_customized_prompt(instructions, config.input.selected_fields)
             prepared["system_instruction"] = instructions
         return RunRequestContext(prepared_prompt_assets=prepared)
 
     prepared: dict[str, str] = {}
-    if config.prompt.system_prompt_file:
-        prepared["system_instruction"] = (
-            (
-                _resolve_prompt_asset(
-                    paths, config.prompt.system_prompt_file, recipe_name=recipe_name
-                )
-            )
-            .read_text(encoding="utf-8")
-            .strip()
-        )
-    if config.prompt.user_suffix_file:
-        prepared["user_suffix"] = (
-            (_resolve_prompt_asset(paths, config.prompt.user_suffix_file, recipe_name=recipe_name))
-            .read_text(encoding="utf-8")
-            .strip()
-        )
+    for role, name in (
+        ("system_instruction", config.prompt.system_prompt_file),
+        ("user_suffix", config.prompt.user_suffix_file),
+    ):
+        if name:
+            prepared[role] = asset(name).read_text(encoding="utf-8").strip()
     return RunRequestContext(prepared_prompt_assets=prepared)
 
 
@@ -92,26 +101,19 @@ def _resolve_prompt_asset(
 
 def build_provider_request(
     *,
-    paths: RunPaths,
     config: RecipeConfig,
     manifest: JobManifest,
     context: RunRequestContext,
     schema: Optional[Dict[str, Any]],
 ) -> ProviderRequest:
     """Build one provider-neutral request from an already loaded frozen Job."""
-    system_instruction, request_text = build_request_text(
-        context.prepared_prompt_assets,
-        config,
-        manifest,
-    )
-    if config.schema_config.schema_mode == "schema-in-prompt":
-        if schema is None:
-            raise ValueError("schema-in-prompt requires a frozen schema.")
-        block = "Respond with only a JSON object that matches this JSON Schema:\n" + json.dumps(
-            schema, separators=(",", ":"), ensure_ascii=False,
+    system_instruction, request_text = render_prompt(context, config, manifest, schema)
+    file_parts = build_file_parts(config, manifest)
+    if _sends_only_files(config) and not file_parts:
+        raise ValueError(
+            "This row has nothing to send: the recipe sends only files, and every file column "
+            "is blank here."
         )
-        system_instruction = (system_instruction + "\n\n" if system_instruction else "") + block
-    file_parts = build_file_parts(paths, config, manifest)
     return ProviderRequest(
         job_id=manifest.job_id,
         request_text=request_text,
@@ -131,6 +133,25 @@ def build_provider_request(
             provider_options_field=config.input.provider_options_field,
         ),
     )
+
+
+def render_prompt(
+    context: RunRequestContext,
+    config: RecipeConfig,
+    manifest: JobManifest,
+    schema: Optional[Dict[str, Any]],
+) -> tuple[str | None, str]:
+    """All the text one job sends: its instructions, with any schema block, and its message."""
+
+    instructions, message = build_request_text(context.prepared_prompt_assets, config, manifest)
+    if config.schema_config.schema_mode != "schema-in-prompt":
+        return instructions, message
+    if schema is None:
+        raise ValueError("schema-in-prompt requires a frozen schema.")
+    block = "Respond with only a JSON object that matches this JSON Schema:\n" + json.dumps(
+        schema, separators=(",", ":"), ensure_ascii=False,
+    )
+    return (instructions + "\n\n" if instructions else "") + block, message
 
 
 def build_request_text(
@@ -162,11 +183,7 @@ def build_request_text(
     return prepared.get("system_instruction"), "\n\n".join(parts)
 
 
-def build_file_parts(
-    paths: RunPaths,
-    config: RecipeConfig,
-    manifest: JobManifest,
-) -> list[GenerationFilePart]:
+def build_file_parts(config: RecipeConfig, manifest: JobManifest) -> list[GenerationFilePart]:
     """Build the file attachments for one job, reading each file where it lives."""
 
     # Column order in attachment_path_fields is the attachment order in the request.
@@ -175,7 +192,12 @@ def build_file_parts(
     # choice.
     parts: list[GenerationFilePart] = []
     for field in config.input.attachment_path_fields:
-        cell = manifest.source_row_data.get(field, "").strip()
+        if field not in manifest.source_row_data:
+            raise ValueError(
+                f"Attachment column {field!r} is not in this run's data. Correct the data or "
+                "the recipe, then start a new run."
+            )
+        cell = manifest.source_row_data[field].strip()
         if not cell:
             # A blank cell means "no attachment in this column", not an error.
             continue
@@ -197,6 +219,36 @@ def build_file_parts(
         )
     return parts
 
+
+
+def unsendable_reason(config: RecipeConfig, row: Mapping[str, str]) -> str | None:
+    """Why this row would fail before anything is sent, as far as local files can tell.
+
+    Reads no file content. It names a file, never its folder: this text goes into previews.
+    """
+
+    fields = config.input.attachment_path_fields
+    cells = {field: row.get(field, "").strip() for field in fields}
+    for field, cell in cells.items():
+        if not cell:
+            continue
+        try:
+            path = resolve_attachment_path(cell)
+        except ValueError:
+            return f"not a full path: {Path(cell).name} (column {field})"
+        if not path.is_file():
+            return f"file not found: {path.name} (column {field})"
+    if _sends_only_files(config) and not any(cells.values()):
+        return "nothing to send, because every file column is blank"
+    return None
+
+
+def _sends_only_files(config: RecipeConfig) -> bool:
+    return (
+        config.prompt.mode == "default"
+        and bool(config.input.attachment_path_fields)
+        and not config.input.selected_fields
+    )
 
 
 def load_run_output_schema(

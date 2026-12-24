@@ -11,6 +11,7 @@ from typing import Any, cast
 import typer
 from InquirerPy import inquirer as _inquirer
 from InquirerPy.base.control import Choice
+from prompt_toolkit.validation import ValidationError, Validator
 
 from genmaster.app.errors import NEEDS_TERMINAL, AppError
 from genmaster.cli import present
@@ -304,6 +305,12 @@ def stdin_is_interactive() -> bool:
     return sys.stdin.isatty()
 
 
+def stdout_is_terminal() -> bool:
+    """True when a person can watch a screen being redrawn."""
+
+    return sys.stdout.isatty()
+
+
 def _min_count_validator(min_count: int) -> Callable[[list[str]], bool | str]:
     def validate(values: list[str]) -> bool | str:
         if len(values) < min_count:
@@ -314,14 +321,15 @@ def _min_count_validator(min_count: int) -> Callable[[list[str]], bool | str]:
     return validate
 
 
-def _text_validator(
-    validate: Callable[[str], str | None],
-) -> Callable[[str], bool | str]:
-    def wrapped(value: str) -> bool | str:
-        error = validate(value)
-        return True if error is None else error
+def _text_validator(validate: Callable[[str], str | None]) -> Validator:
+    """Refuse an answer with its own message; a plain callable could only say yes or no."""
 
-    return wrapped
+    class _Refusal(Validator):
+        def validate(self, document: Any) -> None:
+            if (error := validate(document.text)) is not None:
+                raise ValidationError(message=error)
+
+    return _Refusal()
 
 
 def _preview_values(header: str, preview_rows: Sequence[dict[str, str]]) -> str:

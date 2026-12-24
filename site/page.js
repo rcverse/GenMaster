@@ -5,6 +5,8 @@ root.classList.add('js'); if (!still) root.classList.add('motion');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const on = (els, yes = true, c = 'on') => [].concat(els).forEach(e => e && e.classList.toggle(c, yes));
 const STOP = Symbol('stop');
+/* In one column a demo is taller than the screen, so its beginning and its end are never seen together. There every demo rests in its finished state, except the opening one, which fits and starts when the reader sends the prompt. */
+const column = matchMedia('(max-width: 1000px)');
 
 /* Calls back once the reader has stopped with an area in view: soon when they can see nearly all that fits, later when they can see part of it. */
 let movedAt = performance.now(); addEventListener('scroll', () => { movedAt = performance.now(); }, { passive: true });
@@ -21,11 +23,11 @@ function whenRead(area, begin, tell) {
 /* Plays one scene at a time. A scene is set at its first moment as it comes on screen, and its clock starts once the reader has stopped to look. It waits while paused, off screen or in a hidden tab. */
 class Player {
   constructor(area, button, scene, pace = 1.27, asks = false) {
-    Object.assign(this, { area, button, scene, pace, gen: 0, held: false, seen: false, begun: false, state: 'idle' });
+    Object.assign(this, { area, button, scene, pace, asks, gen: 0, held: false, seen: false, begun: false, state: 'idle' });
     if (still) return;
     const again = button.nextElementSibling; button.hidden = again.hidden = false;
     button.addEventListener('click', () => { this.held = !this.held; this.label(); }); again.addEventListener('click', () => this.play());
-    whenRead(area, () => { this.begun = true; }, share => { this.seen = share >= .25; if (!asks && share > 0 && this.state === 'idle') { this.play(); this.begun = false; } });
+    whenRead(area, () => { this.begun = true; }, share => { this.seen = share >= .25; if (!asks && !column.matches && share > 0 && this.state === 'idle') { this.play(); this.begun = false; } });
   }
   label() {
     const now = this.held ? 'play' : 'pause', b = this.button;
@@ -34,7 +36,7 @@ class Player {
   finish() { this.gen++; this.state = 'done'; this.label(); }
   hold() { if (this.state === 'playing') { this.held = true; this.label(); } }
   async play(scene = this.scene, from) {
-    this.scene = scene; if (still) return;
+    this.scene = scene; if (still || (column.matches && !this.asks)) return;
     const gen = ++this.gen; this.state = 'playing'; this.held = false; this.begun = true; on(this.area, false, 'waiting'); this.label();
     let last = performance.now();
     const wait = async (ms, tick) => {
@@ -63,14 +65,14 @@ const see = (el, behavior = 'smooth') => {
 const toEnd = box => { box.scrollTop = box.scrollHeight; };
 
 /* Both demos run through the same five steps. */
-const stepsOf = scene => { const acts = $$('.acts button', scene); return { acts, show: n => { acts.forEach((b, i) => { b.toggleAttribute('aria-current', i === n); b.style.setProperty('--done', i < n ? 1 : 0); }); }, end: () => acts.forEach(b => { b.toggleAttribute('aria-current', false); b.style.setProperty('--done', 1); }) }; };
+const stepsOf = scene => { const list = $('.acts', scene), acts = $$('button', list), name = n => { list.dataset.now = acts[n].textContent; }; name(0); return { acts, show: n => { name(n); acts.forEach((b, i) => { b.toggleAttribute('aria-current', i === n); b.style.setProperty('--done', i < n ? 1 : 0); }); }, end: () => { name(acts.length - 1); acts.forEach(b => { b.toggleAttribute('aria-current', false); b.style.setProperty('--done', 1); }); } }; };
 
 /* The chat. Agent text streams word by word; commands show that they are running. */
 const talk = $('.talk'), items = $$('.item', talk), entry = $('.entry', talk), chat = stepsOf($('#s-agent')), acts = chat.acts;
 const bits = el => $$(':scope > :not(.dot)', el), WORD = 55, HOLD = 60;
 if (!still) $$('.agent-says > p, .agent-says dl, .agent-says .file, .agent-says table', talk).forEach(el => {
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
-  nodes.forEach(n => n.replaceWith(...n.data.split(/(?<=\s)/).map(w => Object.assign(document.createElement('span'), { className: 'w', textContent: w }))));
+  nodes.forEach(n => n.replaceWith(...(n.data.match(/\S*\s|\S+/g) || []).map(w => Object.assign(document.createElement('span'), { className: 'w', textContent: w }))));
 });
 const cost = it => it.matches('.you') ? $('.said', it).textContent.length * 26 + 450 : it.matches('.tool') ? +it.dataset.busy + 450 : $$('.w', it).length * (WORD + HOLD) + 900;
 const spent = acts.map((_, a) => items.filter(i => +i.dataset.a === a).reduce((n, i) => n + cost(i), 0));
@@ -273,14 +275,18 @@ show(0);
 
 /* Handwriting is written on as it comes into view. */
 if (!still) {
-  const once = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { once.unobserve(e.target); on(e.target, true, 'in'); } }), { rootMargin: '0px 0px -2% 0px' });
-  $$('.hand[data-in], mark').forEach(e => { if (!e.closest('.later')) once.observe(e); });
+  const once = new IntersectionObserver(es => es.forEach(({ target, isIntersecting }) => {
+    const cue = target.matches('.cue'); if (!isIntersecting || ((cue || target.closest('.later')) && !column.matches)) return; // in a demo that plays, the scene writes them
+    once.unobserve(target); on(target, true, cue ? 'on' : 'in');
+  }), { rootMargin: '0px 0px -2% 0px' });
+  $$('.hand[data-in], mark, .cue').forEach(e => once.observe(e));
 }
 
 /* Any paper in the run opens its own record. */
 const papers = $$('[data-paper]');
 const openPaper = n => { $$('.paper-record').forEach(r => on(r, r.dataset.record === n)); papers.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.paper === n))); };
-papers.forEach(b => { b.addEventListener('click', () => openPaper(b.dataset.paper)); });
+/* In one column the record is below the papers, often off screen, so choosing a paper goes to it. */
+papers.forEach(b => { b.addEventListener('click', () => { openPaper(b.dataset.paper); if (column.matches) $('.ledger').scrollIntoView(); }); });
 openPaper('6');
 
 /* The navigation marks the section being read */

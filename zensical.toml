@@ -1,0 +1,112 @@
+# The documentation website: docs/ in this repository, published at /GenMaster/docs/.
+# Build and preview it with `uv run --group docs python site/docs/build.py --serve`.
+[project]
+site_name = "GenMaster docs"
+site_url = "https://rcverse.github.io/GenMaster/docs/"
+site_description = "Learn GenMaster, do a specific job with it, and look up any command, setting, file or status."
+docs_dir = "docs"
+site_dir = "site/public/docs"
+strict = true
+nav = [
+  { "Start" = [
+    { "Overview" = "index.md" },
+    { "Install" = "install.md" },
+    { "Your first run" = "tutorial.md" },
+    { "Work with a coding agent" = "how-to/agent.md" },
+  ] },
+  { "The job, step by step" = [
+    { "1. Bring your data" = "how-to/data.md" },
+    { "2. Write a recipe" = "how-to/recipe.md" },
+    { "3. Connect a model" = "how-to/provider.md" },
+    { "4. Try a few rows" = "how-to/try.md" },
+    { "5. Run the rest" = "how-to/run.md" },
+    { "6. Export the answers" = "how-to/export.md" },
+  ] },
+  { "When you need more" = [
+    { "Get structured answers" = "how-to/structured-answers.md" },
+    { "Compare recipes" = "how-to/compare.md" },
+    { "Deal with failed rows" = "how-to/failures.md" },
+    { "Vary the recipe by row" = "how-to/per-row.md" },
+    { "Use Gemini batch" = "how-to/batch.md" },
+    { "Run it from a script" = "how-to/scripts.md" },
+  ] },
+  { "Understand" = [
+    { "How GenMaster works" = "concepts.md" },
+    { "Data, cost and limits" = "data-and-cost.md" },
+  ] },
+  { "Reference" = [
+    { "All commands" = "reference/commands.md" },
+    { "All options" = "reference/options.md" },
+    { "genmaster setup, workspace, skill" = "commands/workspace.md" },
+    { "genmaster project" = "commands/project.md" },
+    { "genmaster recipe" = "commands/recipe.md" },
+    { "genmaster sample" = "commands/sample.md" },
+    { "genmaster run" = "commands/run.md" },
+    { "Settings" = "reference/settings.md" },
+    { "Statuses and retries" = "reference/statuses.md" },
+    { "Files and run records" = "reference/files.md" },
+    { "Output and exit statuses" = "reference/output.md" },
+    { "Errors and fixes" = "reference/errors.md" },
+    { "Glossary" = "reference/glossary.md" },
+  ] },
+]
+
+[project.extra]
+repository = "https://github.com/rcverse/GenMaster"
+homepage = "https://rcverse.github.io/GenMaster/docs/"
+
+[project.theme]
+language = "en"
+custom_dir = "site/docs/theme"
+font = false
+favicon = "../favicon.svg"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Follow the system's light or dark mode (switch to light)"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Light mode (switch to dark)"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Dark mode (follow the system)"
+
+# Ordinary Markdown only, so every page also reads well on GitHub.
+[project.markdown_extensions]
+tables = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.superfences = {}
+
+# GitHub's own callouts: > [!NOTE], > [!WARNING] and so on.
+[project.plugins.gh-admonitions]
+enabled = true
+
+# Maintainers' notes stay in the repository.
+[project.plugins.exclude]
+glob = ["dev/*"]

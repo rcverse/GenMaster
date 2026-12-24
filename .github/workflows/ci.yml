@@ -19,7 +19,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check
       - run: uv run pyright
-      - run: uv run python site/build.py
+      - run: uv run --locked --group docs python site/docs/build.py
 
   test:
     runs-on: ubuntu-latest
