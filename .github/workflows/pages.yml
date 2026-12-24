@@ -10,6 +10,7 @@ on:
       - "demo/prompts/**"
       - "docs/**"
       - "!docs/dev/**"
+      - "llms.txt"
       - "zensical.toml"
       - "uv.lock"
       - ".github/workflows/pages.yml"
