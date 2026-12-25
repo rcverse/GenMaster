@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,10 @@ def _named(operator: Operator, run: Path) -> set[str | None]:
         listed["next_action"],
         resolution.show_resolution(operator.workspace, "demo", run.name).next_action,
     }
+
+
+def _plan_of(run: Path) -> str:
+    return json.loads((run / "run.json").read_text())["approval"]["plan_id"]
 
 
 def _shown(text: str) -> str:
@@ -78,6 +83,21 @@ def test_a_run_with_every_row_skipped_names_no_next_step(operator: Operator) -> 
     assert "Next steps" not in screen
 
 
+def test_bringing_back_the_last_skipped_row_is_an_undo_and_not_a_next_step(
+    operator: Operator,
+) -> None:
+    run = _run(operator, "--limit", 1)
+    for job in ("0002", "0003"):
+        _skip(operator, run, job)
+
+    screen = operator.ok("run", "skip", "demo", run.name, "0001", "--reason", "Not needed.").stdout
+
+    assert _shown(screen) == "–"
+    assert "Next steps" not in screen
+    undo = screen[screen.index("Undo") :]
+    assert f"genmaster run accept demo {run.name} 0001 attempt_001 --reason TEXT" in undo
+
+
 def test_one_response_among_skipped_rows_is_exported(operator: Operator) -> None:
     run = _run(operator, "--limit", 1)
     for job in ("0002", "0003"):
@@ -106,6 +126,10 @@ def test_a_batch_that_ended_without_results_is_resumed(
     ):
         assert _shown(screen) == "resume"
         assert "batch-collect demo" not in screen
+    # Google received these rows, so no screen may call them unsent.
+    again = operator.ok("run", "apply", "--id", _plan_of(batch_run)).stdout
+    assert "Preview the rows still pending" in again
+    assert "not yet sent" not in again
 
 
 def test_a_refused_batch_sends_the_operator_to_a_resume_preview(

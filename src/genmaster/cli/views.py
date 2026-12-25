@@ -91,7 +91,7 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             checked = value.reconciliation
             if not checked.reconciled and checked.note is None:
                 target.note("Job counts reflect local evidence. Status does not poll the provider.")
-            if runs.batch_owns_jobs(checked.manifest) and value.summary.next_action != "resolve":
+            if runs.batch_owns_jobs(checked.manifest):
                 target.next_steps(
                     runs.batch_screen_steps(
                         value.summary.project_name, value.reconciliation.manifest
@@ -103,23 +103,29 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             target.group(group)
         if isinstance(value, runs.SkipJobResult) and value.undo_command:
             target.next_steps(
-                [NextStep("To bring the row back with the response it has", value.undo_command)]
+                [NextStep("To bring the row back with the response it has", value.undo_command)],
+                title="Undo",
             )
         run_result = value.run if isinstance(value, runs.WrapperRunResult) else value
         if isinstance(run_result, (runs.ProductionRunResult, runs.ResumeRunResult)):
             target.next_steps(
                 _next_run_step(
-                    run_result.project_name, run_result.run_name, run_result.next_action
+                    run_result.project_name, run_result.run_name, run_result.next_action,
+                    run_state=run_result.run_state,
                 )
             )
     target.render()
 
 
-def _next_run_step(project: str, run: str, next_action: str | None) -> list[NextStep]:
+def _next_run_step(
+    project: str, run: str, next_action: str | None, *, run_state: str
+) -> list[NextStep]:
     """The command for a run's next action; every route a preview or local read."""
 
+    # Only a run that never had a batch is incomplete; the provider may have had a batch's rows.
+    unsent = "not yet sent" if run_state == "incomplete" else "still pending"
     steps = {
-        "resume": ("Preview the rows not yet sent",
+        "resume": (f"Preview the rows {unsent}",
                    f"genmaster run resume {project} {run} --dry-run"),
         "resolve": ("Review the failed rows", f"genmaster run resolve {project} {run}"),
         "export": ("Export the responses", f"genmaster run export {project} {run}"),

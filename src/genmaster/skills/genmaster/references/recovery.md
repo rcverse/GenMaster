@@ -119,10 +119,10 @@ never submits. Then follow the state:
 | `submitting`, `submission_unknown` | collect to reconcile the submission; zero matches prove nothing, so never resubmit on your own |
 | `submitted`, `collecting` | collect again later, or wait: `run batch-collect PROJECT RUN --wait --timeout-minutes 30` |
 | `submitted`, and collecting reports 404 | the provider does not find the batch. Have the user check the key and their provider console before anything else |
-| `collection_failed` | collect again to recover the paid results |
+| `collection_failed` | collect again to recover the paid results; some may already be saved, so read the counts |
 | `collected` | results are local; check `run status` and continue with recovery or hand-back |
-| `submission_failed` | no batch was accepted; inspect the failure, then preview ordinary resume |
-| `failed`, `cancelled`, `expired` | the provider ended the batch; the rows are local again. Inspect the recorded error, then preview a resume and show the user how it would run before asking |
+| `submission_failed` | no batch was accepted; inspect the failure and collect once, which deletes the uploaded input, then preview ordinary resume |
+| `failed`, `cancelled`, `expired` | the provider ended the batch; the rows are local again. Inspect the recorded error, then preview a resume and show the user how it would run before asking. Its possible charges do not count the batch, so say that the provider may have charged for it and have the user check their provider console |
 | `abandoned` | the user gave up this batch's results; its rows continue as ordinary jobs |
 
 Abandoning a batch gives up paid or possibly live work so it can be bought again. It is
@@ -144,8 +144,8 @@ export` is ready to hand back.
 
 - **Output lost after applying** (a closed terminal, a timed-out tool call): repeat
   `run apply --id ID` without `--yes`. It reports what that plan created and never spends.
-  `Permission required` means the preview was never applied and nothing was sent, so ask the user
-  before you apply it.
+  A refusal for want of `--yes` means the preview was never applied and nothing was sent, so ask the
+  user before you apply it.
 - **A process killed mid-run:** a row with a durable dispatch and no terminal report projects
   as `failed_request` with uncertain delivery evidence; an attempt with no dispatch remains
   `pending`. Check `run status`, inspect the attempt, then preview an `unfinished` resume.

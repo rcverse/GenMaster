@@ -143,7 +143,7 @@ Pass the workspace and run headless on every command:
 `run apply --id ID --yes` is the only way you spend: a spend command run directly with
 `--yes` would bypass the preview the user approved. If the output of an apply is lost, repeat
 `run apply --id ID` without `--yes`; it reports what that preview created and never spends. If it
-answers `Permission required`, the preview was never applied and nothing was sent: ask the user
+is refused for want of `--yes`, the preview was never applied and nothing was sent: ask the user
 before you apply it.
 If a command asks a question you did not expect, stop and relay it: the question is the
 user's.

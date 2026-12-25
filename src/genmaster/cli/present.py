@@ -391,10 +391,12 @@ class HumanScreen:
             self._blocks.append(Group(semantic_heading(group.symbol, group.title), table))
         return self
 
-    def next_steps(self, steps: Sequence[str | NextStep]) -> HumanScreen:
+    def next_steps(
+        self, steps: Sequence[str | NextStep], *, title: str = "Next steps"
+    ) -> HumanScreen:
         if not steps:
             return self
-        self._blocks.append(self._next_steps(steps))
+        self._blocks.append(self._next_steps(steps, title))
         return self
 
     def render(self) -> None:
@@ -430,7 +432,7 @@ class HumanScreen:
         return Group(semantic_heading(group.symbol, group.title), table)
 
     @staticmethod
-    def _next_steps(steps: Sequence[str | NextStep]) -> Group:
+    def _next_steps(steps: Sequence[str | NextStep], title: str = "Next steps") -> Group:
         body = Text()
         for index, line in enumerate(steps):
             if index:
@@ -440,7 +442,7 @@ class HumanScreen:
                 body.append(line.command, style="gm.command")
             else:
                 body.append(f"  {line}")
-        return Group(semantic_heading(SYMBOLS["next"], "Next steps"), body)
+        return Group(semantic_heading(SYMBOLS["next"], title), body)
 
 
 def format_optional(value: object) -> str:

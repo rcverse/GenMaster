@@ -374,8 +374,6 @@ def recommend_next_run_action(readiness: ExportReadiness) -> str | None:
 
 
 def batch_next_action(batch: BatchManifest) -> str:
-    if legacy_uncertain_message(batch):
-        return "resolve"
     return "resume" if batch.state in {"preparing", "prepared"} else "batch-collect"
 
 

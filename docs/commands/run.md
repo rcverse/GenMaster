@@ -351,7 +351,7 @@ genmaster run resolve review screening
 <!-- /cli -->
 
 **Result.** The rows you settled. It needs a person at a terminal. Without `RUN` it asks you to
-choose one.
+choose one. While another command is sending the run, it says so and changes nothing.
 
 See also: [Deal with failed rows](../how-to/failures.md).
 

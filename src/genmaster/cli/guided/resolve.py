@@ -51,6 +51,17 @@ def resolve_run(context: InvocationContext, project: str, run_selector: str | No
                     ],
                 ).render()
                 return
+            if view.next_action == "wait":
+                HumanScreen.inline().warning(
+                    "Another command is still sending this run.",
+                    next_steps=[
+                        NextStep(
+                            "Watch it until it finishes:",
+                            f"genmaster run status {project} {view.run_name} --watch",
+                        )
+                    ],
+                ).render()
+                return
             action = _select_category_action(view)
             if action == "exit":
                 return
