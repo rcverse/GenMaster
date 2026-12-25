@@ -20,8 +20,8 @@ explains how to reach the packaged protocol without installation.
 
 ## User documentation, read after the skill
 
-Every page below is Markdown at the listed path, both in the repository and under
-https://rcverse.github.io/GenMaster/.
+Every page below is Markdown at the listed path in the repository. The user pages, those under
+`docs/` but not `docs/dev/`, are also at the same path under https://rcverse.github.io/GenMaster/.
 
 - [README.md](README.md): product overview and starting points.
 

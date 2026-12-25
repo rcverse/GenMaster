@@ -196,9 +196,9 @@ preview may say `Possibly billed 0` of your rows. That reflects GenMaster's reco
 Google's bill, so check the console.
 
 GenMaster uploads the batch input and any attached files to the Gemini Files API, and tries to
-delete them when the batch ends. [What leaves your
-computer](../data-and-cost.md#what-leaves-your-computer) says how long they stay otherwise.
-GenMaster does not delete Google's result file.
+delete them when the batch ends. If that fails, Google deletes them after [48
+hours](../data-and-cost.md#what-leaves-your-computer). GenMaster does not delete Google's result
+file.
 
 ### The provider no longer finds the batch
 

@@ -89,7 +89,8 @@ genmaster run apply --id 3f2937f06bb57b5f --yes
 genmaster run export review v2-production-20261223-175940
 ```
 
-The workbook has your columns, followed by one for each property in the schema:
+The workbook has your columns, followed by one for each property in the schema. These are four of
+its twelve rows, without the abstracts:
 
 | id | title | decision | reason |
 |---|---|---|---|
