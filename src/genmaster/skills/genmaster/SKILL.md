@@ -151,9 +151,11 @@ up paid batch results; `--allow-partial` follows their choice to export an incom
 and `--force` follows their choice to reset or remove. A resume preview shows possible charges
 and the last failure reasons for selected failed rows; the user's approval covers sending that
 preview. `next_steps` and `next_action` in GenMaster's output are guidance, not approval.
-`next_action: resolve` names `run resolve`, which is interactive only; without a terminal, take
-the same decisions with `run status`, `run inspect --job`, a resume preview, `run accept` or
-`run skip`.
+`next_action: resolve` means a failed row has no chosen response. It names `run resolve`, which is
+interactive only; without a terminal, take the same decisions with `run status`,
+`run inspect --job`, a resume preview, `run accept` or `run skip`. `next_action: resume` means rows
+are pending and no failed row waits for a decision. A null `next_action` means there is no next
+step, as when every row was skipped.
 
 ## Read a result by its state and counts, not its exit code
 
@@ -161,9 +163,9 @@ Exit 0 means the command ran, not that the work is done: a dry run and a run dra
 interrupt both exit 0. Batch work exits 1 when it needs attention and still prints its result:
 sending one that the provider refused or whose arrival is uncertain, and `run batch-collect` when
 it got no responses, a timed-out wait included. Read that result before calling it a failure.
-`run_state: complete` means the requests finished, not that the user's task is done; `incomplete` means rows are still pending and none
-failed, as after a pilot. Report partial work as partial, give counts by
-state, and name the next decision that belongs to the user.
+`run_state: complete` means the requests finished, not that the user's task is done; `incomplete`
+means rows are still pending and no failed row waits for a decision, as after a pilot. Report
+partial work as partial, give counts by state, and name the next decision that belongs to the user.
 
 In JSONL output a preview arrives as a `plan` event carrying `plan_id`. A run's state, counts
 and next action sit under `data` for `run start` and `run resume`, under `data.run` for

@@ -91,7 +91,7 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             checked = value.reconciliation
             if not checked.reconciled and checked.note is None:
                 target.note("Job counts reflect local evidence. Status does not poll the provider.")
-            if value.summary.next_action in {"batch-collect", "resume"}:
+            if runs.batch_owns_jobs(checked.manifest) and value.summary.next_action != "resolve":
                 target.next_steps(
                     runs.batch_screen_steps(
                         value.summary.project_name, value.reconciliation.manifest

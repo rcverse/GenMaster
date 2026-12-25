@@ -145,8 +145,7 @@ Find the state that `batch-collect` or `run status` shows:
 ### Submission failed
 
 `submission_failed` means no batch was accepted. Read `Last error` and fix the cause. Then
-preview a resume. The next steps on screen mention failed rows even though none may have
-failed.
+preview a resume:
 
 ```bash
 genmaster run resume review RUN --dry-run

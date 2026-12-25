@@ -61,10 +61,11 @@ hold home-folder paths, and the findings file restates every point.*
 ### Acceptance
 1. Every line marked **fix** in `D-002-findings.md` is done, and each changed statement matches what the
    program does when run on a local stand-in.
-2. `next_action` for an ordinary production run: `resume` when rows are pending and every failed row has a
+2. `next_action` for a production run: `resume` when rows are pending and every failed row has a
    chosen response; null when every row is skipped; `resolve` when a failed row has no chosen response;
-   `export` when every required row has a usable response. Batch runs keep their present values. The
-   printed next step follows the value, and the human screens show `–` for null.
+   `export` when every required row has a usable response. A run whose batch still holds the rows keeps
+   its batch values; once the batch has let them go, these rules apply. The printed next step follows the
+   value, and the human screens show `–` for null.
 3. `docs/reference/statuses.md`, `docs/reference/output.md` and the skill describe those values.
 4. `--extra-body` and `--extra-body-file` help mentions replacing and clearing only under
    `recipe update`. The generated reference pages match.

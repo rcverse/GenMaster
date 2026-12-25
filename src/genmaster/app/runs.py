@@ -360,18 +360,15 @@ class ExportReadiness:
         )
 
 
-def recommend_next_run_action(
-    readiness: ExportReadiness, *, batch: BatchManifest | None = None
-) -> str:
+def recommend_next_run_action(readiness: ExportReadiness) -> str | None:
     """Choose the next operator action from export readiness."""
 
-    if (
-        not readiness.partial
-        and readiness.required_jobs > 0
-        and readiness.export_ready_jobs == readiness.required_jobs
-    ):
+    if readiness.required_jobs == 0:
+        # Every row was skipped: there is nothing to send and an export would hold no rows.
+        return None
+    if readiness.export_ready_jobs == readiness.required_jobs:
         return "export"
-    if batch is None and readiness.failed_jobs == 0 and readiness.pending_jobs > 0:
+    if readiness.unresolved_failed_jobs == 0 and readiness.pending_jobs > 0:
         return "resume"
     return "resolve"
 
@@ -3251,7 +3248,7 @@ def _run_summary_and_readiness(run_root: Path) -> tuple[RunSummary, ExportReadin
         # No run command changes a sample run, so none is next.
         else None
         if manifest.run_type == "sample"
-        else recommend_next_run_action(readiness, batch=batch),
+        else recommend_next_run_action(readiness),
         run_path=run_root,
         log_path=resolve_run_log_path(run_root),
         batch_state=batch.state if batch is not None else None,

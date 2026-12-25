@@ -161,7 +161,7 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `provider_report_summary` | Each entry of `run list`. `data.summary` in `run status` | Tokens the provider reported, and for how many attempts. |
 | `run_state` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | `complete`, `incomplete`, `needs_resolution`, `running` or a batch state. |
 | `job_counts` | `run start`, `run resume`, `run export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot`, each entry of `data.runs` in `sample run`, `data.inspection` in `run inspect` without `--job` | Rows by status. Lists only statuses that have rows. |
-| `next_action` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | What to do with the run next. |
+| `next_action` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | What to do with the run [next](statuses.md#next-actions). Null when there is nothing to do, as for a finished sample run or a run with every row skipped. |
 | `execution_stop` | `run start`, `resume`, and each entry of `sample run` | Why the command stopped sending rows early. |
 | `batch_state` | `run start`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | The state of the run's Gemini batch. |
 | `batch_uncertain` | `run start` | Whether it is unknown that the batch was submitted. |
