@@ -144,6 +144,8 @@ export` is ready to hand back.
 
 - **Output lost after applying** (a closed terminal, a timed-out tool call): repeat
   `run apply --id ID` without `--yes`. It reports what that plan created and never spends.
+  `Permission required` means the preview was never applied and nothing was sent, so ask the user
+  before you apply it.
 - **A process killed mid-run:** a row with a durable dispatch and no terminal report projects
   as `failed_request` with uncertain delivery evidence; an attempt with no dispatch remains
   `pending`. Check `run status`, inspect the attempt, then preview an `unfinished` resume.

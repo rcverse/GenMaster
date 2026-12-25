@@ -110,9 +110,10 @@ During onboarding's approved local check, or when resuming an established task, 
 If the version differs from this skill's
 `metadata.genmaster-version`, this copy is stale: tell the user, then read and follow the skill
 that ships with the installed CLI, `genmaster skill --print`. Offer to update the installed
-copy; with their agreement, preview with `genmaster skill --dry-run` and replace it with
-`--force --yes`. `genmaster workspace` also names an installed copy that differs. For command
-syntax and behaviour, trust the installed command's `--help`.
+copy. `genmaster workspace` lists each copy that differs under `skill_differences`, with a
+`check_command` that previews the update for that copy where it is. With the user's agreement, run
+it, then run it again with `--force --yes` in place of `--dry-run`. Plain `genmaster skill` would
+install for every agent. For command syntax and behaviour, trust the installed command's `--help`.
 This skill governs your consent and spending procedure.
 
 ## Discover command syntax and service support where they are owned
@@ -141,7 +142,9 @@ Pass the workspace and run headless on every command:
 
 `run apply --id ID --yes` is the only way you spend: a spend command run directly with
 `--yes` would bypass the preview the user approved. If the output of an apply is lost, repeat
-`run apply --id ID` without `--yes`; it reports what that preview created and never spends.
+`run apply --id ID` without `--yes`; it reports what that preview created and never spends. If it
+answers `Permission required`, the preview was never applied and nothing was sent: ask the user
+before you apply it.
 If a command asks a question you did not expect, stop and relay it: the question is the
 user's.
 
@@ -169,5 +172,6 @@ partial work as partial, give counts by state, and name the next decision that b
 
 In JSONL output a preview arrives as a `plan` event carrying `plan_id`. A run's state, counts
 and next action sit under `data` for `run start` and `run resume`, under `data.run` for
-`run one-shot`, and under `data.summary` for `run status`. `run apply` returns the shape of the
-command it applies, and for a sample run each recipe's run sits in `data.runs[]`.
+`run one-shot`, and under `data.summary` for `run status` and `run batch-collect`. `run apply`
+returns the shape of the command it applies. For a sample run each recipe's run sits in
+`data.runs[]` with its counts, and no state or next action.

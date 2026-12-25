@@ -60,8 +60,8 @@ holds exactly what it used.** To use an edited recipe, you start a new run.
 Inside a run, each row is a job with a number such as `0004`. Each time GenMaster tries a job it
 records an attempt: the request, the response and whether the response passed its checks. An
 attempt is never overwritten. A repeat that GenMaster makes by itself, for example after the
-provider replies 429, too many requests, stays inside the same attempt. If you resume a run to send a failed row again, that is a second
-attempt beside the first.
+provider replies 429, too many requests, stays inside the same attempt. If you resume a run to send
+a failed row again, that is a second attempt beside the first.
 
 You can leave rows for later. If you send four rows of twelve, the other eight stay pending in the
 same run, and you can send them tomorrow. If your computer stops halfway, the finished rows are

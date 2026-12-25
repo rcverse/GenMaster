@@ -44,10 +44,10 @@ $ genmaster run apply --id b687c36f7c5152fc --yes
 ```
 
 `Name` is what Google's console calls the batch. The command exits 1 when Google refuses the batch,
-or when it is not known whether it arrived. It still prints the result, so read `State`. A row that GenMaster cannot prepare, for example because an attached file is
-missing, becomes `failed_request` and is left out of the batch. If no row can be prepared, the
-command fails and no batch is made. The run still exists, so find it with `run list` and inspect
-the failures.
+or when it is not known whether it arrived. It still prints the result, so read `State`. A row that
+GenMaster cannot prepare, for example because an attached file is missing, becomes `failed_request`
+and is left out of the batch. If no row can be prepared, the command fails and no batch is made. The
+run still exists, so find it with `run list` and inspect the failures.
 
 ## Collect
 
@@ -195,9 +195,10 @@ resume, as under [Submission failed](#submission-failed), to send them as separa
 preview may say `Possibly billed 0` of your rows. That reflects GenMaster's records, not
 Google's bill, so check the console.
 
-GenMaster uploads the batch input and any attached files to the Gemini Files API. Google
-states that uploaded files expire after 48 hours. GenMaster tries to delete the uploads
-when the batch ends. It does not delete Google's result file.
+GenMaster uploads the batch input and any attached files to the Gemini Files API, and tries to
+delete them when the batch ends. [What leaves your
+computer](../data-and-cost.md#what-leaves-your-computer) says how long they stay otherwise.
+GenMaster does not delete Google's result file.
 
 ### The provider no longer finds the batch
 

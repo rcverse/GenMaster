@@ -34,8 +34,9 @@ When the preview lists several recipes, give each its own rows from Columns
 sent to Key. Leave out the Extra settings row when the recipe sets no column for them, and the
 Schema warnings row when there are none. For attachments, include Attachment timing:
 files are read when the run executes; keep them unchanged between preview and execution.
-When the CLI reference says the chosen API format uploads files to the provider's own file
-storage, say so too, with how long they stay there; the provider's retention terms apply.
+When the chosen API format uploads files to the provider's own file storage, say so too, with how
+long they stay: GenMaster deletes them when the work ends, and if that fails the provider's own
+limit applies. GenMaster's page `docs/data-and-cost.md` gives that limit and its source.
 The saved preview binds their paths. If their contents change, ask for a fresh preview and
 approval before execution.
 

@@ -18,8 +18,8 @@ The result also counts what the file does not show: `earlier_answer_job_ids` are
 attempt failed and whose response is from before it, and `shortened_cells` and `cleaned_cells` are
 XLSX cells that lost text. Report any that are not zero, and export CSV when text was cut.
 `formula_like_cells` counts CSV cells that begin like a formula, which a spreadsheet may run when
-it opens the file. They are the user's data, unchanged: give an XLSX export to someone who will
-open the results in a spreadsheet.
+it opens the file. They can be headings, the user's own cells or the model's responses, and all are
+written unchanged. Give an XLSX export to someone who will open the results in a spreadsheet.
 
 Copy the export into the user's folder under a new name. Writing results back into their
 source files, or overwriting anything of theirs, waits for their explicit approval.
