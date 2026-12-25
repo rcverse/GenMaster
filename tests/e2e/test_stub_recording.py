@@ -110,3 +110,31 @@ def test_a_batch_held_by_the_stub_does_not_reach_into_the_next_test() -> None:
         server.shutdown()
         server.server_close()
         fake_gemini.reset()
+
+
+def test_a_batch_request_overtaken_by_a_reset_leaves_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_gemini.reset()
+    server = fake_gemini.serve(0)
+    client = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+    read = fake_gemini.Handler._json_body
+
+    def reset_meanwhile(self, raw: bytes):
+        # The request is recorded by now, and its batch is not made yet.
+        assert len(fake_gemini.CALLS) == 1
+        fake_gemini.reset()
+        return read(self, raw)
+
+    monkeypatch.setattr(fake_gemini.Handler, "_json_body", reset_meanwhile)
+    try:
+        client.request("POST", "/v1beta/models/stub:batchGenerateContent", '{"batch": {}}')
+        with pytest.raises(http.client.RemoteDisconnected):
+            client.getresponse()
+
+        assert fake_gemini.batch_names() == []
+    finally:
+        client.close()
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()

@@ -179,19 +179,33 @@ def test_editing_columns_can_leave_files_alone_and_never_nothing(
     assert "Choose at least one column to send or one column of files." in result.output
 
 
-def test_a_long_list_says_which_key_ticks_a_column(
-    operator: Operator, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("width", "key"), [(3, "Space"), (11, "Tab")])
+def test_both_column_questions_name_the_key_and_enter_alone_chooses_nothing(
+    operator: Operator, answer: Callable[..., Result], monkeypatch: pytest.MonkeyPatch,
+    width: int, key: str,
 ) -> None:
-    shown = {}
-    monkeypatch.setattr(
-        interaction, "select_many",
-        lambda message, choices, **options: shown.update({len(choices): options}) or [],
-    )
-    for width in (10, 11):
-        interaction.choose_csv_fields([f"c{number}" for number in range(width)], [], [])
+    headers = ["title", *(f"c{number}" for number in range(width - 1))]
+    operator.project("demo", [headers, ["ROW-1", *[""] * (width - 1)]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    told = []
+    ask = interaction.select_many
 
-    assert "Space selects" in shown[10]["instruction"]
-    assert "Tab selects" in shown[11]["instruction"]
+    def listen(message: str, choices, **options):
+        told.append((message, options.get("instruction", "")))
+        return ask(message, choices, **options)
+
+    monkeypatch.setattr(interaction, "select_many", listen)
+
+    # Tick both column settings; keep `title`, and press Enter alone at the file columns.
+    keys = [ENTER, DOWN * 3 + SPACE + DOWN + SPACE + ENTER, ENTER, ENTER, "y"]
+    result = answer(keys, "recipe", "configure", "demo", "summary")
+
+    assert result.exit_code == 0, result.output
+    assert _saved_input(operator, "demo", "summary") == (["title"], [])
+    columns, files = told[-2:]
+    assert columns[0] == "Choose the columns to send"
+    assert files[0] == "Which columns hold files to attach?"
+    assert f"{key} selects columns" in columns[1] and f"{key} selects columns" in files[1]
 
 
 @pytest.mark.parametrize(

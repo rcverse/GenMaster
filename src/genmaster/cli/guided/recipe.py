@@ -476,13 +476,15 @@ def _choose_input_columns(
         if "selected_fields" in ask:
             fields = interaction.choose_csv_fields(form.source_headers, form.preview_rows, fields)
         if "attachment_path_fields" in ask:
+            choices = [
+                interaction.ChoiceItem(header, header, enabled=header in attachments)
+                for header in form.source_headers
+            ]
             attachments = interaction.select_many(
                 "Which columns hold files to attach?",
-                [
-                    interaction.ChoiceItem(header, header, enabled=header in attachments)
-                    for header in form.source_headers
-                ],
+                choices,
                 min_count=0,
+                instruction=f"\n{interaction.how_to_tick(choices, 'columns')}",
             )
         if fields or attachments:
             return fields, attachments

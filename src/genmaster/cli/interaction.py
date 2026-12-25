@@ -206,7 +206,7 @@ def confirm(message: str, *, default: bool = False) -> bool:
     return bool(_execute_prompt(prompt))
 
 
-def _how_to_tick(choices: Sequence[ChoiceItem], noun: str) -> str:
+def how_to_tick(choices: Sequence[ChoiceItem], noun: str) -> str:
     """The searchable list reads Space as text to search for."""
 
     key = "Tab" if len(choices) >= FUZZY_THRESHOLD else "Space"
@@ -233,7 +233,7 @@ def choose_csv_fields(
         "Choose the columns to send",
         choices,
         min_count=0,
-        instruction=f"\n{_how_to_tick(choices, 'columns')} To send only files, select none.",
+        instruction=f"\n{how_to_tick(choices, 'columns')} To send only files, select none.",
     )
 
 
@@ -247,7 +247,7 @@ def choose_recipes(recipe_names: list[str], defaults: list[str]) -> list[str]:
         "Choose recipes",
         choices,
         min_count=1,
-        instruction=_how_to_tick(choices, "recipes"),
+        instruction=how_to_tick(choices, "recipes"),
     )
 
 

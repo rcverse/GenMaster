@@ -163,6 +163,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0) or 0)
         raw = self.rfile.read(length)
         path = urlsplit(self.path).path
+        # Set by the next reset, which this request then no longer belongs to.
+        released = _RELEASE
         if path == "/upload/v1beta/files" and self._upload_command().startswith("start"):
             self._record("POST", raw)
             self._handle_upload_initiate(raw)
@@ -176,7 +178,7 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_interaction(self._json_body(raw))
             return
         if path.startswith("/v1beta/models/") and path.endswith(":batchGenerateContent"):
-            self._handle_batch_create(self._json_body(raw))
+            self._handle_batch_create(self._json_body(raw), released)
             return
         self._send_error(404, f"unknown POST {self.path}")
 
@@ -339,19 +341,21 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- batches ----------------------------------------------------------
 
-    def _handle_batch_create(self, payload: dict[str, Any]) -> None:
+    def _handle_batch_create(self, payload: dict[str, Any], released: threading.Event) -> None:
         if BATCH_CREATE_ERROR is not None:
             self._send_error(
                 BATCH_CREATE_ERROR.get("status", 400),
                 BATCH_CREATE_ERROR.get("message", "injected batch create rejection"),
             )
             return
-        if BATCH_CREATE_DELAY and _RELEASE.wait(BATCH_CREATE_DELAY):
-            self.close_connection = True
-            return
+        if BATCH_CREATE_DELAY:
+            released.wait(BATCH_CREATE_DELAY)
         batch = payload.get("batch", {})
         input_config = batch.get("inputConfig", {})
         with _LOCK:
+            if released.is_set():
+                self.close_connection = True
+                return
             _counters["batch"] += 1
             name = f"batches/{_counters['batch']}"
             job = {
