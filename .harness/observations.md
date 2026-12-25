@@ -15,3 +15,8 @@ appearing twice gets a real fix. This file is public.
   left out: it ran `tests/docs` and not every test that names the page. The next full run caught it.
 - 2026-12-25 · The local uv wrote `uv.lock` with format revision 3 where the file had 5. The number was put
   back by hand; an up-to-date uv avoids it.
+- 2026-12-25 · Cause found for `test_batch_lifecycle_over_the_wire[False]` (2026-12-24, and again in CI on
+  D-002): the Gemini stand-in held an interrupted test's batch for 20 seconds and then counted it into the
+  test that was running. GenMaster had sent one request. A reset now ends the wait.
+- 2026-12-25 · A command that ends in `| tail` reported success for a CI run that had failed. The text was
+  read before anything was claimed; `gh pr checks` needs its own exit status.
