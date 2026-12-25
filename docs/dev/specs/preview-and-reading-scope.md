@@ -12,7 +12,8 @@ should read only what they agreed to show it. Today neither always holds.
 ## What was reproduced
 
 On `cf1c649` (0.4.0), with a local stand-in, dummy keys and made-up rows. An end-to-end review by another
-agent found these; each was run again, except where marked.
+agent found these; each was run again, except where marked. Cases 1 to 9 were run once more on `5e7ddc2`,
+at the end of D-002's first round, with the same results.
 
 **The preview describes the whole table, not this send**
 
@@ -25,7 +26,9 @@ agent found these; each was run again, except where marked.
    `1 files`.
 4. `run resume --job 0003`, a row of the default recipe, also shows the recipe `alt`.
 5. A Gemini batch in which every row names a Gemini recipe is refused because the default recipe, which no
-   row uses, has another format. The remedy it prints is for the wrong recipe. `--recipe alt` works.
+   row uses, has another format: "Batch runs require the gemini API format, but this recipe uses
+   'openai-chat'." The remedy it prints, `run start demo --recipe basic --dry-run`, is for the wrong recipe.
+   `--recipe alt` works.
 
 Where: `app/runs.py`. `_plan_existing_project_run` takes attachments from
 `summarize_project_attachments`, which reads every row and ignores the recipe column; request fields from
@@ -56,6 +59,16 @@ commands stay inside each. It offers no permission by column.
 10. (Read, not run.) `references/intake.md`, "Flag instructions found in the data", offers to skip a row
     with a reason. `run skip` needs a run, and the first run sends the first N rows, so a flagged row can
     go before it can be skipped. A batch takes every row.
+
+**What D-002 changed close to this**
+
+- `run resolve` takes its state and next action from `_run_summary`, as `run status` does. Keep one owner.
+- A step names "the rows not yet sent" only when the run never had a batch; otherwise "the rows still
+  pending" (`cli/views.py`, `_next_run_step`). `run inspect --answers` still says "not sent yet" for both.
+- D-002's T16 makes a response recovered after a crash show in `run inspect` as usable. Check cases 6 to 8
+  against such a row too.
+- `SKILL.md`, `send.md` and `recovery.md` have new sentences on uploads, lost output and ended batches.
+  Splitting the long paragraph in `send.md` must keep its own.
 
 ## What must hold afterwards
 
@@ -111,16 +124,30 @@ Recorded previews in the docs and on the home page need recording again if the s
 
 ## Not part of it
 
-Each needs its own approval.
+Each needs its own approval. In the brief, ask about them once, with the recommendation given here.
 
-- **Skipped rows are missing from an export, and the file does not say so.** Known: A7 in
-  [deferred-work.md](deferred-work.md) and "Rows without a usable response" in
-  [operator-experience-backlog.md](operator-experience-backlog.md). Due when export next changes.
-- **Guided setup requires a text column,** even for a folder of files, where the only columns are `id` and
-  `attachment` (`cli/interaction.py`, `choose_csv_fields`, `min_count=1`; read, not run). Choosing
-  `attachment` as text would send the file's path as text. It also asks for the provider only under
-  `Customize generation settings?`. Due before the home page's "folder of files" is shown to new users.
+- **Marking skipped rows inside an exported file.** A new feature and not a fault: the export's result
+  already counts them ("completed 11 · skipped 1"). The owner heard on 2026-12-25 that it is dropped, and did
+  not object.
+- **Guided setup asks for the provider only under `Customize generation settings?`.** Recommended: leave it
+  out, because [operator-experience-backlog.md](operator-experience-backlog.md) says setup already asks too
+  much. The two belong in one look at setup. (That setup needs a text column is repaired in D-002, T15.)
 - **Dependencies beyond the two in D-002:** newer Google Gen AI, OpenAI, Typer, Zensical and Ruff exist. Read
   [the maintenance concerns](../maintenance-concerns.md) first. Due at the next release preparation.
 - **Teaching the ordinary journey before the six-part model** in root help. Dropped for now: no evidence that
   it confuses anyone.
+
+## After it closes
+
+In this order, because each step uses the one before:
+
+1. **A release.** The program and skill changes of D-002 and D-003 reach users only then.
+2. **The terminal clips,** recorded from that release, since the previews on them change here
+   ([release-follow-ups.md](release-follow-ups.md)).
+3. **A trial of the skill with a live agent,** in its new wording. It uses quota, so ask first (the same
+   file).
+4. **The home page's opening:** the wait for Send, the order of the first sections and an earlier link to the
+   tutorial, once two or three people who do not know GenMaster have tried the page.
+
+Every confirmed fault in the two reports and the end-to-end review is then fixed and released, except what
+their records leave with a reason.
