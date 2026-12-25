@@ -50,10 +50,11 @@ hold home-folder paths, and the findings file restates every point.*
 **Your calls**
 1. Is the new home page line right: "Prefer to type it yourself? Setup asks you about your data, prompt
    and model."? — I recommend it, because both routes are meant to be equal. Keeping the joke costs
-   nothing but that.
+   nothing but that. **Ruled:** yes, this line.
 2. Update urllib3 to 2.8.1 and Pygments to 2.21.1 in the lock file, as a task of its own? — I recommend
    yes: both releases fix security or hanging problems. Users are not pinned to the old versions, so this
-   protects this repository and its checks. Saying no leaves them for the next release.
+   protects this repository and its checks. Saying no leaves them for the next release. **Ruled:** yes, those two
+   packages.
 
 ## The working contract
 
@@ -76,7 +77,7 @@ hold home-folder paths, and the findings file restates every point.*
 8. The home page has one `h1` and no heading inside a simulated conversation. `run apply` in the demo
    carries the recorded plan ID and `--yes`.
 9. `D-002-findings.md` has a final result on every line.
-10. With call 2 approved: the lock file changes exactly those two packages.
+10. The lock file changes exactly two packages: urllib3 to 2.8.1 and Pygments to 2.21.1.
 
 ### Decisions
 1. When every row is skipped the next action is null, not `export`: an export would hold no rows.
@@ -99,7 +100,7 @@ hold home-folder paths, and the findings file restates every point.*
 - Home page: `site/page.html`, `site/build.py`, `site/style.css`.
 - Truth files: `PRODUCT.md` (inputs), `DESIGN.md` (navigation),
   `docs/dev/maintenance-concerns.md` (uploaded-file retention).
-- `uv.lock`, on call 2.
+- `uv.lock`.
 
 ### Deferrals
 - The home page's opening (the wait for Send, the order of the first sections, an earlier link to the
