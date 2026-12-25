@@ -44,8 +44,9 @@ and then in each folder above it, and creates one when you make your first proje
 
 A project keeps its own copy of your CSV. If you change your original afterwards, the project does
 not notice, so a run can always show which rows it used. Files named in attachment columns,
-including the files of a folder project, are not copied. Keep them where they are and unchanged.
-GenMaster reads them when it sends, and records a fingerprint of each one.
+including the files of a project made from a folder, are not copied. Keep them where they are and
+unchanged. GenMaster records a fingerprint of each one while it prepares the request, and reads the
+file again to send it.
 
 Everything is on your own disk in files you can read. There is no account and no server.
 [Files and run records](reference/files.md) lists every file.
@@ -58,8 +59,8 @@ holds exactly what it used.** To use an edited recipe, you start a new run.
 
 Inside a run, each row is a job with a number such as `0004`. Each time GenMaster tries a job it
 records an attempt: the request, the response and whether the response passed its checks. An
-attempt is never overwritten. A repeat that GenMaster makes by itself, after a 429 for example,
-stays inside the same attempt. If you resume a run to send a failed row again, that is a second
+attempt is never overwritten. A repeat that GenMaster makes by itself, for example after the
+provider replies 429, too many requests, stays inside the same attempt. If you resume a run to send a failed row again, that is a second
 attempt beside the first.
 
 You can leave rows for later. If you send four rows of twelve, the other eight stay pending in the

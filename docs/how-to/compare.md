@@ -107,8 +107,8 @@ Use the full run names. The runs must come from the same sample set.
 ## When it goes wrong
 
 - **The data changed.** A sample set belongs to the exact data it was drawn from. If you edit
-  `inputs/source.csv` afterwards, create a new sample set before you preview. The preview does not
-  warn you, and applying it fails.
+  `inputs/source.csv` afterwards, the preview is refused and shows the command that makes a new
+  sample set.
 - **Some rows failed.** A sample run cannot be resumed. Fix the cause, then preview a new sample
   run. Every row in it is sent again.
 - **You stopped it with Ctrl-C.** The requests already sent are finished and saved. The workbook is

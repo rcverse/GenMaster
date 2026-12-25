@@ -231,7 +231,7 @@ Some changes need a second option:
 |---|---|
 | Switch prompt mode | The files the new mode requires. Old files are not reused. |
 | Turn structured output on | `--schema` |
-| Turn them off on a strict recipe | `--no-strict-schema` |
+| Turn structured output off on a strict recipe | `--no-strict-schema` |
 | Change API format | `--model` and `--api-key-env`; with a saved base URL, `--base-url` or `--clear-base-url` |
 
 Turning structured output off with `--no-structured-output` removes the saved schema.

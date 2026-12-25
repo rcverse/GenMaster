@@ -124,8 +124,8 @@ Then it asks about the recipe:
 7. `Extra settings column`
 8. `Customize generation settings?`, default no
 9. `API format`, if you said yes
-10. `Structured output?`. If yes, `Schema mode` and `Schema file`, then for some formats
-    `Request strict schema enforcement?`
+10. `Structured output?`. If yes, `Schema mode` and `Schema file`, then for the
+    OpenAI formats `Request strict schema enforcement?`, unless the schema goes in the prompt
 11. If you are customising: `Model`, `Base URL`, `Max output tokens`, `Thinking level`,
     `Media resolution`, `Concurrency`, `Retry count` and `Seconds to wait for each response`. A
     question the format has no use for is left out.

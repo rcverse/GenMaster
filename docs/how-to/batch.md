@@ -43,8 +43,8 @@ $ genmaster run apply --id b687c36f7c5152fc --yes
     genmaster run batch-collect review v2-production-20261223-164440 --wait
 ```
 
-`Name` is what Google's console calls the batch. Exit status is 0 even when the submission failed,
-so read `State`. A row that GenMaster cannot prepare, for example because an attached file is
+`Name` is what Google's console calls the batch. The command exits 1 when Google refuses the batch,
+or when it is not known whether it arrived. It still prints the result, so read `State`. A row that GenMaster cannot prepare, for example because an attached file is
 missing, becomes `failed_request` and is left out of the batch. If no row can be prepared, the
 command fails and no batch is made. The run still exists, so find it with `run list` and inspect
 the failures.
@@ -82,8 +82,6 @@ Batch poll: collected (JobState.JOB_STATE_SUCCEEDED)
 
 Add `--timeout-minutes 60` to stop waiting after an hour. Collecting never submits
 anything, so you can run it as often as you like. `run status` reads only your own disk.
-
-Sending a batch exits 1 when Google refuses it, or when it is not known whether it arrived.
 
 With `--wait`, exit status is 0 only when the responses were collected. Without it, exit status is
 also 0 when the batch has not ended yet. It is 1 when Google could not be asked, when the results
@@ -127,9 +125,10 @@ ends the process with no message. In all cases, `run status` shows the state you
 
 `run status` and `run batch-collect` show the state under `Batch`. While it is `preparing`,
 `prepared`, `submitting`, `submitted`, `submission_unknown`, `collecting` or
-`collection_failed`, the batch holds the run's rows. GenMaster then refuses to resume,
-accept, skip or export them, and `--allow-partial` does not change that. See
-[Statuses and retries](../reference/statuses.md) for every state.
+`collection_failed`, the batch holds the run's rows. You cannot accept, skip or export them, and
+`--allow-partial` does not change that. A resume is refused too, except to continue a `preparing` or
+`prepared` batch or to [give a batch up](#abandon-a-batch). See [Statuses and
+retries](../reference/statuses.md#batch-states) for every state.
 
 ## When it goes wrong
 
@@ -187,7 +186,7 @@ $ genmaster run batch-collect review v2-production-20261223-164513
 ```
 
 The downloaded file is kept as `batch/batch_results.jsonl` in the run folder, unless it was
-not valid text. If collecting keeps failing, you can abandon the batch and pay again.
+not valid UTF-8 text. If collecting keeps failing, you can abandon the batch and pay again.
 
 ### Failed, cancelled or expired
 
@@ -242,7 +241,7 @@ GenMaster refuses these before it creates a run:
 - `--limit`, also with `run one-shot`;
 - a recipe with `media_resolution`, with extra settings (`generation.extra_body`) or with
   an [extra settings column](per-row.md);
-- a [recipe column](per-row.md) that picks more than one recipe.
+- a [recipe column](per-row.md) that picks more than one recipe, or names one that does not exist.
 
 Attachments and structured output work. A [sample run](compare.md) cannot use batch.
 

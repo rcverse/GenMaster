@@ -132,7 +132,8 @@ lines. Each line is one JSON object with these keys:
 | `export_settings_changed` | Export columns are saved. | `source_columns`, `generated_columns`, `column_order`, `display_names` |
 | `tail_truncated` | A damaged last line was cut. | `backup`, `bytes` |
 | `execution_mode_changed` | A run changes between batch and ordinary sending. | `execution_mode` |
-| `batch_request_prepared`, `batch_upload_recorded`, `batch_uploads_selected`, `batch_collection_bound`, `batch_state_changed`, `batch_abandoned`, `batch_cleanup_recorded` | Steps of a [Gemini batch](../how-to/batch.md). | Batch details |
+| `batch_request_prepared`, `batch_upload_recorded`, `batch_uploads_selected`, `batch_collection_bound`, `batch_state_changed` | Steps of a [Gemini batch](../how-to/batch.md). | Batch details |
+| `batch_abandoned`, `batch_cleanup_recorded` | Found in older runs only. GenMaster reads them and does not write them. | Batch details |
 | `converted_job_state`, `storage_converted` | An older run was converted. | Conversion details |
 
 Each `dispatched` line is one call to the provider. Count these, not rows or attempts, when you

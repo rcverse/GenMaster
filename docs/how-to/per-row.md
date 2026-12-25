@@ -53,13 +53,17 @@ $ genmaster run start mixed --recipe summary --dry-run
 - Each row uses everything in its recipe: prompt, columns, model, key and schema. The column of
   names is not sent unless a recipe also lists it with `--field`.
 - A [sample run](compare.md) ignores the column, so that compared recipes see the same rows.
-- [Gemini batch](batch.md) needs a single recipe and refuses a run that resolves to more.
+- [Gemini batch](batch.md) needs a single recipe. It refuses a run that resolves to more, or a row
+  that names a recipe the project does not have.
 
-To stop choosing by row, run this at a terminal, tick the recipe column and choose `Clear`:
+To stop choosing by row:
 
 ```bash
-genmaster project configure mixed --section defaults
+genmaster project update mixed --clear-recipe-field
 ```
+
+At a terminal, `genmaster project configure mixed --section defaults` does the same: tick the recipe
+column and choose `Clear`.
 
 ## Change provider settings for one row
 

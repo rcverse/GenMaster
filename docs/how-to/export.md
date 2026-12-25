@@ -134,7 +134,8 @@ include it in the export, and join on it in your spreadsheet or program. The col
 to be sent to the model. Rows come out in the order of your data, with gaps where rows are left
 out.
 
-Check the join before you use it. This script compares the IDs in two CSV files:
+Check the join before you use it. This script compares the IDs in two CSV files. Here `responses.csv`
+is a copy of the exported CSV:
 
 ```python title="check_ids.py"
 import csv, sys

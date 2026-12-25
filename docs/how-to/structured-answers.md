@@ -64,7 +64,8 @@ By default the schema goes in the request, in the provider's own field for it. T
 
 Some OpenAI-compatible services have no such field, or ignore it. For them, use
 `--schema-mode schema-in-prompt`. GenMaster then sends no schema field and adds this to the end
-of your prompt:
+of the system prompt, which holds the text of your `--prompt-instructions` file. In a customised
+recipe without that file, this text is the whole system prompt:
 
 ```text
 Respond with only a JSON object that matches this JSON Schema:
@@ -98,11 +99,16 @@ stand-in:
 ```console
 $ genmaster run start review --recipe strict --limit 3 --dry-run
 [...]
-  Schema warnings  OpenAI Structured Outputs, schema path $: strict mode
-                   requires additionalProperties: false on every object. Source:
-[...]
-                   decisions., OpenAI Structured Outputs, schema path $: strict
-                   mode requires every property in required; missing: note.
+  Schema warnings  OpenAI Structured Outputs, schema path $: strict mode requires
+                   additionalProperties: false on every object. Source:
+                   https://developers.openai.com/api/docs/guides/structured-outputs.
+                   This is a preview warning; check the chosen endpoint and model
+                   because support and enforcement are provider decisions., OpenAI
+                   Structured Outputs, schema path $: strict mode requires every
+                   property in required; missing: note. Source:
+                   https://developers.openai.com/api/docs/guides/structured-outputs.
+                   This is a preview warning; check the chosen endpoint and model
+                   because support and enforcement are provider decisions.
 [...]
 ```
 

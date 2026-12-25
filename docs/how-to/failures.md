@@ -14,8 +14,9 @@ fail four of them.
 ## Find out what failed
 
 `genmaster run list review` names your runs and shows their state. Rows counted as `pending` were
-never sent. If many are pending, the run may have stopped after [ten failures in a
-row](run.md#when-ten-rows-fail-in-a-row).
+never sent, unless they are in a [Gemini batch](batch.md): those stay pending until its responses
+are saved, and Google may charge for them. If many are pending, the run may have stopped after [ten
+failures in a row](run.md#when-ten-rows-fail-in-a-row).
 
 ```console
 $ genmaster run inspect review screening
@@ -103,8 +104,8 @@ genmaster run apply --id ID --yes
 
 > [!IMPORTANT]
 > Applying a resume sends every selected row and you can pay for each one again. `Possibly
-> billed` counts the rows that may already have cost money. A row declined with 429 is not
-> counted, but GenMaster cannot prove it was free.
+> billed` counts the rows that may already have cost money. A row declined with 429, too
+> many requests, is not counted, but GenMaster cannot prove it was free.
 
 A row is possibly billed when the model sent something back, or when GenMaster cannot tell whether
 the provider did the work. Timeouts, dropped connections and server errors are of this kind. Some

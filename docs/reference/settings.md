@@ -137,8 +137,9 @@ GenMaster and never sent.
 
 The `gemini` and `openai-responses` formats also send `store: false`. It asks the provider not
 to keep the request and is no guarantee. `openai-chat` and [Gemini batch](../how-to/batch.md)
-send no `store` field. Gemini batch spells the thinking field
-`thinking_config.thinking_level`, and does not send `media_resolution`.
+send no `store` field. In a Gemini batch, the thinking level is sent in capitals under
+`generation_config.thinking_config`, the schema under `generation_config.response_format.text`, and
+`media_resolution` not at all.
 
 ## Extra settings that are refused
 
@@ -194,7 +195,7 @@ Some extra settings are refused only in combination with a setting:
   other times a schema is still refused. `gemini` then allows one entry,
   `{"type": "text", "mime_type": "application/json"}`, and the OpenAI formats allow the `text` and
   `json_object` types.
-- In the OpenAI formats, `prompt_cache_options.prewarm` and
+- In the OpenAI formats, `prompt_cache_options.prewarm` when it is on, and
   `prompt_cache_options.comparison_response_id`.
 
 Everything else is added to the request as written, without checking. A field passing here

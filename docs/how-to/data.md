@@ -125,7 +125,8 @@ Name columns with letters, digits and underscores, starting with a letter or und
 [customised prompt](recipe.md#write-the-whole-prompt-yourself) cannot refer to any other kind of
 name. The export adds the response as columns: `response_text`, or one for each part of [structured
 output](structured-answers.md). A preview is refused when your data already has a column of that
-name.
+name, unless the project's [saved export columns](export.md#save-your-choice) leave one of the two
+out.
 
 ## Work with corrected data
 

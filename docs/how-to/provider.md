@@ -107,14 +107,16 @@ your key and data would travel unencrypted anywhere else.
 
 GenMaster's settings do not control the model directly. Each one becomes a named field in the
 request, and your provider decides what that field does. The preview lists the fields on its
-`Request` line. Recorded against a local stand-in:
+`Request` line. This is the recipe `other` after `--max-output-tokens 500`, recorded against a local
+stand-in:
 
 ```console
-$ genmaster run start review --recipe chat --limit 3 --dry-run
+$ genmaster run start review --recipe other --limit 3 --dry-run
 [...]
   To        openai-chat · stub-model · http://127.0.0.1:8870/v1
 [...]
-  Request   response_format=json_schema (schema: schema.json)
+  Settings  5 at a time · up to 3 retries · max output tokens 500
+  Request   max_tokens=500
 [...]
 ```
 
@@ -148,7 +150,7 @@ tier: Google aims for 1 to 15 minutes on Gemini's `flex` tier. A row that GenMas
 for fails, and you may still be charged for it. Set a longer wait before you use such a service:
 
 ```bash
-genmaster recipe update review screen --timeout-seconds 1200
+genmaster recipe update review v2 --timeout-seconds 1200
 ```
 
 The preview shows the wait on its `Settings` line when it is not 120. It is GenMaster's own setting

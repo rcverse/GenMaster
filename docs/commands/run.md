@@ -288,8 +288,8 @@ selects.
 > Failed rows are selected by default and can cost money again. `--rerun-resolved` also adds
 > completed, accepted and skipped rows.
 
-A run made under older rules for model settings refuses to send. The message names the parameter
-contract version and begins `was frozen under parameter contract`. You can still inspect and
+A run made under older rules for model settings refuses to send. The message begins
+`Run 'NAME' was frozen under parameter contract` and gives the version. You can still inspect and
 export it. To send rows, start a new run from the recipe.
 
 See also: [Run the rest](../how-to/run.md), [Deal with failed rows](../how-to/failures.md).
@@ -558,7 +558,7 @@ Asks Google for the results of a Gemini batch run, and saves them in the run.
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The responses, into the run. | Yes. |
+| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The responses and the state of the batch, into the run. | Yes. |
 
 ```text
 genmaster run batch-collect PROJECT RUN [OPTIONS]

@@ -90,7 +90,7 @@ example = "genmaster run status review screening"
 does = "Fetch the results of a Gemini batch and save them."
 sends = "No rows. It asks Google for the results and to delete the uploaded input files."
 cost = "No, the batch was paid for when it was sent."
-writes = "The responses, into the run."
+writes = "The responses and the state of the batch, into the run."
 example = "genmaster run batch-collect review RUN --wait"
 
 [commands."run inspect"]

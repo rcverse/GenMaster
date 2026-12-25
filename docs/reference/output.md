@@ -153,7 +153,7 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 
 | Field | In which command's result | Meaning |
 | --- | --- | --- |
-| `run_name` | Run commands. `data.summary` in `run status`, `data.run` in `one-shot`, `data.runs` in `sample run` | The run's full name. |
+| `run_name` | Run commands. `data.summary` in `run status` and `run batch-collect`, `data.run` in `one-shot`, `data.runs` in `sample run` | The run's full name. |
 | `label` | Each entry of `run list`. `data.summary` in `run status` | The run's label, or null. |
 | `selected_row_count` | Each entry of `run list`. `data.summary` in `run status` | How many rows belong to the run. |
 | `liveness` | Each entry of `run list`. `data.summary` in `run status` | Whether a command is sending the run at this moment: `running`, with its `pid`, `started_at` and `command`. |
@@ -163,7 +163,7 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `job_counts` | `run start`, `run resume`, `run export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot`, each entry of `data.runs` in `sample run`, `data.inspection` in `run inspect` without `--job` | Rows by status. Lists only statuses that have rows. |
 | `next_action` | `run start`, `resume`, `accept`, `skip`, `export`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | What to do with the run [next](statuses.md#next-actions). Null when there is nothing to do, as for a finished sample run or a run with every row skipped. |
 | `execution_stop` | `run start`, `resume`, and each entry of `sample run` | Why the command stopped sending rows early. |
-| `batch_state` | `run start`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot` | The state of the run's Gemini batch. |
+| `batch_state` | `run start`, each entry of `run list`. `data.summary` in `run status` and `run batch-collect`, `data.run` in `run one-shot`, `data.inspection` in `run inspect` without `--job` | The state of the run's Gemini batch. |
 | `batch_uncertain` | `run start` | Whether it is unknown that the batch was submitted. |
 | `batch` | `run start` | Details of the Gemini batch, such as its state, name and last error. Null for an ordinary run. |
 | `request_reused` | `run start`, `run resume`, `sample run` | The request had already been carried out, so its work was reused. |
@@ -186,10 +186,12 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `row_count` | `run inspect --answers` | Rows in the run. |
 | `answered_rows` | `run inspect --answers` | Rows with a chosen response, accepted ones included. |
 | `tallies` | `run inspect --answers` | For a response column with few values, how often each occurs. |
-| `rows` | `run inspect --answers` | The rows. Each has `job_id`, `status`, `source_row_data`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
+| `rows` | `run inspect --answers` | The rows. Each has `job_id`, `recipe_name`, `status`, `source_row_data`, `sent`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
 | `job_id` | `run inspect --answers` (each row), `run accept`, `run skip` | The row's job number. |
 | `status` | `run inspect --answers`, each row | The job's status. |
+| `recipe_name` | `run inspect --answers`, each row | The recipe the row used. |
 | `source_row_data` | `run inspect --answers`, each row | The row of your data. |
+| `sent` | `run inspect --answers`, each row | The columns the row's recipe sends, with their text. A file column gives the name of the file. |
 | `answer` | `run inspect --answers`, each row | The chosen response, or null. |
 | `unusable_answer` | `run inspect --answers`, each row | Text that came back but cannot be used as it is. |
 | `earlier_answer` | `run inspect --answers`, each row | True when the latest attempt failed and this response is from before it. |
