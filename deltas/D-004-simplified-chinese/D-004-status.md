@@ -1,0 +1,13 @@
+# D-004 — log
+D-004-simplified-chinese · opened 2026-12-26
+
+- 2026-12-26 · ruled: tone is refined Style C ("C looks good - but can be more natural"): warm, natural, idiomatic Simplified Chinese without translationese, keeping CLI commands, flags, filenames, config keys, and recorded terminal output in English
+- 2026-12-26 · ruled: scope is public user-facing surfaces only (`/zh/`, `docs-zh/` -> `/zh/docs/`, `README.zh-CN.md`, `docs-zh/for-agents.md`); internal docs, packaged skill, and CLI output stay English
+- 2026-12-26 · stops: as AGENTS.md, except that the owner, asleep, asked for an overnight scheduled run of Milestone 1 with delegated M1 brief approval, finishing with a debrief, review walkthrough, and carry-on prompt for a new thread. Acceptance, merging, pushing `main`, and Milestone 2 stay the owner's
+- 2026-12-26 · base: D-003 is still mid-flight on branch `D-003` (T3 and T6–T10 open; last commit `d6f89ca` at 01:54). Created isolated worktree `.worktrees/D-004` on branch `D-004` branched cleanly from `main` (`4a09a46`), leaving the `D-003` checkout untouched; D-003 doc changes will sync in M2
+- 2026-12-26 · brief approved (M1) · next: harness-build — delegated per owner's overnight instruction
+- 2026-12-26 · M1 built & verified (awaiting owner review before M2):
+  - Built in `.worktrees/D-004` on branch `D-004` (base `main` `4a09a46`, main checkout on `D-003` untouched).
+  - Delegated across 5 subagents: CJK Search Researcher (Zensical 0.1.7 `Intl.Segmenter("zh")` + CJK punctuation separator + `pymdownx.slugs.slugify`), Chinese Docs & Copywriter (35-term glossary, `README.zh-CN.md`, `docs-zh/{for-agents,index,concepts,tutorial}.md`, `site/locale_zh.json`), Independent Chinese Editorial Reviewer (13 must-fix items + natural Style-C polish, all applied), Site & Build i18n Engineer (dual-language home page & Zensical build, CJK typography/CSS, language switchers, `cli_reference.py` i18n scaffolding, doc tests), and Browser Visual QA Reviewer (0 console errors, 0 404s, live Chinese + `--dry-run` search verified, language switcher verified, screenshots captured).
+  - Checks: `site/docs/build.py` (EN 0.31s + ZH 0.04s, zero warnings), `ruff check` (passed), `pyright` (0 errors), `pytest tests/docs/` (54 passed), plus full unit/CLI suite (`2343 passed`, noting `tests/e2e/` needs worktree-installed `genmaster` binary and `SIGHUP` tests in `tests/runs/test_stopping.py` require an interactive TTY).
+  - Next: owner reviews M1 debrief, walkthrough, screenshots, tone, and glossary; then carry on M2 in a fresh thread (remaining ~31 doc pages, full `scripts/cli_reference.zh.toml`, workflow triggers, and sync with D-003 once D-003 merges).
