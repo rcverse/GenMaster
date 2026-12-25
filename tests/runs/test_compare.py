@@ -60,6 +60,9 @@ def test_long_text_comparison_wraps_every_sheet_and_preserves_values(tmp_path: P
         ),
         (["comparison", "summary-a"], ["Comparison", "comparison1", "summary-a"]),
         (["comparison1", "comparison"], ["Comparison", "comparison1", "comparison2"]),
+        # Excel refuses \\ / ? * : [ ], an apostrophe at either end, and the name History.
+        (["review?draft", "review-draft"], ["Comparison", "review-draft", "review-draft1"]),
+        (["'quoted'", "history"], ["Comparison", "quoted", "history1"]),
     ],
 )
 def test_every_comparison_sheet_has_a_unique_name_that_excel_accepts(
@@ -601,7 +604,7 @@ def test_compare_sample_runs_shows_a_response_saved_before_a_crash(
     )
 
     execute_run(run_a, FakeConnector(['{"summary":"A1"}', '{"summary":"A2"}']))
-    execute_run(run_b, FakeConnector(['{"summary":"B1"}', '{"summary":"B2"}']))
+    execute_run(run_b, FakeConnector(['{"summary":"B"}', '{"summary":"B"}']))
 
     remove_event_records(
         run_b, event="finished", job_id="0001", attempt_id="attempt_001"
@@ -611,4 +614,4 @@ def test_compare_sample_runs_shows_a_response_saved_before_a_crash(
     workbook = load_workbook(compare_root / "comparison.xlsx")
     comparison = workbook["Comparison"]
 
-    assert comparison.cell(2, 4).value == "B1"
+    assert comparison.cell(2, 4).value == "B"

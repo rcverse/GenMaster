@@ -98,7 +98,8 @@ hold home-folder paths, and the findings file restates every point.*
     with uncertain delivery. A Gemini batch keeps its own collection route.
 12. When a batch submission ends as `submission_failed`, its uploads are deleted then, and `run
     batch-collect` does not ask again. A deletion that fails is recorded and does not change the exit status.
-13. Every sheet name in a comparison workbook is unique, ignoring case, and at most 31 characters.
+13. Every sheet name in a comparison workbook is unique, ignoring case, at most 31 characters, and free of
+    what Excel refuses: `\ / ? * : [ ]`, an apostrophe at either end, and the name History.
 14. Guided setup, and guided editing of a recipe's columns, accept no text column when a file column is
     chosen, and refuse a recipe that would send neither.
 

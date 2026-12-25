@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -111,13 +112,18 @@ def compare_sample_runs(run_roots: list[Path]) -> WrittenExport:
 
 
 def _sheet_title(recipe_name: str, taken: list[str]) -> str:
-    """Name a sheet after its recipe; Excel compares names without case and takes 31 characters."""
+    """Name a sheet after its recipe, within Excel's rules for sheet names.
 
-    used = {title.casefold() for title in taken}
-    title = recipe_name[:31]
+    A name has at most 31 characters, none of ``\\ / ? * : [ ]``, and no apostrophe at either
+    end. Names are compared without case, and Excel keeps History for itself.
+    """
+
+    used = {"history", *(title.casefold() for title in taken)}
+    base = re.sub(r"[\\/?*:\[\]]", "-", recipe_name)[:31].strip("'") or "recipe"
+    title = base
     number = 1
     while title.casefold() in used:
-        title = f"{recipe_name[: 31 - len(str(number))]}{number}"
+        title = f"{base[: 31 - len(str(number))]}{number}"
         number += 1
     return title
 
