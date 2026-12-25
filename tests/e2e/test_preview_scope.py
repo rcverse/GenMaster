@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -188,3 +189,96 @@ def test_a_missing_key_outside_this_send_is_named_and_refused(operator: Operator
     assert fake_provider.CALLS == []
     runs = operator.workspace / "projects/demo/runs"
     assert not runs.exists() or list(runs.iterdir()) == []
+
+
+def test_a_resume_shows_only_the_recipes_its_rows_use(operator: Operator) -> None:
+    _routed(operator, [["ROW-1", "", ""], ["ROW-2", "alt", _pdf(operator)],
+                       ["ROW-3", "", _pdf(operator, "third.pdf")]], "--attachment-field", "file")
+    run = Path(operator.data("run", "start", "demo", "--limit", "1", "--yes")["run_path"]).name
+    fake_provider.CALLS.clear()
+    command = ["run", "resume", "demo", run, "--job", "0003"]
+
+    plan = _plan(operator, *command)
+    shown = operator.ok(*command, "--dry-run").output
+    operator.ok(*command, "--yes")
+
+    per_recipe = [value for key, value in plan.items() if key in {
+        "generations", "structured_outputs", "attachment_path_fields", "credential_configured",
+        "credential_source", "prompt_mode", "selected_fields", "prompt_roles",
+        "provider_options_field", "request_fields", "schema_warnings", "attachment_forecasts"}]
+    assert len(per_recipe) == 12
+    assert all(list(value) == ["basic"] for value in per_recipe)
+    assert _received() == {"basic": 1}
+    assert plan["attachment_forecasts"]["basic"]["total_count"] == _received_files() == 1
+    assert "Recipe · alt" not in shown and "(1 file; first: third.pdf)" in shown
+
+
+def test_a_resumed_row_that_cannot_go_adds_no_file(operator: Operator) -> None:
+    operator.project("demo", [["title", "file"], ["ROW-1", ""],
+                              ["ROW-2", str(operator.root / "gone.pdf")]])
+    _recipe(operator, "basic", "--attachment-field", "file")
+    start = ["run", "start", "demo", "--recipe", "basic", "--limit", "1", "--yes"]
+    run = Path(operator.data(*start)["run_path"]).name
+
+    plan = _plan(operator, "run", "resume", "demo", run)
+
+    assert plan["attachment_forecasts"]["basic"]["total_count"] == 0
+    assert not _asks_for_file(plan["request_fields"]["basic"])
+
+
+def test_a_resume_names_a_missing_key_of_a_recipe_it_does_not_use(operator: Operator) -> None:
+    _routed(operator, [["ROW-1", "", ""], ["ROW-2", "alt", ""], ["ROW-3", "", ""]])
+    operator.ok("recipe", "update", "demo", "alt", "--api-key-env", "OTHER_KEY")
+    keys: dict[str, str | None] = {"OTHER_KEY": "dummy"}
+    started = operator.records("run", "start", "demo", "--limit", "1", "--yes", env=keys)
+    run = Path(started[-1]["data"]["run_path"]).name
+    fake_provider.CALLS.clear()
+    command = ["run", "resume", "demo", run, "--job", "0003"]
+
+    plan = _plan(operator, *command)
+    refused = operator.data(*command, "--yes")
+
+    assert plan["missing_keys_outside_send"] == {"alt": "OTHER_KEY"}
+    assert "OTHER_KEY missing" in operator.ok(*command, "--dry-run").output
+    assert "OTHER_KEY" in refused["message"]
+    assert fake_provider.CALLS == []
+
+
+@pytest.mark.parametrize("kind", ["start", "one-shot", "resume"])
+def test_an_applied_preview_describes_the_rows_it_covered(operator: Operator, kind: str) -> None:
+    operator.project("demo", [["title", "file"], ["ROW-1", ""], ["ROW-2", ""],
+                              ["ROW-3", _pdf(operator)]])
+    _recipe(operator, "basic", "--attachment-field", "file")
+    if kind == "one-shot":
+        command: list[object] = [
+            "run", "one-shot", "--data", operator.root / "demo.csv", "--recipe-name", "basic",
+            *operator.recipe_options("title"), "--attachment-field", "file", "--limit", "1"]
+    else:
+        command = ["run", "start", "demo", "--recipe", "basic", "--limit", "1"]
+    if kind == "resume":
+        run = Path(operator.data(*command, "--yes")["run_path"]).name
+        command = ["run", "resume", "demo", run, "--limit", "1"]
+    plan_id = operator.preview(*command)
+    done = operator.data("run", "apply", "--id", plan_id, "--yes")
+    run = Path(done.get("run", done)["run_path"]).name
+    if kind != "one-shot":
+        operator.ok("run", "resume", "demo", run, "--yes")
+
+    [plan] = [record["data"] for record in operator.records(
+        "run", "apply", "--id", plan_id, "--dry-run") if record["event"] == "plan"]
+
+    fields = {"start": lambda: plan["recipes"][0]["request_fields"],
+              "one-shot": lambda: plan["request_fields"],
+              "resume": lambda: plan["request_fields"]["basic"]}[kind]()
+    assert plan["applied"] is True
+    assert not _asks_for_file(fields)
+
+
+def test_an_applied_pilot_shows_only_the_recipes_it_used(operator: Operator) -> None:
+    _routed(operator, [["ROW-1", "", ""], ["ROW-2", "alt", ""]])
+    plan_id = operator.preview("run", "start", "demo", "--limit", "1")
+    operator.ok("run", "apply", "--id", plan_id, "--yes")
+
+    shown = operator.ok("run", "apply", "--id", plan_id, "--dry-run").output
+
+    assert "Recipe · basic" in shown and "Recipe · alt" not in shown

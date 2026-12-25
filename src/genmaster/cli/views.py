@@ -320,6 +320,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
             elif value.batch_display_name:
                 resume_rows.append(("", "as separate requests, not as a batch"))
         resume_rows.extend(_unsendable_lines(value.unsendable_rows))
+        resume_rows.extend(_missing_key_lines(value.missing_keys_outside_send))
         if value.batch_action:
             resume_rows.extend(
                 [
@@ -605,7 +606,7 @@ def _resume_recipe_groups(value: runs.ResumeRunPlan) -> list[KvGroup]:
                 prompt_roles=value.prompt_roles.get(name),
                 structured_output=value.structured_outputs.get(name, False),
                 attachment_path_fields=value.attachment_path_fields.get(name, []),
-                attachment_forecast=None,
+                attachment_forecast=value.attachment_forecasts.get(name),
                 provider_options_field=value.provider_options_field.get(name),
                 credential_source=value.credential_source.get(name),
                 credential_checked=value.credential_checked,
@@ -1522,8 +1523,10 @@ def _generation_rows(
 def _attachment_summary(value: runs.AttachmentForecast | None) -> str:
     if value is None:
         return "none"
-    filenames = format_list(value.first_filenames)
-    return f"{value.total_count} files; first: {filenames}"
+    files = "1 file" if value.total_count == 1 else f"{value.total_count} files"
+    if not value.first_filenames:
+        return files
+    return f"{files}; first: {format_list(value.first_filenames)}"
 
 
 def _collection_title(value: object, index: int) -> str:

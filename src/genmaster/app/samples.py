@@ -33,10 +33,10 @@ from genmaster.app.runs import (
     AttachmentForecast,
     ExecutionProgressCallback,
     _attachment_forecast,
+    _covered_rows,
     _execution_progress_callback,
     _expected_app_error,
     _frozen_prompt_roles,
-    _frozen_rows_by_recipe,
     _prepare_run_execution,
     _source_rows_for_plan,
     verify_generation_preflight,
@@ -764,7 +764,7 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
             credential_checked=False,
             **frozen_recipe_request_preview(
                 root, config,
-                rows=_frozen_rows_by_recipe(root).get(manifest.recipe_name, []),
+                rows=_covered_rows(root, receipt).get(manifest.recipe_name, []),
                 batch=manifest.execution_mode == "batch",
             ),
         ))

@@ -148,7 +148,9 @@ from genmaster.runs.locking import (
 from genmaster.runs.models import (
     BatchManifest,
     JobManifest,
+    RunEvent,
     RunManifest,
+    RunSnapshot,
     batch_can_be_given_up,
     batch_is_missing,
     batch_owns_jobs,
@@ -544,9 +546,11 @@ class ResumeRunPlan:
     scope: ResumeScope
     limit: int | None
     target_job_ids: list[str]
+    # This and every fact by recipe: only the recipes that the target jobs use.
     generations: dict[str, RecipeGenerationConfig] = field(default_factory=dict)
     structured_outputs: dict[str, bool] = field(default_factory=dict)
     attachment_path_fields: dict[str, list[str]] = field(default_factory=dict)
+    attachment_forecasts: dict[str, AttachmentForecast | None] = field(default_factory=dict)
     # Presence only per recipe, never the value.
     credential_configured: dict[str, bool] = field(default_factory=dict)
     credential_source: dict[str, str | None] = field(default_factory=dict)
@@ -579,6 +583,11 @@ class ResumeRunPlan:
     batch_requested: bool = False
     # Rows this preview would send that will fail first, and cost nothing.
     unsendable_rows: list[UnsendableRow] = field(default_factory=list)
+    # As on ProductionRunPlan.
+    missing_keys_outside_send: dict[str, str] = field(default_factory=dict)
+    checked_generations: dict[str, RecipeGenerationConfig] = field(
+        default_factory=dict, metadata={"screen_only": True}
+    )
     # The preview was applied before: this describes that work, and applying it sends nothing.
     applied: bool = False
     plan_id: str | None = None
@@ -950,15 +959,56 @@ def _source_rows_for_plan(project_root: Path, sample_set_name: str | None) -> li
     return rows
 
 
-def _frozen_rows_by_recipe(run_root: Path) -> dict[str, list[dict[str, str]]]:
-    """Frozen job rows grouped by their frozen recipe, for replay and resume plans."""
+def _covered_rows(
+    run_root: Path, receipt: Mapping[str, Any]
+) -> dict[str, list[dict[str, str]]]:
+    """The frozen rows an applied approval covered, by the recipe they used."""
 
-    paths = RunPaths.for_root(run_root)
-    manifest = RunManifest.model_validate(read_run_record(run_root))
+    snapshot = RunStorage(run_root).snapshot()
+    jobs = snapshot.jobs
+    if receipt["command"] == "run.resume":
+        began = _jobs_begun_under(snapshot, receipt)
+        jobs = [job for job in jobs if job.job_id in began]
+    elif limit := receipt["arguments"].get("limit"):
+        jobs = jobs[:limit]
     rows: dict[str, list[dict[str, str]]] = {}
-    for job in load_job_manifests(paths):
-        rows.setdefault(job_recipe_name(job, manifest), []).append(job.source_row_data)
+    for job in jobs:
+        rows.setdefault(job_recipe_name(job, snapshot.run), []).append(job.source_row_data)
     return rows
+
+
+def _events_under(snapshot: RunSnapshot, receipt: Mapping[str, Any]) -> list[RunEvent]:
+    """What the run recorded from this approval until the next one."""
+
+    start = receipt["approved_at"]
+    later = [
+        approval["approved_at"] for approval in snapshot.run.approval_history
+        if approval.get("approved_at", "") > start
+    ]
+    end = min(later, default=None)
+    return [
+        event for event in snapshot.events
+        if event.recorded_at >= start and (end is None or event.recorded_at < end)
+    ]
+
+
+def _submitted_under(snapshot: RunSnapshot, receipt: Mapping[str, Any]) -> bool:
+    """Whether this approval is the one that submitted the run's batch."""
+
+    return any(
+        event.event == "batch_state_changed" and event.data.get("state") == "submitting"
+        for event in _events_under(snapshot, receipt)
+    )
+
+
+def _jobs_begun_under(snapshot: RunSnapshot, receipt: Mapping[str, Any]) -> set[str]:
+    began = {
+        event.job_id for event in _events_under(snapshot, receipt)
+        if event.event == "attempt_allocated" and event.job_id is not None
+    }
+    if snapshot.batch is not None and _submitted_under(snapshot, receipt):
+        began |= {request.job_id for request in snapshot.batch.requests}
+    return began
 
 
 def verify_generation_preflight(
@@ -2157,11 +2207,18 @@ def plan_resume_run_jobs(
             load_run_output_schema(paths, config, recipe_name=name)
             if batch_action != "abandon":
                 check_endpoint(config.generation)
-    rows_by_recipe: dict[str, list[dict[str, str]]] = {name: [] for name in frozen_configs}
-    for job_id in target_job_ids:
-        job_recipe = job_recipe_name(projected_job(job_id), run_manifest)
-        if job_recipe in rows_by_recipe:
-            rows_by_recipe[job_recipe].append(projected_job(job_id).source_row_data)
+    sending = rows_to_send(
+        (
+            (job_id, job_recipe_name(job, run_manifest), job.source_row_data)
+            for job_id in target_job_ids
+            for job in [projected_job(job_id)]
+        ),
+        frozen_configs,
+    )
+    shown_configs = {
+        name: config for name, config in frozen_configs.items() if name in sending.recipe_names
+    }
+    env_path = project_root / ".env"
     if batch_action == "submit":
         batch_config = frozen_configs[run_manifest.recipe_name]
         sync_remedy = (
@@ -2177,9 +2234,9 @@ def plan_resume_run_jobs(
         )
     previews = {
         name: frozen_recipe_request_preview(
-            run_root, config, rows=rows_by_recipe[name], batch=batch_action == "submit",
+            run_root, config, rows=sending.going_to(name), batch=batch_action == "submit",
         )
-        for name, config in frozen_configs.items()
+        for name, config in shown_configs.items()
     }
     return ResumeRunPlan(
         run_root=run_root,
@@ -2189,45 +2246,50 @@ def plan_resume_run_jobs(
         scope=scope,
         limit=limit,
         target_job_ids=target_job_ids,
-        generations={name: config.generation for name, config in frozen_configs.items()},
+        generations={name: config.generation for name, config in shown_configs.items()},
         structured_outputs={
-            name: config.schema_config.structured_output for name, config in frozen_configs.items()
+            name: config.schema_config.structured_output for name, config in shown_configs.items()
         },
         attachment_path_fields={
             name: list(config.input.attachment_path_fields)
-            for name, config in frozen_configs.items()
+            for name, config in shown_configs.items()
         },
         credential_configured={
-            name: is_credential_configured(config.generation, env_path=project_root / ".env")
-            for name, config in frozen_configs.items()
+            name: is_credential_configured(config.generation, env_path=env_path)
+            for name, config in shown_configs.items()
         },
         credential_source={
-            name: credential_source(config.generation, env_path=project_root / ".env")
-            for name, config in frozen_configs.items()
+            name: credential_source(config.generation, env_path=env_path)
+            for name, config in shown_configs.items()
         },
-        prompt_mode={name: config.prompt.mode for name, config in frozen_configs.items()},
+        prompt_mode={name: config.prompt.mode for name, config in shown_configs.items()},
         prompt_roles={name: _frozen_prompt_roles(run_root, config)
-                      for name, config in frozen_configs.items()},
+                      for name, config in shown_configs.items()},
         selected_fields={
             name: _frozen_prompt_fields(run_root, config)
-            for name, config in frozen_configs.items()
+            for name, config in shown_configs.items()
         },
         provider_options_field={
-            name: config.input.provider_options_field for name, config in frozen_configs.items()
+            name: config.input.provider_options_field for name, config in shown_configs.items()
         },
         request_fields={name: preview["request_fields"] for name, preview in previews.items()},
         schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
-        unsendable_rows=(
-            []
-            if batch_action == "abandon"
-            else rows_to_send(
-                (
-                    (job_id, job_recipe_name(job, run_manifest), job.source_row_data)
-                    for job_id in target_job_ids
-                    for job in [projected_job(job_id)]
-                ),
-                frozen_configs,
-            ).unsendable
+        unsendable_rows=sending.unsendable,
+        attachment_forecasts={
+            name: _attachment_forecast(
+                sending.going_to(name), config.input.attachment_path_fields
+            )
+            for name, config in shown_configs.items()
+        },
+        checked_generations={name: config.generation for name, config in frozen_configs.items()},
+        missing_keys_outside_send=(
+            _missing_keys(
+                {name: config.generation for name, config in frozen_configs.items()},
+                shown_configs,
+                env_path=env_path,
+            )
+            if target_job_ids
+            else {}
         ),
         job_counts={
             status: sum(job.status == status for job in projected.values())
@@ -3519,7 +3581,7 @@ def execute_resume(plan: ResumeRunPlan, progress_callback=None) -> ResumeRunResu
                     )
                 if plan.batch_action != "abandon":
                     _preflight_previewed_keys(
-                        plan.generations,
+                        plan.checked_generations,
                         project_root=plan.run_root.parents[1],
                         operation="resume jobs",
                     )
@@ -3621,18 +3683,14 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
         load_run_recipe_configs(RunPaths.for_root(run_root), allow_retired_api_formats=True),
         timeout_seconds,
     )
-    frozen_rows = _frozen_rows_by_recipe(run_root)
+    covered = _covered_rows(run_root, receipt)
+    configs = {name: config for name, config in configs.items() if name in covered}
     snapshot = RunStorage(run_root).snapshot()
     # Only the resume that submitted the batch sent its rows as one.
-    submitted = any(
-        event.event == "batch_state_changed"
-        and event.data.get("state") == "submitting"
-        and event.recorded_at >= receipt["approved_at"]
-        for event in snapshot.events
-    )
+    submitted = _submitted_under(snapshot, receipt)
     previews = {
         name: frozen_recipe_request_preview(
-            run_root, config, rows=frozen_rows.get(name, []), batch=submitted
+            run_root, config, rows=covered[name], batch=submitted
         )
         for name, config in configs.items()
     }
@@ -3679,7 +3737,8 @@ def _replayed_start_plan(request: StartRunRequest, receipt: dict[str, Any]) -> P
         RunPaths.for_root(root), allow_retired_api_formats=True
     )
     default = configs[manifest.recipe_name]
-    frozen_rows = _frozen_rows_by_recipe(root)
+    covered = _covered_rows(root, receipt)
+    configs = {name: config for name, config in configs.items() if name in covered}
     return ProductionRunPlan(
         project_root=root.parents[1],
         project_name=root.parents[1].name,
@@ -3712,7 +3771,7 @@ def _replayed_start_plan(request: StartRunRequest, receipt: dict[str, Any]) -> P
                 selected_fields=_frozen_prompt_fields(root, config),
                 prompt_roles=_frozen_prompt_roles(root, config),
                 **frozen_recipe_request_preview(
-                    root, config, rows=frozen_rows.get(name, []),
+                    root, config, rows=covered[name],
                     batch=manifest.execution_mode == "batch",
                 ),
             )
@@ -3736,7 +3795,7 @@ def _replayed_one_shot_plan(request: OneShotRunRequest, receipt: dict[str, Any])
     config = load_run_recipe_configs(
         RunPaths.for_root(root), allow_retired_api_formats=True
     )[manifest.recipe_name]
-    frozen_rows = _frozen_rows_by_recipe(root)
+    covered = _covered_rows(root, receipt)
     prompt = config.prompt
     prompt_names = (
         [prompt.system_prompt_file, prompt.user_suffix_file]
@@ -3773,7 +3832,7 @@ def _replayed_one_shot_plan(request: OneShotRunRequest, receipt: dict[str, Any])
         attachment_path_fields=list(config.input.attachment_path_fields),
         provider_options_field=config.input.provider_options_field,
         **frozen_recipe_request_preview(
-            root, config, rows=frozen_rows.get(manifest.recipe_name, []),
+            root, config, rows=covered.get(manifest.recipe_name, []),
             batch=manifest.execution_mode == "batch",
         ),
         credential_checked=False,
