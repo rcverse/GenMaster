@@ -178,8 +178,8 @@ change the export.
   column. Name the columns to keep with `--source-column` or `--generated-column`. To keep both,
   rename the property in the schema and start a new run.
 - **A Gemini batch still holds the rows.** [Collect it](batch.md) first.
-- **The run is a sample run.** Sample runs cannot be exported. Use the
-  [comparison workbook](compare.md).
+- **The run is a sample run.** Sample runs cannot be exported. Read the responses with
+  `run inspect --answers`, or in the [comparison workbook](compare.md) if you compared recipes.
 - **`Local mutation lock is already in use`.** The run is still sending. Wait for it to finish.
 
 Every option is under [`run export`](../commands/run.md#genmaster-run-export).

@@ -39,7 +39,9 @@ class RunTypeMismatchError(RunResolutionError):
         self.run_type = run_type
         super().__init__(
             f"Run '{run_name}' is a {run_type} run. Only run status and run inspect read sample "
-            "runs; to retry its rows, preview a new sample with sample run --dry-run."
+            "runs. Read its responses with run inspect --answers, or in the comparison workbook "
+            "if you compared recipes. To retry its rows, preview a new sample with sample run "
+            "--dry-run."
         )
 
 

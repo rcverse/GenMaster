@@ -138,7 +138,7 @@ message.
 | `No production runs exist yet.` | The project has no run. Sample runs do not count. | Preview one with `genmaster run start PROJECT --dry-run`. |
 | `Run label 'NAME' matches multiple production runs` | The command needs one run. | Give the full run name. |
 | `Multiple production runs exist` | The command needs one run. | Give the full run name. |
-| `is a sample run. Only run status and run inspect read sample runs` | Sample runs cannot be resumed, exported or changed. | Preview a new sample run. |
+| `is a sample run. Only run status and run inspect read sample runs` | Sample runs cannot be resumed, exported or changed. | Read the responses with `run inspect --answers`, or in the [comparison workbook](../how-to/compare.md#read-the-workbook). To send rows again, preview a new sample run. |
 | `Run resolution requires an interactive human terminal.` | `run resolve` asks questions. | Use `run inspect`, `run resume`, `run accept` and `run skip`. |
 | `Cannot select a request-failed attempt.` | There is no usable response to accept. | Resume or skip the row. |
 | `Cannot select a cancelled attempt` | There is no usable response to accept. | Resume or skip the row. |

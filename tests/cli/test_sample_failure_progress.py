@@ -106,6 +106,7 @@ def test_a_failed_sample_is_readable_by_status_and_inspect_and_names_the_resampl
         result = cli("run", *refused)
         assert result.exit_code == 1, (refused, result.stdout)
         message = json.loads(result.stdout.splitlines()[-1])["data"]["message"]
-        assert "is a sample run" in message, refused
+        assert message.startswith(f"Run '{run_name}' is a sample run. "), refused
+        assert "run inspect --answers" in message and "comparison workbook" in message, message
         assert "run status" in message and "run inspect" in message, message
         assert "sample run" in message and "--dry-run" in message, message
