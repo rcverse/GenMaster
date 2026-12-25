@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rcverse/GenMaster/main/docs/assets/banner-dark.png">
-  <img alt="GenMaster: batch LLM jobs without writing another script. A spreadsheet of study titles, with a decision and a reason added to each row." src="https://raw.githubusercontent.com/rcverse/GenMaster/main/docs/assets/banner-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rcverse/GenMaster/v0.3.0/docs/assets/banner-dark.png">
+  <img alt="GenMaster: batch LLM jobs without writing another script. A spreadsheet of study titles, with a decision and a reason added to each row." src="https://raw.githubusercontent.com/rcverse/GenMaster/v0.3.0/docs/assets/banner-light.png">
 </picture>
 
 # GenMaster

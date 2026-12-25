@@ -25,7 +25,6 @@ history (`git log --diff-filter=D --name-only -- docs/`).
 
 ## README and package page
 
-- **Pin the banner at the next release.** The README loads `docs/assets/banner-light.png` and
-  `banner-dark.png` from `main`, and so does the 0.3.0 README on PyPI. PyPI keeps each
-  release's README for good, so the release commit should point both addresses at its own tag.
-  `site/banner.py` draws them. The banner artwork belongs to the owner.
+- **A new banner needs a new address.** The README loads the banner from the `v0.3.0` tag, because PyPI
+  keeps each release's README for good. When the artwork changes, point both addresses in `README.md` at
+  a tag that holds the new files. `site/banner.py` draws them. The banner artwork belongs to the owner.
