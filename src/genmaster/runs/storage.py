@@ -9,6 +9,7 @@ import threading
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -261,11 +262,13 @@ class RunStorage:
         return result
 
     def _uncached_snapshot(self) -> RunSnapshot:
-        from genmaster.runs.state import fold_events
+        from genmaster.runs.state import fold_events, judge_saved_responses
 
         try:
             manifest, jobs, events, torn = self._records()
-            snapshot = fold_events(manifest, jobs, events)
+            snapshot = fold_events(
+                manifest, jobs, events, judge_saved=partial(judge_saved_responses, self)
+            )
             snapshot.torn_tail_bytes = len(torn)
             return snapshot
         except (KeyError, TypeError, AttributeError, OSError) as error:

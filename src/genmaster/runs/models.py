@@ -256,6 +256,19 @@ class AttemptEvidence:
     prepared_seq: int | None = None
     provider_key: str | None = None
 
+    @property
+    def has_unjudged_response(self) -> bool:
+        """A response was saved and its process ended before checking it.
+
+        A batch attempt is left out: collecting the batch again finishes it.
+        """
+        return (
+            self.raw_response is not None
+            and self.report is None
+            and self.recovery_report is None
+            and self.provider_key is None
+        )
+
     def projected_report(self) -> dict[str, Any]:
         report = self.report or self.recovery_report
         if report is None:

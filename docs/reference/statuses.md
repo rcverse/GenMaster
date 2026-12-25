@@ -33,7 +33,8 @@ already has a chosen response. To send it, see [Run the rest](../how-to/run.md).
 
 A command that is still running has sent the row and is waiting for the response. The provider may
 charge for it. Leave it until that command ends. Meanwhile `run status` shows the run as `running`.
-If the command is killed, the row becomes `failed_request` and is possibly billed.
+If the command is killed before the response is saved, the row becomes `failed_request` and is possibly
+billed.
 
 ### `completed`
 

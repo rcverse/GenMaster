@@ -146,9 +146,11 @@ export` is ready to hand back.
   `run apply --id ID` without `--yes`. It reports what that plan created and never spends.
   A refusal for want of `--yes` means the preview was never applied and nothing was sent, so ask the
   user before you apply it.
-- **A process killed mid-run:** a row with a durable dispatch and no terminal report projects
-  as `failed_request` with uncertain delivery evidence; an attempt with no dispatch remains
-  `pending`. Check `run status`, inspect the attempt, then preview an `unfinished` resume.
+- **A process killed mid-run:** a row whose response was saved is checked from it and needs no new
+  request: it reads `completed`, or `failed_validation` with the reason. A row that was sent and has no
+  saved response projects as `failed_request` with uncertain delivery evidence; an attempt with no
+  dispatch remains `pending`. Check `run status`, inspect the attempt, then preview an `unfinished`
+  resume.
 - **An unused preview** can still be applied after approval; GenMaster rechecks it first. An
   applied one only recovers.
 - **A missing run or plan:** GenMaster refuses to replace it. Inspect what survives, tell the

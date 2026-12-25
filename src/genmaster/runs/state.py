@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, cast
+from collections.abc import Callable
+from typing import Any, cast
 
 from genmaster.io import read_yaml_file
 from genmaster.project.models import RecipeConfig
+from genmaster.providers.models import OutcomeKind, ProviderOutcome
 from genmaster.runs.locking import is_sending_elsewhere, run_liveness
 from genmaster.runs.models import (
     AttemptEvidence,
@@ -16,7 +18,9 @@ from genmaster.runs.models import (
     RunManifest,
     RunSnapshot,
 )
+from genmaster.runs.outcomes import attempt_outcome, judge_response
 from genmaster.runs.storage import RunPaths, RunStorage
+from genmaster.schema import load_json_schema
 from genmaster.types import JobStatus
 
 _ATTEMPT_REPORT_STAGES = {"cancelled", "dispatch", "request", "validation"}
@@ -41,19 +45,27 @@ def load_run_recipe_configs(
 
     store = RunStorage(paths.root)
     run = store.snapshot().run
-    configs: dict[str, RecipeConfig] = {}
-    for name in run.recipe_names or [run.recipe_name]:
-        payload = read_yaml_file(store.recipe_config_file(name))
-        if allow_retired_api_formats:
-            from genmaster.providers.registry import RETIRED_API_FORMATS
+    return {
+        name: _load_recipe_config(
+            store, name, allow_retired_api_formats=allow_retired_api_formats
+        )
+        for name in run.recipe_names or [run.recipe_name]
+    }
 
-            generation = payload.get("generation")
-            if isinstance(generation, dict):
-                retired = generation.get("api_format")
-                if retired in RETIRED_API_FORMATS:
-                    generation["api_format"] = RETIRED_API_FORMATS[retired]
-        configs[name] = RecipeConfig.model_validate(payload)
-    return configs
+
+def _load_recipe_config(
+    store: RunStorage, name: str, *, allow_retired_api_formats: bool
+) -> RecipeConfig:
+    payload = read_yaml_file(store.recipe_config_file(name))
+    if allow_retired_api_formats:
+        from genmaster.providers.registry import RETIRED_API_FORMATS
+
+        generation = payload.get("generation")
+        if isinstance(generation, dict):
+            retired = generation.get("api_format")
+            if retired in RETIRED_API_FORMATS:
+                generation["api_format"] = RETIRED_API_FORMATS[retired]
+    return RecipeConfig.model_validate(payload)
 
 
 def is_job_accepted_for_downstream_use(
@@ -72,7 +84,7 @@ def selected_attempt_outcome(paths: RunPaths, manifest: JobManifest) -> str | No
 
 def load_attempt_outcome(paths: RunPaths, job_id: str, attempt_id: str) -> str:
     evidence = RunStorage(paths.root).snapshot().attempts.get((job_id, attempt_id))
-    return _attempt_outcome(evidence.projected_report()) if evidence else "unknown"
+    return attempt_outcome(evidence.projected_report()) if evidence else "unknown"
 
 
 def load_attempt_report(paths: RunPaths, job_id: str, attempt_id: str) -> dict[str, Any]:
@@ -116,32 +128,67 @@ def jobs_as_of_now(paths: RunPaths) -> list[JobManifest]:
     ]
 
 
+def judge_saved_responses(
+    store: RunStorage, fingerprint: str | None, waiting: list[tuple[AttemptEvidence, str]]
+) -> None:
+    """Check responses whose process died first, as that process would have.
+
+    Each attempt comes with its recipe's name. Only the files the run froze can judge a
+    response: when they changed or cannot be read, the attempt stays open and uncertain.
+    """
+    from genmaster.runs.service import fingerprint_intent
+
+    try:
+        if fingerprint is not None and fingerprint != fingerprint_intent(
+            store.frozen_fingerprint_payload()
+        ):
+            return
+        for evidence, recipe_name in waiting:
+            config = _load_recipe_config(store, recipe_name, allow_retired_api_formats=True)
+            settings = config.schema_config
+            schema = (
+                load_json_schema(
+                    store.recipe_asset_dir(recipe_name, "schema") / settings.schema_file
+                )
+                if settings.structured_output and settings.schema_file
+                else None
+            )
+            saved = evidence.provider_outcome
+            assert evidence.raw_response is not None
+            verdict = judge_response(
+                evidence.raw_response,
+                ProviderOutcome(**{**saved, "kind": OutcomeKind(saved["kind"])})
+                if saved
+                else None,
+                config=config,
+                schema=schema,
+            )
+            evidence.recovery_report = verdict["report"]
+            evidence.parsed_output = verdict.get("parsed_output")
+            evidence.extraction = verdict.get("extraction")
+    except (OSError, ValueError):
+        return
+
+
 def recover_incomplete_attempts(paths: RunPaths, *, write: bool = True) -> list[JobManifest]:
     store = RunStorage(paths.root)
     snapshot = store.snapshot()
     if not write:
         return snapshot.jobs
     for evidence in snapshot.attempts.values():
-        if evidence.report is None:
+        if evidence.report is None and not evidence.has_unjudged_response:
+            data: dict[str, Any] = {"report": evidence.projected_report()}
+            if evidence.parsed_output is not None:
+                data["parsed_output"] = evidence.parsed_output
+            if evidence.extraction is not None:
+                data["extraction"] = evidence.extraction
             store.append(
                 "recovered",
                 job_id=evidence.job_id,
                 attempt_id=evidence.attempt_id,
-                data={"report": evidence.projected_report()},
+                data=data,
             )
     return store.snapshot().jobs
-
-
-def _attempt_outcome(
-    report: dict[str, Any],
-) -> Literal["completed", "cancelled", "failed_validation", "failed_request"]:
-    if report["ok"] is True:
-        return "completed"
-    if report["stage"] == "cancelled":
-        return "cancelled"
-    if report["stage"] == "validation":
-        return "failed_validation"
-    return "failed_request"
 
 
 def is_job_exportable(
@@ -178,8 +225,13 @@ def fold_events(
     raw_run: dict[str, Any],
     raw_jobs: list[dict[str, Any]],
     events: list[RunEvent],
+    *,
+    judge_saved: Callable[[str | None, list[tuple[AttemptEvidence, str]]], None] | None = None,
 ) -> RunSnapshot:
-    """Project one complete new-format log prefix without mutating evidence."""
+    """Project one complete new-format log prefix without mutating evidence.
+
+    ``judge_saved`` checks the responses that no process lived to check.
+    """
     run_values = dict(raw_run)
     jobs: dict[str, JobManifest] = {}
     for raw in raw_jobs:
@@ -203,7 +255,7 @@ def fold_events(
             raise ValueError("Terminal evidence requires a boolean ok value.")
         if not report["ok"] and report.get("stage") not in _ATTEMPT_REPORT_STAGES:
             raise ValueError("Terminal evidence requires a recognized stage.")
-        outcome = _attempt_outcome(report)
+        outcome = attempt_outcome(report)
         error = report.get("error")
         if outcome != "cancelled":
             error = error or job.last_error
@@ -276,14 +328,13 @@ def fold_events(
                 else:
                     evidence.report = report
                 evidence.parsed_output = data.get("parsed_output")
-                if event.event == "finished":
-                    evidence.extraction = data.get("extraction")
+                evidence.extraction = data.get("extraction")
                 apply_report(job, evidence, report)
         elif event.event == "accepted":
             evidence = attempts.get(identity)
             if job is None or evidence is None or evidence.report is None:
                 raise ValueError("Acceptance needs an existing terminal attempt.")
-            outcome = _attempt_outcome(evidence.report)
+            outcome = attempt_outcome(evidence.report)
             if outcome not in {"completed", "failed_validation"}:
                 raise ValueError("Attempt is not eligible for acceptance.")
             reason = data.get("reason")
@@ -296,7 +347,7 @@ def fold_events(
                 apply_terminal_job_outcome(
                     job,
                     attempt_id=last.attempt_id,
-                    outcome=_attempt_outcome(report),
+                    outcome=attempt_outcome(report),
                     error=report.get("error"),
                 )
             job.selected_attempt = evidence.attempt_id
@@ -385,7 +436,14 @@ def fold_events(
                 batch_values.update(cleanup_attempted=True, cleanup_error=data.get("error"))
             batch_values["updated_at"] = data.get("updated_at", event.recorded_at)
 
-    # Project unfinished attempts without inventing terminal reports or writing recovery.
+    waiting = [
+        (evidence, jobs[evidence.job_id].recipe_name or run_values["recipe_name"])
+        for evidence in attempts.values()
+        if evidence.has_unjudged_response
+    ]
+    if waiting and judge_saved is not None:
+        judge_saved(run_values.get("execution_fingerprint"), waiting)
+    # Project unfinished attempts without writing recovery.
     for evidence in attempts.values():
         job = jobs[evidence.job_id]
         if evidence.report is None and job.status != "skipped":

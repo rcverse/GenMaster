@@ -572,7 +572,7 @@ def test_compare_sample_runs_shows_skipped_placeholder_even_when_selected_attemp
     assert comparison.cell(2, 4).value == "[SKIPPED]"
 
 
-def test_compare_sample_runs_hides_output_when_terminal_event_is_missing(
+def test_compare_sample_runs_shows_a_response_saved_before_a_crash(
     tmp_path: Path,
 ) -> None:
     from genmaster.runs.compare import compare_sample_runs
@@ -611,4 +611,4 @@ def test_compare_sample_runs_hides_output_when_terminal_event_is_missing(
     workbook = load_workbook(compare_root / "comparison.xlsx")
     comparison = workbook["Comparison"]
 
-    assert comparison.cell(2, 4).value == "[FAILED_REQUEST]"
+    assert comparison.cell(2, 4).value == "B1"

@@ -137,9 +137,9 @@ def resolve_run_log_path(run_root: Path) -> Path:
 
 
 def _modern_outcome(report):
-    from genmaster.runs.state import _attempt_outcome
+    from genmaster.runs.outcomes import attempt_outcome
 
-    return _attempt_outcome(report)
+    return attempt_outcome(report)
 
 
 _MISSING = object()

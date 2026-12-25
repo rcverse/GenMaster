@@ -169,7 +169,7 @@ def test_subprocess_death_during_provider_call_recovers_as_dispatch_unknown(
     assert RunStorage(run_root).snapshot().jobs[0].latest_attempt == "attempt_002"
 
 
-def test_subprocess_death_after_response_preserves_raw_evidence_and_fails_closed(
+def test_subprocess_death_after_response_finishes_it_from_the_evidence(
     tmp_path: Path,
 ) -> None:
     from genmaster.runs.state import recover_incomplete_attempts
@@ -205,8 +205,9 @@ def test_subprocess_death_after_response_preserves_raw_evidence_and_fails_closed
     recover_incomplete_attempts(RunPaths.for_root(run_root))
     evidence = RunStorage(run_root).snapshot().attempts[("0001", "attempt_001")]
     assert evidence.raw_response == "durable answer"
-    assert evidence.projected_report()["stage"] == "dispatch"
-    assert RunStorage(run_root).snapshot().jobs[0].status == "failed_request"
+    assert evidence.report is not None
+    assert evidence.report["ok"] is True
+    assert RunStorage(run_root).snapshot().jobs[0].selected_attempt == "attempt_001"
 
 
 @pytest.mark.parametrize(

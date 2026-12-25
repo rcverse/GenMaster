@@ -126,14 +126,16 @@ def test_torn_dispatch_leaves_the_job_unsent_and_resumable(tmp_path: Path) -> No
     assert RunStorage(case).snapshot().run.job_counts == {"completed": 2}
 
 
-@pytest.mark.parametrize("event", ["response_received", "finished"])
-def test_torn_terminal_evidence_after_dispatch_stays_uncertain(
-    tmp_path: Path, event: str
+@pytest.mark.parametrize(
+    ("event", "status"), [("response_received", "failed_request"), ("finished", "completed")]
+)
+def test_torn_evidence_after_dispatch_is_uncertain_unless_the_response_was_saved(
+    tmp_path: Path, event: str, status: str
 ) -> None:
     case = _cut_before(_sync_run(tmp_path), tmp_path, "case", event, "0001")
     with run_mutation_lock(case):
         pass
-    assert RunStorage(case).snapshot().jobs[0].status == "failed_request"
+    assert RunStorage(case).snapshot().jobs[0].status == status
 
 
 def test_read_only_projection_and_resume_intent_match_after_repair(tmp_path: Path) -> None:
@@ -178,7 +180,7 @@ def test_export_repairs_then_exports(tmp_path: Path) -> None:
     from genmaster.errors import PartialExportRequiredError
     from genmaster.runs.export import write_export
 
-    case = _cut_before(_sync_run(tmp_path), tmp_path, "case", "finished", "0002")
+    case = _cut_before(_sync_run(tmp_path), tmp_path, "case", "response_received", "0002")
 
     with pytest.raises(PartialExportRequiredError, match="partial"):
         write_export(case).path

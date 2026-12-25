@@ -20,7 +20,6 @@ from genmaster.errors import (
     ProviderTransientError,
     ProviderUploadError,
     RowOptionsError,
-    RuntimeOutputValidationError,
 )
 from genmaster.io import utc_now
 from genmaster.logs import bind_logger
@@ -28,7 +27,6 @@ from genmaster.operational import OperationalError, operational_error
 from genmaster.project.models import RecipeConfig
 from genmaster.providers.errors import redact_sensitive_text
 from genmaster.providers.models import (
-    OutcomeKind,
     PreparedRequest,
     ProviderConnector,
     ProviderOutcome,
@@ -37,6 +35,7 @@ from genmaster.providers.models import (
 from genmaster.providers.registry import prepare_request
 from genmaster.runs.locking import run_mutation_lock
 from genmaster.runs.models import AttemptEvidence, JobManifest, RunManifest
+from genmaster.runs.outcomes import attempt_outcome, judge_response
 from genmaster.runs.requests import (
     RunRequestContext,
     build_provider_request,
@@ -70,9 +69,6 @@ from genmaster.runs.storage import (
     run_source_headers,
     snapshot_read_operation,
     write_run_record,
-)
-from genmaster.schema import (
-    validate_runtime_output,
 )
 from genmaster.types import ResumeScope
 
@@ -1168,10 +1164,11 @@ def _run_single_job(
         # An interrupt past the dispatch marker is the operator-driven version
         # of a crash during the call: delivery cannot be disproven, so the
         # attempt fails closed instead of returning to pending.
-        dispatched = bool(
-            RunStorage(paths.root).snapshot().attempts[manifest.job_id, attempt_id].dispatches
-        )
-        if dispatched:
+        evidence = RunStorage(paths.root).snapshot().attempts[manifest.job_id, attempt_id]
+        if evidence.raw_response is not None:
+            # The response is saved, so the next command checks it and closes the attempt.
+            pass
+        elif evidence.dispatches:
             finalize_uncertain_attempt(
                 paths,
                 manifest,
@@ -1528,58 +1525,16 @@ def finalize_attempt(
         or prior_evidence.provider_report != provider_report
     ):
         raise ValueError("Collection response differs from the immutable received evidence.")
-    if provider_outcome is not None:
-        outcome_failure = _provider_outcome_failure(
-            provider_outcome, raw_response, structured_output=config.schema_config.structured_output
-        )
-        if outcome_failure is not None:
-            stage, status, message, retryable = outcome_failure
-            _write_failure_attempt(
-                paths,
-                manifest,
-                attempt_id=attempt_id,
-                next_version=next_version,
-                stage=stage,
-                error_message=message,
-                status=status,
-                retryable=retryable,
-            )
-            return status
-    try:
-        validated = validate_runtime_output(
-            raw_response=raw_response,
-            structured_output=config.schema_config.structured_output,
-            schema=schema,
-        )
-    except RuntimeOutputValidationError as error:
-        _write_failure_attempt(
-            paths,
-            manifest,
-            attempt_id=attempt_id,
-            next_version=next_version,
-            stage="validation",
-            error_message=str(error),
-            status="failed_validation",
-            extraction=error.extraction,
-        )
-        return "failed_validation"
-
-    report = {"ok": True, "structured_output": config.schema_config.structured_output}
-    data = {
-        "report": report,
-        "parsed_output": validated.output if isinstance(validated.output, dict) else None,
-    }
-    if validated.extraction is not None:
-        data["extraction"] = validated.extraction
-    RunStorage(paths.root).append(
-        "finished",
-        job_id=manifest.job_id,
-        attempt_id=attempt_id,
-        data=data,
+    verdict = judge_response(
+        raw_response, provider_outcome, config=config, schema=schema
     )
-    apply_terminal_job_outcome(manifest, attempt_id=attempt_id, outcome="completed")
+    store.append("finished", job_id=manifest.job_id, attempt_id=attempt_id, data=verdict)
+    outcome = attempt_outcome(verdict["report"])
+    apply_terminal_job_outcome(
+        manifest, attempt_id=attempt_id, outcome=outcome, error=verdict["report"].get("error")
+    )
     manifest.available_versions = next_version
-    return "completed"
+    return outcome
 
 
 def finalize_uncertain_attempt(
@@ -1607,83 +1562,6 @@ def finalize_uncertain_attempt(
     return "failed_request"
 
 
-def _provider_outcome_failure(
-    provider_outcome: ProviderOutcome,
-    raw_text: str,
-    *,
-    structured_output: bool,
-) -> tuple[str, str, str, bool | None] | None:
-    """Map a non-ordinary provider outcome to (stage, status, message, retryable).
-
-    None means an ordinary completion with usable text, which flows through
-    local output validation as before. The classification looks only at the
-    provider's own metadata and never lets answer text — not even a valid JSON
-    fragment — override an incomplete or refused outcome.
-    """
-
-    description = _describe_outcome(provider_outcome)
-    if provider_outcome.kind is OutcomeKind.UNSUPPORTED:
-        return (
-            "request",
-            "failed_request",
-            f"Provider returned an unsupported result mode ({description}); GenMaster "
-            "consumes one completed text response per row and cannot execute tool calls or "
-            "non-text results.",
-            False,
-        )
-    if not raw_text.strip():
-        return (
-            "request",
-            "failed_request",
-            f"Provider response contained no usable text ({description}).",
-            False,
-        )
-    structured_remedy = (
-        " Resume the job with `genmaster run resume`, skip it with `genmaster run skip`, "
-        "or correct the recipe and create a new run. "
-        "Structured output requires a validated export payload."
-    )
-    if provider_outcome.kind is OutcomeKind.INCOMPLETE:
-        return (
-            "validation",
-            "failed_validation",
-            f"Provider reported an incomplete response ({description}). The partial text is "
-            "kept as evidence and is not exported."
-            + (
-                structured_remedy
-                if structured_output
-                else " Accept it with `genmaster run accept` and a reason, or resume the job."
-            ),
-            None,
-        )
-    if provider_outcome.kind is OutcomeKind.REFUSED:
-        return (
-            "validation",
-            "failed_validation",
-            f"Provider refused the request ({description}). The response is kept as evidence "
-            "and is not exported."
-            + (
-                structured_remedy
-                if structured_output
-                else " Accept it with `genmaster run accept` and a reason only if "
-                "the refusal is the response you want."
-            ),
-            None,
-        )
-    return None
-
-
-def _describe_outcome(provider_outcome: ProviderOutcome) -> str:
-    parts = []
-    if provider_outcome.status:
-        parts.append(f"status: {provider_outcome.status}")
-    if provider_outcome.detail:
-        parts.append(f"detail: {provider_outcome.detail}")
-    if provider_outcome.response_id:
-        parts.append(f"response id: {provider_outcome.response_id}")
-    return ", ".join(parts) or "no provider outcome details"
-
-
 def _write_failure_attempt(
     paths: RunPaths,
     manifest: JobManifest,
@@ -1695,7 +1573,6 @@ def _write_failure_attempt(
     status: str,
     retryable: bool | None = None,
     operational_error: OperationalError | None = None,
-    extraction: dict[str, Any] | None = None,
 ) -> None:
     report = {"ok": False, "stage": stage, "error": error_message}
     if retryable is not None:
@@ -1704,11 +1581,8 @@ def _write_failure_attempt(
         from dataclasses import asdict
 
         report["operational_error"] = asdict(operational_error)
-    data = {"report": report}
-    if extraction is not None:
-        data["extraction"] = extraction
     RunStorage(paths.root).append(
-        "finished", job_id=manifest.job_id, attempt_id=attempt_id, data=data
+        "finished", job_id=manifest.job_id, attempt_id=attempt_id, data={"report": report}
     )
     apply_terminal_job_outcome(manifest, attempt_id=attempt_id, outcome=status, error=error_message)
     manifest.available_versions = next_version
