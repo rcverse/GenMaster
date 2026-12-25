@@ -22,4 +22,5 @@ appearing twice gets a real fix. This file is public.
   read before anything was claimed; `gh pr checks` needs its own exit status.
 - 2026-12-25 · Four known faults outside D-002's brief were listed for later, and a new delta was proposed
   for them, without asking the owner whether to fold them in. The harness has no step that asks. The owner
-  had to ask why. At acceptance, give each open finding a recommendation: fold or park.
+  had to ask why. At acceptance, give each open finding a recommendation: fold or park. Answered by harness
+  6.1: a fault joins the open delta, and the owner rules at acceptance on any that is left out.

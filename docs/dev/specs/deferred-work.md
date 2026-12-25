@@ -4,6 +4,13 @@ Status: living backlog. Each entry names its source; retired sources are in the 
 archive repository (`fb83c16:<path>`). Nothing here is scheduled; each item needs its own
 approval before work starts.
 
+## Due when D-002 merges
+
+**The owner rules on the known faults.** They asked for this on 2026-12-25. Read every file in this folder
+and list only the faults: what GenMaster gets wrong today, not new features, open questions or checks that
+were never run. Confirm that each still happens. For each, say what goes wrong for a user and recommend to
+fix it or let it wait. Record each ruling with its entry, then remove this one.
+
 ## Deferred engineering
 
 **F11 — module decomposition of `app/runs.py`** (from the 2026-10-11 maintainability and

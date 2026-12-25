@@ -12,3 +12,4 @@ D-002-review-corrections · opened 2026-12-25
 - 2026-12-25 · fold requested: a response saved just before a crash that cannot be used; a refused batch's upload left until collection; a long sheet name that is over Excel's limit; guided setup that needs a text column
 - 2026-12-25 · ruled: should these four be a delta of their own — "fold the repairs" → T13 to T16 · marking skipped rows inside an exported file: dropped as a new feature, since the export's result already counts them
 - 2026-12-25 · amendment: "It does not touch … what `run inspect` returns" → the same, with one exception: a response recovered after a crash shows as usable · and "What you will get" gains the four repairs
+- 2026-12-25 · ruled: what happens to the known faults in `docs/dev/specs/` — once this delta has merged, list only the faults, each with a recommendation to fix or let wait, and the owner rules on them → `docs/dev/specs/deferred-work.md`, "Due when D-002 merges"
