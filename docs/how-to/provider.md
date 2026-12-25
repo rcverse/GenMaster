@@ -107,10 +107,12 @@ your key and data would travel unencrypted anywhere else.
 
 GenMaster's settings do not control the model directly. Each one becomes a named field in the
 request, and your provider decides what that field does. The preview lists the fields on its
-`Request` line. This is the recipe `other` after `--max-output-tokens 500`, recorded against a local
-stand-in:
+`Request` line. Here a limit is saved in the recipe `other`, and then previewed. Recorded against a
+local stand-in:
 
 ```console
+$ genmaster recipe update review other --max-output-tokens 500
+[...]
 $ genmaster run start review --recipe other --limit 3 --dry-run
 [...]
   To        openai-chat · stub-model · http://127.0.0.1:8870/v1

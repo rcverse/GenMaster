@@ -1,7 +1,7 @@
 # D-002 — before and after
 
-The same runs by the program before this work (`300e337`, 0.4.0) and after it (`c2ef1d0`), on a local
-stand-in with a dummy key. Nothing was sent to a provider.
+The same runs by the program before this work (`300e337`, 0.4.0) and after it (branch `D-002`), on a
+local stand-in with a dummy key. Nothing was sent to a provider.
 
 ## The next step GenMaster names
 
@@ -11,10 +11,13 @@ stand-in with a dummy key. Nothing was sent to a provider.
 | The same run, after you accept the failed response | `incomplete`, next action `resolve` | `incomplete`, next action `resume` |
 | Every row skipped | `complete`, next action `resolve` | `complete`, next action `–` |
 | A Gemini batch that Google refused, two rows unsent | "Review the failed rows": `run resolve …` | "Preview the rows not yet sent": `run resume … --dry-run` |
-| A Gemini batch that expired, two rows unsent | next action `resolve` | next action `resume` |
+| A Gemini batch that expired, two rows pending | next action `resolve` | next action `resume`; "Preview the rows still pending" |
+| `run resolve` while another command is sending a row | `needs_resolution`, `resolve`, the row listed as a failure | `running`, `wait`; it says that the run is being sent, and stops |
+| A batch from a pre-release version, never confirmed | next action `resolve` | next action `batch-collect`, which says what to check |
+| Skipping the last row, which has a response | "Next steps": bring it back | "Undo": bring it back |
 
-`run status`, `run list` and `run resolve` name the same action, and `next_action` in JSONL is null where
-the screen shows `–`.
+`run status`, `run list` and `run resolve` name the same action, because `run resolve` takes it from the
+same place. `next_action` in JSONL is null where the screen shows `–`.
 
 ## Exporting a sample run
 
@@ -29,7 +32,8 @@ After:
 > responses with run inspect --answers, or in the comparison workbook if you compared recipes. To retry
 > its rows, preview a new sample with sample run --dry-run.
 
-A sample run of one recipe makes no workbook, so the message says when there is one.
+A sample run of one recipe makes no workbook, so the message says when there is one. The same message
+appears for `run resume`, `run skip` and `run accept`, which also refuse a sample run.
 
 ## Help for `--extra-body`
 
@@ -51,13 +55,25 @@ duplicate top-level keys refuse." `recipe update` keeps the rest.
 | A batch sends the thinking level in capitals and the schema under `generation_config` (`reference/settings.md`) | The batch input held `"thinking_level":"LOW"` and `generation_config.response_format.text` |
 | The fields of `run inspect --answers`, `run batch-collect` and `run inspect` (`reference/output.md`) | Each named field was in the output at that place |
 | Updating one saved copy of the skill leaves it one copy (the skill) | The reported command replaced the copy in `~/.claude/skills`. Plain `genmaster skill --force --yes` added `~/.agents/skills` and made the first a link |
-| `Permission required` after lost output means nothing was sent (the skill) | On a preview never applied: that message and no request. On an applied one: its run, and no request |
+| A refusal for want of `--yes`, after lost output, means nothing was sent (the skill) | A preview never applied: "Permission required. Re-run with --yes." and no request. One that gives up a batch: "Applying batch abandonment requires --yes". An applied one: its run, and no request |
 | A sample run's entry has counts, and no state or next action (the skill) | It held `job_counts`, and neither of the others |
-| Uploaded files stay at Google for 48 hours at most (`data-and-cost.md`, `how-to/batch.md`) | Google's Files page, read 2026-12-25: "Files are automatically deleted after 48 hours." Not tried live |
+| Batch uploads are deleted when `run batch-collect` finds the batch has ended or was refused (`data-and-cost.md`, `how-to/batch.md`, the skill) | Refused, expired and finished batches: no deletion before `run batch-collect`, one after |
+| Google deletes whatever is left after 48 hours (the same pages) | Google's Files page, read 2026-12-25: "Files are automatically deleted after 48 hours." Not tried live |
+| A collection that stops partway keeps the rows it saved, and collecting again saves the rest (`how-to/batch.md`) | With a full disk imitated at the second row: `collection_failed`, 2 completed and 1 pending; then 3 completed |
+| A `preparing` or `prepared` batch is continued with `run resume` (`how-to/batch.md`) | Both states, interrupted and continued, in `tests/e2e/test_gemini_wire.py` |
+| Rows of a batch are pending until collected (`how-to/failures.md`, the glossary) | `run status` after submission: every row `pending` |
+| Formula-like cells can be headings, your cells or the model's responses (the skill) | A CSV with the heading `+note`, the cell `=1+1` and the response `=SUM(A1)`: counted 3, written unchanged |
+| `{column}` works only in a customised prompt (the skill) | In default mode the request held `Judge {title}.` as typed |
+| `project update --clear-recipe-field` stops choosing by row (`how-to/per-row.md`) | `Recipe column  –` |
+| `--force` also allows removing a skill copy that differs (`how-to/scripts.md`) | Without it, exit 1 and the copy stays; with it, removed |
+| A sheet's name is cut to 31 characters, with a number for a second one (`commands/sample.md`) | Two names alike for 31 characters: sheet names of 31 and 32 |
+| A limit saved in a recipe shows on the preview's `Request` line (`how-to/provider.md`) | `Request   max_tokens=500`; recorded |
 
 Read in the code that owns it, and not run: the two readings of an attached file (`concepts.md`), the
-`prewarm` rule (`settings.md`), the 31-character sheet name (`commands/sample.md`), the two old event
-names (`reference/files.md`), and when setup asks about strict (`commands/workspace.md`).
+`prewarm` rule (`settings.md`), how the message about older runs begins (`commands/run.md`), the two old
+event names (`reference/files.md`), when setup asks about strict (`commands/workspace.md`), and which
+folder setup uses (`install.md`). Checked by reading alone: what `llms.txt` says is on the website, the
+README's table against its data file, and the inputs in `PRODUCT.md`.
 
 ## The home page
 

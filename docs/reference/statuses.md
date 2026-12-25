@@ -114,7 +114,7 @@ export them. A resume is refused too, except to continue a `preparing` or `prepa
 | `submitted` | Google has the batch. | `batch-collect` |
 | `submission_unknown` | No clear response to the submission. Google may hold the work. | `batch-collect` |
 | `collecting` | The results are being saved. | `batch-collect` |
-| `collection_failed` | The batch finished, but no responses were saved. | `batch-collect` |
+| `collection_failed` | The batch finished, but its responses could not all be saved. | `batch-collect` |
 | `collected` | The responses are saved. The run then shows its run state. | follows the rows |
 | `submission_failed` | No batch was accepted. | follows the rows |
 | `failed` | The batch ended without results. | follows the rows |

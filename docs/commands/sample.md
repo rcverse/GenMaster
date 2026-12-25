@@ -198,7 +198,7 @@ workbooks are kept.
 | Sheet | Contents |
 |---|---|
 | `Comparison` | Every column of your data as `source:COLUMN`, then each recipe's response as `RECIPE:COLUMN`. |
-| One sheet for each run | The same columns for one recipe. The sheet has the recipe's name, cut to 31 characters. |
+| One sheet for each run | The same columns for one recipe. The sheet has the recipe's name, cut to 31 characters. A number is added when two would be the same. |
 
 Name at least two runs, in full. They must come from the same project and the same sample set.
 

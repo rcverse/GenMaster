@@ -18,8 +18,9 @@ The preview lists the columns, the service and the settings. To see the finished
 row as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request).
 
 With the `gemini` format, attached files are uploaded to Google's Files API before the request, and
-so is the input of a [Gemini batch](how-to/batch.md). GenMaster asks Google to delete them when the
-request or the batch ends. If that fails, Google deletes them after 48 hours, as its [Files
+so is the input of a [Gemini batch](how-to/batch.md). GenMaster asks Google to delete them after the
+request. For a batch it asks when `run batch-collect` finds that the batch has ended or was refused.
+Google deletes whatever is left after 48 hours, as its [Files
 page](https://aistudio.google.com/docs/files) says. The two OpenAI formats send files inside the
 request. In every case, the provider's own terms decide what it keeps.
 

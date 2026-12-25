@@ -95,6 +95,9 @@ Moved from D-002, because the same text or behaviour changes here:
 
 - `references/send.md`: split the 470-word paragraph under "Show every preview as the Send card", with no
   rule changed, and say that with no system prompt the schema becomes the system prompt.
+- After a Gemini batch that failed, expired or was cancelled, `run inspect --answers` says that its rows
+  "have not been sent yet", though Google received them, and a resume preview counts 0 of them as possibly
+  billed. The screens and the Send card's possible charges should say that the batch may have been charged.
 - The home page's opening text and `README.md`, once the preview is always right: you see what will be sent
   before you pay.
 - The step pages have no option tables (`AGENTS.md`), yet `how-to/try.md` explains each preview line in a

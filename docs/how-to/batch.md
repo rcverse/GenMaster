@@ -172,9 +172,10 @@ than one batch with that name, it cannot choose and abandoning is refused.
 
 ### Collection failed
 
-`collection_failed` means the batch finished, but GenMaster rejected the result file as a
-whole and saved no responses. Run `batch-collect` again, which downloads the file again. `Note`
-gives the reason:
+`collection_failed` means the batch finished, but GenMaster could not save all its responses. Usually
+it rejected the result file as a whole and saved none. If it stopped partway, for example because the
+disk was full, the rows it saved show as `completed`. Run `batch-collect` again, which downloads the
+file again and saves the rest. `Note` gives the reason:
 
 ```console
 $ genmaster run batch-collect review v2-production-20261223-164513
@@ -195,8 +196,9 @@ resume, as under [Submission failed](#submission-failed), to send them as separa
 preview may say `Possibly billed 0` of your rows. That reflects GenMaster's records, not
 Google's bill, so check the console.
 
-GenMaster uploads the batch input and any attached files to the Gemini Files API, and tries to
-delete them when the batch ends. If that fails, Google deletes them after [48
+GenMaster uploads the batch input and any attached files to the Gemini Files API. `run batch-collect`
+asks Google to delete them once the batch has ended. That includes a batch that was refused, so run it
+once even when there is nothing to collect. Google deletes whatever is left after [48
 hours](../data-and-cost.md#what-leaves-your-computer). GenMaster does not delete Google's result
 file.
 
