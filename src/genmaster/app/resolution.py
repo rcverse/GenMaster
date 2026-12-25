@@ -14,6 +14,7 @@ from genmaster.runs.state import (
     is_job_exportable,
     job_output_config,
     job_recipe_name,
+    jobs_as_of_now,
     load_run_recipe_configs,
     selected_attempt_outcome,
 )
@@ -73,7 +74,7 @@ class RunResolutionView:
     skipped_jobs: int
     partial: bool
     run_state: str
-    next_action: str
+    next_action: str | None
     categories: list[ResolutionCategory]
     actions: list[str]
     skipped_reasons: list[str] = field(default_factory=list)
@@ -157,7 +158,7 @@ def _load_resolution(
     snapshot = RunStorage(run_root).snapshot()
     manifest = snapshot.run
     jobs = [] if provider_owned else sorted(
-        snapshot.jobs, key=lambda job: (job.source_row_index, job.job_id)
+        jobs_as_of_now(paths), key=lambda job: (job.source_row_index, job.job_id)
     )
     configs = load_run_recipe_configs(paths) if jobs else {}
     categorized_jobs = []
@@ -187,20 +188,11 @@ def _load_resolution(
         for category_id, label in _CATEGORY_LABELS.items()
         if any(category == category_id for _, category in categorized_jobs)
     ]
-    present = {category.category_id for category in categories}
-    unresolved = bool(present & {"pending", "request_failures", "validation_failures"})
-    # Rows not yet sent, nothing failed and no batch: continued by resume, nothing to resolve.
-    only_pending = (
-        batch is None
-        and unresolved
-        and not present & {"request_failures", "validation_failures"}
-    )
+    # The state and next action are run status's own, so the two commands cannot disagree.
+    summary = app_runs._run_summary(run_root)
     actions = ["exit"]
-    if not provider_owned:
-        if not inspection.partial:
-            actions.insert(0, "export")
-        elif inspection.export_ready_jobs:
-            actions.insert(0, "export_partial")
+    if not provider_owned and summary.next_action != "wait" and inspection.export_ready_jobs:
+        actions.insert(0, "export_partial" if inspection.partial else "export")
     recipe_names = list(dict.fromkeys(job_recipe_name(job, manifest) for job in jobs)) or (
         manifest.recipe_names or [manifest.recipe_name]
     )
@@ -218,22 +210,8 @@ def _load_resolution(
         failed_jobs=inspection.failed_jobs,
         skipped_jobs=inspection.skipped_jobs,
         partial=inspection.partial,
-        run_state=(
-            batch.state
-            if batch is not None and provider_owned
-            else "incomplete"
-            if only_pending
-            else "needs_resolution"
-            if unresolved
-            else "complete"
-        ),
-        next_action=app_runs.batch_next_action(batch)
-        if provider_owned and batch is not None
-        else "resume"
-        if only_pending
-        else "resolve"
-        if unresolved
-        else "export",
+        run_state=summary.run_state,
+        next_action=summary.next_action,
         next_steps=app_runs.batch_next_steps(project_root.name, batch)
         if provider_owned and batch is not None
         else [],

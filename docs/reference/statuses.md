@@ -33,7 +33,8 @@ already has a chosen response. To send it, see [Run the rest](../how-to/run.md).
 
 A command that is still running has sent the row and is waiting for the response. The provider may
 charge for it. Leave it until that command ends. Meanwhile `run status` shows the run as `running`.
-If the command is killed, the row becomes `failed_request` and is possibly billed.
+If the command is killed before the response is saved, the row becomes `failed_request` and is possibly
+billed.
 
 ### `completed`
 
@@ -72,14 +73,16 @@ a response it already has, see [`run accept`](../commands/run.md#genmaster-run-a
 | State | Meaning | Next action |
 |---|---|---|
 | `running` | Another command is sending rows of this run. | `wait` |
-| `complete` | Every job is completed, skipped, or failed with a chosen response. | `export` |
-| `incomplete` | No failures, but some jobs are pending. | `resume` |
+| `complete` | Every job is completed, skipped, or failed with a chosen response. | `export`, or none when every job is skipped |
+| `incomplete` | Some jobs are pending, and every failed job has a chosen response. | `resume` |
 | `needs_resolution` | At least one failed job has no chosen response. | `resolve` |
 
 After you accept a failed response, the job keeps its failed status, and so does a completed job
 whose rerun failed. Both have a chosen response, so neither keeps the run from being `complete`.
 
-A sample run has a next action only while it is running.
+A sample run has a next action only while it is running. A run with every job skipped has none,
+because there is nothing to send and an export would hold no rows. The screen then shows `–`, and
+`next_action` is null.
 
 ### Next actions
 
@@ -87,15 +90,17 @@ A sample run has a next action only while it is running.
 |---|---|
 | `wait` | Let the command that is sending finish. |
 | `export` | [Export the responses](../how-to/export.md). |
-| `resume` | Preview [`run resume`](../commands/run.md#genmaster-run-resume) to send the rest. |
-| `resolve` | Deal with the rows without a chosen response, with [`run resolve`](../commands/run.md#genmaster-run-resolve) or the commands it guides. |
+| `resume` | Preview [`run resume`](../commands/run.md#genmaster-run-resume) to send the pending rows. |
+| `resolve` | Deal with the failed rows that have no chosen response, with [`run resolve`](../commands/run.md#genmaster-run-resolve) or the commands it guides. |
 | `batch-collect` | Run [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect). |
 
 ## Batch states
 
 A [Gemini batch](../how-to/batch.md) run shows its batch state as the run state until the results
 are collected. A collected run shows the states under [Run states](#run-states), except that
-pending jobs make it `needs_resolution`.
+pending jobs make it `needs_resolution`. Once a batch no longer holds the rows, the next action
+follows the rows: `resolve` when a failed one has no chosen response, otherwise `resume` while some
+are pending, and `export` when they all have responses.
 
 While a batch is `preparing`, `prepared`, `submitting`, `submitted`, `submission_unknown`,
 `collecting` or `collection_failed`, it holds the run's rows. You cannot accept, skip or
@@ -110,13 +115,13 @@ export them. A resume is refused too, except to continue a `preparing` or `prepa
 | `submitted` | Google has the batch. | `batch-collect` |
 | `submission_unknown` | No clear response to the submission. Google may hold the work. | `batch-collect` |
 | `collecting` | The results are being saved. | `batch-collect` |
-| `collection_failed` | The batch finished, but no responses were saved. | `batch-collect` |
-| `collected` | The responses are saved. The run then shows its run state. | `export` or `resolve` |
-| `submission_failed` | No batch was accepted. | `resolve` or `export` |
-| `failed` | The batch ended without results. | `resolve` or `export` |
-| `cancelled` | The batch was cancelled, with no results. | `resolve` or `export` |
-| `expired` | The batch expired, with no results. | `resolve` or `export` |
-| `abandoned` | You [gave the batch up](../how-to/batch.md#abandon-a-batch). | `resolve` or `export` |
+| `collection_failed` | The batch finished, but its responses could not all be saved. | `batch-collect` |
+| `collected` | The responses are saved. The run then shows its run state. | follows the rows |
+| `submission_failed` | No batch was accepted. | follows the rows |
+| `failed` | The batch ended without results. | follows the rows |
+| `cancelled` | The batch was cancelled, with no results. | follows the rows |
+| `expired` | The batch expired, with no results. | follows the rows |
+| `abandoned` | You [gave the batch up](../how-to/batch.md#abandon-a-batch). | follows the rows |
 
 A run can keep a state such as `expired` after its rows have been sent separately, so read the job
 counts and the next action too.

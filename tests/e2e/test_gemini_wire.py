@@ -1351,13 +1351,13 @@ def test_submission_failed_projection_and_consent_recovery(
         assert data["run_state"] == "submission_failed"
         assert data["job_counts"] == {"pending": 4}
         assert data["batch_uncertain"] is False
-        assert data["next_action"] == "resolve"
+        assert data["next_action"] == "resume"
         assert data["batch"]["uncertain"] is False
         assert data["batch"]["submitted_job_count"] == 0
     else:
         assert "submission_failed" in result.stdout
         assert "pending" in result.stdout
-        assert "resolve" in result.stdout
+        assert "run resume" in result.stdout
         submitted = next(line for line in result.stdout.splitlines() if "Submitted jobs" in line)
         assert "0" in submitted
     fake_gemini.UPLOAD_SCRIPT.clear()
@@ -1365,7 +1365,7 @@ def test_submission_failed_projection_and_consent_recovery(
     project_name = root.parents[1].name
     view = resolution.show_resolution(tmp_path / "genmaster", project_name, root.name)
     assert view.provider_owned is False
-    assert view.next_action == "resolve"
+    assert view.next_action == "resume"
     assert "resume" in resolution.show_resolution_job(
         tmp_path / "genmaster", project_name, root.name, "0001"
     ).actions

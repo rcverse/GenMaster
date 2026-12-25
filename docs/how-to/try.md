@@ -114,8 +114,8 @@ $ genmaster run inspect review screening --answers
 ```
 
 Read each response against its row. GenMaster can check that a response has the right shape. It
-cannot check that the response is right. Each abstract is cut to one line here, and `--job 0004`
-shows one row and its response in full.
+cannot check that the response is right. Each abstract is cut to one line here. Add `--job 0004` to
+this command to see one row and its response in full.
 
 If the responses are good, [run the rest](run.md).
 
@@ -189,8 +189,8 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 The key must be set in your shell, because there is no project to hold it yet. Apply the preview
 as above. The result prints the new project's name, which you use in later commands. With
-`--limit`, all rows are copied into the run and the rest stay pending, although this preview
-counts only the rows it will send.
+`--limit`, all rows are copied into the run and the rest stay pending. The preview's `Sending` line
+gives both numbers.
 
 ## What each line of a preview means
 

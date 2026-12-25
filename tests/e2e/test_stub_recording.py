@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import socket
 import subprocess
 import sys
+import time
 import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -14,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from tests.e2e import agent_task
+from tests.e2e import agent_task, fake_gemini
 
 
 @contextmanager
@@ -86,3 +88,53 @@ def test_restart_preserves_prior_requests_and_appends(
     assert [body["model"] for body in bodies] == ["before-restart", "after-restart"]
     if entrypoint == "agent_task":
         assert all(entry["_received_at"] for entry in records)
+
+
+def test_a_batch_held_by_the_stub_does_not_reach_into_the_next_test() -> None:
+    fake_gemini.reset()
+    fake_gemini.BATCH_CREATE_DELAY = 0.5
+    server = fake_gemini.serve(0)
+    client = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=0.1)
+    try:
+        client.request("POST", "/v1beta/models/stub:batchGenerateContent", '{"batch": {}}')
+        with pytest.raises(TimeoutError):
+            client.getresponse()
+        assert len(fake_gemini.CALLS) == 1
+
+        fake_gemini.reset()
+        time.sleep(0.8)
+
+        assert fake_gemini.batch_names() == []
+    finally:
+        client.close()
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()
+
+
+def test_a_batch_request_overtaken_by_a_reset_leaves_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_gemini.reset()
+    server = fake_gemini.serve(0)
+    client = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+    read = fake_gemini.Handler._json_body
+
+    def reset_meanwhile(self, raw: bytes):
+        # The request is recorded by now, and its batch is not made yet.
+        assert len(fake_gemini.CALLS) == 1
+        fake_gemini.reset()
+        return read(self, raw)
+
+    monkeypatch.setattr(fake_gemini.Handler, "_json_body", reset_meanwhile)
+    try:
+        client.request("POST", "/v1beta/models/stub:batchGenerateContent", '{"batch": {}}')
+        with pytest.raises(http.client.RemoteDisconnected):
+            client.getresponse()
+
+        assert fake_gemini.batch_names() == []
+    finally:
+        client.close()
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()

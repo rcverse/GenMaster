@@ -174,17 +174,18 @@ STRICT_SCHEMA = typer.Option(
         help="Request strict schema enforcement; only relevant to structured output.",
     )
 
-EXTRA_BODY = typer.Option(
-    None, "--extra-body", metavar="JSON",
-    help="Repeatable JSON object of extra settings for your provider, passed on as written; "
-         "duplicate top-level keys refuse. "
-         "On update, replaces saved extra settings; {} clears them; "
-         "omission preserves them.",
+EXTRA_BODY_HELP = (
+    "Repeatable JSON object of extra settings for your provider, passed on as written; "
+    "duplicate top-level keys refuse."
 )
+EXTRA_BODY_FILE_HELP = (
+    "Repeatable JSON-object file imported at authoring; combines with --extra-body without "
+    "duplicate top-level keys."
+)
+
+EXTRA_BODY = typer.Option(None, "--extra-body", metavar="JSON", help=EXTRA_BODY_HELP)
 EXTRA_BODY_FILE = typer.Option(
-    None, "--extra-body-file", metavar="PATH",
-    help="Repeatable JSON-object file imported at authoring; combines with --extra-body "
-         "without duplicate top-level keys. Update replaces saved extra settings; {} clears them.",
+    None, "--extra-body-file", metavar="PATH", help=EXTRA_BODY_FILE_HELP
 )
 
 

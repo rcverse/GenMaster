@@ -151,7 +151,7 @@ def test_every_state_word_the_skill_uses_is_a_real_state() -> None:
         "possibly_billed", "possibly_billed_count", "failure_reason_counts", "dispatch_unknown",
         "rejected", "rate_limited", "timed_out", "invalid_answer", "other",
         "earlier_answer_job_ids", "shortened_cells", "cleaned_cells", "formula_like_cells",
-        "unsendable_rows",
+        "unsendable_rows", "skill_differences", "check_command",
         # The welcome tells the user to answer with the word shown in `code`.
         "code",
     }
@@ -331,8 +331,9 @@ def test_version_mismatch_routes_to_the_installed_cli_skill() -> None:
     check = core[core.index("## Match the protocol to the installed CLI") :]
     check = check[: check.index("## ", 3)]
     assert "`genmaster skill --print`" in check
-    assert "`genmaster skill --dry-run`" in check
-    assert "--force" in check
+    # The reported command updates one copy where it is; the plain one installs for every agent.
+    assert "`genmaster workspace`" in check and "`check_command`" in check
+    assert "`--force --yes` in place of `--dry-run`" in check
 
 
 def _section(text: str, heading: str) -> str:

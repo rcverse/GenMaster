@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from genmaster.app import resolution
 from tests.e2e import fake_gemini, fake_provider
 from tests.e2e.operator_cli import Operator
 
@@ -119,6 +120,16 @@ def test_rows_whose_sender_was_killed_are_failures(
 
     status = operator.data("run", "status", "demo", sending_run.name)
     assert status["summary"]["job_counts"] == {"completed": 1, "failed_request": 2}
+
+
+def test_resolving_a_run_that_is_still_sending_waits_as_status_does(
+    operator: Operator, sending_run: Path
+) -> None:
+    view = resolution.show_resolution(operator.workspace, "demo", sending_run.name)
+
+    assert (view.run_state, view.next_action, view.actions) == ("running", "wait", ["exit"])
+    assert view.failed_jobs == 0
+    assert "request_failures" not in {category.category_id for category in view.categories}
 
 
 def test_a_skipped_row_with_an_answer_can_be_brought_back_without_paying(

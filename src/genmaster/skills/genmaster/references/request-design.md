@@ -57,7 +57,8 @@ selected placeholders used in either are sent; a column used only in the system 
 leaves the machine. A selected but unused column does not. A prompt without placeholders
 is fixed text; omitting the system prompt leaves a user-only request.
 
-Both accept selected `{column_name}` placeholders and `{{` / `}}` for literal braces.
+Both parts of a customised prompt accept selected `{column_name}` placeholders and `{{` / `}}` for
+literal braces. In default mode a placeholder is sent as plain text.
 For example, `Return {{"result": "..."}} for {FIELD}` contains literal JSON and one column.
 Values are inserted as text; there are no expressions, conversions, indexing or formatting
 specifications. GenMaster validates this grammar before dispatch. Whitespace in them is
@@ -103,7 +104,8 @@ a response locally are distinct facts; report only what is established.
 
 For structured output, choose schema delivery from the service's documented request shape:
 `schema-in-request` sends the schema field; `schema-in-prompt` appends the frozen schema to the
-prompt and requires structured output with strict schema off. Both modes validate the
+system prompt, or makes it the system prompt when there is none, and requires structured output
+with strict schema off. Both modes validate the
 extracted JSON object locally and retain schema-derived export columns. Inspection records whether
 direct, fenced or outer-object extraction succeeded, or the attempted steps and errors. Check the
 preview's schema-block disclosure as well as its request fields before asking for Send approval.

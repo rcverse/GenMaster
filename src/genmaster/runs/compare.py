@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -77,7 +78,9 @@ def compare_sample_runs(run_roots: list[Path]) -> WrittenExport:
     _size_and_wrap_columns(comparison)
 
     for context in run_contexts:
-        sheet = workbook.create_sheet(title=context["manifest"].recipe_name[:31])
+        sheet = workbook.create_sheet(
+            title=_sheet_title(context["manifest"].recipe_name, workbook.sheetnames)
+        )
         detail_headers = [f"source:{column}" for column in source_columns] + [
             f"{context['manifest'].recipe_name}:{column}" for column in context["generated_columns"]
         ]
@@ -106,6 +109,23 @@ def compare_sample_runs(run_roots: list[Path]) -> WrittenExport:
         },
     )
     return written
+
+
+def _sheet_title(recipe_name: str, taken: list[str]) -> str:
+    """Name a sheet after its recipe, within Excel's rules for sheet names.
+
+    A name has at most 31 characters, none of ``\\ / ? * : [ ]``, and no apostrophe at either
+    end. Names are compared without case, and Excel keeps History for itself.
+    """
+
+    used = {"history", *(title.casefold() for title in taken)}
+    base = re.sub(r"[\\/?*:\[\]]", "-", recipe_name)[:31].strip("'") or "recipe"
+    title = base
+    number = 1
+    while title.casefold() in used:
+        title = f"{base[: 31 - len(str(number))]}{number}"
+        number += 1
+    return title
 
 
 def _next_compare_root(compare_base: Path) -> Path:

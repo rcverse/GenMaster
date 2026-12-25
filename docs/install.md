@@ -37,7 +37,8 @@ file with your prompt, and answer some questions:
 genmaster setup
 ```
 
-It asks for a project name, your data, the prompt, the columns to send and the key, and
+It uses the `genmaster` folder it finds here or in a folder above this one, and makes one here if
+there is none. It asks for a project name, your data, the prompt, the columns to send and the key, and
 saves the answers as a project and a recipe. It stores a key only if you answer yes to that
 question. It sends nothing. When it finishes it prints the command that previews a first run,
 which is where [Try a few rows](how-to/try.md) begins. Its entry lists [every question it

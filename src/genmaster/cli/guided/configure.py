@@ -97,13 +97,15 @@ def _project_export(context, view, form):
     source_columns = generated_columns = column_order = display_names = projects.UNSET
     changes: dict[str, tuple[object, object]] = {}
     if "source_columns" in selected:
+        choices = [
+            interaction.ChoiceItem(name, name, enabled=name in config.source_columns)
+            for name in form.source_headers
+        ]
         source_columns = interaction.select_many(
             "Source columns",
-            [
-                interaction.ChoiceItem(name, name, enabled=name in config.source_columns)
-                for name in form.source_headers
-            ],
+            choices,
             min_count=0,
+            instruction=f"\n{interaction.how_to_tick(choices, 'columns')}",
         )
         changes["Source columns"] = (config.source_columns, source_columns)
     if "generated_columns" in selected:

@@ -291,8 +291,24 @@ def update(
     timeout_seconds: int | None = typer.Option(
         None, "--timeout-seconds", metavar="N", help=recipe_options.TIMEOUT_HELP
     ),
-    extra_body: list[str] | None = recipe_options.EXTRA_BODY,
-    extra_body_file: list[Path] | None = recipe_options.EXTRA_BODY_FILE,
+    extra_body: list[str] | None = typer.Option(
+        None,
+        "--extra-body",
+        metavar="JSON",
+        help=(
+            f"{recipe_options.EXTRA_BODY_HELP} Replaces the saved extra settings; {{}} clears "
+            "them; omission preserves them."
+        ),
+    ),
+    extra_body_file: list[Path] | None = typer.Option(
+        None,
+        "--extra-body-file",
+        metavar="PATH",
+        help=(
+            f"{recipe_options.EXTRA_BODY_FILE_HELP} Replaces the saved extra settings; {{}} "
+            "clears them."
+        ),
+    ),
     strict_schema: bool | None = typer.Option(
         None,
         "--strict-schema/--no-strict-schema",

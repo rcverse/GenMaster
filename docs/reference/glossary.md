@@ -11,6 +11,7 @@ The words these pages use, with one meaning each. The step numbers are those of 
 | Attachment | A file named in a row and sent with it, such as a PDF or an image. Set up in step 1, [Bring your data](../how-to/data.md). |
 | Attempt | One try at a job, with its request, response and checks. It is never changed afterwards. Sending a row again in step 5 adds one. |
 | Automatic retry | A repeat that GenMaster makes by itself inside one attempt, during a send. See [Statuses and retries](statuses.md). |
+| Chosen response | The response GenMaster exports for a row: the one from its latest successful attempt, or the one you accepted. A row without one is left out of the export. See [Attempts and retries](statuses.md#attempts-and-retries). |
 | Column | One of the named values in your CSV. A recipe, written in step 2, lists the ones to send. |
 | Endpoint | The web address requests go to. A recipe's base URL changes it. Steps 2 and 3. |
 | Extra settings | Provider settings that GenMaster passes on as you wrote them, for the whole recipe or from a column. Step 2. See [Connect a model](../how-to/provider.md#pass-extra-settings). |
@@ -18,7 +19,7 @@ The words these pages use, with one meaning each. The step numbers are those of 
 | Gemini batch | Google's service for many requests that can wait for their responses. An option of step 4. See [Use Gemini batch](../how-to/batch.md). |
 | Job | One row's work inside a run, with a number such as `0004`. See one with [`run inspect --job`](../commands/run.md#genmaster-run-inspect). |
 | Label | A short name you give a run, with [`run label`](../commands/run.md#genmaster-run-label). |
-| Pending | Not sent yet. Step 5 sends what is pending. |
+| Pending | Not sent yet, or part of a [Gemini batch](../how-to/batch.md) whose responses are not saved yet, which Google may charge for. Step 5 sends what is pending. |
 | Plan ID | The code a saved preview prints, which `run apply --id` takes. |
 | Possibly billed | Sent, or perhaps sent, so the provider may have charged for it. See [`run inspect --job`](../commands/run.md#genmaster-run-inspect). |
 | Preview | A look at what would be sent, made with `--dry-run` and saved. Nothing is sent. Steps 4 and 5. |

@@ -167,7 +167,8 @@ execute_run(Path({str(store.root)!r}), Connector(), job_ids=["0001"])
     assert result.returncode == 77
     before = store.events_file.read_bytes()
     snapshot = store.snapshot()
-    assert snapshot.jobs[0].status == ("pending" if window == "prepared" else "failed_request")
+    status = {"prepared": "pending", "provider": "failed_request", "response": "completed"}
+    assert snapshot.jobs[0].status == status[window]
     assert snapshot.attempts[("0001", "attempt_001")].report is None
     assert store.events_file.read_bytes() == before
     if window == "response":

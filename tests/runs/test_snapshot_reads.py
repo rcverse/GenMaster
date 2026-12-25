@@ -426,11 +426,12 @@ def test_failed_parallel_completion_reports_durable_state(tmp_path, monkeypatch)
             progress_callback=events.append,
         )
     snapshot = RunStorage(root).snapshot()
-    assert snapshot.jobs[0].status == "failed_request"
-    assert snapshot.jobs[0].selected_attempt == "attempt_001"
+    # Its response was saved, so the row is read from it and the event says the same.
+    assert snapshot.jobs[0].status == "completed"
+    assert snapshot.jobs[0].selected_attempt == "attempt_002"
     assert snapshot.jobs[1].status == "completed"
-    assert any(event.job_id == "0001" and event.kind == "job_failed" for event in events)
-    assert not any(event.job_id == "0001" and event.kind == "job_completed" for event in events)
+    assert any(event.job_id == "0001" and event.kind == "job_completed" for event in events)
+    assert not any(event.job_id == "0001" and event.kind == "job_failed" for event in events)
 
 
 def test_first_application_lookup_cost_tracks_runs_and_history(

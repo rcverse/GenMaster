@@ -609,9 +609,11 @@ def test_a_valid_json_fragment_cannot_override_a_gemini_incomplete_status(
     assert evidence.extraction is None
 
 
-def test_crash_between_outcome_and_report_writes_fails_closed(tmp_path: Path) -> None:
-    # The response evidence survived but the terminal report did not: the crash
-    # happened after dispatch, so recovery is dispatch_unknown, never retryable.
+def test_crash_between_outcome_and_report_writes_keeps_the_providers_outcome(
+    tmp_path: Path,
+) -> None:
+    # The response evidence survived but the terminal report did not: recovery reads
+    # the provider's own outcome, so a cut-off response is never taken for a whole one.
     from genmaster.runs.state import recover_incomplete_attempts
     from genmaster.runs.storage import RunStorage
 
@@ -654,10 +656,10 @@ def test_crash_between_outcome_and_report_writes_fails_closed(tmp_path: Path) ->
     evidence = _evidence(run_root, "0001")
     report = evidence.projected_report()
     assert report["ok"] is False
-    assert report["stage"] == "dispatch"
-    assert report["retryable"] is False
+    assert report["stage"] == "validation"
+    assert "incomplete response" in report["error"]
     assert evidence.raw_response == "partial answer"
-    assert _load_job_manifest(run_root, "0001")["status"] == "failed_request"
+    assert _load_job_manifest(run_root, "0001")["status"] == "failed_validation"
 
 
 def test_responses_request_arguments_are_unchanged_by_outcome_extraction() -> None:

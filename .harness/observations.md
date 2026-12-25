@@ -11,3 +11,20 @@ appearing twice gets a real fix. This file is public.
 - 2026-12-25 · `tests/cli/test_unexpected_boundary.py::test_console_entrypoint_has_one_unexpected_error_boundary`
   failed once in a parallel run (the message did not reach the captured stderr), and passed in every
   repeat. Possibly flaky; cause not found.
+- 2026-12-25 · Editing `docs/how-to/batch.md` broke a test under `tests/cli/` that the task's check had
+  left out: it ran `tests/docs` and not every test that names the page. The next full run caught it.
+- 2026-12-25 · The local uv wrote `uv.lock` with format revision 3 where the file had 5. The number was put
+  back by hand; an up-to-date uv avoids it.
+- 2026-12-25 · Cause found for `test_batch_lifecycle_over_the_wire[False]` (2026-12-24, and again in CI on
+  D-002): the Gemini stand-in held an interrupted test's batch for 20 seconds and then counted it into the
+  test that was running. GenMaster had sent one request. A reset now ends the wait.
+- 2026-12-25 · A command that ends in `| tail` reported success for a CI run that had failed. The text was
+  read before anything was claimed; `gh pr checks` needs its own exit status.
+- 2026-12-25 · Four known faults outside D-002's brief were listed for later, and a new delta was proposed
+  for them, without asking the owner whether to fold them in. The harness has no step that asks. The owner
+  had to ask why. At acceptance, give each open finding a recommendation: fold or park. Answered by harness
+  6.1: a fault joins the open delta, and the owner rules at acceptance on any that is left out.
+- 2026-12-25 · A parallel split of the suite put the end-to-end part under a shell `&`, which AGENTS.md warns
+  about: three Ctrl-C tests timed out. Separate foreground commands split it safely.
+- 2026-12-25 · D-002 T13 was committed after a type check of the changed source file alone, and its test had a
+  type error. T14 repaired it. Type-check the whole tree, which takes seconds.

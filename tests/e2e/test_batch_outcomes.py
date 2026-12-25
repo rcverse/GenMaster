@@ -13,6 +13,8 @@ from pathlib import Path
 import pytest
 
 from genmaster.app import runs
+from genmaster.providers.gemini import GeminiConnector
+from genmaster.runs.storage import RunStorage
 from tests.e2e import fake_gemini
 from tests.e2e.operator_cli import Operator
 
@@ -273,6 +275,113 @@ def test_a_batch_that_was_not_accepted_is_an_error_status_and_still_reports(
     if "apply" in route:
         repeated = operator.cli(*command)
         assert repeated.exit_code == 1, repeated.output
+
+
+def _uploaded(run: Path) -> set[str]:
+    batch = RunStorage(run).snapshot().batch
+    assert batch is not None
+    return {upload.resource_name for upload in batch.uploads}
+
+
+def _deleted() -> list[str]:
+    return [call["path"].removeprefix("/v1beta/") for call in fake_gemini.CALLS
+            if call["method"] == "DELETE"]
+
+
+def _refuse_the_batch_input() -> None:
+    """The attached files arrive first; then the batch's own input is refused."""
+    fake_gemini.UPLOAD_SCRIPT["batch_input"] = {"status": 400, "message": "input rejected"}
+
+
+@pytest.mark.parametrize(
+    ("trouble", "uploads"), [(_refuse_batches, 2), (_refuse_the_batch_input, 1)]
+)
+def test_a_refused_batch_leaves_no_upload_behind(
+    operator: Operator, batch_run: Path, trouble: Callable[[], None], uploads: int
+) -> None:
+    picture = operator.write("picture.png", "one picture")
+    operator.project("files", [["title", "file"], ["ROW-1", str(picture)]])
+    address = operator.data("recipe", "show", "demo", "summary")["config"]["generation"]
+    gemini = ["--api-format", "gemini", "--base-url", address["base_url"]]
+    recipe = operator.recipe("files", "title", extra=["--attachment-field", "file", *gemini])
+    assert recipe.exit_code == 0, recipe.output
+    trouble()
+
+    refused = operator.data("run", "start", "files", "--batch", "--yes")
+
+    assert refused["run_state"] == "submission_failed"
+    run = Path(refused["run_path"])
+    assert len(_uploaded(run)) == uploads
+    assert set(_deleted()) == _uploaded(run)
+    assert len(_deleted()) == uploads
+    # Collecting has nothing left to ask Google for.
+    before = len(fake_gemini.CALLS)
+    collected = operator.data("run", "batch-collect", "files", run.name)
+    assert collected["summary"]["run_state"] == "submission_failed"
+    assert fake_gemini.CALLS[before:] == []
+
+
+def test_an_upload_google_does_not_delete_is_recorded_and_changes_nothing_else(
+    operator: Operator, batch_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _refuse_batches()
+    expected = operator.cli("run", "start", "demo", "--batch", "--yes").exit_code
+    monkeypatch.setattr(
+        fake_gemini.Handler, "do_DELETE",
+        lambda self: self._send_error(403, "no deleting today"),
+    )
+
+    refused = operator.cli("--output", "jsonl", "run", "start", "demo", "--batch", "--yes")
+
+    assert refused.exit_code == expected
+    data = json.loads(refused.stdout.splitlines()[-1])["data"]
+    assert data["run_state"] == "submission_failed"
+    assert "quota is used up" in data["batch"]["last_error"]
+    [name] = _uploaded(Path(data["run_path"]))
+    log = (Path(data["run_path"]) / "run.log").read_text()
+    assert "provider_file_cleanup_failed" in log
+    assert name in log
+
+
+def test_a_deletion_that_was_interrupted_is_finished_by_collecting(
+    operator: Operator, batch_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _refuse_batches()
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(GeminiConnector, "cleanup_batch_inputs", _interrupt)
+        operator.cli("run", "start", "demo", "--batch", "--yes")
+    [name] = [item["run_name"] for item in operator.data("run", "list", "demo")
+              if item["run_name"] != batch_run.name]
+    assert _deleted() == []
+
+    operator.cli("run", "batch-collect", "demo", name)
+
+    assert set(_deleted()) == _uploaded(batch_run.parent / name)
+    operator.cli("run", "batch-collect", "demo", name)
+    assert len(_deleted()) == 1
+
+
+def test_a_finished_batch_that_cannot_be_downloaded_still_deletes_its_uploads(
+    operator: Operator, batch_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_gemini.end_batches("JOB_STATE_SUCCEEDED")
+    answer = fake_gemini.Handler.do_GET
+
+    def refuse_download(self) -> None:
+        if ":download" in self.path:
+            self._send_error(403, "not this file")
+        else:
+            answer(self)
+
+    with monkeypatch.context() as refused:
+        refused.setattr(fake_gemini.Handler, "do_GET", refuse_download)
+        assert _collect(operator, batch_run).exit_code == 1
+    assert set(_deleted()) == _uploaded(batch_run)
+
+    collected = _collect(operator, batch_run)
+
+    assert collected.exit_code == 0, collected.output
+    assert len(_deleted()) == 1
 
 
 def _interrupt(*_: object, **__: object) -> None:

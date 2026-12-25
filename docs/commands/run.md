@@ -288,8 +288,8 @@ selects.
 > Failed rows are selected by default and can cost money again. `--rerun-resolved` also adds
 > completed, accepted and skipped rows.
 
-A run made under older rules for model settings refuses to send. The message names the parameter
-contract version and begins `was frozen under parameter contract`. You can still inspect and
+A run made under older rules for model settings refuses to send. The message begins
+`Run 'NAME' was frozen under parameter contract` and gives the version. You can still inspect and
 export it. To send rows, start a new run from the recipe.
 
 See also: [Run the rest](../how-to/run.md), [Deal with failed rows](../how-to/failures.md).
@@ -351,7 +351,7 @@ genmaster run resolve review screening
 <!-- /cli -->
 
 **Result.** The rows you settled. It needs a person at a terminal. Without `RUN` it asks you to
-choose one.
+choose one. While another command is sending the run, it says so and changes nothing.
 
 See also: [Deal with failed rows](../how-to/failures.md).
 
@@ -524,8 +524,8 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
-| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. On update, replaces saved extra settings; {} clears them; omission preserves them. |
-| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extra settings; {} clears them. |
+| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. |
+| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. |
 
 | Pace and retries | What it does |
 | --- | --- |
@@ -558,7 +558,7 @@ Asks Google for the results of a Gemini batch run, and saves them in the run.
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The responses, into the run. | Yes. |
+| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The responses and the state of the batch, into the run. | Yes. |
 
 ```text
 genmaster run batch-collect PROJECT RUN [OPTIONS]

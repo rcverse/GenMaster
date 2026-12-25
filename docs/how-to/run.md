@@ -114,7 +114,7 @@ continue it. No command has to repair it first.
 
 | Rows at the moment of the crash | What they are afterwards |
 |---|---|
-| Response already saved | `completed`, or failed as it was recorded. |
+| Response already saved | `completed`, or failed if the response does not pass its checks. It is not sent again unless it failed. |
 | On their way to the provider | `failed_request`, possibly billed. No more rows than are sent at the same time. |
 | Not yet sent | `pending`. |
 

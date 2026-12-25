@@ -36,13 +36,13 @@ npx skills add git@github.com:rcverse/rcverse-custom-skills.git -g --skill harne
 ## When an ask arrives, weigh it
 
 An ask that changes nothing — a question, a diagnosis, a second opinion, a status read — you answer.
-Otherwise it is a **quick fix** or a **delta**. When the owner names the weight, check it: glance at
-the active deltas for overlap, and say a mismatch in product terms ("you called this a quick fix, but
-it touches login — I'd open a delta"). When they don't, give your read and its reason. A quick-fix
-read proceeds unless they object. A delta read opens a delta: say so, then invoke `harness-spec`
-unless they say otherwise. A delta-weight ask the owner chooses not to govern proceeds only on a
-recorded waiver: a trailer in the commit that lands the work, naming the waiver and its reason —
-the commit, because it travels with the work.
+Otherwise it is a **quick fix**, part of a delta already open, or a new **delta**. When the owner names
+the weight, check it: glance at the active deltas for overlap, and say a mismatch in product terms ("you
+called this a quick fix, but it touches login — I'd open a delta"). When they don't, give your read and
+its reason. A quick-fix read proceeds unless they object. A delta read opens a delta: say so, then
+invoke `harness-spec` unless they say otherwise. A delta-weight ask the owner chooses not to govern
+proceeds only on a recorded waiver: a trailer in the commit that lands the work, naming the waiver and
+its reason — the commit, because it travels with the work.
 
 ## Quick fix — the short route
 
@@ -51,13 +51,17 @@ line, naming any overlap with work in flight; unobjected, that line permits its 
 smallest check that would fail if the fix were wrong. Before the commit, read
 `docs/dev/decisions/README.md` and apply its test to every choice the fix made, as a reader without this
 session would see it; a choice that qualifies gets its entry first. The commit is the whole record
-only when no choice qualifies. A fix that outgrows its claim stops and becomes a delta. A fix the
-owner folds into an active delta gets one line in its log — `fold requested: {ask}` — and
-`harness-build` is invoked to take it in.
+only when no choice qualifies. A fix that outgrows its claim stops and becomes a delta.
 
 ## Delta — the full route
 
-Heavier work is a delta: a numbered folder under `deltas/` holding its spec, its tasks, and its log.
+Heavier work is a delta: one piece of work the owner approves, accepts, and could undo as a whole, in a
+numbered folder under `deltas/` holding its spec, its tasks, and its log. A fault found during that work, or
+an ask the owner would judge together with it, joins it; a new delta is for what they would decide, accept,
+or undo apart from it. When an ask joins, say so. While the brief is a draft, `harness-spec` takes it into
+the draft; after approval it gets one line in the delta's log — `fold requested: {ask}` — and
+`harness-build` takes it in.
+
 `harness-spec` writes a short brief of what the owner will get, which they approve, and the working
 contract agents build from. `harness-build` builds, checks, and closes it. `harness-plan` comes
 between them when the work has milestones, parallel streams, a preparatory move, or a wide refactor.
@@ -99,10 +103,10 @@ unless the owner says otherwise.
   ```
 - **Safe to assume:** reading and exploring · edits inside a task's boundary · running checks · the
   delta branch, and commits on it once its brief is approved · correcting a delta's working contract
-  where its brief still holds, shown to the owner at acceptance · running each task inline, or by a
-  helper the owner approved · starting the review with the default reviewer · writing a delta's records,
-  and committing them with any truth-file change the owner approved in that gate · deferring something
-  by name · any reversible local action.
+  where its brief still holds and nothing is put at risk, shown to the owner at acceptance · running each
+  task inline, or by a helper the owner approved · starting the review with the default reviewer · writing
+  a delta's records, and committing them with any truth-file change the owner approved in that gate ·
+  deferring a decision by name · any reversible local action.
 
 ## Safety floors
 
@@ -147,7 +151,7 @@ when a skill says the path on the left, use the one on the right.
 | `docs/product.md` | What GenMaster does: `README.md` and the `docs/` pages. Who it is for and why: `PRODUCT.md` |
 | `docs/design.md` | `DESIGN.md` |
 | `docs/context.md` | `docs/reference/glossary.md`, written for users, in its own table format. Read it once per session, before the first harness decision or dispatch, and use its terms |
-| `docs/deferrals.md` | `docs/dev/specs/`: the file that owns the topic, else `deferred-work.md`. Each entry carries the moment it comes due |
+| `docs/deferrals.md` | `docs/dev/specs/`, for decisions parked on purpose and faults the owner let wait: the file that owns the topic, else `deferred-work.md`. Each entry carries the moment it comes due. An idea parked in passing ("someday") is clarified with the owner in one line first |
 | `docs/decisions/` | `docs/dev/decisions/`; its `README.md` holds the test and the entry shape |
 | `docs/irreversibles.md` | `docs/dev/irreversibles.md`; the guard in `.claude/settings.json` is generated from it |
 | `docs/archive/` | `docs/dev/archive/`: one note per finished delta, its full record at the tag `archive/D-NNN` |
@@ -222,6 +226,8 @@ Report exactly what ran and what stayed gated.
 - Tests that press Ctrl-C misbehave when the suite runs under a shell `&`. Run it in the foreground.
 - Piping a check through `tail` hides its exit status. Save the output to a file, then read it.
 - zsh does not split `$VAR` into words, and BSD `env` needs each `-u` before the assignments.
+- An older uv writes `uv.lock` in an older format. After a change to it, check that its `revision` did not
+  go down.
 
 ## Style deviations [slot]
 

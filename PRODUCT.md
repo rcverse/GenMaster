@@ -65,7 +65,8 @@ Public surfaces:
 
 ## Capabilities and Constraints
 
-- Inputs: CSV rows, optionally with file attachments by absolute path (PDFs, images, audio).
+- Inputs: CSV rows, optionally with file attachments by absolute path (PDFs, images, audio), or a
+  folder of files, which becomes a CSV with one row for each file.
 - API formats: `gemini`, `openai-responses`, `openai-chat`. Gemini also supports asynchronous
   provider batch.
 - Responses: free text, or structured output validated against a JSON schema.

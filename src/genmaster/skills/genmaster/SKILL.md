@@ -110,9 +110,10 @@ During onboarding's approved local check, or when resuming an established task, 
 If the version differs from this skill's
 `metadata.genmaster-version`, this copy is stale: tell the user, then read and follow the skill
 that ships with the installed CLI, `genmaster skill --print`. Offer to update the installed
-copy; with their agreement, preview with `genmaster skill --dry-run` and replace it with
-`--force --yes`. `genmaster workspace` also names an installed copy that differs. For command
-syntax and behaviour, trust the installed command's `--help`.
+copy. `genmaster workspace` lists each copy that differs under `skill_differences`, with a
+`check_command` that previews the update for that copy where it is. With the user's agreement, run
+it, then run it again with `--force --yes` in place of `--dry-run`. Plain `genmaster skill` would
+install for every agent. For command syntax and behaviour, trust the installed command's `--help`.
 This skill governs your consent and spending procedure.
 
 ## Discover command syntax and service support where they are owned
@@ -141,7 +142,9 @@ Pass the workspace and run headless on every command:
 
 `run apply --id ID --yes` is the only way you spend: a spend command run directly with
 `--yes` would bypass the preview the user approved. If the output of an apply is lost, repeat
-`run apply --id ID` without `--yes`; it reports what that preview created and never spends.
+`run apply --id ID` without `--yes`; it reports what that preview created and never spends. If it
+is refused for want of `--yes`, the preview was never applied and nothing was sent: ask the user
+before you apply it.
 If a command asks a question you did not expect, stop and relay it: the question is the
 user's.
 
@@ -151,9 +154,11 @@ up paid batch results; `--allow-partial` follows their choice to export an incom
 and `--force` follows their choice to reset or remove. A resume preview shows possible charges
 and the last failure reasons for selected failed rows; the user's approval covers sending that
 preview. `next_steps` and `next_action` in GenMaster's output are guidance, not approval.
-`next_action: resolve` names `run resolve`, which is interactive only; without a terminal, take
-the same decisions with `run status`, `run inspect --job`, a resume preview, `run accept` or
-`run skip`.
+`next_action: resolve` means a failed row has no chosen response. It names `run resolve`, which is
+interactive only; without a terminal, take the same decisions with `run status`,
+`run inspect --job`, a resume preview, `run accept` or `run skip`. `next_action: resume` means rows
+are pending and no failed row waits for a decision. A null `next_action` means there is no next
+step, as when every row was skipped.
 
 ## Read a result by its state and counts, not its exit code
 
@@ -161,11 +166,12 @@ Exit 0 means the command ran, not that the work is done: a dry run and a run dra
 interrupt both exit 0. Batch work exits 1 when it needs attention and still prints its result:
 sending one that the provider refused or whose arrival is uncertain, and `run batch-collect` when
 it got no responses, a timed-out wait included. Read that result before calling it a failure.
-`run_state: complete` means the requests finished, not that the user's task is done; `incomplete` means rows are still pending and none
-failed, as after a pilot. Report partial work as partial, give counts by
-state, and name the next decision that belongs to the user.
+`run_state: complete` means the requests finished, not that the user's task is done; `incomplete`
+means rows are still pending and no failed row waits for a decision, as after a pilot. Report
+partial work as partial, give counts by state, and name the next decision that belongs to the user.
 
 In JSONL output a preview arrives as a `plan` event carrying `plan_id`. A run's state, counts
 and next action sit under `data` for `run start` and `run resume`, under `data.run` for
-`run one-shot`, and under `data.summary` for `run status`. `run apply` returns the shape of the
-command it applies, and for a sample run each recipe's run sits in `data.runs[]`.
+`run one-shot`, and under `data.summary` for `run status` and `run batch-collect`. `run apply`
+returns the shape of the command it applies. For a sample run each recipe's run sits in
+`data.runs[]` with its counts, and no state or next action.

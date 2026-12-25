@@ -888,7 +888,7 @@ def test_selecting_an_answer_brings_a_skipped_job_back(tmp_path: Path) -> None:
     assert (job.status, job.selected_attempt, job.last_error) == ("completed", "attempt_001", None)
 
 
-def test_missing_terminal_event_after_dispatch_is_treated_as_dispatch_unknown(
+def test_missing_terminal_event_with_a_saved_response_is_read_from_the_response(
     tmp_path: Path,
 ) -> None:
     from genmaster.runs.execute import execute_run
@@ -904,6 +904,10 @@ def test_missing_terminal_event_after_dispatch_is_treated_as_dispatch_unknown(
         run_root, event="finished", job_id="0001", attempt_id="attempt_001"
     )
 
+    assert load_attempt_outcome(run_paths, "0001", "attempt_001") == "completed"
+    remove_event_records(
+        run_root, event="response_received", job_id="0001", attempt_id="attempt_001"
+    )
     assert load_attempt_outcome(run_paths, "0001", "attempt_001") == "failed_request"
 
 
@@ -1904,7 +1908,7 @@ def test_resume_allocates_after_recovering_an_incomplete_dispatched_attempt(tmp_
     assert manifest["selected_attempt"] == "attempt_003"
     assert manifest["available_versions"] == 3
     recovered = _attempt_evidence(run_paths.root, "0001", "attempt_002")
-    assert recovered.projected_report()["stage"] == "dispatch"
+    assert recovered.projected_report()["ok"] is True
     assert recovered.raw_response == "response before terminal report"
     assert _attempt_evidence(run_paths.root, "0001", "attempt_003").raw_response == (
         "replacement"
@@ -1945,57 +1949,29 @@ def test_keyboard_interrupt_before_the_dispatch_marker_stays_cancelled_and_pendi
     assert _load_job_manifest(run_root, "0001")["status"] == "completed"
 
 
-def test_keyboard_interrupt_after_attempt_allocation_writes_cancelled_attempt(
+def test_keyboard_interrupt_while_a_response_is_checked_keeps_the_response(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Interrupted after the dispatch marker (here: during validation of a
-    # received response) — the operator-driven version of a crash after
-    # dispatch. The attempt fails closed into dispatch_unknown, and only an
-    # authorized re-spend dispatches the job again.
-    from genmaster.runs import execute as execute_module
-    from genmaster.runs.execute import execute_run, resume_run
-    from genmaster.runs.storage import RunPaths
+    # The response is on disk before it is checked, so an interrupt there cannot
+    # turn it into an uncertain delivery that would be paid for again.
+    from genmaster.runs import outcomes
+    from genmaster.runs.execute import execute_run, plan_resume_job_ids
 
     run_root = _create_project_and_run(tmp_path, structured_output=False, run_type="production")
-    run_paths = RunPaths.for_root(run_root)
 
     def interrupting_validation(*args, **kwargs):
-        del args, kwargs
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(
-        execute_module,
-        "validate_runtime_output",
-        interrupting_validation,
-    )
-
+    monkeypatch.setattr(outcomes, "validate_runtime_output", interrupting_validation)
     with pytest.raises(KeyboardInterrupt):
-        execute_run(run_root, FakeConnector(["cancelled during validation"]), job_ids=["0001"])
-
-    cancelled_report = _attempt_report(run_paths.root, "0001", "attempt_001")
-    cancelled_manifest = _load_job_manifest(run_root, "0001")
-
-    assert cancelled_report["stage"] == "dispatch"
-    assert cancelled_report["retryable"] is False
-    assert cancelled_manifest["status"] == "failed_request"
-    assert cancelled_manifest["latest_attempt"] == "attempt_001"
-    assert cancelled_manifest["available_versions"] == 1
-
+        execute_run(run_root, FakeConnector(["saved, then interrupted"]), job_ids=["0001"])
     monkeypatch.undo()
-    processed_jobs = resume_run(
-        run_root,
-        FakeConnector(["replacement"]),
-        job_ids=["0001"],
 
-    )
-    retried_manifest = _load_job_manifest(run_root, "0001")
-
-    assert processed_jobs == ["0001"]
-    assert retried_manifest["status"] == "completed"
-    assert retried_manifest["latest_attempt"] == "attempt_002"
-    assert retried_manifest["selected_attempt"] == "attempt_002"
-    assert retried_manifest["available_versions"] == 2
+    manifest = _load_job_manifest(run_root, "0001")
+    assert manifest["status"] == "completed"
+    assert manifest["selected_attempt"] == "attempt_001"
+    assert plan_resume_job_ids(run_root, job_ids=["0001"]) == []
 
 
 def test_job_status_projection_is_current_before_progress_reporting(tmp_path: Path) -> None:

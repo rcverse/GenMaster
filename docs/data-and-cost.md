@@ -17,10 +17,13 @@ GenMaster sends requests only to the provider named in the recipe. Each request 
 The preview lists the columns, the service and the settings. To see the finished request for one
 row as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request).
 
-With the `gemini` format, attached files are uploaded to Google's Files API before the request.
-GenMaster asks Google to delete them afterwards. If that fails, they stay until Google expires
-them. The two OpenAI formats send files inside the request. In every case, the provider's own terms
-decide what it keeps.
+With the `gemini` format, attached files are uploaded to Google's Files API before the request, and
+so is the input of a [Gemini batch](how-to/batch.md). GenMaster asks Google to delete them after the
+request. For a batch it asks when Google refuses the batch, or when `run batch-collect` finds that the
+batch has ended.
+Google deletes whatever is left after 48 hours, as its [Files
+page](https://aistudio.google.com/docs/files) says. The two OpenAI formats send files inside the
+request. In every case, the provider's own terms decide what it keeps.
 
 If your shell sets `OPENAI_ORG_ID` or `OPENAI_PROJECT_ID`, a request to OpenAI's own address
 carries them, because they decide which account pays. The preview names them on its `Request`

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
@@ -215,8 +216,10 @@ def test_resolution_attempt_facts_and_full_export(tmp_path: Path) -> None:
     ] == [("attempt_001", True, True)]
 
 
+# A pre-release GenMaster left submission_unknown without a submission ID, as here.
+@pytest.mark.parametrize("state", ["submitted", "submission_unknown"])
 def test_resolution_lists_newest_runs_and_stops_for_provider_owned_batch(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, state: Literal["submitted", "submission_unknown"]
 ) -> None:
     from genmaster.app import resolution
     from genmaster.runs.models import BatchManifest
@@ -228,7 +231,7 @@ def test_resolution_lists_newest_runs_and_stops_for_provider_owned_batch(
     batch = BatchManifest(
         run_name=newer.name,
         display_name="batch",
-        state="submitted",
+        state=state,
         model="gemini-test",
         api_format="gemini",
         execution_fingerprint="test",
@@ -243,7 +246,8 @@ def test_resolution_lists_newest_runs_and_stops_for_provider_owned_batch(
 
     assert [choice.run_name for choice in choices] == [newer.name, older.name]
     assert view.provider_owned is True
-    assert view.batch_state == "submitted"
+    assert view.batch_state == state
+    assert (view.run_state, view.next_action) == (state, "batch-collect")
     assert view.categories == []
     assert view.actions == ["exit"]
 

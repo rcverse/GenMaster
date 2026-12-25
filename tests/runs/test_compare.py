@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from openpyxl import load_workbook
 
 
@@ -48,6 +49,58 @@ def test_long_text_comparison_wraps_every_sheet_and_preserves_values(tmp_path: P
         assert all(cell.alignment.wrap_text for cell in body)
         assert all(dimension.width <= 60 for dimension in sheet.column_dimensions.values())
         assert 5 <= sheet.column_dimensions["A"].width < 30
+
+
+@pytest.mark.parametrize(
+    ("recipes", "sheets"),
+    [
+        (
+            ["screening-of-titles-and-abstracts-v1", "screening-of-titles-and-abstracts-v2"],
+            ["Comparison", "screening-of-titles-and-abstrac", "screening-of-titles-and-abstra1"],
+        ),
+        (["comparison", "summary-a"], ["Comparison", "comparison1", "summary-a"]),
+        (["comparison1", "comparison"], ["Comparison", "comparison1", "comparison2"]),
+        # Excel refuses \\ / ? * : [ ], an apostrophe at either end, and the name History.
+        (["review?draft", "review-draft"], ["Comparison", "review-draft", "review-draft1"]),
+        (["'quoted'", "history"], ["Comparison", "quoted", "history1"]),
+    ],
+)
+def test_every_comparison_sheet_has_a_unique_name_that_excel_accepts(
+    tmp_path: Path, recipes: list[str], sheets: list[str]
+) -> None:
+    from genmaster.project.service import RecipeUpsertRequest, create_or_update_recipe
+    from genmaster.runs.compare import compare_sample_runs
+    from genmaster.runs.execute import execute_run
+    from genmaster.runs.service import RunCreateRequest, create_run
+
+    project = tmp_path / "demo-project"
+    _create_project(tmp_path)
+    roots = []
+    for number, recipe in enumerate(recipes):
+        create_or_update_recipe(
+            project,
+            RecipeUpsertRequest(
+                api_key_env="GEMINI_API_KEY",
+                recipe_name=recipe,
+                prompt_mode="default",
+                prompt_paths=[tmp_path / "external/system.txt"],
+                selected_fields=["title"],
+                structured_output=False,
+                schema_path=None,
+            ),
+        )
+        root = create_run(RunCreateRequest(project, recipe, "sample", f"run-{number}", "smoke-2"))
+        execute_run(root, FakeConnector([f"{number}-1", f"{number}-2"]))
+        roots.append(root)
+
+    workbook = load_workbook(compare_sample_runs(roots).path)
+
+    assert workbook.sheetnames == sheets
+    assert max(map(len, workbook.sheetnames)) <= 31
+    # Each sheet still holds its own recipe's responses.
+    for number, sheet in enumerate(workbook.worksheets[1:]):
+        responses = {str(sheet.cell(row, sheet.max_column).value) for row in (2, 3)}
+        assert responses == {f"{number}-1", f"{number}-2"}
 
 
 def _create_project(
@@ -522,7 +575,7 @@ def test_compare_sample_runs_shows_skipped_placeholder_even_when_selected_attemp
     assert comparison.cell(2, 4).value == "[SKIPPED]"
 
 
-def test_compare_sample_runs_hides_output_when_terminal_event_is_missing(
+def test_compare_sample_runs_shows_a_response_saved_before_a_crash(
     tmp_path: Path,
 ) -> None:
     from genmaster.runs.compare import compare_sample_runs
@@ -551,7 +604,7 @@ def test_compare_sample_runs_hides_output_when_terminal_event_is_missing(
     )
 
     execute_run(run_a, FakeConnector(['{"summary":"A1"}', '{"summary":"A2"}']))
-    execute_run(run_b, FakeConnector(['{"summary":"B1"}', '{"summary":"B2"}']))
+    execute_run(run_b, FakeConnector(['{"summary":"B"}', '{"summary":"B"}']))
 
     remove_event_records(
         run_b, event="finished", job_id="0001", attempt_id="attempt_001"
@@ -561,4 +614,4 @@ def test_compare_sample_runs_hides_output_when_terminal_event_is_missing(
     workbook = load_workbook(compare_root / "comparison.xlsx")
     comparison = workbook["Comparison"]
 
-    assert comparison.cell(2, 4).value == "[FAILED_REQUEST]"
+    assert comparison.cell(2, 4).value == "B"

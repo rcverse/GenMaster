@@ -1460,6 +1460,7 @@ def test_recommend_next_run_action_resolves_when_run_is_not_ready() -> None:
         pending_jobs=1,
         failed_jobs=1,
         skipped_jobs=0,
+        unresolved_failed_jobs=1,
     )
 
     assert recommend_next_run_action(readiness) == "resolve"

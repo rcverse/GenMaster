@@ -25,7 +25,7 @@ def run_setup(context: InvocationContext) -> None:
             "A project owns one source CSV and the runs created from it.",
             "Choose the source; GenMaster stores an inspectable copy in the workspace.",
         )
-        project = interaction.input_text(
+        project_name = interaction.input_text(
             "Project name", validate=projects.project_name_problem
         )
         source_kind = interaction.select_one(
@@ -62,13 +62,14 @@ def run_setup(context: InvocationContext) -> None:
         project_result = projects.create_project(
             projects.CreateProjectRequest(
                 workspace_root=context.workspace_root,
-                project_name=project,
+                project_name=project_name,
                 data_path=data_path,
                 columns=columns,
                 empty_source=source_kind == "empty",
                 recursive=recursive,
             )
         )
+        project = project_name
         render_result(project_result, title="Project created", screen=HumanScreen.inline())
 
         _phase(
@@ -81,12 +82,13 @@ def run_setup(context: InvocationContext) -> None:
         if not interaction.confirm("Create the first recipe now?", default=True):
             _setup_outcome(project, None, cancelled=True)
             return
-        recipe_name = interaction.input_text("Recipe name", default="default")
-        request = collect_recipe_request(context, project, recipe_name, form=form)
+        name = interaction.input_text("Recipe name", default="default")
+        request = collect_recipe_request(context, project, name, form=form)
         if request is None:
             _setup_outcome(project, None, cancelled=True)
             return
         recipe_result = recipes.create_recipe(request)
+        recipe_name = name
         render_result(recipe_result, title="Recipe created", screen=HumanScreen.inline())
 
         _phase(

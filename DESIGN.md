@@ -250,7 +250,7 @@ Square and plain. **Copy** is a solid Deep Ai block (78px wide) joined to the te
 Words in a row, with no boxes. The selected one is ink with a 3px line beneath it, and the others are Quiet Ai. In windows and on Deep Ai, the same tabs use white.
 
 ### Navigation
-A 56px bar on Paper that stays in place: the wordmark at 23px high, five section names, GitHub. The section being read has the 3px line.
+A 56px bar on Paper that stays in place: the wordmark at 23px high, five section names, Docs, GitHub. The section being read has the 3px line.
 
 ### Software window (signature component)
 A Night panel with a Night Bar title bar that says what the window is, and what it belongs to on the right. It holds conversations, terminals, requests and run records. Lines arrive in the order they really happen.
@@ -304,7 +304,7 @@ The same ink with the lamp off: #111c28, darker than Ai Night, as the paper and 
 - **Do** print the page in shades of Deep Ai (#264263), and let size and space make the hierarchy.
 - **Do** show software in dark windows, the recipe as its real files, and the reader's data on white paper.
 - **Do** mark what was added in light blue, and leave what the reader brought white.
-- **Do** record commands, requests and output from GenMaster, and say that the papers and responses are made up.
+- **Do** record commands, requests and output from GenMaster, and say that the papers, responses and model name are made up.
 - **Do** keep each frame the same size while its contents change.
 - **Do** start a demonstration once the reader has stopped to look, and keep replay in view.
 - **Do** show the finished state without movement under `prefers-reduced-motion: reduce`.
