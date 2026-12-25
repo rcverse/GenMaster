@@ -250,7 +250,7 @@ Square and plain. **Copy** is a solid Deep Ai block (78px wide) joined to the te
 Words in a row, with no boxes. The selected one is ink with a 3px line beneath it, and the others are Quiet Ai. In windows and on Deep Ai, the same tabs use white.
 
 ### Navigation
-A 56px bar on Paper that stays in place: the wordmark at 23px high, five section names, GitHub. The section being read has the 3px line.
+A 56px bar on Paper that stays in place: the wordmark at 23px high, five section names, Docs, GitHub. The section being read has the 3px line.
 
 ### Software window (signature component)
 A Night panel with a Night Bar title bar that says what the window is, and what it belongs to on the right. It holds conversations, terminals, requests and run records. Lines arrive in the order they really happen.

@@ -67,8 +67,8 @@ def tool(act, call, output, busy=900, count=0):
     return item(act, "tool", f'<div class="call"><i class="dot"></i>{call}</div><p class="wait" aria-hidden="true"><i class="spin"></i> <span>Running</span></p><p class="got">{output}</p>', f' data-busy="{busy}"{more}')
 
 
-def says(act, inner):
-    return item(act, "agent-says", f'<i class="dot"></i>{inner}')
+def says(act, title, inner):
+    return item(act, "agent-says", f'<i class="dot"></i><p class="topic">{title}</p>{inner}')
 
 
 def bash(step, short):
@@ -97,33 +97,33 @@ KEY_COMMAND = command("project configure caffeine-review --section api-key").rep
 chat = "".join([
     you(0, "/genmaster Which papers in abstracts.csv belong in our caffeine review? Adult studies with a control group only."),
     tool(0, "<b>Skill</b>(genmaster)", "Loaded", 600),
-    says(0, "<h3>Choose what to read</h3><p>I see abstracts.csv, with 12 papers. May I read the first five? Anything I open here goes to my model provider.</p>"),
+    says(0, "Choose what to read", "<p>I see abstracts.csv, with 12 papers. May I read the first five? Anything I open here goes to my model provider.</p>"),
     you(1, "Yes, read those"),
     tool(1, '<b>Read</b>(<span class="name">abstracts.csv</span>)', "Read 5 papers", 600),
     tool(1, '<b>Write</b>(<span class="name">prompt.txt</span>, <span class="name">schema.json</span>)', "Wrote 2 files", 600),
-    says(1, "<h3>Agree the recipe</h3><p>I’ll send each title and abstract to the model, with this prompt:</p>"
+    says(1, "Agree the recipe", "<p>I’ll send each title and abstract to the model, with this prompt:</p>"
          f'<div class="file"><b>prompt.txt</b>{prompt_file}<p class="more">… +{len(criteria) - 2} lines</p></div>'
          "<p>I’d ask for structured output, so each paper comes back with a decision and a reason.</p><p>Does that fit? And which provider and model would you like to use?</p>"),
     you(1, "That fits. Gemini, with gemini-helium"),
     tool(1, bash("project", "project create caffeine-review"), "{… " + field("project_name", "caffeine-review") + " …}", 600),
-    says(1, "<h3>Add your key</h3><p>Please run this in your own terminal. It asks for your API key there, so the key never appears in this chat.</p>"
+    says(1, "Add your key", "<p>Please run this in your own terminal. It asks for your API key there, so the key never appears in this chat.</p>"
          f'<div class="file">{KEY_COMMAND}</div>'),
     you(1, "Key entered"),
     tool(1, bash("recipe", "recipe create caffeine-review paper-screener"), "{… " + field("recipe_name", last("recipe")["recipe_name"]) + " …}", 600),
     tool(2, bash("preview", "run start caffeine-review --limit 4 --dry-run"), "{… " + field("plan_id", REC["plan_id"]) + " …}", 800),
-    says(2, f"<h3>Send 4 papers</h3><dl><dt>Papers</dt><dd>1 to 4, of 12</dd><dt>Columns sent</dt><dd>title, abstract</dd><dt>To</dt><dd>{MODEL} at Gemini</dd>"
+    says(2, "Send 4 papers", f"<dl><dt>Papers</dt><dd>1 to 4, of 12</dd><dt>Columns sent</dt><dd>title, abstract</dd><dt>To</dt><dd>{MODEL} at Gemini</dd>"
          "<dt>Cost</dt><dd>your provider’s price; GenMaster does not estimate it</dd></dl><p>Shall I send these four, so you can see how the responses look?</p>"),
     you(3, "Yes, send them"),
-    tool(3, bash("apply", "run apply"), '{… "job_counts": {' + field("completed", 4) + ", " + field("pending", 8) + "} …}", 2200, 4),
-    says(3, f'<h3>Check the responses</h3><p>Four responses, and all of them fit the schema.</p><table><thead><tr><th>Paper</th><th>decision</th><th>reason</th></tr></thead><tbody>{pilot}</tbody></table>'
+    tool(3, bash("apply", COMMANDS["apply"]), '{… "job_counts": {' + field("completed", 4) + ", " + field("pending", 8) + "} …}", 2200, 4),
+    says(3, "Check the responses", f'<p>Four responses, and all of them fit the schema.</p><table><thead><tr><th>Paper</th><th>decision</th><th>reason</th></tr></thead><tbody>{pilot}</tbody></table>'
          "<p>Do these look right to you, or would you change something first?</p>"),
     you(4, "They look right. Run the rest"),
     tool(4, bash("rest", "run resume caffeine-review --scope pending --dry-run"), "{… " + field("plan_id", COMMANDS["apply_rest"].split()[3]) + " …}", 700),
-    says(4, "<h3>Send the other 8 papers</h3><p>Same recipe, papers 5 to 12. The first four won’t be sent again. Shall I go ahead?</p>"),
+    says(4, "Send the other 8 papers", "<p>Same recipe, papers 5 to 12. The first four won’t be sent again. Shall I go ahead?</p>"),
     you(4, "Go ahead"),
-    tool(4, bash("apply_rest", "run apply"), '{… "job_counts": {' + field("completed", 12) + "} …}", 2600, 8),
+    tool(4, bash("apply_rest", COMMANDS["apply_rest"]), '{… "job_counts": {' + field("completed", 12) + "} …}", 2600, 8),
     tool(4, bash("export", "run export caffeine-review"), "{… " + field("export_path", "….xlsx") + " …}", 600),
-    says(4, f"<h3>Results are ready</h3><p>All 12 papers have a response: {tally['include']} include, {tally['exclude']} exclude, {tally['maybe']} maybe. The Excel file has them beside your original data.</p>"),
+    says(4, "Results are ready", f"<p>All 12 papers have a response: {tally['include']} include, {tally['exclude']} exclude, {tally['maybe']} maybe. The Excel file has them beside your original data.</p>"),
 ])
 
 # ---- the terminal: one recorded session, in the same five steps as the chat
@@ -280,7 +280,7 @@ def folder_brief(name, prompt):
 assert last("recipe")["recipe_name"] == "paper-screener"
 gives = lambda part, text: f'<span data-put="{part}">{text}</span>'  # noqa: E731
 agree = (f'<p class="you bit"><span class="q">&gt;</span> <span class="said">/genmaster Set up a recipe to screen these papers</span></p>'
-         f'<div class="reply bit"><i class="dot"></i><h4>Agree the recipe</h4><p>For each paper, I’ll send the {gives("data", "title and abstract")} to {gives("model", MODEL)} at Gemini, with this prompt:</p></div>'
+         f'<div class="reply bit"><i class="dot"></i><p class="topic">Agree the recipe</p><p>For each paper, I’ll send the {gives("data", "title and abstract")} to {gives("model", MODEL)} at Gemini, with this prompt:</p></div>'
          f'<div class="reply bit"><div class="file"><b>prompt.txt</b><p class="prompt-text" data-put="prompt">{ASK}</p></div></div>'
          f'<div class="reply bit"><p>I recommend {gives("run", "5 at a time, with up to 3 retries")}. Does that fit?</p></div>'
          f'<p class="you bit"><span class="q">&gt;</span> <span class="said">Yes, save it</span></p>'
