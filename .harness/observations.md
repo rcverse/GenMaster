@@ -11,3 +11,7 @@ appearing twice gets a real fix. This file is public.
 - 2026-12-25 · `tests/cli/test_unexpected_boundary.py::test_console_entrypoint_has_one_unexpected_error_boundary`
   failed once in a parallel run (the message did not reach the captured stderr), and passed in every
   repeat. Possibly flaky; cause not found.
+- 2026-12-25 · Editing `docs/how-to/batch.md` broke a test under `tests/cli/` that the task's check had
+  left out: it ran `tests/docs` and not every test that names the page. The next full run caught it.
+- 2026-12-25 · The local uv wrote `uv.lock` with format revision 3 where the file had 5. The number was put
+  back by hand; an up-to-date uv avoids it.
