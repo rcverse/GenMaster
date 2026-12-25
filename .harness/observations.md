@@ -24,3 +24,7 @@ appearing twice gets a real fix. This file is public.
   for them, without asking the owner whether to fold them in. The harness has no step that asks. The owner
   had to ask why. At acceptance, give each open finding a recommendation: fold or park. Answered by harness
   6.1: a fault joins the open delta, and the owner rules at acceptance on any that is left out.
+- 2026-12-25 · A parallel split of the suite put the end-to-end part under a shell `&`, which AGENTS.md warns
+  about: three Ctrl-C tests timed out. Separate foreground commands split it safely.
+- 2026-12-25 · D-002 T13 was committed after a type check of the changed source file alone, and its test had a
+  type error. T14 repaired it. Type-check the whole tree, which takes seconds.

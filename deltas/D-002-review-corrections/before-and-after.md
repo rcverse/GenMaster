@@ -19,6 +19,29 @@ local stand-in with a dummy key. Nothing was sent to a provider.
 `run status`, `run list` and `run resolve` name the same action, because `run resolve` takes it from the
 same place. `next_action` in JSONL is null where the screen shows `–`.
 
+## The four faults found on the way
+
+One script ran the same four cases on 0.4.0 and on the branch.
+
+| The case | Before: failing | After: working |
+|---|---|---|
+| The process is killed as soon as the response to row 1 is on disk; row 2 is unsent | Row 1 is `failed_request`, its text under `unusable_answer`. The next action is `resolve` | Row 1 is `completed`, with its response. The next action is `resume` |
+| Then you preview and send what is left | "Sending 2 unfinished rows … jobs 0001–0002", "Possibly billed 1 of 2 rows". The provider got row 1 **twice** | "Sending 1 unfinished row … jobs 0002", "Possibly billed 0 of 1 row". The provider got row 1 **once** |
+| Google refuses a batch (`submission_failed`) | No deletion. The upload stayed until `run batch-collect` | The upload is deleted at once. `run batch-collect` asks for nothing more |
+| Two recipes alike for 31 characters are compared | Sheets `screening-of-titles-and-abstrac` (31 characters) and `screening-of-titles-and-abstrac1` (**32**, one over Excel's limit) | The second is `screening-of-titles-and-abstra1`, 31 characters |
+| `genmaster setup` on a folder of files, choosing no text column | "Choose at least 1 item", again and again. No recipe | "Setup complete". The preview says "columns – · files from attachment (1 files; first: a.txt)" |
+
+A saved response still has to pass its checks. After the same crash, a response that breaks the schema and one
+that was cut off are both `failed_validation` with the reason, and are not exported. A crash before any
+response stays `failed_request`, possibly billed. These are in `tests/e2e/test_saved_response.py`.
+
+Two more faults in setup's questions, found while repairing the last one:
+
+| The case | Before | After |
+|---|---|---|
+| A list of more than ten columns, Enter with nothing ticked | The highlighted column was taken, so "Which columns hold files to attach?" chose the first one | Nothing is chosen. The help under the question names Tab, the key that works in a long list |
+| Setup stopped before the recipe was saved | "Persisted … Recipe default", and advice to run it | It names only what was saved, and how to make the recipe |
+
 ## Exporting a sample run
 
 Before:
@@ -57,7 +80,7 @@ duplicate top-level keys refuse." `recipe update` keeps the rest.
 | Updating one saved copy of the skill leaves it one copy (the skill) | The reported command replaced the copy in `~/.claude/skills`. Plain `genmaster skill --force --yes` added `~/.agents/skills` and made the first a link |
 | A refusal for want of `--yes`, after lost output, means nothing was sent (the skill) | A preview never applied: "Permission required. Re-run with --yes." and no request. One that gives up a batch: "Applying batch abandonment requires --yes". An applied one: its run, and no request |
 | A sample run's entry has counts, and no state or next action (the skill) | It held `job_counts`, and neither of the others |
-| Batch uploads are deleted when `run batch-collect` finds the batch has ended or was refused (`data-and-cost.md`, `how-to/batch.md`, the skill) | Refused, expired and finished batches: no deletion before `run batch-collect`, one after |
+| Batch uploads are deleted when Google refuses the batch, or when `run batch-collect` finds that it has ended (`data-and-cost.md`, `how-to/batch.md`, the skill) | A refused batch: one deletion at once. Expired and finished batches: none before `run batch-collect`, one after |
 | Google deletes whatever is left after 48 hours (the same pages) | Google's Files page, read 2026-12-25: "Files are automatically deleted after 48 hours." Not tried live |
 | A collection that stops partway keeps the rows it saved, and collecting again saves the rest (`how-to/batch.md`) | With a full disk imitated at the second row: `collection_failed`, 2 completed and 1 pending; then 3 completed |
 | A `preparing` or `prepared` batch is continued with `run resume` (`how-to/batch.md`) | Both states, interrupted and continued, in `tests/e2e/test_gemini_wire.py` |
@@ -66,7 +89,7 @@ duplicate top-level keys refuse." `recipe update` keeps the rest.
 | `{column}` works only in a customised prompt (the skill) | In default mode the request held `Judge {title}.` as typed |
 | `project update --clear-recipe-field` stops choosing by row (`how-to/per-row.md`) | `Recipe column  –` |
 | `--force` also allows removing a skill copy that differs (`how-to/scripts.md`) | Without it, exit 1 and the copy stays; with it, removed |
-| A sheet's name is cut to 31 characters, with a number for a second one (`commands/sample.md`) | Two names alike for 31 characters: sheet names of 31 and 32 |
+| A sheet's name is cut to 31 characters, and a second one ends in a number within them (`commands/sample.md`) | Two names alike for 31 characters: two sheet names of 31 |
 | A limit saved in a recipe shows on the preview's `Request` line (`how-to/provider.md`) | `Request   max_tokens=500`; recorded |
 
 Read in the code that owns it, and not run: the two readings of an attached file (`concepts.md`), the
@@ -83,10 +106,15 @@ Before on the left, after on the right.
 |---|---|---|
 | The line | [picture](pictures/line-desktop.png) | [picture](pictures/line-phone.png) |
 | The demo | [picture](pictures/demo-desktop.png) | [picture](pictures/demo-phone.png) |
+| The card on preparing a spreadsheet | [picture](pictures/wording-card-desktop.png) | [picture](pictures/wording-card-phone.png) |
+| The footnote (before above, after below on desktop) | [picture](pictures/wording-footnote-desktop.png) | [picture](pictures/wording-footnote-phone.png) |
+
+The card said that your agent "sets up a spreadsheet that's ready for GenMaster". The skill has the agent say
+what is missing and offer help, so the card says that, under "Helps prepare your spreadsheet".
 
 Headings a screen reader finds inside a conversation: 8 before, 0 after. The page has one `h1`. Every
 title keeps its size, weight, colour and line height. At 1440 the page is as tall as before. At 360 each
-`run apply` takes a second line, 38 pixels in all. The demo played through after Send with no error.
+`run apply` takes a second line, 38 pixels in all, and the card's heading takes another, 23 pixels. The demo played through after Send with no error.
 
 ## The lock file
 

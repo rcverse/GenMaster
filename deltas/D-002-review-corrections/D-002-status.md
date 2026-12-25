@@ -17,3 +17,5 @@ D-002-review-corrections · opened 2026-12-25
 - 2026-12-25 · settled: a saved response is checked only against the recipe files the run froze; if those files were changed, the row stays "delivery unknown" with its text kept, and the commands that send or export refuse the run as before
 - 2026-12-25 · settled: a row that an earlier version already recorded as "delivery unknown" after a crash keeps that record, because an attempt's recorded end never changes; its text is still in the run's log
 - 2026-12-25 · ruled: two home page wordings — approved: the footnote says that the papers, responses and model name are made up; the "raw files" text promises no more than the skill does → the brief's home page line, A8, T17
+- 2026-12-25 · settled: in a question with more than ten choices, Enter with nothing ticked chooses nothing, and the help names Tab, the key that works there — it had taken the highlighted choice, so setup could attach the wrong column without anyone choosing it
+- 2026-12-25 · settled: setup stopped partway names only the project or recipe that was saved — it had called a recipe saved, and advised running it, as soon as its name was typed

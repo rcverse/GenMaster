@@ -89,7 +89,7 @@ Results: **fixed** (in D-002; the text says what the correction is) · **D-003**
 | H2 contrast below 4.5:1 | Ran, in Chrome at 1440 wide | **not true.** No pen note sits on Wash. The lowest are pen on Paper at 4.89 and file line numbers at 4.6. Highlighted line numbers are 14.4; the review missed the rule that sets them. |
 | H3 emoji · GitHub link without a name · headings · navigation in `DESIGN.md` | Ran | Emoji **left**: taste, and it is in the handwritten line. Link name **not true**: it is there at 360 wide. Headings **fixed**: seven chat titles, and one more in "Two ways to make one". `DESIGN.md` **fixed**: add Docs. |
 | H4 crossed-out file names below 1240 wide · the page holding still | Ran | **left.** The page is well set at 1100 without them, and `DESIGN.md` asks for the pause (measured 0.9 s). |
-| H5 model names · `run apply` without its ID · old stills | Ran | ID **fixed**. The invented model name is already in `website-follow-ups.md`. The stills are on no page; the clips are in `release-follow-ups.md`. |
+| H5 model names · `run apply` without its ID · old stills | Ran | ID **fixed**. The invented model name is **fixed**: the footnote says that it is made up. The stills are on no page; the clips are in `release-follow-ups.md`. |
 | H6 "Hard-core? Skip the agent" | Ran | **fixed**, call 1. |
 | H7 nothing shows until Send · the preview is not mentioned at the top | Ran | The sentence is **D-003**. The wait is **left** for the deferral: no evidence yet that it loses visitors. |
 | H8 the agent section comes before the recipe | Read | **left** for the same deferral. |
