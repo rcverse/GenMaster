@@ -26,10 +26,14 @@ hold home-folder paths, and the findings file restates every point.*
   demo shows the ID in `run apply`, and its card titles no longer count as page headings for screen
   readers.
 - Every point in the two reviews has a recorded result: fixed, moved, not true, or left with the reason.
+- Four faults found on the way are repaired. A response that was saved just before a crash can be used, and
+  is not paid for twice. A batch that Google refuses leaves no upload behind. Long recipe names always give
+  a workbook that Excel can open. Guided setup works for a folder of files, with no text column.
 
 **What it will not do**
 - It does not touch what a preview counts, what `run inspect` returns, or the text of the Send card.
-  Those are D-003: `docs/dev/specs/preview-and-reading-scope.md`.
+  Those are D-003: `docs/dev/specs/preview-and-reading-scope.md`. One exception: a response recovered after
+  a crash shows in `run inspect` as the usable response it is.
 - The home page keeps its order, its look, the wait for Send, the emoji and its light-only colours. The
   sentence about seeing what will be sent before you pay waits for D-003, when the preview is always
   right.
@@ -42,6 +46,7 @@ hold home-folder paths, and the findings file restates every point.*
 - The program changes: the same runs before and after, on a local stand-in. An unsent row beside an
   accepted failure, a run with every row skipped, a run with a real failure (still `resolve`), and a
   sample export.
+- The four faults: each shown failing, then working, on the stand-in.
 - The docs and skill: each corrected statement next to what the program printed when it was tried.
 - The home page: both changed places before and after, at desktop and phone width, looking the same
   apart from the words.
@@ -80,6 +85,16 @@ hold home-folder paths, and the findings file restates every point.*
    carries the recorded plan ID and `--yes`.
 9. `D-002-findings.md` has a final result on every line.
 10. The lock file changes exactly two packages: urllib3 to 2.8.1 and Pygments to 2.21.1.
+11. A process killed after `response_received` and before `finished` leaves a response that GenMaster
+    finishes from the saved evidence, with the run's frozen recipe and schema and the ordinary checks: the
+    row becomes `completed`, or `failed_validation` with its reason. No request is made, and an unfinished
+    resume does not select a row that completed. An attempt with no saved response stays as it is: failed,
+    with uncertain delivery. A Gemini batch keeps its own collection route.
+12. When a batch submission ends as `submission_failed`, its uploads are deleted then, and `run
+    batch-collect` does not ask again. A deletion that fails is recorded and does not change the exit status.
+13. Every sheet name in a comparison workbook is unique, ignoring case, and at most 31 characters.
+14. Guided setup, and guided editing of a recipe's columns, accept no text column when a file column is
+    chosen, and refuse a recipe that would send neither.
 
 ### Decisions
 1. When every row is skipped the next action is null, not `export`: an export would hold no rows.
@@ -103,6 +118,10 @@ hold home-folder paths, and the findings file restates every point.*
 - Truth files: `PRODUCT.md` (inputs), `DESIGN.md` (navigation),
   `docs/dev/maintenance-concerns.md` (uploaded-file retention).
 - `uv.lock`.
+- The folded repairs: `runs/execute.py` (`finalize_attempt`) and `runs/state.py`
+  (`recover_incomplete_attempts`); the two `submission_failed` exits in `runs/batch.py`; the sheet titles in
+  `runs/compare.py`; `choose_csv_fields` in `cli/interaction.py` and its two callers in
+  `cli/guided/recipe.py`.
 
 ### Deferrals
 - The home page's opening (the wait for Send, the order of the first sections, an earlier link to the
