@@ -304,7 +304,7 @@ The same ink with the lamp off: #111c28, darker than Ai Night, as the paper and 
 - **Do** print the page in shades of Deep Ai (#264263), and let size and space make the hierarchy.
 - **Do** show software in dark windows, the recipe as its real files, and the reader's data on white paper.
 - **Do** mark what was added in light blue, and leave what the reader brought white.
-- **Do** record commands, requests and output from GenMaster, and say that the papers and responses are made up.
+- **Do** record commands, requests and output from GenMaster, and say that the papers, responses and model name are made up.
 - **Do** keep each frame the same size while its contents change.
 - **Do** start a demonstration once the reader has stopped to look, and keep replay in view.
 - **Do** show the finished state without movement under `prefers-reduced-motion: reduce`.

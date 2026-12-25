@@ -24,7 +24,9 @@ hold home-folder paths, and the findings file restates every point.*
 - On the home page, "Hard-core? Skip the agent. Setup still asks nicely about your data, prompt and
   model." becomes "Prefer to type it yourself? Setup asks you about your data, prompt and model." The
   demo shows the ID in `run apply`, and its card titles no longer count as page headings for screen
-  readers.
+  readers. The footnote says that the papers, responses and model name are made up. The card about
+  preparing your spreadsheet promises no more than the agent's skill does: it says what GenMaster needs
+  and offers to help.
 - Every point in the two reviews has a recorded result: fixed, moved, not true, or left with the reason.
 - Four faults found on the way are repaired. A response that was saved just before a crash can be used, and
   is not paid for twice. A batch that Google refuses leaves no upload behind. Long recipe names always give
@@ -48,7 +50,7 @@ hold home-folder paths, and the findings file restates every point.*
   sample export.
 - The four faults: each shown failing, then working, on the stand-in.
 - The docs and skill: each corrected statement next to what the program printed when it was tried.
-- The home page: both changed places before and after, at desktop and phone width, looking the same
+- The home page: every changed place before and after, at desktop and phone width, looking the same
   apart from the words.
 - The findings list, with no point left without a result.
 
@@ -82,7 +84,9 @@ hold home-folder paths, and the findings file restates every point.*
    the request, or for a batch when it is refused or when `run batch-collect` finds that it has ended, and
    by Google after 48 hours otherwise, with Google named as the source.
 8. The home page has one `h1` and no heading inside a simulated conversation. `run apply` in the demo
-   carries the recorded plan ID and `--yes`.
+   carries the recorded plan ID and `--yes`. The footnote names the papers, responses and model name as
+   made up. The card on preparing data claims what `references/intake.md` has the agent do: check the data,
+   say what is missing, offer help.
 9. `D-002-findings.md` has a final result on every line.
 10. The lock file changes exactly two packages: urllib3 to 2.8.1 and Pygments to 2.21.1.
 11. A process killed after `response_received` and before `finished` leaves a response that GenMaster
@@ -129,5 +133,5 @@ hold home-folder paths, and the findings file restates every point.*
   `docs/dev/specs/website-follow-ups.md` at close.
 - A trial of the changed skill with a live agent — already in `release-follow-ups.md`; it uses quota.
 - Preview facts, reading scope, the Send card's text, the step pages' tables — D-003.
-Ledger: `website-follow-ups.md` (the invented model name, home page wording) postponed; C4 and A7 in
+Ledger: `website-follow-ups.md` (the `screening` label) postponed; C4 and A7 in
 `deferred-work.md` postponed, A7 being the skipped rows an export does not show; none other due.

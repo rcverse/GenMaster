@@ -488,7 +488,7 @@ STAGES = [
 stages = "".join(f"<li>{icon(paths)}<b>{name}</b><span>{text}</span></li>" for name, text, paths in STAGES)
 
 HELPS = [
-    ("Prepares your spreadsheet", "Describe your data or hand over the raw files, and your agent sets up a spreadsheet that’s ready for GenMaster.", '<path d="M4 14h24v14H4zM4 21h24M16 14v14M16 4v5M12.5 6.5L16 10l3.5-3.5"/>'),
+    ("Helps prepare your spreadsheet", "Describe your data or show the raw files. Your agent tells you what is missing, and offers to help you fix it.", '<path d="M4 14h24v14H4zM4 21h24M16 14v14M16 4v5M12.5 6.5L16 10l3.5-3.5"/>'),
     ("Drafts the recipe with you", "It works back from the result you need, and shows you the prompt and settings before saving them.", '<path d="M16 5H4v23h23V16"/><path d="M24 4l4 4-11.5 11.5L11.5 20.5l1-5z"/>'),
     ("Tests before the full run", "You see a few responses beside your data, then decide.", '<path d="M4 4h5v5H4zM13.5 4h5v5h-5zM23 4h5v5h-5z" fill="currentColor"/><path d="M4 13.5h5v5H4zM13.5 13.5h5v5h-5zM23 13.5h5v5h-5zM4 23h5v5H4zM13.5 23h5v5h-5zM23 23h5v5h-5z"/>'),
     ("Notices planted instructions", "If something it reads in your data is addressed to an AI, it tells you and carries on with your task.", '<circle cx="14" cy="14" r="10"/><path d="M21.5 21.5L28 28M10 12h8M10 16.5h5"/>'),

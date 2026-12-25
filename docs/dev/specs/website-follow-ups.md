@@ -12,10 +12,8 @@ history (`git log --diff-filter=D --name-only -- docs/`).
   section. The arrows in the right margin reach the rest.
 - **After a change to command output,** run `site/record.py` and `site/save_recipes.py`, then
   rebuild. The build stops if the page and the recordings disagree.
-- **Home page wording still to settle.** "Hand over the raw files, and your agent sets up a
-  spreadsheet" (`site/build.py`) goes further than the skill, which does not promise it. The page
-  also does not say that the model name `gemini-helium` is invented, and it uses the label
-  `screening` without showing `run label`.
+- **Home page wording still to settle.** The page uses the label `screening` without showing
+  `run label`.
 
 ## Documentation website
 
