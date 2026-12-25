@@ -42,6 +42,16 @@ Two more faults in setup's questions, found while repairing the last one:
 | A list of more than ten columns, Enter with nothing ticked | The highlighted column was taken, so "Which columns hold files to attach?" chose the first one | Nothing is chosen. The help under the question names Tab, the key that works in a long list |
 | Setup stopped before the recipe was saved | "Persisted … Recipe default", and advice to run it | It names only what was saved, and how to make the recipe |
 
+What the closing review found in this work, each shown failing and then repaired by a test:
+
+| The case | Before the repair | After |
+|---|---|---|
+| Two responses are saved, then a crash. The first holds a number too long to read | Both rows were `failed_request`, and a resume listed both | The first is `failed_validation` with the reason. The second is `completed` and is not listed |
+| The same unreadable response in a run that nobody interrupts (0.4.0 does this too) | The whole run stopped with an error | Only its own row fails |
+| A row is skipped, and its old attempt is closed afterwards | The row came back as `completed`, and was exported | It stays skipped. Its response can still be accepted |
+| The program is stopped before it deletes a refused batch's uploads | GenMaster counted them as deleted | `run batch-collect` deletes them |
+| A recipe called `review?draft` is compared | The responses were paid for, and no workbook was made | A workbook, with the sheet `review-draft` |
+
 ## Exporting a sample run
 
 Before:
