@@ -77,7 +77,9 @@ def compare_sample_runs(run_roots: list[Path]) -> WrittenExport:
     _size_and_wrap_columns(comparison)
 
     for context in run_contexts:
-        sheet = workbook.create_sheet(title=context["manifest"].recipe_name[:31])
+        sheet = workbook.create_sheet(
+            title=_sheet_title(context["manifest"].recipe_name, workbook.sheetnames)
+        )
         detail_headers = [f"source:{column}" for column in source_columns] + [
             f"{context['manifest'].recipe_name}:{column}" for column in context["generated_columns"]
         ]
@@ -106,6 +108,18 @@ def compare_sample_runs(run_roots: list[Path]) -> WrittenExport:
         },
     )
     return written
+
+
+def _sheet_title(recipe_name: str, taken: list[str]) -> str:
+    """Name a sheet after its recipe; Excel compares names without case and takes 31 characters."""
+
+    used = {title.casefold() for title in taken}
+    title = recipe_name[:31]
+    number = 1
+    while title.casefold() in used:
+        title = f"{recipe_name[: 31 - len(str(number))]}{number}"
+        number += 1
+    return title
 
 
 def _next_compare_root(compare_base: Path) -> Path:
