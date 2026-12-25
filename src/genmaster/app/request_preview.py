@@ -27,13 +27,39 @@ class UnsendableRow:
     reason: str
 
 
-def find_unsendable_rows(
+@dataclass(frozen=True)
+class RowsToSend:
+    """The rows one approval covers, each with its job ID and the recipe it uses.
+
+    Every fact of a preview that depends on rows is read from here, so that no two of them
+    can describe different rows.
+    """
+
+    rows: list[tuple[str, str, Mapping[str, str]]]
+    # Those that will fail before anything is sent for them.
+    unsendable: list[UnsendableRow]
+
+    @property
+    def recipe_names(self) -> set[str]:
+        return {recipe_name for _, recipe_name, _ in self.rows}
+
+    def going_to(self, recipe_name: str) -> list[Mapping[str, str]]:
+        """The rows this recipe will send, without those that will fail first."""
+        staying = {(item.row, item.recipe_name) for item in self.unsendable}
+        return [
+            row for job_id, name, row in self.rows
+            if name == recipe_name and (job_id, name) not in staying
+        ]
+
+
+def rows_to_send(
     rows: Iterable[tuple[str, str, Mapping[str, str]]], configs: Mapping[str, RecipeConfig]
-) -> list[UnsendableRow]:
+) -> RowsToSend:
     """Check each (job ID, recipe name, row) about to be sent; reads no file content."""
 
-    found = []
-    for job_id, recipe_name, row in rows:
+    covered = list(rows)
+    unsendable = []
+    for job_id, recipe_name, row in covered:
         config = configs.get(recipe_name)
         reason = (
             f"the project has no recipe named {recipe_name}"
@@ -41,8 +67,8 @@ def find_unsendable_rows(
             else unsendable_reason(config, row)
         )
         if reason is not None:
-            found.append(UnsendableRow(job_id, recipe_name, reason))
-    return found
+            unsendable.append(UnsendableRow(job_id, recipe_name, reason))
+    return RowsToSend(covered, unsendable)
 
 
 class RecipeRequestPreview(TypedDict):

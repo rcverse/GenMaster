@@ -1466,19 +1466,6 @@ def test_recommend_next_run_action_resolves_when_run_is_not_ready() -> None:
     assert recommend_next_run_action(readiness) == "resolve"
 
 
-def test_summarize_project_attachments_returns_none_without_attachment_field(
-    tmp_path: Path,
-) -> None:
-    from genmaster.app import runs as app_runs
-
-    project_root = _create_project(tmp_path)
-    out = app_runs.summarize_project_attachments(
-        project_root=project_root,
-        recipe_name="summary",
-    )
-    assert out is None
-
-
 def _create_attachment_project(tmp_path: Path, *, project_name: str = "papers") -> Path:
     from genmaster.project.service import RecipeUpsertRequest
     from tests._projects import create_project_with_recipe
@@ -1507,44 +1494,34 @@ def _create_attachment_project(tmp_path: Path, *, project_name: str = "papers") 
     return project_root
 
 
-def test_summarize_project_attachments_counts_attachment_rows(
-    tmp_path: Path,
-) -> None:
-    from genmaster.app import runs as app_runs
+def test_run_start_preview_counts_files_and_names_the_first_three(tmp_path: Path) -> None:
+    from genmaster.app.runs import StartRunRequest, plan_run_start
 
-    project_root = _create_attachment_project(tmp_path)
-    out = app_runs.summarize_project_attachments(
-        project_root=project_root,
-        recipe_name="coding",
-    )
-    assert out is not None
-    assert out.total_count == 3
-    assert out.first_filenames == ["a.pdf", "b.pdf", "c.pdf"]
+    _create_attachment_project(tmp_path)
+    plan = plan_run_start(StartRunRequest(tmp_path / "genmaster", "papers", "coding"))
+
+    forecast = plan.attachment_forecasts["coding"]
+    assert forecast is not None
+    assert (forecast.total_count, forecast.first_filenames) == (3, ["a.pdf", "b.pdf", "c.pdf"])
 
 
-def test_summarize_project_attachments_respects_sample_set_selection(
-    tmp_path: Path,
-) -> None:
-    from genmaster.app import runs as app_runs
+def test_sample_preview_counts_the_files_of_its_sample_set(tmp_path: Path) -> None:
+    from genmaster.app.samples import SampleRunRequest, plan_sample_run
     from genmaster.project.sample_sets import SampleSetCreateRequest, create_sample_set
 
     project_root = _create_attachment_project(tmp_path)
     create_sample_set(
         SampleSetCreateRequest(
-            project_root=project_root,
-            sample_set_name="pick-2",
-            row_count=2,
-            seed=42,
+            project_root=project_root, sample_set_name="pick-2", row_count=2, seed=42
         )
     )
-    out = app_runs.summarize_project_attachments(
-        project_root=project_root,
-        recipe_name="coding",
-        sample_set_name="pick-2",
+    plan = plan_sample_run(
+        SampleRunRequest(tmp_path / "genmaster", "papers", "pick-2", ["coding"])
     )
-    assert out is not None
-    assert out.total_count == 2
-    assert len(out.first_filenames) == 2
+
+    forecast = plan.recipes[0].attachment_forecast
+    assert forecast is not None
+    assert forecast.total_count == len(forecast.first_filenames) == 2
 
 
 class _FakeBatchConnector:

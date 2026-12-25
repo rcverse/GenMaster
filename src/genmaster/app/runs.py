@@ -6,7 +6,7 @@ import json
 import math
 import shutil
 import time
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -48,10 +48,10 @@ from genmaster.app.recipes import (
 )
 from genmaster.app.request_preview import (
     UnsendableRow,
-    find_unsendable_rows,
     frozen_recipe_request_preview,
     live_recipe_request_preview,
     recipe_request_preview,
+    rows_to_send,
 )
 from genmaster.csv_input import count_csv_rows, load_source_rows, read_csv_headers
 from genmaster.errors import (
@@ -251,8 +251,8 @@ class ProductionRunPlan:
     recipe_field: str | None
     job_limit: int | None
     invocation_job_count: int
-    # Empty when the project has no recipe column; otherwise one entry per recipe
-    # the rows resolve to, with the default first and remaining names sorted.
+    # The rows of this send by recipe, like every fact below. Empty when the project has no
+    # recipe column; otherwise the default comes first and the remaining names are sorted.
     recipe_breakdown: list[RecipeRowBreakdown]
     recipes: list[ProductionRecipePlan] = field(default_factory=list)
     generations: dict[str, RecipeGenerationConfig] = field(default_factory=dict)
@@ -265,6 +265,13 @@ class ProductionRunPlan:
     existing_run_root: Path | None = None
     # Rows this preview would send that will fail first, and cost nothing.
     unsendable_rows: list[UnsendableRow] = field(default_factory=list)
+    # Recipes that only rows outside this send use, and whose key was not found, with the key's
+    # variable. Every key the run can need is checked before it starts, so these stop it.
+    missing_keys_outside_send: dict[str, str] = field(default_factory=dict)
+    # Every recipe the whole table reaches: what that check covers.
+    checked_generations: dict[str, RecipeGenerationConfig] = field(
+        default_factory=dict, metadata={"screen_only": True}
+    )
     # The preview was applied before: this describes that work, and applying it sends nothing.
     applied: bool = False
     plan_id: str | None = None
@@ -922,29 +929,6 @@ class ExportResult:
     formula_like_cells: int = 0
 
 
-def summarize_project_attachments(
-    *,
-    project_root: Path,
-    recipe_name: str,
-    sample_set_name: str | None = None,
-) -> AttachmentForecast | None:
-    """Return attachment counts for a recipe's upcoming run.
-
-    Returns None when the recipe has no attachment_path_fields.
-    When sample_set_name is None, counts rows in project source.csv.
-    When sample_set_name is given, counts only the selected rows.
-    """
-
-    recipe_config = load_recipe_config(project_root, recipe_name)
-    attachment_path_fields = recipe_config.input.attachment_path_fields
-    if not attachment_path_fields:
-        return None
-
-    return _attachment_forecast(
-        _source_rows_for_plan(project_root, sample_set_name), attachment_path_fields
-    )
-
-
 def _attachment_forecast(
     rows: Iterable[Mapping[str, str]], attachment_path_fields: Sequence[str],
 ) -> AttachmentForecast | None:
@@ -1088,17 +1072,18 @@ def _plan_existing_project_run(
             "or drop --limit to batch the whole run."
         )
     recipe_config = load_recipe_config(project_root, resolved_recipe)
-    row_count = count_csv_rows(project_root / "inputs/source.csv")
+    source_rows = _source_rows_for_plan(project_root, None)
+    row_count = len(source_rows)
     run_service.ensure_source_has_rows(project_root / "inputs/source.csv", row_count)
-    recipe_breakdown = _recipe_row_breakdown(
+    resolution = run_service.resolve_row_recipes(
         project_root,
         default_recipe=resolved_recipe,
-        row_count=row_count,
-        recipe_field=project_config.project.recipe_field,
+        selected_row_indices=list(range(row_count)),
+        run_type="production",
     )
-    resolved_names = [entry.recipe_name for entry in recipe_breakdown if entry.is_known]
-    if not resolved_names:
-        resolved_names = [resolved_recipe]
+    # The checks below cover every recipe the whole table reaches: a run that starts with a few
+    # rows must not find out about the others after it has spent money.
+    resolved_names = resolution.known or [resolved_recipe]
     recipe_configs = {name: load_recipe_config(project_root, name) for name in resolved_names}
     generations = {
         name: resolve_generation_endpoint(config.generation)
@@ -1118,27 +1103,30 @@ def _plan_existing_project_run(
                 " Apply the saved preview with run apply --id ID after approval."
             ),
         )
-    attachment_forecasts = {
-        name: summarize_project_attachments(project_root=project_root, recipe_name=name)
-        for name in resolved_names
-    }
-    source_rows = _source_rows_for_plan(project_root, None)
-    rows_by_recipe = _production_rows_by_recipe(
-        project_root,
-        default_recipe=resolved_recipe,
-        recipe_field=project_config.project.recipe_field,
-        row_count=row_count,
-        source_rows=source_rows,
+    sending = rows_to_send(
+        (
+            (f"{index + 1:04d}", resolution.cells.get(index) or resolved_recipe, row)
+            for index, row in enumerate(source_rows[:job_limit])
+        ),
+        recipe_configs,
     )
-    recipe_names = run_service.resolve_row_recipes(
-        project_root,
-        default_recipe=resolved_recipe,
-        selected_row_indices=list(range(row_count)),
-        run_type="production",
-    ).cells
+    recipe_breakdown = _recipe_row_breakdown(
+        resolution, default_recipe=resolved_recipe, row_count=len(sending.rows)
+    )
+    shown_names = (
+        [entry.recipe_name for entry in recipe_breakdown if entry.is_known]
+        if resolution.recipe_field is not None
+        else [resolved_recipe]
+    )
+    attachment_forecasts = {
+        name: _attachment_forecast(
+            sending.going_to(name), recipe_configs[name].input.attachment_path_fields
+        )
+        for name in shown_names
+    }
     batch_eligible = (
-        len(recipe_breakdown) <= 1
-        and all(entry.is_known for entry in recipe_breakdown)
+        len(resolution.known) <= 1
+        and not resolution.unknown
         and recipe_config.generation.api_format == "gemini"
         and recipe_config.generation.media_resolution is None
     )
@@ -1167,7 +1155,7 @@ def _plan_existing_project_run(
         resolution_message=resolution_message,
         recipe_field=project_config.project.recipe_field,
         job_limit=job_limit,
-        invocation_job_count=min(row_count, job_limit) if job_limit is not None else row_count,
+        invocation_job_count=len(sending.rows),
         recipe_breakdown=recipe_breakdown,
         recipes=[
             ProductionRecipePlan(
@@ -1189,47 +1177,53 @@ def _plan_existing_project_run(
                 prompt_roles=recipe_prompt_roles(project_root, config),
                 **live_recipe_request_preview(
                     project_root, config,
-                    rows=(source_rows if rows_by_recipe is None else rows_by_recipe.get(name, [])),
+                    rows=sending.going_to(name),
                     batch=batch_requested,
                 ),
             )
-            for name, config in recipe_configs.items()
+            for name in shown_names
+            for config in [recipe_configs[name]]
         ],
-        generations=generations,
+        generations={name: generations[name] for name in shown_names},
         attachment_forecasts=attachment_forecasts,
-        unsendable_rows=find_unsendable_rows(
-            (
-                (f"{index + 1:04d}", recipe_names.get(index) or resolved_recipe, row)
-                for index, row in enumerate(source_rows[:job_limit])
-            ),
-            recipe_configs,
+        unsendable_rows=sending.unsendable,
+        missing_keys_outside_send=_missing_keys(
+            generations, shown_names, env_path=project_root / ".env"
         ),
+        checked_generations=generations,
         log_path=resolve_run_log_path(project_root / "runs" / run_name),
         batch_requested=batch_requested,
         batch_eligible=batch_eligible,
     )
 
 
-def _recipe_row_breakdown(
-    project_root: Path,
+def _missing_keys(
+    generations: Mapping[str, RecipeGenerationConfig],
+    shown_names: Collection[str],
     *,
-    default_recipe: str,
-    row_count: int,
-    recipe_field: str | None,
-) -> list[RecipeRowBreakdown]:
-    """Attribute every row to a recipe before spend, separating named from blank."""
+    env_path: Path,
+) -> dict[str, str]:
+    """Recipes a preview does not show whose key was not found, with the key's variable."""
 
-    if recipe_field is None:
+    return {
+        name: generation.api_key_env or "key"
+        for name, generation in generations.items()
+        if name not in shown_names
+        and not is_credential_configured(generation, env_path=env_path)
+    }
+
+
+def _recipe_row_breakdown(
+    resolution: run_service.RowRecipeResolution, *, default_recipe: str, row_count: int
+) -> list[RecipeRowBreakdown]:
+    """Attribute the first `row_count` rows to recipes, separating named from blank."""
+
+    if resolution.recipe_field is None:
         return []
-    resolution = run_service.resolve_row_recipes(
-        project_root,
-        default_recipe=default_recipe,
-        selected_row_indices=list(range(row_count)),
-        run_type="production",
-    )
     named_counts: dict[str, int] = {}
     blank_rows = 0
-    for cell in resolution.cells.values():
+    for index in range(row_count):
+        cell = resolution.cells[index]
         if cell is None:
             blank_rows += 1
         else:
@@ -1264,39 +1258,6 @@ def _recipe_row_breakdown(
             ),
         )
     return breakdown
-
-
-def _production_rows_by_recipe(
-    project_root: Path,
-    *,
-    default_recipe: str,
-    recipe_field: str | None,
-    row_count: int,
-    source_rows: list[dict[str, str]],
-) -> dict[str, list[dict[str, str]]] | None:
-    """Group source rows by the recipe they route to; None for a single-recipe run.
-
-    Blank cells resolve to the default recipe. Rows naming an unknown recipe route to
-    no previewed recipe: their failure is an execution-time row error, and no plan
-    recipe describes their requests.
-    """
-
-    if recipe_field is None:
-        return None
-    resolution = run_service.resolve_row_recipes(
-        project_root,
-        default_recipe=default_recipe,
-        selected_row_indices=list(range(row_count)),
-        run_type="production",
-    )
-    grouped: dict[str, list[dict[str, str]]] = {}
-    for index in range(row_count):
-        cell = resolution.cells.get(index)
-        name = default_recipe if cell is None else cell
-        if name in resolution.unknown:
-            continue
-        grouped.setdefault(name, []).append(source_rows[index])
-    return grouped
 
 
 def execute_project_run(
@@ -2259,14 +2220,14 @@ def plan_resume_run_jobs(
         unsendable_rows=(
             []
             if batch_action == "abandon"
-            else find_unsendable_rows(
+            else rows_to_send(
                 (
                     (job_id, job_recipe_name(job, run_manifest), job.source_row_data)
                     for job_id in target_job_ids
                     for job in [projected_job(job_id)]
                 ),
                 frozen_configs,
-            )
+            ).unsendable
         ),
         job_counts={
             status: sum(job.status == status for job in projected.values())
@@ -2539,7 +2500,7 @@ def _execute_run_start(
     try:
         if plan.existing_run_root is None:
             _preflight_previewed_keys(
-                plan.generations,
+                plan.checked_generations,
                 project_root=plan.project_root,
                 operation="start a batch run" if plan.batch_requested else "start a run",
             )
@@ -2643,6 +2604,14 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
             )
         except ValueError as exc:
             raise _expected_app_error(exc) from exc
+    sending = rows_to_send(
+        (
+            (f"{number:04d}", request.recipe_name, row)
+            for number, row in enumerate(selected_rows, start=1)
+        ),
+        {request.recipe_name: config},
+    )
+    going = sending.going_to(request.recipe_name)
     plan = WrapperRunPlan(
         project_root=project_root,
         project_name=project_root.name,
@@ -2659,21 +2628,15 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         generation=generation,
         row_count=len(selected_rows),
         source_row_count=len(rows),
-        unsendable_rows=find_unsendable_rows(
-            (
-                (f"{number:04d}", request.recipe_name, row)
-                for number, row in enumerate(selected_rows, start=1)
-            ),
-            {request.recipe_name: config},
-        ),
+        unsendable_rows=sending.unsendable,
         definition=definition,
         limit=request.limit,
         artifact_destination=project_root / "runs",
         attachment_path_fields=list(definition.attachment_path_fields),
-        attachment_forecast=_attachment_forecast(selected_rows, definition.attachment_path_fields),
+        attachment_forecast=_attachment_forecast(going, definition.attachment_path_fields),
         provider_options_field=definition.provider_options_field,
         **recipe_request_preview(
-            config, schema, rows=selected_rows, batch=request.batch,
+            config, schema, rows=going, batch=request.batch,
             schema_filename=definition.schema_path.name if definition.schema_path else None,
         ),
         credential_configured=is_credential_configured(generation, env_path=project_root / ".env"),

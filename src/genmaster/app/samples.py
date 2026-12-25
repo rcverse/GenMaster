@@ -24,26 +24,26 @@ from genmaster.app.projects import (
 )
 from genmaster.app.request_preview import (
     UnsendableRow,
-    find_unsendable_rows,
     frozen_recipe_request_preview,
     live_recipe_request_preview,
+    rows_to_send,
 )
 from genmaster.app.runs import (
     _EXPECTED_OPERATION_ERRORS,
     AttachmentForecast,
     ExecutionProgressCallback,
+    _attachment_forecast,
     _execution_progress_callback,
     _expected_app_error,
     _frozen_prompt_roles,
     _frozen_rows_by_recipe,
     _prepare_run_execution,
     _source_rows_for_plan,
-    summarize_project_attachments,
     verify_generation_preflight,
 )
 from genmaster.csv_input import read_csv_headers
 from genmaster.io import utc_now
-from genmaster.project.models import RecipeConfig, RecipeGenerationConfig, SampleSetManifest
+from genmaster.project.models import RecipeGenerationConfig, SampleSetManifest
 from genmaster.project.paths import ProjectPaths, read_json_file
 from genmaster.project.sample_sets import (
     SampleSetCreateRequest as StoredSampleSetCreateRequest,
@@ -364,7 +364,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         )
 
     recipe_plans: list[SampleRecipePlan] = []
-    configs: dict[str, RecipeConfig] = {}
+    unsendable_rows: list[UnsendableRow] = []
     project_config = load_project_config(project_root)
     sample_rows = _source_rows_for_plan(project_root, sample_set.name)
     headers = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
@@ -410,7 +410,15 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
             )
         except _EXPECTED_OPERATION_ERRORS as exc:
             raise _expected_app_error(exc) from exc
-        configs[recipe_name] = config
+        sending = rows_to_send(
+            (
+                (f"{number:04d}", recipe_name, row)
+                for number, row in enumerate(sample_rows, start=1)
+            ),
+            {recipe_name: config},
+        )
+        unsendable_rows.extend(sending.unsendable)
+        going = sending.going_to(recipe_name)
         recipe_plans.append(
             SampleRecipePlan(
                 recipe_name=recipe_name,
@@ -418,10 +426,8 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 structured_output=config.schema_config.structured_output,
                 schema_mode=config.schema_config.schema_mode,
                 attachment_path_fields=list(config.input.attachment_path_fields),
-                attachment_forecast=summarize_project_attachments(
-                    project_root=project_root,
-                    recipe_name=recipe_name,
-                    sample_set_name=sample_set.name,
+                attachment_forecast=_attachment_forecast(
+                    going, config.input.attachment_path_fields
                 ),
                 provider_options_field=config.input.provider_options_field,
                 credential_configured=is_credential_configured(
@@ -434,7 +440,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 selected_fields=recipe_prompt_fields(project_root, config),
                 prompt_roles=recipe_prompt_roles(project_root, config),
                 **live_recipe_request_preview(
-                    project_root, config, rows=sample_rows, batch=False,
+                    project_root, config, rows=going, batch=False,
                 ),
             )
         )
@@ -460,14 +466,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         run_artifacts_destination=project_root / "runs",
         sample_set_message=sample_set_message,
         recipe_message=recipe_message,
-        unsendable_rows=find_unsendable_rows(
-            (
-                (f"{number:04d}", recipe_name, row)
-                for recipe_name in recipe_names
-                for number, row in enumerate(sample_rows, start=1)
-            ),
-            configs,
-        ),
+        unsendable_rows=unsendable_rows,
     )
     try:
         intent = _sample_intent(plan)

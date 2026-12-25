@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -242,11 +242,13 @@ def _plan_groups(value: object) -> list[KvGroup]:
                 )
             )
             rows.extend(
-                ("", f"{item.recipe_name}: {item.total_rows} rows ({item.named_rows} named)"
+                ("", f"{item.recipe_name}: {item.total_rows} "
+                 f"{'row' if item.total_rows == 1 else 'rows'} ({item.named_rows} named)"
                  + ("" if item.is_known else ", no such recipe"))
                 for item in value.recipe_breakdown
             )
         rows.extend(_unsendable_lines(value.unsendable_rows))
+        rows.extend(_missing_key_lines(value.missing_keys_outside_send))
         rows.append(("Run", f"{value.run_name} (new)"))
         return [
             KvGroup("Run", rows, "▶"),
@@ -629,6 +631,14 @@ def _unsendable_lines(
     if len(rows) > 5:
         lines.append(("", f"and {len(rows) - 5} more"))
     return lines
+
+
+def _missing_key_lines(missing: Mapping[str, str]) -> list[tuple[str, object]]:
+    """Keys that stop this send although only the run's other rows use them."""
+    return [
+        ("Will not start", f"{variable} missing, which recipe {name} needs for other rows")
+        for name, variable in missing.items()
+    ]
 
 
 @dataclass(frozen=True)
