@@ -126,7 +126,8 @@ genmaster run inspect review screening --answers
 | Option | What it does |
 | --- | --- |
 | `--job JOB` | Inspect one job id instead of the whole run. |
-| `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data. |
+| `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row that was sent. It prints your data. |
+| `--source-column COLUMN` | Repeatable source column to show, with `--answers` or `--job`. Without it, every column is shown. A response or an error can still quote the others. |
 
 <!-- /cli -->
 

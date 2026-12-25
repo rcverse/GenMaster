@@ -65,6 +65,7 @@ class ShownRequest:
     row_options: dict[str, Any] | None
     # Why the row would fail before it is sent; None when it can be sent.
     problem: str | None
+    # Only the columns the request uses; the others are named above, and their text stays out.
     source_row_data: dict[str, str] = field(default_factory=dict)
     # The columns each part of a customized prompt uses; None in default mode.
     part_columns: dict[str, list[str]] | None = field(
@@ -224,7 +225,7 @@ def _show(
         columns_not_sent=[column for column in row if column not in used],
         row_options=row_options,
         problem=problem,
-        source_row_data=dict(row),
+        source_row_data={column: text for column, text in row.items() if column in used},
         part_columns=(
             recipe.context.part_columns(config) if config.prompt.mode == "customized" else None
         ),

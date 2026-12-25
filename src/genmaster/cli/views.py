@@ -25,7 +25,6 @@ from genmaster.cli.present import (
     failure_context,
     format_list,
     format_optional,
-    printable,
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
 from genmaster.prompts import PromptRoles
@@ -437,11 +436,7 @@ def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
         settings = json.dumps(shown.row_options, ensure_ascii=False)
         passages.append(Passage("Extra settings", settings))
     if shown.columns_not_sent:
-        kept = [
-            f"{column} = {_one_line(shown.source_row_data[column], 40)}"
-            for column in shown.columns_not_sent
-        ]
-        passages.append(Passage("Not sent", format_list(kept)))
+        passages.append(Passage("Not sent", format_list(shown.columns_not_sent)))
     title = f"Request · row {shown.row} of {shown.row_count}, as {shown.recipe_name} would send it"
     if shown.source_row != int(shown.row):
         title += f" (row {shown.source_row} of your data)"
@@ -472,11 +467,6 @@ def _flat(text: str) -> str:
     return " ".join(text.split()) or "(blank)"
 
 
-def _one_line(text: str, width: int) -> str:
-    flat = printable(_flat(text))
-    return flat if len(flat) <= width else flat[: width - 4].rstrip() + " ..."
-
-
 # Cards on one screen, and source columns on one card.
 _CARDS_SHOWN = 20
 _CARD_COLUMNS = 6
@@ -503,20 +493,57 @@ def _render_answers(screen: HumanScreen, value: answers.RunAnswersView) -> None:
                 SYMBOLS["jobs"],
             )
         )
-    # A pilot leaves most rows unsent, and those have nothing to judge yet.
+    # Rows still in a batch, or lost with one, have nothing to judge.
     handled = [row for row in value.rows if row.status != "pending" or row.answer is not None]
-    waiting = len(value.rows) - len(handled)
-    screen.cards([_answer_card(row) for row in handled[:_CARDS_SHOWN]])
+    screen.cards(
+        [_answer_card(row, value.columns_were_chosen) for row in handled[:_CARDS_SHOWN]]
+    )
     if (more := len(handled) - _CARDS_SHOWN) > 0:
-        rows = "1 more row" if more == 1 else f"{more} more rows"
-        screen.closing_note(f"{rows}. Export the run, or use --output jsonl, to see them all.")
-    if waiting:
-        rows = "1 row has" if waiting == 1 else f"{waiting} rows have"
-        screen.closing_note(f"{rows} not been sent yet.")
+        screen.closing_note(
+            f"{_row_count(more, 'more row')}. Export the run, or use --output jsonl, "
+            "to see them all."
+        )
+    for note in _unanswered_notes(value, in_batch=len(value.rows) - len(handled)):
+        screen.closing_note(note)
 
 
-def _answer_card(row: answers.AnsweredRow) -> Card:
-    sent = list(row.sent.values()) or list(row.source_row_data.values())[:1]
+def _row_count(count: int, noun: str = "row") -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+def _unanswered_notes(value: answers.RunAnswersView, *, in_batch: int) -> list[str]:
+    """Where the rows without a card are."""
+    notes = []
+    if in_batch and value.batch_is_live:
+        verb = "is" if in_batch == 1 else "are"
+        notes.append(
+            f"{_row_count(in_batch)} {verb} in a Gemini batch whose responses are not saved yet."
+        )
+    elif in_batch:
+        verb, them = ("was", "it") if in_batch == 1 else ("were", "them")
+        notes.append(
+            f"{_row_count(in_batch)} {verb} in a Gemini batch that gave no response for {them}. "
+            f"Google may have charged for {them}."
+        )
+    unsent = dict(value.unsent_statuses)
+    skipped, pending = unsent.pop("skipped", 0), unsent.pop("pending", 0)
+    if failed := sum(unsent.values()):
+        it = "it was" if failed == 1 else "they were"
+        notes.append(
+            f"{_row_count(failed)} failed before {it} sent. Run inspect without --answers says why."
+        )
+    if skipped:
+        verb = "was" if skipped == 1 else "were"
+        notes.append(f"{_row_count(skipped)} {verb} skipped without being sent.")
+    if pending:
+        verb = "has" if pending == 1 else "have"
+        notes.append(f"{_row_count(pending)} {verb} not been sent yet.")
+    return notes
+
+
+def _answer_card(row: answers.AnsweredRow, columns_were_chosen: bool) -> Card:
+    source = list(row.source_row_data.values())
+    sent = source if columns_were_chosen else list(row.sent.values()) or source[:1]
     lines = [_flat(text) for text in sent[:_CARD_COLUMNS]]
     if len(sent) > _CARD_COLUMNS:
         lines.append(f"and {len(sent) - _CARD_COLUMNS} more columns")

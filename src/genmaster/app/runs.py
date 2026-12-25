@@ -154,6 +154,7 @@ from genmaster.runs.models import (
     batch_can_be_given_up,
     batch_is_missing,
     batch_owns_jobs,
+    jobs_a_batch_may_have_sent,
 )
 from genmaster.runs.requests import load_run_output_schema
 from genmaster.runs.state import (
@@ -707,6 +708,8 @@ class RunRequest:
 @dataclass(frozen=True)
 class InspectRunRequest(RunRequest):
     job_id: str | None = None
+    # Which columns of the user's data to show. None shows them all.
+    source_columns: list[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -2017,6 +2020,36 @@ def _build_job_inspection_view(run_root: Path, inspection: dict[str, object]) ->
     )
 
 
+def chosen_cells(row: Mapping[str, str], columns: Iterable[str]) -> dict[str, str]:
+    """The cells of these columns, refusing a name the data does not have."""
+
+    chosen = list(dict.fromkeys(columns))
+    if unknown := [column for column in chosen if column not in row]:
+        names = ", ".join(repr(column) for column in unknown)
+        raise ValueError(
+            f"This run's data has no column named {names}. Its columns are: {', '.join(row)}."
+        )
+    return {column: row[column] for column in chosen}
+
+
+def _with_source_columns(view: JobInspectionView, columns: Iterable[str]) -> JobInspectionView:
+    """The same job without what the other columns hold, the files they name included."""
+
+    cells = chosen_cells(view.source_row_data, columns)
+    paths = {cell.strip() for cell in cells.values()}
+    return replace(
+        view,
+        source_row_data=cells,
+        attempts=[
+            replace(
+                attempt,
+                attachments=[item for item in attempt.attachments if item.source_path in paths],
+            )
+            for attempt in view.attempts
+        ],
+    )
+
+
 def _operational_evidence(value: object) -> OperationalError | None:
     if not isinstance(value, dict):
         return None
@@ -2184,6 +2217,9 @@ def plan_resume_run_jobs(
         evidence.job_id for evidence in snapshot.attempts.values()
         if evidence.projected_report()["possibly_billed"]
     }
+    if batch is not None:
+        # A collected row has an attempt, which says more than the batch does.
+        possibly_billed_jobs |= jobs_a_batch_may_have_sent(batch) - set(batch.collected_job_ids)
     possibly_billed_count = sum(job_id in possibly_billed_jobs for job_id in target_job_ids)
     failure_reason_counts: dict[str, int] = {}
     for job_id in target_job_ids:
@@ -2968,6 +3004,10 @@ def inspect_run(request: InspectRunRequest) -> RunInspectionResult:
             job_id=request.job_id,
             allow_sample=True,
         )
+        if request.source_columns is not None:
+            if not isinstance(inspection, JobInspectionView):
+                raise ValueError("--source-column needs --answers or --job, which show your data.")
+            inspection = _with_source_columns(inspection, request.source_columns)
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
     return RunInspectionResult(

@@ -491,7 +491,8 @@ def batch_collect(
 @run_app.command(
     epilog=(
         "\b\nExamples:\n  genmaster run inspect demo run-20260830 --job 0001\n"
-        "  genmaster run inspect demo run-20260830 --answers"
+        "  genmaster run inspect demo run-20260830 --answers\n"
+        "  genmaster run inspect demo run-20260830 --answers --source-column title"
     )
 )
 def inspect(
@@ -506,26 +507,30 @@ def inspect(
         "--answers",
         help=(
             "Show responses beside their rows instead: the first 20, or one in full with --job. "
-            "JSONL has every row. It prints your data."
+            "JSONL has every row that was sent. It prints your data."
+        ),
+    ),
+    source_column: list[str] | None = typer.Option(
+        None,
+        "--source-column",
+        metavar="COLUMN",
+        help=(
+            "Repeatable source column to show, with --answers or --job. Without it, every column "
+            "is shown. A response or an error can still quote the others."
         ),
     ),
 ) -> None:
     """Inspect one production or sample run, one of its jobs, or its responses."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.inspect")
+    request = runs.InspectRunRequest(
+        context.workspace_root, project, run, job, source_columns=source_column or None
+    )
     if show_answers:
-        view = app_call(
-            output,
-            lambda: answers.show_answers(
-                runs.InspectRunRequest(context.workspace_root, project, run, job)
-            ),
-        )
+        view = app_call(output, lambda: answers.show_answers(request))
         output.result(view, title="GenMaster · Responses")
         return
-    result = app_call(
-        output,
-        lambda: runs.inspect_run(runs.InspectRunRequest(context.workspace_root, project, run, job)),
-    )
+    result = app_call(output, lambda: runs.inspect_run(request))
     output.result(result, title="GenMaster · Run Inspection")
 
 

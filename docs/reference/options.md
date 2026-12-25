@@ -22,7 +22,7 @@ In [`run export`](../commands/run.md#genmaster-run-export): Export while rows ar
 
 ## `--answers`
 
-In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data.
+In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row that was sent. It prints your data.
 
 ## `--api-format`
 
@@ -487,6 +487,8 @@ In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../
 Form: `--source-column COLUMN`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export source column; replaces the saved source-column list.
+
+In [`run inspect`](../commands/run.md#genmaster-run-inspect): Repeatable source column to show, with `--answers` or `--job`. Without it, every column is shown. A response or an error can still quote the others.
 
 In [`run export`](../commands/run.md#genmaster-run-export): Repeatable source column to include.
 
