@@ -13,6 +13,9 @@ the GitHub Release assets. Earlier plans and verification records are in git his
 - **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
   0.4.0 is the first with the present words. `demo/tapes/` waits for its questions but has not been run
   with them. `docs/guide.md` says that the present clips show 0.2.0.
+- **No comparison workbook has been opened in Excel itself** since sheet names were made to follow Excel's
+  rules. They were read back with openpyxl. Open one made from a recipe called `review?draft` and one from
+  two long names that start alike.
 - **The agent's cards have not been tried with a live agent** in their 0.4.0 wording. It uses quota, so
   ask first; [operator-experience-backlog.md](operator-experience-backlog.md) says how to compare.
 
