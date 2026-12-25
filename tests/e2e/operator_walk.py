@@ -345,13 +345,13 @@ def rec(root: Path, argv: list[str]) -> int:
     err_path = root / "evidence" / "out" / f"{tag}.err"
     before_stub, before_files = _stub_counts(root), _manifest(root / "user")
     started, clock = _now(), time.monotonic()
-    process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, text=True)
-    (running / f"{args.step}.pid").write_text(f"{process.pid}\n")
     # A shell that ends a background rec must not leave a stale PID file behind.
     for signum in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(signum, lambda number, _: sys.exit(128 + number))
+    process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True)
     try:
+        (running / f"{args.step}.pid").write_text(f"{process.pid}\n")
         stdout, stderr = process.communicate()
     finally:
         (running / f"{args.step}.pid").unlink(missing_ok=True)
