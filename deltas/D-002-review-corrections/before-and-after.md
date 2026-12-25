@@ -10,7 +10,7 @@ local stand-in with a dummy key. Nothing was sent to a provider.
 | Three rows: one done, one failed, one unsent | `needs_resolution`, next action `resolve` | the same |
 | The same run, after you accept the failed response | `incomplete`, next action `resolve` | `incomplete`, next action `resume` |
 | Every row skipped | `complete`, next action `resolve` | `complete`, next action `–` |
-| A Gemini batch that Google refused, two rows unsent | "Review the failed rows": `run resolve …` | "Preview the rows not yet sent": `run resume … --dry-run` |
+| A Gemini batch that Google refused, two rows unsent | "Review the failed rows": `run resolve …` | "Preview the rows still pending": `run resume … --dry-run` |
 | A Gemini batch that expired, two rows pending | next action `resolve` | next action `resume`; "Preview the rows still pending" |
 | `run resolve` while another command is sending a row | `needs_resolution`, `resolve`, the row listed as a failure | `running`, `wait`; it says that the run is being sent, and stops |
 | A batch from a pre-release version, never confirmed | next action `resolve` | next action `batch-collect`, which says what to check |
