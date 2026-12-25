@@ -24,3 +24,6 @@ D-002-review-corrections · opened 2026-12-25
 - 2026-12-25 · settled: a skip or an accept that is refused because the run's files changed records nothing — it had been refused and recorded all the same
 - 2026-12-25 · settled: a finished batch whose results cannot be downloaded deletes its uploads at that moment, and collecting again still fetches the results — the pages promise the deletion once the batch has ended
 - 2026-12-25 · settled: a comparison sheet shows `-` for a character that Excel refuses in a sheet name; the column headings keep the recipe's full name
+- 2026-12-25 · ruled: accept D-002 as it stands, the home page words included, and merge pull request 4 — "accept" → T17's words, the merge
+- 2026-12-25 · acceptance: approved at 1b66885
+- 2026-12-25 · close: delta — ready to merge

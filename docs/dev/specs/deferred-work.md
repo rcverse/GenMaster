@@ -4,7 +4,7 @@ Status: living backlog. Each entry names its source; retired sources are in the 
 archive repository (`fb83c16:<path>`). Nothing here is scheduled; each item needs its own
 approval before work starts.
 
-## Due when D-002 merges
+## Due now that D-002 has merged
 
 **The owner rules on the known faults.** They asked for this on 2026-12-25. Read every file in this folder
 and list only the faults: what GenMaster gets wrong today, not new features, open questions or checks that

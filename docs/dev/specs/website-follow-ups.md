@@ -15,6 +15,11 @@ history (`git log --diff-filter=D --name-only -- docs/`).
 - **Home page wording still to settle.** The page uses the label `screening` without showing
   `run label`.
 
+- **The home page's opening.** Whether the demo should wait for Send, whether the agent section should come
+  before the recipe, and whether the tutorial and "No account, MIT" belong nearer the top. Two outside
+  reviews raised these without evidence that visitors leave. Due when two or three people who do not know
+  GenMaster have tried the page.
+
 ## Documentation website
 
 - **Zensical is in beta** and pinned to 0.1.7 in the `docs` dependency group. `site/docs/theme/`
