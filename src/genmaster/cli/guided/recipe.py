@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
 from typing import cast
 
@@ -56,24 +57,10 @@ def collect_recipe_request(
             prompt_mode,
             existing if existing and existing.config.prompt.mode == prompt_mode else None,
         )
-    fields = interaction.choose_csv_fields(
-        form.source_headers,
-        form.preview_rows,
+    fields, attachments = _choose_input_columns(
+        form,
         list(existing.config.input.selected_fields) if existing else [],
-    )
-    attachments = interaction.select_many(
-        "Which columns hold files to attach?",
-        [
-            interaction.ChoiceItem(
-                header,
-                header,
-                enabled=(
-                    header in existing.config.input.attachment_path_fields if existing else False
-                ),
-            )
-            for header in form.source_headers
-        ],
-        min_count=0,
+        list(existing.config.input.attachment_path_fields) if existing else [],
     )
     provider_options_field = _select_options_field(
         form.source_headers,
@@ -318,25 +305,20 @@ def _recipe_section_request(context, form, section):
                 if value != current:
                     updates[key] = value
                     changes[label] = (current, value)
-        if "selected_fields" in selected:
-            value = interaction.choose_csv_fields(
-                form.source_headers, form.preview_rows, list(config.input.selected_fields)
+        ask = selected & {"selected_fields", "attachment_path_fields"}
+        if ask:
+            fields, attachments = _choose_input_columns(
+                form,
+                list(config.input.selected_fields),
+                list(config.input.attachment_path_fields),
+                ask=ask,
             )
-            updates["selected_fields"] = value
-            changes["Columns to send"] = (config.input.selected_fields, value)
-        if "attachment_path_fields" in selected:
-            value = interaction.select_many(
-                "Attachment columns",
-                [
-                    interaction.ChoiceItem(
-                        name, name, enabled=name in config.input.attachment_path_fields
-                    )
-                    for name in form.source_headers
-                ],
-                min_count=0,
-            )
-            updates["attachment_path_fields"] = value
-            changes["Attachment columns"] = (config.input.attachment_path_fields, value)
+            if "selected_fields" in ask:
+                updates["selected_fields"] = fields
+                changes["Columns to send"] = (config.input.selected_fields, fields)
+            if "attachment_path_fields" in ask:
+                updates["attachment_path_fields"] = attachments
+                changes["Attachment columns"] = (config.input.attachment_path_fields, attachments)
         if "provider_options_field" in selected:
             value = _select_options_field(form.source_headers, config.input.provider_options_field)
             updates["provider_options_field"] = value
@@ -479,6 +461,34 @@ def _model_choice(default: str) -> str:
         "Model", default=default,
         validate=lambda value: None if value.strip() else "Enter a model for this API format.",
     )
+
+
+def _choose_input_columns(
+    form: recipes.RecipeFormContext,
+    fields: list[str],
+    attachments: list[str],
+    *,
+    ask: Collection[str] = ("selected_fields", "attachment_path_fields"),
+) -> tuple[list[str], list[str]]:
+    """Ask what each row sends until it is something: columns, files or both."""
+
+    while True:
+        if "selected_fields" in ask:
+            fields = interaction.choose_csv_fields(form.source_headers, form.preview_rows, fields)
+        if "attachment_path_fields" in ask:
+            attachments = interaction.select_many(
+                "Which columns hold files to attach?",
+                [
+                    interaction.ChoiceItem(header, header, enabled=header in attachments)
+                    for header in form.source_headers
+                ],
+                min_count=0,
+            )
+        if fields or attachments:
+            return fields, attachments
+        HumanScreen.inline().warning(
+            "Choose at least one column to send or one column of files."
+        ).render()
 
 
 def _select_options_field(headers: list[str], current: str | None) -> str | None:

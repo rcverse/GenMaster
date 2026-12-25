@@ -69,6 +69,9 @@ def select_many(
     )
     while True:
         result = list(cast(Sequence[str], _execute_prompt(prompt)))
+        # With nothing ticked, the searchable list answers with the highlighted choice.
+        if not getattr(prompt, "selected_choices", result):
+            result = []
         if len(result) >= min_count:
             return result
         noun = "item" if min_count == 1 else "items"
@@ -203,6 +206,13 @@ def confirm(message: str, *, default: bool = False) -> bool:
     return bool(_execute_prompt(prompt))
 
 
+def _how_to_tick(choices: Sequence[ChoiceItem], noun: str) -> str:
+    """The searchable list reads Space as text to search for."""
+
+    key = "Tab" if len(choices) >= FUZZY_THRESHOLD else "Space"
+    return f"{key} selects {noun}. Enter accepts."
+
+
 def choose_csv_fields(
     headers: list[str],
     preview_rows: list[dict[str, str]],
@@ -222,8 +232,8 @@ def choose_csv_fields(
     return select_many(
         "Choose the columns to send",
         choices,
-        min_count=1,
-        instruction="\nSpace selects columns. Enter accepts.",
+        min_count=0,
+        instruction=f"\n{_how_to_tick(choices, 'columns')} To send only files, select none.",
     )
 
 
@@ -237,7 +247,7 @@ def choose_recipes(recipe_names: list[str], defaults: list[str]) -> list[str]:
         "Choose recipes",
         choices,
         min_count=1,
-        instruction="Space selects recipes. Enter accepts.",
+        instruction=_how_to_tick(choices, "recipes"),
     )
 
 

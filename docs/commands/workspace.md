@@ -119,8 +119,10 @@ Then it asks about the recipe:
 4. The prompt files. Default mode asks for `Prompt file`, then `Add user suffix file?`
    and the file. Customized mode asks for `User prompt file`, then
    `Add system prompt file?` and the file.
-5. `Choose the columns to send`: select at least one with the space bar
-6. `Which columns hold files to attach?`
+5. `Choose the columns to send`: the space bar selects a column, or Tab in a list of more than ten.
+   Select none to send only files
+6. `Which columns hold files to attach?`, selected the same way. If you chose nothing in either list,
+   both are asked again
 7. `Extra settings column`
 8. `Customize generation settings?`, default no
 9. `API format`, if you said yes

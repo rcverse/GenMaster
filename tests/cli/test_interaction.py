@@ -304,8 +304,10 @@ def test_choose_csv_fields_uses_three_examples_without_shortcut_noise(
 
     assert result == ["name", "price"]
     assert captured["message"] == "Choose the columns to send"
-    assert captured["min_count"] == 1
-    assert captured["instruction"] == "\nSpace selects columns. Enter accepts."
+    assert captured["min_count"] == 0
+    assert captured["instruction"] == (
+        "\nSpace selects columns. Enter accepts. To send only files, select none."
+    )
     assert [choice.value for choice in captured["choices"]] == ["name", "price", "category"]
     assert [choice.enabled for choice in captured["choices"]] == [False, False, False]
     assert captured["choices"][0].description == "Lamp | Desk | Bottle | ..."
