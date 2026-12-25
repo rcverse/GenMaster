@@ -323,7 +323,7 @@ def validate_runtime_output(
 
 def _parse_structured_json(raw_response: str) -> tuple[Any, Dict[str, Any]]:
     attempts: list[Dict[str, Any]] = []
-    last_syntax_error: Optional[json.JSONDecodeError] = None
+    last_error: ValueError | RecursionError | None = None
     for step in ("direct", "fenced", "outer-object"):
         if step == "direct":
             candidate, candidate_error = raw_response, None
@@ -337,17 +337,20 @@ def _parse_structured_json(raw_response: str) -> tuple[Any, Dict[str, Any]]:
         assert candidate is not None
         try:
             parsed = json.loads(candidate)
-        except json.JSONDecodeError as exc:
-            last_syntax_error = exc
+        except (ValueError, RecursionError) as exc:
+            # Besides bad syntax: a number too long for Python, or nesting too deep.
+            last_error = exc
             attempts.append({"step": step, "error": str(exc)})
             continue
         attempts.append({"step": step, "error": None})
         return parsed, {"step": step, "attempts": attempts}
 
     raise RuntimeOutputValidationError(
-        "Structured output is not valid JSON.",
+        "Structured output is not valid JSON."
+        if last_error is None or isinstance(last_error, json.JSONDecodeError)
+        else f"Structured output cannot be read: {last_error}",
         extraction={"step": None, "attempts": attempts},
-    ) from last_syntax_error
+    ) from last_error
 
 
 def _fenced_json_candidate(raw_response: str) -> tuple[Optional[str], Optional[str]]:

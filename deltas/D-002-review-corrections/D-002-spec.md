@@ -91,7 +91,9 @@ hold home-folder paths, and the findings file restates every point.*
 10. The lock file changes exactly two packages: urllib3 to 2.8.1 and Pygments to 2.21.1.
 11. A process killed after `response_received` and before `finished` leaves a response that GenMaster
     finishes from the saved evidence, with the run's frozen recipe and schema and the ordinary checks: the
-    row becomes `completed`, or `failed_validation` with its reason. No request is made, and an unfinished
+    row becomes `completed`, `failed_validation` with its reason, or `failed_request` when the response holds
+    no text. A response that cannot be read fails its own row alone. A later skip, choice or attempt keeps
+    deciding the row. No request is made, and an unfinished
     resume does not select a row that completed. An attempt with no saved response stays as it is: failed,
     with uncertain delivery. A Gemini batch keeps its own collection route.
 12. When a batch submission ends as `submission_failed`, its uploads are deleted then, and `run

@@ -123,8 +123,8 @@ lines. Each line is one JSON object with these keys:
 | `prepared` | The request is built, before it is sent. | `system_instruction`, `request_text`, `file_parts`, `model`, `parameters`, `extra_body` and more |
 | `dispatched` | Just before each call to the provider. | `ordinal`; `retry` from the second call on |
 | `response_received` | A response arrives, before it is checked. | `raw_response`, `provider_outcome`, `provider_report` |
-| `finished` | The attempt ends. | `report`, `parsed_output`, `extraction` |
-| `recovered` | An interrupted attempt is closed by a later command. If its response was saved, that command checks it as usual. | `report`, and `parsed_output` and `extraction` for a saved response |
+| `finished` | The attempt ends. If the process was killed after `response_received`, a later command checks the response and writes this. | `report`, `parsed_output`, `extraction` |
+| `recovered` | An interrupted attempt with no saved response is closed by a later command. | `report` |
 | `accepted` | You accept an attempt. | `reason` |
 | `skipped` | You skip a row. | `reason` |
 | `approval_recorded` | A later approval is recorded. | `approval` |

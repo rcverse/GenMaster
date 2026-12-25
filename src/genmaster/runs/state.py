@@ -139,35 +139,39 @@ def judge_saved_responses(
     from genmaster.runs.service import fingerprint_intent
 
     try:
-        if fingerprint is not None and fingerprint != fingerprint_intent(
-            store.frozen_fingerprint_payload()
-        ):
-            return
-        for evidence, recipe_name in waiting:
-            config = _load_recipe_config(store, recipe_name, allow_retired_api_formats=True)
-            settings = config.schema_config
-            schema = (
-                load_json_schema(
-                    store.recipe_asset_dir(recipe_name, "schema") / settings.schema_file
-                )
-                if settings.structured_output and settings.schema_file
-                else None
-            )
-            saved = evidence.provider_outcome
-            assert evidence.raw_response is not None
-            verdict = judge_response(
-                evidence.raw_response,
-                ProviderOutcome(**{**saved, "kind": OutcomeKind(saved["kind"])})
-                if saved
-                else None,
-                config=config,
-                schema=schema,
-            )
-            evidence.recovery_report = verdict["report"]
-            evidence.parsed_output = verdict.get("parsed_output")
-            evidence.extraction = verdict.get("extraction")
+        frozen = fingerprint_intent(store.frozen_fingerprint_payload())
     except (OSError, ValueError):
         return
+    if fingerprint is not None and fingerprint != frozen:
+        return
+    for evidence, recipe_name in waiting:
+        try:
+            verdict = _judge_saved_response(store, evidence, recipe_name)
+        except (OSError, ValueError):
+            continue
+        evidence.verdict = verdict
+        evidence.parsed_output = verdict.get("parsed_output")
+        evidence.extraction = verdict.get("extraction")
+
+
+def _judge_saved_response(
+    store: RunStorage, evidence: AttemptEvidence, recipe_name: str
+) -> dict[str, Any]:
+    config = _load_recipe_config(store, recipe_name, allow_retired_api_formats=True)
+    settings = config.schema_config
+    schema = (
+        load_json_schema(store.recipe_asset_dir(recipe_name, "schema") / settings.schema_file)
+        if settings.structured_output and settings.schema_file
+        else None
+    )
+    saved = evidence.provider_outcome
+    assert evidence.raw_response is not None
+    return judge_response(
+        evidence.raw_response,
+        ProviderOutcome(**{**saved, "kind": OutcomeKind(saved["kind"])}) if saved else None,
+        config=config,
+        schema=schema,
+    )
 
 
 def recover_incomplete_attempts(paths: RunPaths, *, write: bool = True) -> list[JobManifest]:
@@ -176,18 +180,15 @@ def recover_incomplete_attempts(paths: RunPaths, *, write: bool = True) -> list[
     if not write:
         return snapshot.jobs
     for evidence in snapshot.attempts.values():
-        if evidence.report is None and not evidence.has_unjudged_response:
-            data: dict[str, Any] = {"report": evidence.projected_report()}
-            if evidence.parsed_output is not None:
-                data["parsed_output"] = evidence.parsed_output
-            if evidence.extraction is not None:
-                data["extraction"] = evidence.extraction
-            store.append(
-                "recovered",
-                job_id=evidence.job_id,
-                attempt_id=evidence.attempt_id,
-                data=data,
-            )
+        if evidence.report is not None or evidence.has_unjudged_response:
+            continue
+        # A checked response ends its attempt with the record a live run would have written.
+        store.append(
+            "finished" if evidence.verdict is not None else "recovered",
+            job_id=evidence.job_id,
+            attempt_id=evidence.attempt_id,
+            data=evidence.verdict or {"report": evidence.projected_report()},
+        )
     return store.snapshot().jobs
 
 
@@ -250,11 +251,21 @@ def fold_events(
     history = list(run_values.get("approval_history", []))
     export_settings: dict[str, Any] = {}
 
+    # A skip, a choice or a newer attempt decides the row, whenever the older one is closed.
+    open_attempts: dict[str, tuple[str, str]] = {}
+    overtaken: set[tuple[str, str]] = set()
+
+    def overtake(job_id: str) -> None:
+        if job_id in open_attempts:
+            overtaken.add(open_attempts.pop(job_id))
+
     def apply_report(job: JobManifest, evidence: AttemptEvidence, report: dict[str, Any]):
         if not isinstance(report.get("ok"), bool):
             raise ValueError("Terminal evidence requires a boolean ok value.")
         if not report["ok"] and report.get("stage") not in _ATTEMPT_REPORT_STAGES:
             raise ValueError("Terminal evidence requires a recognized stage.")
+        if (evidence.job_id, evidence.attempt_id) in overtaken:
+            return
         outcome = attempt_outcome(report)
         error = report.get("error")
         if outcome != "cancelled":
@@ -286,6 +297,8 @@ def fold_events(
                 evidence.prepared_seq = prepared_seq
                 evidence.provider_key = event.key
             attempts[(job.job_id, event.attempt_id)] = evidence
+            overtake(job.job_id)
+            open_attempts[job.job_id] = (job.job_id, event.attempt_id)
             job.available_versions += 1
         elif event.event in {
             "prepared",
@@ -328,7 +341,9 @@ def fold_events(
                 else:
                     evidence.report = report
                 evidence.parsed_output = data.get("parsed_output")
-                evidence.extraction = data.get("extraction")
+                if event.event == "finished":
+                    evidence.extraction = data.get("extraction")
+                open_attempts.pop(job.job_id, None)
                 apply_report(job, evidence, report)
         elif event.event == "accepted":
             evidence = attempts.get(identity)
@@ -350,12 +365,14 @@ def fold_events(
                     outcome=attempt_outcome(report),
                     error=report.get("error"),
                 )
+            overtake(job.job_id)
             job.selected_attempt = evidence.attempt_id
             job.override_active = outcome == "failed_validation"
             job.override_reason = reason if job.override_active else None
         elif event.event == "skipped":
             if job is None:
                 raise ValueError("Skip needs a job.")
+            overtake(job.job_id)
             job.status = "skipped"
             # GenMaster 0.2.0 could record an empty reason; the run stays readable.
             job.last_error = data.get("reason") or None
@@ -446,7 +463,7 @@ def fold_events(
     # Project unfinished attempts without writing recovery.
     for evidence in attempts.values():
         job = jobs[evidence.job_id]
-        if evidence.report is None and job.status != "skipped":
+        if evidence.report is None:
             apply_report(job, evidence, evidence.projected_report())
     run_values["approval_history"] = history
     run_values["selected_row_count"] = len(jobs)

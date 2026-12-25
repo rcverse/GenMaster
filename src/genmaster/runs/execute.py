@@ -395,6 +395,7 @@ def _select_run_attempt(
 
     paths = RunPaths.for_root(run_root)
     _ensure_batch_mutation_allowed(paths)
+    validate_run_fingerprint(run_root)
     recover_incomplete_attempts(paths)
     if (job_id, attempt_id) not in RunStorage(run_root).snapshot().attempts:
         raise ValueError(f"Attempt {attempt_id!r} does not exist for job {job_id!r}.")
@@ -447,6 +448,7 @@ def _skip_run_job(run_root: Path, job_id: str, *, reason: str) -> None:
         raise ValueError("Skipping a row needs a reason. Say why with --reason TEXT.")
     paths = RunPaths.for_root(run_root)
     _ensure_batch_mutation_allowed(paths)
+    validate_run_fingerprint(run_root)
     recover_incomplete_attempts(paths)
     manifest = load_job_manifest(paths, job_id)
     manifest.status = "skipped"

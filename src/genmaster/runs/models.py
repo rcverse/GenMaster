@@ -253,6 +253,8 @@ class AttemptEvidence:
     extraction: dict[str, Any] | None = None
     report: dict[str, Any] | None = None
     recovery_report: dict[str, Any] | None = None
+    # What checking a saved response found, before a command has written it.
+    verdict: dict[str, Any] | None = None
     prepared_seq: int | None = None
     provider_key: str | None = None
 
@@ -266,11 +268,14 @@ class AttemptEvidence:
             self.raw_response is not None
             and self.report is None
             and self.recovery_report is None
+            and self.verdict is None
             and self.provider_key is None
         )
 
     def projected_report(self) -> dict[str, Any]:
         report = self.report or self.recovery_report
+        if report is None and self.verdict is not None:
+            report = self.verdict["report"]
         if report is None:
             if self.dispatches or self.provider_key is not None:
                 report = {
