@@ -87,3 +87,19 @@ def test_help_says_what_the_command_does(
 
     assert says in text
     assert not never_says or never_says not in text
+
+
+def test_only_updating_a_recipe_speaks_of_changing_saved_extra_settings(
+    operator: Operator,
+) -> None:
+    def text(*command: str) -> str:
+        """The help of --extra-body and of --extra-body-file, which follows it."""
+        words = " ".join(operator.ok(*command, "--help").stdout.split())
+        shown = words.split("--extra-body JSON", 1)[1].split("--strict-schema", 1)[0].lower()
+        assert "--extra-body-file" in shown
+        return shown
+
+    for command in (("recipe", "create"), ("run", "one-shot")):
+        shown = text(*command)
+        assert not any(word in shown for word in ("update", "replace", "clear", "preserve")), shown
+    assert text("recipe", "update").count("replaces the saved extra settings; {} clears them") == 2

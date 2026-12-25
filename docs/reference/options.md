@@ -204,13 +204,17 @@ In [`project create`](../commands/project.md#genmaster-project-create): Create a
 
 Form: `--extra-body JSON`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. On update, replaces saved extra settings; {} clears them; omission preserves them.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse.
+
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. Replaces the saved extra settings; {} clears them; omission preserves them.
 
 ## `--extra-body-file`
 
 Form: `--extra-body-file PATH`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extra settings; {} clears them.
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys.
+
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Replaces the saved extra settings; {} clears them.
 
 ## `--field`
 
