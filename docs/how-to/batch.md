@@ -174,8 +174,8 @@ than one batch with that name, it cannot choose and abandoning is refused.
 
 `collection_failed` means the batch finished, but GenMaster could not save all its responses. Usually
 it rejected the result file as a whole and saved none. If it stopped partway, for example because the
-disk was full, the rows it saved show as `completed`. Run `batch-collect` again, which downloads the
-file again and saves the rest. `Note` gives the reason:
+disk was full, the rows it saved keep the status they got. Run `batch-collect` again. It saves the rest
+from the file it already has, and downloads the file again only if that fails. `Note` gives the reason:
 
 ```console
 $ genmaster run batch-collect review v2-production-20261223-164513

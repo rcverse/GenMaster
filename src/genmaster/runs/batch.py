@@ -417,6 +417,8 @@ def _reconcile_submitted_batch(
         manifest.last_error = _safe_batch_error(error, connector)
         manifest.updated_at = utc_now()
         _write_batch_manifest(paths, manifest)
+        # The batch has ended, so it needs its inputs no more, whatever its results do.
+        _cleanup_terminal_batch_inputs(paths, connector, manifest)
         raise
 
     try:
@@ -702,18 +704,14 @@ def _cleanup_terminal_batch_inputs(
 ) -> None:
     if manifest.cleanup_attempted:
         return
-    manifest.cleanup_attempted = True
     manifest.cleanup_error = None
-    manifest.updated_at = utc_now()
-    _write_batch_manifest(paths, manifest)
     try:
         uploads = tuple(_batch_input_upload(upload) for upload in manifest.uploads)
         connector.cleanup_batch_inputs(uploads)
     except Exception as error:
         manifest.cleanup_error = _safe_batch_error(error, connector)
-        manifest.updated_at = utc_now()
-        _write_batch_manifest(paths, manifest)
-        return
+    # Recorded once the calls are over, so an interrupted deletion is tried again.
+    manifest.cleanup_attempted = True
     manifest.updated_at = utc_now()
     _write_batch_manifest(paths, manifest)
 

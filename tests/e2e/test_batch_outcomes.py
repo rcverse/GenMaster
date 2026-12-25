@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from genmaster.app import runs
+from genmaster.providers.gemini import GeminiConnector
 from genmaster.runs.storage import RunStorage
 from tests.e2e import fake_gemini
 from tests.e2e.operator_cli import Operator
@@ -340,6 +341,47 @@ def test_an_upload_google_does_not_delete_is_recorded_and_changes_nothing_else(
     log = (Path(data["run_path"]) / "run.log").read_text()
     assert "provider_file_cleanup_failed" in log
     assert name in log
+
+
+def test_a_deletion_that_was_interrupted_is_finished_by_collecting(
+    operator: Operator, batch_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _refuse_batches()
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(GeminiConnector, "cleanup_batch_inputs", _interrupt)
+        operator.cli("run", "start", "demo", "--batch", "--yes")
+    [name] = [item["run_name"] for item in operator.data("run", "list", "demo")
+              if item["run_name"] != batch_run.name]
+    assert _deleted() == []
+
+    operator.cli("run", "batch-collect", "demo", name)
+
+    assert set(_deleted()) == _uploaded(batch_run.parent / name)
+    operator.cli("run", "batch-collect", "demo", name)
+    assert len(_deleted()) == 1
+
+
+def test_a_finished_batch_that_cannot_be_downloaded_still_deletes_its_uploads(
+    operator: Operator, batch_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_gemini.end_batches("JOB_STATE_SUCCEEDED")
+    answer = fake_gemini.Handler.do_GET
+
+    def refuse_download(self) -> None:
+        if ":download" in self.path:
+            self._send_error(403, "not this file")
+        else:
+            answer(self)
+
+    with monkeypatch.context() as refused:
+        refused.setattr(fake_gemini.Handler, "do_GET", refuse_download)
+        assert _collect(operator, batch_run).exit_code == 1
+    assert set(_deleted()) == _uploaded(batch_run)
+
+    collected = _collect(operator, batch_run)
+
+    assert collected.exit_code == 0, collected.output
+    assert len(_deleted()) == 1
 
 
 def _interrupt(*_: object, **__: object) -> None:

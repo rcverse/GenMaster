@@ -876,6 +876,8 @@ class GeminiConnector:
             try:
                 client.files.delete(name=upload.resource_name)
             except Exception as error:
+                if getattr(error, "code", None) == 404:
+                    continue  # An interrupted deletion had already removed it.
                 logger.warning(
                     "provider_file_cleanup_failed name={} error={}",
                     upload.resource_name,

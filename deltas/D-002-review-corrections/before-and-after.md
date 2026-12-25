@@ -82,7 +82,7 @@ duplicate top-level keys refuse." `recipe update` keeps the rest.
 | A sample run's entry has counts, and no state or next action (the skill) | It held `job_counts`, and neither of the others |
 | Batch uploads are deleted when Google refuses the batch, or when `run batch-collect` finds that it has ended (`data-and-cost.md`, `how-to/batch.md`, the skill) | A refused batch: one deletion at once. Expired and finished batches: none before `run batch-collect`, one after |
 | Google deletes whatever is left after 48 hours (the same pages) | Google's Files page, read 2026-12-25: "Files are automatically deleted after 48 hours." Not tried live |
-| A collection that stops partway keeps the rows it saved, and collecting again saves the rest (`how-to/batch.md`) | With a full disk imitated at the second row: `collection_failed`, 2 completed and 1 pending; then 3 completed |
+| A collection that stops partway keeps the rows it saved, and collecting again saves the rest (`how-to/batch.md`) | With a full disk imitated at the second row: `collection_failed`, 2 completed and 1 pending; then 3 completed, from the file already downloaded |
 | A `preparing` or `prepared` batch is continued with `run resume` (`how-to/batch.md`) | Both states, interrupted and continued, in `tests/e2e/test_gemini_wire.py` |
 | Rows of a batch are pending until collected (`how-to/failures.md`, the glossary) | `run status` after submission: every row `pending` |
 | Formula-like cells can be headings, your cells or the model's responses (the skill) | A CSV with the heading `+note`, the cell `=1+1` and the response `=SUM(A1)`: counted 3, written unchanged |
