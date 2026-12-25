@@ -163,8 +163,8 @@ def split_gemini_extras(
                     "extra_body sets generation_config.max_output_tokens while the "
                     "recipe sets generation.max_output_tokens — the curated value owns "
                     "the budget at that child path, even when the values are equal. "
-                    "Remove it from extras, or clear generation.max_output_tokens to "
-                    "drive it from extras."
+                    "Remove it from the extra settings, or clear "
+                    "generation.max_output_tokens to drive it from them."
                 )
             _check_generation_config_modes(container)
             consumed[key] = container
@@ -260,7 +260,7 @@ def _unsupported_response_format_error() -> GenerationConfigError:
         "extra_body sets response_format with an unsupported format mode: only one "
         "schema-free text JSON entry ({'type': 'text', 'mime_type': "
         "'application/json'}, or the same entry in a one-item list) may be selected "
-        "through extras. Remove it or use that shape."
+        "through extra settings. Remove it or use that shape."
     )
 
 
@@ -273,7 +273,7 @@ def ensure_batch_extras_supported(
         return
     message = (
         "Batch runs cannot carry generation.extra_body: the gemini batch wire shape "
-        "has no extras surface. Clear generation.extra_body, or run synchronously "
+        "has no place for extra settings. Clear generation.extra_body, or run synchronously "
         "instead"
     )
     if remedy_command:
@@ -432,7 +432,7 @@ CONTRACT = FormatContract(
             handled=False,
             remedy=(
                 "strict_schema is an OpenAI-family request flag: Gemini applies the "
-                "recipe's frozen schema without a strict toggle, and extras cannot add "
+                "recipe's frozen schema without a strict toggle, and extra settings cannot add "
                 "one. Clear strict_schema; structured output still applies."
             ),
         ),

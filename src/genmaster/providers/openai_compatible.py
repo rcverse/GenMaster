@@ -128,9 +128,9 @@ def split_chat_extras(
                     f"extra_body sets {key} while the recipe sets "
                     "generation.max_output_tokens — the curated budget maps to "
                     "max_tokens on this format, so the request would carry two "
-                    f"budgets. Remove {key} from extras, or clear "
+                    f"budgets. Remove {key} from the extra settings, or clear "
                     "generation.max_output_tokens to drive a native spelling from "
-                    "extras."
+                    "them."
                 )
             if len(budget_spellings) > 1:
                 raise GenerationConfigError(

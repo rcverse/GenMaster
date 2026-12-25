@@ -1,7 +1,7 @@
 # GenMaster documentation
 
 GenMaster runs the same task on every row of your data with a language model, one request for each
-row, and puts the answers back beside the rows. People use it to screen papers, code survey
+row, and puts the responses back beside the rows. People use it to screen papers, code survey
 answers, sort support tickets and pull facts out of documents.
 
 ## The job in six steps
@@ -14,9 +14,9 @@ with one thing.
 | [1. Bring your data](how-to/data.md) | [`project create`](commands/project.md#genmaster-project-create) | A project: your data, copied in. |
 | [2. Write a recipe](how-to/recipe.md) | [`recipe create`](commands/recipe.md#genmaster-recipe-create) | A recipe: the prompt, the columns to send, the model and its settings. |
 | [3. Connect a model](how-to/provider.md) | [`project configure`](commands/project.md#genmaster-project-configure) | A key that the recipe can use. |
-| [4. Try a few rows](how-to/try.md) | [`run start --dry-run`](commands/run.md#genmaster-run-start), then [`run apply`](commands/run.md#genmaster-run-apply) | A run with a few answers, which you have read. |
+| [4. Try a few rows](how-to/try.md) | [`run start --dry-run`](commands/run.md#genmaster-run-start), then [`run apply`](commands/run.md#genmaster-run-apply) | A run with a few responses, which you have read. |
 | [5. Run the rest](how-to/run.md) | [`run resume --dry-run`](commands/run.md#genmaster-run-resume), then [`run apply`](commands/run.md#genmaster-run-apply) | The same run, complete. |
-| [6. Export the answers](how-to/export.md) | [`run export`](commands/run.md#genmaster-run-export) | A file with the answers beside your rows. |
+| [6. Export the responses](how-to/export.md) | [`run export`](commands/run.md#genmaster-run-export) | A file with the responses beside your rows. |
 
 Type `genmaster` before each command. [`genmaster setup`](commands/workspace.md#genmaster-setup)
 does steps 1 to 3 for you by asking questions. `--dry-run` shows a preview, and `run apply` sends
@@ -25,13 +25,13 @@ it.
 **Nothing is sent until you approve it.** Before a command sends any rows, a preview shows which
 rows and columns would go, and to which service. The preview sends nothing and costs nothing.
 
-**Every row you send is recorded.** The request, the answer and any failure stay in plain files on
+**Every row you send is recorded.** The request, the response and any failure stay in plain files on
 your own disk.
 
 ## Start here
 
 - [Install GenMaster](install.md), then follow [Your first run](tutorial.md): twelve abstracts, a
-  trial on four, the answers checked, the rest run and exported.
+  trial on four, the responses checked, the rest run and exported.
 - [Work with a coding agent](how-to/agent.md) if you would rather describe the task and let an
   agent type the commands. The steps, the files and your approval stay the same.
 - [How GenMaster works](concepts.md) explains projects, recipes and runs.
@@ -66,6 +66,6 @@ Every page is also plain Markdown at the same address, such as `how-to/run.md` f
 
 Most pages use one example: deciding which of twelve invented abstracts belong in a review of
 caffeine and cognitive performance. The commands and their output are real. They were recorded
-against a local server that gives scripted answers, which is why some output shows the address
-`127.0.0.1`. The answers say nothing about how accurate or fast a model is. Paths in the output are
-shortened to `~/caffeine-review`.
+against a local server that gives scripted responses, which is why some output shows the address
+`127.0.0.1`. The responses say nothing about how accurate or fast a model is. Paths in the output
+are shortened to `~/caffeine-review`.

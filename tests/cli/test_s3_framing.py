@@ -85,7 +85,7 @@ def test_provider_page_frames_field_meaning_governed_features_and_pilots() -> No
         "offers the same control under another name or shape",
         "says the field is ignored, or never mentions it",
         "use [schema-in-prompt](structured-answers.md)",
-        "A provider can ignore a field or an attached file and still answer normally",
+        "A provider can ignore a field or an attached file and still respond normally",
         "## Try three rows first",
     ]:
         assert fragment in page, fragment
@@ -130,7 +130,7 @@ def test_operator_guides_cover_field_review_attachment_pilots_and_repeated_failu
 
     stages = _flat("src/genmaster/skills/genmaster/references/stages.md")
     for fragment in [
-        "correct answers depend on the attached files",
+        "correct responses depend on the attached files",
         "quotes the file",
         "same validation error",
         "made-up file",

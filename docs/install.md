@@ -31,13 +31,13 @@ There are two ways to begin.
 abstracts and takes you through all six steps.
 
 **To begin with your own data**, open a terminal in a folder that holds your CSV file and a text
-file with your instructions, and answer some questions:
+file with your prompt, and answer some questions:
 
 ```bash
 genmaster setup
 ```
 
-It asks for a project name, your data, the instructions, the columns to send and the key, and
+It asks for a project name, your data, the prompt, the columns to send and the key, and
 saves the answers as a project and a recipe. It stores a key only if you answer yes to that
 question. It sends nothing. When it finishes it prints the command that previews a first run,
 which is where [Try a few rows](how-to/try.md) begins. Its entry lists [every question it
@@ -63,4 +63,4 @@ uv tool uninstall genmaster
 ```
 
 This removes the program and leaves your workspace alone. The workspace is an ordinary folder.
-Deleting it deletes the data copies, the answers and any key you saved there.
+Deleting it deletes the data copies, the responses and any key you saved there.

@@ -26,12 +26,12 @@ GenMaster is a Python CLI with a built-in skill for coding agents. It applies on
 instructions to every row of a CSV, each row on its own, through the user's own model
 provider, and exports the results to Excel, CSV or JSONL so they join back to the user's data.
 
-The skill helps the user and their agent settle the instructions, the output format, the
+The skill helps the user and their agent settle the prompt, the response format, the
 acceptance criteria and permission to send data or spend money. The CLI implements preview,
 comparison of prompts or models on the same sample, concurrent execution, structured-output
 validation and per-item recovery, with records on disk that outlast any conversation.
 
-Success means a user gets a validated table of answers they trust, having seen what would be
+Success means a user gets a validated table of responses they trust, having seen what would be
 sent before paying for it, without writing a new script for the task.
 
 ## Positioning
@@ -40,13 +40,13 @@ The question the product must answer is "Why wouldn't I just ask my agent to do 
 An agent can screen a few papers or write a one-off script. GenMaster adds a protocol the agent
 follows (agreeing criteria, piloting on a few items, asking before reading data and before
 spending) and an execution layer that previews requests, records every attempt, validates
-answers and resumes interrupted work without resending finished items. Show what these do for
+responses and resumes interrupted work without resending finished items. Show what these do for
 the user; do not claim uniqueness, guaranteed accuracy or blanket protection against duplicate
 billing.
 
 ## Operating Context
 
-Users work locally in a project folder holding their data, instructions, settings and run
+Users work locally in a project folder holding their data, prompt, settings and run
 records, either through a coding agent that can read files and run terminal commands, or
 directly in a terminal. They bring their own API key for Gemini, OpenAI or an endpoint that
 documents the OpenAI Responses or Chat Completions format, and pay that provider directly.
@@ -68,13 +68,13 @@ Public surfaces:
 - Inputs: CSV rows, optionally with file attachments by absolute path (PDFs, images, audio).
 - API formats: `gemini`, `openai-responses`, `openai-chat`. Gemini also supports asynchronous
   provider batch.
-- Answers: free text, or structured output validated against a JSON schema.
+- Responses: free text, or structured output validated against a JSON schema.
 - Core model terminology: Project, Recipe, Sample Set, Run, Job, Attempt.
 - Requires Python 3.12+ on macOS, Linux or Windows with WSL.
 - Fits only when each record can be handled alone. Not for work across records (themes,
   deduplication, synthesis, statistics), conversation between rows, tool calls, streaming,
   image or audio output, provider fallback, or cost estimates.
-- Data flow must be stated honestly: selected data and instructions go to the model provider;
+- Data flow must be stated honestly: selected data and the prompt go to the model provider;
   anything a coding agent reads may also go to that agent's provider. API keys are entered
   through GenMaster's terminal prompts or environment variables, never pasted into a chat.
 - The website is static HTML, CSS and a small script, without dependencies. `python3 site/build.py`
@@ -95,15 +95,15 @@ The logo is settled: a daidai chevron beside "GenMaster" and a daidai full stop,
 ## Evidence on Hand
 
 - Twelve invented abstracts: `demo/data/abstracts.csv` (also `docs/assets/abstracts.csv`).
-- Screening instructions: `demo/prompts/screen-v2.txt`. Schema: `demo/schema.json`
+- Screening prompt: `demo/prompts/screen-v2.txt`. Schema: `demo/schema.json`
   (decision: include, exclude, maybe; reason).
-- Scripted answers: `demo/answers.jsonl`, served by the local demo server `demo/server.py`.
+- Scripted responses: `demo/answers.jsonl`, served by the local demo server `demo/server.py`.
 - Verified sample workbook: `docs/assets/screening.xlsx`.
 - CLI clips and stills: `docs/assets/` (setup, preview, progress, compare, recovery).
 - Agent-dialogue proposal: `demo/agent-route.md`. Excerpts are illustrative and must never be
   presented as a recording.
 
-Demo answers must always carry their provenance. The scripted answers are labelled as scripted.
+Demo responses must always carry their provenance. The scripted responses are labelled as scripted.
 A recorded real model run may replace them once the owner approves it, labelled as recorded.
 There are no testimonials, user counts, benchmarks, pricing or case studies; do not invent any.
 

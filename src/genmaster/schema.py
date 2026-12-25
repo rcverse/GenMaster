@@ -288,7 +288,7 @@ def validate_runtime_output(
 
     if not structured_output:
         if raw_response == "":
-            raise RuntimeOutputValidationError("Unstructured output is empty.")
+            raise RuntimeOutputValidationError("The response is empty.")
         return RuntimeOutputValidationResult(raw_response, None)
 
     if schema is None:
@@ -307,7 +307,7 @@ def validate_runtime_output(
     except (Unresolvable, RecursionError) as exc:
         # Reached only by a run frozen before validate_schema_references guarded dispatch.
         raise RuntimeOutputValidationError(
-            "The answer cannot be checked: a $ref in this run's schema points outside the "
+            "The response cannot be checked: a $ref in this run's schema points outside the "
             "schema file, to nothing, or to itself.",
             extraction=extraction,
         ) from exc

@@ -139,7 +139,7 @@ plan = next(e for e in out["preview"] if "plan_id" in e.get("data", {}))["data"]
 out["plan_id"], out["commands"]["apply"] = plan, f"run apply --id {plan} --yes"
 out["apply"] = run(root, "run", "apply", "--id", plan, "--yes")
 
-# The full run: the pilot's answers were right, so the same run carries on with the other papers.
+# The full run: the pilot's responses were right, so the same run carries on with the other papers.
 pilot_run = next(e["data"]["run_name"] for e in reversed(out["apply"]) if "run_name" in e.get("data", {}))
 args = ["run", "resume", "caffeine-review", pilot_run, "--scope", "pending", "--dry-run"]
 out["commands"]["rest"], out["rest"] = shown(args), run(root, *args)
@@ -312,22 +312,22 @@ whole_demo, root = root, folder("caffeine-review")
 shutil.copy(HERE / "data/ask.txt", root / "prompt.txt")
 out["setup_simple"] = session(["setup"], [
     ("Project name", [b"caffeine-review", ENTER]), ("CSV file", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
-    ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Instructions file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
-    ("Choose CSV fields", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Per-row provider", [ENTER]),
-    ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured JSON output", [b"n"]),
+    ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Prompt file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
+    ("Choose the columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Extra settings column", [ENTER]),
+    ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured output", [b"n"]),
     ("Model", [b"\x15", MODEL.encode(), ENTER]), ("Base URL", [URL.encode(), ENTER]), ("Max output tokens", [ENTER]), ("Thinking level", [ENTER]),
-    ("Media resolution", [ENTER]), ("Concurrency", [ENTER]), ("Retry count", [ENTER]), ("API key environment variable", [ENTER]),
+    ("Media resolution", [ENTER]), ("Concurrency", [ENTER]), ("Retry count", [ENTER]), ("Seconds to wait", [ENTER]), ("API key environment variable", [ENTER]),
     ("Save this recipe", [ENTER]), ("Store an API key", [b"y"]), ("API key", [KEY["GEMINI_API_KEY"].encode(), ENTER])], NO_KEY)
 root = whole_demo
 out["setup"] = session(["setup"], [
     ("Project name", [b"caffeine-review", ENTER]), ("CSV file", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
-    ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Instructions file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
-    ("Choose CSV fields", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Per-row provider", [ENTER]),
-    ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured JSON output", [b"y"]), ("Schema mode", [ENTER]), ("Schema file", [ENTER]),
+    ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Prompt file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
+    ("Choose the columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Extra settings column", [ENTER]),
+    ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured output", [b"y"]), ("Schema mode", [ENTER]), ("Schema file", [ENTER]),
     ("Model", [b"\x15", MODEL.encode(), ENTER]), ("Base URL", [URL.encode(), ENTER]), ("Max output tokens", [ENTER]), ("Thinking level", [ENTER]),
-    ("Media resolution", [ENTER]), ("Concurrency", [ENTER]), ("Retry count", [ENTER]), ("API key environment variable", [ENTER]),
+    ("Media resolution", [ENTER]), ("Concurrency", [ENTER]), ("Retry count", [ENTER]), ("Seconds to wait", [ENTER]), ("API key environment variable", [ENTER]),
     ("Save this recipe", [ENTER]), ("Store an API key", [b"y"]), ("API key", [KEY["GEMINI_API_KEY"].encode(), ENTER])], NO_KEY)
-# Try four papers, look at one answer, then run the rest and export. The run gets a short name between commands.
+# Try four papers, look at one response, then run the rest and export. The run gets a short name between commands.
 SHOW = "caffeine-review", "screening"
 out["pilot"] = session(["run", "start", "caffeine-review", "--limit", "4"], [("[y/N]", [b"y\r"])], NO_KEY)
 named = next((root / "genmaster/projects/caffeine-review/runs").iterdir()).name

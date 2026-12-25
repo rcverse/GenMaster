@@ -1,118 +1,93 @@
---- a/src/genmaster/skills/genmaster/references/conversation.md	2026-12-23 15:26:01
-+++ b/src/genmaster/skills/genmaster/references/conversation.md	2026-12-23 15:26:01
-@@ -8,7 +8,7 @@
- | Card | Heading |
- |---|---|
- | Plan | **Choose what to read** |
--| Job | **Agree the request** |
-+| Recipe | **Agree the recipe** |
- | Send | **Send <n> rows**, with the preview's row count |
- | Results | **Check the answers** |
- | Problem | **Resolve <a failed row / n failed rows / the paused run>**, naming what needs the decision |
---- a/src/genmaster/skills/genmaster/references/intake.md	2026-12-23 15:26:01
-+++ b/src/genmaster/skills/genmaster/references/intake.md	2026-12-23 15:26:01
-@@ -209,47 +209,57 @@
- ## Prepare a design the user can judge
+--- a/src/genmaster/skills/genmaster/references/intake.md
++++ b/src/genmaster/skills/genmaster/references/intake.md
+@@ -214,43 +214,52 @@
  
- Read `request-design.md` before drafting prompts, schemas, settings or the execution route.
--Use its sections for the choices this task needs. Bring those choices together in the Job
-+Use its sections for the choices this task needs. Bring those choices together in the Recipe
- card below; keep provider/model choices and budget overrides with the user.
- 
--## Show the Job card before saving the design
-+## Show the Recipe card before saving the design
+ ## Show the Recipe card before saving the design
  
 -Use the user's task and column names. Bring the proposed row,
--key, sent fields and attachments, prompt roles, answer contract, user-chosen provider/model,
+-key, columns sent and attachments, prompt parts, response contract, user-chosen provider/model,
 -key status, relevant settings and execution route together so the user can judge the design.
 -Explain material recommendations and what the pilot will test. For several recipes, explain
 -which rows use each. An unchanged choice needs no fresh interview. Separate missing inputs
--from the wording decision and ask only for unanswered fields. A user can
+-from the wording decision and ask only for what is still open. A user can
 -settle the wording while their model choice remains open. Saving or sending waits for its
 -own prerequisites and permissions.
-+A recipe is what the user agrees here and what GenMaster saves: the prompt, the data each
-+request carries, the model and how the work runs. Name it on the card, because the same word
-+returns in the preview, the results and the files.
- 
--Draft and show the complete proposed instruction/user text and schema in the conversation. Show how
--one permitted example row fills the request when that makes the arrangement easier to judge;
+-
+-Draft and show the complete proposed prompt, both parts when customised, and schema in the
+-conversation. Show how one permitted example row fills the request when that makes the
+-arrangement easier to judge;
 -without reading consent, demonstrate with made-up values. Show both roles for customised
 -prompts and the generated labelled payload for default. Invite specific revisions to criteria,
--wording, fields, answer shape or settings, then obtain agreement before saving those files
+-wording, columns, response shape or settings, then obtain agreement before saving those files
 -and the recipe.
 -The later Send card names the agreed files by role and opening words. Agreement here covers
 -the design; only approval of a saved preview permits sending and spending.
+-
+-Show each complete file once, alongside the summary. Adapt this example to the task:
++A recipe is what the user agrees here and what GenMaster saves: the prompt, the data each
++request carries, the model and how the work runs. Name it on the card, because the same word
++returns in the preview, the results and the files.
++
 +Fill the table from the choices above, in the user's task and column names, one line per
 +value so the design can be judged at a glance. Add a row for any other setting the user chose
 +or you recommend changing. For several recipes, give each a column and say which rows use it.
 +Explain material recommendations and what the pilot will test.
- 
--Show each complete file once, alongside the summary. Adapt this example to the task:
-+Below the table, show the complete proposed instruction/user text and schema, each once.
-+Show both roles for customised prompts and the generated labelled payload for default. Show
-+how one permitted example row fills the request when that makes the arrangement easier to
-+judge; without reading consent, demonstrate with made-up values.
- 
++
++Below the table, show the complete proposed prompt and schema, each once. Show both parts for
++customised prompts and the generated labelled payload for default. Show how one permitted
++example row fills the request when that makes the arrangement easier to judge; without reading
++consent, demonstrate with made-up values.
++
 +Ask only for what is still open; an unchanged choice needs no fresh interview. Separate missing
 +inputs from the wording decision: a user can settle the wording while their model choice
-+remains open. Invite specific revisions to criteria, wording, fields, answer shape or settings,
-+then obtain agreement before saving the files and the recipe. The later Send card names the
-+agreed files by role and opening words. Agreement here covers the design; only approval of a
-+saved preview permits sending and spending.
++remains open. Invite specific revisions to criteria, wording, columns, response shape or
++settings, then obtain agreement before saving the files and the recipe. The later Send card
++names the agreed files by role and opening words. Agreement here covers the design; only
++approval of a saved preview permits sending and spending.
 +
 +Adapt this example to the task:
-+
+ 
  ```text
--**Agree the request**
-+**Agree the recipe**
+ **Agree the recipe**
  
 -Each row is <one record>. I’ll keep <key column> to match the results back to your table.
 -I’ll send <columns and attached files> to <model> at <service and endpoint>.
--<Which columns stay local>. The answer will contain <fields and what each means>.
+-<Which columns stay local>. The response will contain <fields and what each means>.
 +A recipe is the saved setup for this task. This is the one I suggest:
- 
++
 +| | <recipe name> |
 +|---|---|
 +| **Each row** | <one record>, matched back to your table by <key column> |
 +| **Prompt** | <prompt files>, in full below |
-+| **Data sent** | <columns and attached files>; <which columns stay local> |
++| **Columns sent** | <columns and attached files>; <which columns stay local> |
 +| **Model** | <model> at <service and endpoint> |
-+| **Structured output** | <schema file>: <fields and what each means> — or: none, a written answer |
++| **Response** | structured output, <schema file>: <fields and what each means> — or: free text |
 +| **How it runs** | <concurrency>, <retries>, <execution route> |
-+
+ 
  <Complete proposed prompt by role, and schema when used>.
  
 -I recommend <relevant settings and execution route> because <reason tied to your task>.
 +I recommend <relevant settings> because <reason tied to your task>.
  <Key found in this project's key file / your environment, or how you will enter it>.
- The pilot will check <specific signs of a usable answer>.
+ The pilot will check <specific signs of a usable response>.
  
--Does the proposed wording and answer format fit what you need? If you'd like anything
+-Do the proposed prompt and response format fit what you need? If you'd like anything
 -changed, tell me which part. <Ask separately for any missing input.>
--Once we agree the design, I'll show a preview and ask before sending rows.
+-Once we agree the recipe, I'll show a preview and ask before sending rows.
 +Does this recipe fit what you need? If you'd like anything changed, tell me which part.
 +<Ask separately for any missing input.>
 +Once we agree it, I'll save the recipe, show you a preview and ask before sending rows.
  ```
  
  ## Create the project and recipe from agreed files
---- a/tests/test_skill_content.py	2026-12-23 15:26:01
-+++ b/tests/test_skill_content.py	2026-12-23 15:26:01
-@@ -372,7 +372,7 @@
+--- a/tests/test_skill_content.py
++++ b/tests/test_skill_content.py
+@@ -374,7 +374,7 @@
  @pytest.mark.parametrize(
      ("reference", "heading", "question"),
      [
--        ("intake", "Show the Job card", "Does the proposed wording and answer format fit"),
+-        ("intake", "Show the Recipe card", "Do the proposed prompt and response format fit"),
 +        ("intake", "Show the Recipe card", "Does this recipe fit what you need"),
-         ("stages", "Show the Results card", "Do these answers look right"),
+         ("stages", "Show the Results card", "Do these responses look right"),
          ("recovery", "Show the Problem card", "Would you rather try to recover"),
          ("handback", "Show the Hand-back card", "Does this give you what you need"),
-@@ -390,7 +390,7 @@
- 
- CARD_HEADINGS = [
-     ("intake", "Open with the Plan card", "**Choose what to read**"),
--    ("intake", "Show the Job card", "**Agree the request**"),
-+    ("intake", "Show the Recipe card", "**Agree the recipe**"),
-     ("send", "Show every preview as the Send card", "**Send <n> rows**"),
-     ("stages", "Show the Results card", "**Check the answers**"),
-     ("recovery", "Show the Problem card", "**Resolve <"),

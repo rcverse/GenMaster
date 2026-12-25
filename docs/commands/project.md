@@ -4,7 +4,7 @@ A project holds one copy of your data together with its recipes, key and runs. I
 under `projects/` in your workspace. These commands create, read, change and delete projects. For
 the job in order, see [Bring your data](../how-to/data.md).
 
-No command on this page sends anything to a provider. `reset` and `remove` delete answers you may
+No command on this page sends anything to a provider. `reset` and `remove` delete responses you may
 have paid for.
 
 ## `genmaster project create`
@@ -44,7 +44,7 @@ genmaster project create review --data abstracts.csv
 Give exactly one of `--data`, `--column` and `--empty-source`. A name is one folder name, without
 `/` or `\`, and a project of that name must not exist already.
 
-The first project in a workspace also gets a `.gitignore` there, which keeps keys, data, answers
+The first project in a workspace also gets a `.gitignore` there, which keeps keys, data, responses
 and saved previews out of version control. An existing `.gitignore` is left alone.
 
 See also: [Bring your data](../how-to/data.md),
@@ -169,18 +169,18 @@ needs a default recipe, which you may set in the same command. The export option
 column names.
 
 See also: [Vary the recipe by row](../how-to/per-row.md) for `--recipe-field`, [Export the
-answers](../how-to/export.md) for the effect of the export options,
+responses](../how-to/export.md) for the effect of the export options,
 [Settings](../reference/settings.md) for the logging settings.
 
 ## `genmaster project reset`
 
-Deletes a project's runs and comparisons, and every answer in them.
+Deletes a project's runs and comparisons, and every response in them.
 
 <!-- cli: genmaster project reset -->
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No. | No. | Deletes the `runs/` and `compare/` folders, with every answer in them. | Yes. |
+| No. | No. | Deletes the `runs/` and `compare/` folders, with every response in them. | Yes. |
 
 ```text
 genmaster project reset PROJECT [OPTIONS]
@@ -200,13 +200,13 @@ genmaster project reset review
 
 <!-- /cli -->
 
-**Result.** The project's `runs/` and `compare/` folders are gone, with every answer and export in
+**Result.** The project's `runs/` and `compare/` folders are gone, with every response and export in
 them. The data, sample sets, recipes, settings and key stay.
 
 In a terminal it asks first. Elsewhere it needs `--force`.
 
 > [!WARNING]
-> `reset` deletes every answer and the record of what you were billed for. Copy any export you
+> `reset` deletes every response and the record of what you were billed for. Copy any export you
 > want to keep.
 
 It deletes nothing while a run is still sending or a Gemini batch still has to be collected,
@@ -219,13 +219,13 @@ See also: [`project remove`](#genmaster-project-remove),
 
 ## `genmaster project remove`
 
-Deletes a whole project, with its data, recipes, key and answers.
+Deletes a whole project, with its data, recipes, key and responses.
 
 <!-- cli: genmaster project remove -->
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No. | No. | Deletes the project folder, with its data, recipes, key and answers. | Yes. |
+| No. | No. | Deletes the project folder, with its data, recipes, key and responses. | Yes. |
 
 ```text
 genmaster project remove PROJECT [OPTIONS]
@@ -251,7 +251,7 @@ Saved previews in the workspace's `plans/` folder remain.
 In a terminal it asks first. Elsewhere it needs `--force`.
 
 > [!WARNING]
-> `remove` deletes every answer and the record of what you were billed for. Copy any export you
+> `remove` deletes every response and the record of what you were billed for. Copy any export you
 > want to keep.
 
 It deletes nothing while a run is still sending or a Gemini batch still has to be collected,
@@ -301,7 +301,7 @@ Without `--section` it asks which group:
 | `logging` | Log levels and the run log's file name. |
 | `api-key` | Store or remove the key in the project's `.env`. |
 
-In the list of fields to change, tick each one you want with the space bar. The `api-key` section
+In the list of settings to change, tick each one you want with the space bar. The `api-key` section
 needs a recipe first, because the recipe names the variable.
 
 See also: [Connect a model](../how-to/provider.md), [`project

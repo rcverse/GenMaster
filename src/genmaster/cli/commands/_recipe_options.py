@@ -1,4 +1,4 @@
-"""Shared recipe option defaults/help and explicit extras authoring inputs."""
+"""Shared recipe option defaults/help and explicit extra-settings authoring inputs."""
 from __future__ import annotations
 
 import json
@@ -15,27 +15,28 @@ PROMPT_MODE = typer.Option(
         "--prompt-mode",
         metavar="{default|customized}",
         help=(
-            "Prompt assembly: default uses instructions plus optional suffix; customized uses "
-            "a user template, and optionally an instruction template, with {field} placeholders."
+            "How each request is built: default sends the prompt, then the row's columns and an "
+            "optional suffix; customized sends a user prompt with {column} placeholders, and "
+            "optionally a system prompt."
         ),
     )
 
 PROMPT_INSTRUCTIONS = typer.Option(
         None, "--prompt-instructions", metavar="FILE",
-        help=("Literal instructions required in default; "
-              "optional instruction template in customized."),
+        help=("Prompt file. Required in default, where it is sent as written. In customized, "
+              "the optional system prompt, with {column} placeholders."),
     )
 
 PROMPT_USER = typer.Option(
         None, "--prompt-user", metavar="FILE",
-        help="Optional literal suffix in default; required complete user template in customized.",
+        help="Optional literal suffix in default; required complete user prompt in customized.",
     )
 
 FIELD = typer.Option(
         None,
         "--field",
         metavar="COLUMN",
-        help="Repeatable CSV field included in the generated prompt; omit for no selected fields.",
+        help="Repeatable CSV column to send with each row; omit to send none.",
     )
 
 ATTACHMENT_FIELD = typer.Option(
@@ -50,8 +51,8 @@ PROVIDER_OPTIONS_FIELD = typer.Option(
         "--provider-options-field",
         metavar="COLUMN",
         help=(
-            "CSV column whose cells hold a JSON object of per-row provider extras; supported "
-            "on normal runs of all three formats. Gemini batch refuses it."
+            "CSV column whose cells hold a JSON object of extra settings for that row; "
+            "supported on normal runs of all three formats. Gemini batch refuses it."
         ),
     )
 
@@ -70,8 +71,8 @@ SCHEMA_MODE = typer.Option(
     "--schema-mode",
     metavar="{schema-in-request|schema-in-prompt}",
     help=(
-        "Send the schema in the provider request or append it to the prompt instructions; "
-        "prompt mode requires structured output."
+        "Send the schema in the provider request or append it to the prompt; "
+        "schema-in-prompt requires structured output."
     ),
 )
 
@@ -159,7 +160,7 @@ RETRY_COUNT = typer.Option(
     )
 
 TIMEOUT_HELP = (
-    "How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service "
+    "How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service "
     "tier can need 900 or more. Never sent to the provider, and not used by Gemini batch."
 )
 
@@ -175,13 +176,15 @@ STRICT_SCHEMA = typer.Option(
 
 EXTRA_BODY = typer.Option(
     None, "--extra-body", metavar="JSON",
-    help="Repeatable JSON object of provider extras; duplicate top-level keys refuse. "
-         "On update, replaces saved extras; {} clears them; omission preserves them.",
+    help="Repeatable JSON object of extra settings for your provider, passed on as written; "
+         "duplicate top-level keys refuse. "
+         "On update, replaces saved extra settings; {} clears them; "
+         "omission preserves them.",
 )
 EXTRA_BODY_FILE = typer.Option(
     None, "--extra-body-file", metavar="PATH",
     help="Repeatable JSON-object file imported at authoring; combines with --extra-body "
-         "without duplicate top-level keys. Update replaces saved extras; {} clears them.",
+         "without duplicate top-level keys. Update replaces saved extra settings; {} clears them.",
 )
 
 
@@ -203,5 +206,5 @@ def parse_extras(inline: list[str] | None, files: list[Path] | None) -> dict[str
                                      "put related nested settings in one object.")
             combined.update(value)
     except (OSError, ValueError) as error:
-        raise AppError(INVALID_REQUEST, f"Invalid extras input: {error}") from error
+        raise AppError(INVALID_REQUEST, f"Invalid extra settings: {error}") from error
     return combined

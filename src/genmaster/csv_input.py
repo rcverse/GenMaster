@@ -103,7 +103,7 @@ def validate_selected_fields(headers: Iterable[str], selected_fields: Iterable[s
         available = ", ".join(available_headers) if available_headers else "-"
         missing_fields = ", ".join(missing)
         raise PromptValidationError(
-            "Selected input fields are missing from the source CSV: "
+            "Columns to send are missing from the source CSV: "
             f"{missing_fields}. Available headers: {available}."
         )
     return selected

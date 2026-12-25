@@ -1,13 +1,13 @@
 # Use Gemini batch
 
-At the end you have an answer for each row, collected later from Google's asynchronous batch
+At the end you have a response for each row, collected later from Google's asynchronous batch
 service. Choose it when your recipe uses the `gemini` format, you have already tried the recipe on
-a few rows, and you do not need the answers now. Once Google has the batch, you can close the
+a few rows, and you do not need the responses now. Once Google has the batch, you can close the
 terminal. GenMaster does not estimate cost, so check Google's pricing for batch and normal
 requests yourself.
 
 It replaces step 5, [Run the rest](run.md): you submit a new run as one batch and collect it, then
-[export the answers](export.md) as usual.
+[export the responses](export.md) as usual.
 
 The examples were recorded with a local stand-in. They show what GenMaster sends and
 records, and were not checked against Google.
@@ -63,7 +63,7 @@ Or keep asking until it has:
 genmaster run batch-collect review v2-production-20261223-164440 --wait
 ```
 
-Without `--wait`, GenMaster asks Google once, and saves the answers if the batch has
+Without `--wait`, GenMaster asks Google once, and saves the responses if the batch has
 finished. With `--wait`, it asks every 30 seconds until the batch ends or something needs your
 attention. It waits longer between attempts after a passing error. If the submission is
 [unknown](#submission-unknown), it stops after ten checks that find no batch.
@@ -85,12 +85,12 @@ anything, so you can run it as often as you like. `run status` reads only your o
 
 Sending a batch exits 1 when Google refuses it, or when it is not known whether it arrived.
 
-With `--wait`, exit status is 0 only when the answers were collected. Without it, exit status is
+With `--wait`, exit status is 0 only when the responses were collected. Without it, exit status is
 also 0 when the batch has not ended yet. It is 1 when Google could not be asked, when the results
 could not be saved, and when the batch ended without results.
 
-Once the state is `collected`, [export the answers](export.md). Some rows can still have failed,
-for instance when an answer was cut off or did not match the schema. [Deal with failed
+Once the state is `collected`, [export the responses](export.md). Some rows can still have failed,
+for instance when a response was cut off or did not match the schema. [Deal with failed
 rows](failures.md) covers them. Resuming them sends separate requests, not another batch.
 
 ## Closing the terminal or pressing Ctrl-C
@@ -161,7 +161,7 @@ There is no way to submit a second batch in the same run.
 
 ### Submission unknown
 
-`submission_unknown` means the request to create the batch got no clear reply. The batch
+`submission_unknown` means the request to create the batch got no clear response. The batch
 may or may not exist. GenMaster never submits it again on its own. Run `batch-collect`. It
 looks for the batch by its name, and if it finds exactly one, the state returns to
 `submitted`.
@@ -175,7 +175,7 @@ than one batch with that name, it cannot choose and abandoning is refused.
 ### Collection failed
 
 `collection_failed` means the batch finished, but GenMaster rejected the result file as a
-whole and saved no answers. Run `batch-collect` again, which downloads the file again. `Note`
+whole and saved no responses. Run `batch-collect` again, which downloads the file again. `Note`
 gives the reason:
 
 ```console
@@ -241,11 +241,11 @@ GenMaster refuses these before it creates a run:
 
 - the `openai-responses` and `openai-chat` formats;
 - `--limit`, also with `run one-shot`;
-- a recipe with `media_resolution`, with provider extras (`generation.extra_body`) or with
-  a [per-row options column](per-row.md);
+- a recipe with `media_resolution`, with extra settings (`generation.extra_body`) or with
+  an [extra settings column](per-row.md);
 - a [recipe column](per-row.md) that picks more than one recipe.
 
-Attachments and structured answers work. A [sample run](compare.md) cannot use batch.
+Attachments and structured output work. A [sample run](compare.md) cannot use batch.
 
 The exact options are under [`run start`](../commands/run.md#genmaster-run-start),
 [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect) and

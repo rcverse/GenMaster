@@ -66,7 +66,7 @@ def test_answers_come_with_their_rows(operator: Operator, screened: Path) -> Non
 def test_the_screen_shows_cards(operator: Operator, screened: Path) -> None:
     shown = operator.ok("run", "inspect", "demo", screened.name, "--answers").output
 
-    assert "3 of 6 rows have an answer" in shown
+    assert "3 of 6 rows have a usable response" in shown
     assert "exclude 2 · include 1" in shown
     lines = [line.rstrip() for line in shown.splitlines()]
     card = lines.index("0002  exclude · Animal study.")
@@ -142,7 +142,7 @@ def test_a_pilot_shows_only_the_rows_it_sent(operator: Operator) -> None:
 
     shown = operator.ok("run", "inspect", "demo", pilot, "--answers").output
 
-    assert "2 of 9 rows have an answer" in shown
+    assert "2 of 9 rows have a usable response" in shown
     assert "0002  " in shown and "0003" not in shown
     assert "7 rows have not been sent yet" in shown
     assert len(_answers(operator, pilot)["rows"]) == 9
@@ -165,7 +165,65 @@ def test_a_sample_run_and_an_earlier_answer(operator: Operator) -> None:
     row = _answers(operator, run.name)["rows"][0]
     assert row["earlier_answer"] is True and row["answer"] is not None
     shown = operator.ok("run", "inspect", "demo", run.name, "--answers").output
-    assert "answer from before a failed rerun" in shown
+    assert "response from before a failed rerun" in shown
+
+
+def test_a_response_accepted_after_a_failed_check_is_not_counted_as_usable(
+    operator: Operator,
+) -> None:
+    fake_provider.SCRIPT["ROW-2"] = {"kind": "ok", "text": "cut sh", "finish_reason": "length"}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"], ["ROW-3"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo")
+    show = ("run", "inspect", "demo", run.name, "--answers")
+    assert "2 of 3 rows have a usable response." in operator.ok(*show).output
+
+    operator.ok("run", "accept", "demo", run.name, "0002", "attempt_001", "--reason", "Enough")
+
+    shown = " ".join(operator.ok(*show).output.split())
+    assert "2 of 3 rows have a usable response. 1 more was accepted after a failed check." in shown
+    assert "cut sh (accepted after a failed check)" in shown
+    one = operator.ok(*show, "--job", "0002").output
+    assert "Accepted after a failed check" in one and "cut sh" in one
+    assert _answers(operator, run.name)["answered_rows"] == 3
+
+
+def test_an_accepted_response_stays_marked_whatever_came_after(operator: Operator) -> None:
+    """The mark follows the attempt the user chose, not the row's latest status."""
+    cut = {"kind": "ok", "text": "cut short", "finish_reason": "length"}
+    refused = {"kind": "http_error", "status": 400, "message": "refused"}
+    for marker in ("ROW-1", "ROW-2", "ROW-3"):
+        fake_provider.SCRIPT[marker] = cut
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"], ["ROW-3"], ["ROW-4"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo")
+
+    def accept(job: str) -> None:
+        operator.ok("run", "accept", "demo", run.name, job, "attempt_001", "--reason", "Enough")
+
+    def again(job: str, *options: str) -> None:
+        plan = operator.preview("run", "resume", "demo", run.name, "--job", job, *options)
+        operator.ok("run", "apply", "--id", plan, "--yes")
+
+    accept("0001")
+    fake_provider.SCRIPT["ROW-1"] = fake_provider.SCRIPT["ROW-2"] = refused
+    again("0001", "--rerun-resolved")  # accepted, then a rerun failed
+    again("0002")
+    accept("0002")  # a rerun failed, then the first response accepted
+    fake_provider.SCRIPT["ROW-3"] = {"kind": "ok", "text": "whole"}
+    again("0003")
+    accept("0003")  # a rerun passed, and the failed response is preferred
+
+    show = ("run", "inspect", "demo", run.name, "--answers")
+    shown = " ".join(operator.ok(*show).output.split())
+    assert "1 of 4 rows have a usable response. 3 more were accepted after a failed check." in shown
+    assert shown.count("accepted after a failed check)") == 3
+    assert "Accepted after a failed check" in operator.ok(*show, "--job", "0003").output
+    assert _answers(operator, run.name)["answered_rows"] == 4
+    assert set(_answers(operator, run.name)["rows"][0]) == {
+        "job_id", "recipe_name", "status", "source_row_data", "answer", "unusable_answer",
+        "last_error", "earlier_answer", "sent",
+    }
 
 
 def test_inspection_without_the_option_prints_no_answers(

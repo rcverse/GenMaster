@@ -534,7 +534,7 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
             category="Demoted generation setting",
             why=(
                 "seed, cache_enabled, and cache_ttl_seconds left the curated recipe "
-                "surface: they are pass-through provider extras now, forwarded without "
+                "surface: they are extra settings now, forwarded without "
                 "GenMaster owning their meaning."
             ),
             next_steps=(
@@ -579,8 +579,8 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
         ErrorContext(
             category="Schema reference that leads nowhere",
             why=(
-                "GenMaster checks every answer against this schema. With a reference it "
-                "cannot follow, the answers would be paid for and could not be checked."
+                "GenMaster checks every response against this schema. With a reference it "
+                "cannot follow, the responses would be paid for and could not be checked."
             ),
             next_steps=(
                 "Saved recipe: correct the file, then save it with genmaster recipe update "
@@ -652,7 +652,7 @@ def failure_context(evidence: OperationalError | None, message: str | None) -> E
             and "timeout" in (evidence.provider_error_type or "").lower()
         ):
             return ErrorContext(
-                "The answer did not arrive in time",
+                "The response did not arrive in time",
                 "GenMaster stopped waiting. The provider may have gone on working, so this row "
                 "may already be charged.",
                 (

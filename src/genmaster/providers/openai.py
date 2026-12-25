@@ -130,7 +130,7 @@ def split_responses_extras(
                 raise GenerationConfigError(
                     "extra_body sets max_output_tokens while the recipe sets "
                     "generation.max_output_tokens — the curated value owns the "
-                    "budget. Remove it from extras."
+                    "budget. Remove it from the extra settings."
                 )
             consumed[key] = value
         elif key == "prompt_cache_key":

@@ -71,12 +71,12 @@ def test_watching_without_a_terminal_is_refused(operator: Operator, partial_run:
 @pytest.mark.parametrize(
     ("command", "says", "never_says"),
     [
-        (["run", "accept"], "structured answer that failed its check cannot", ""),
+        (["run", "accept"], "Structured output that failed its check cannot", ""),
         (["run", "resume"], "--scope still applies", "instead of the scope"),
         (["run", "resume"], "whatever the scope", ""),
         (["project", "show"], "--output jsonl adds", "saved settings, recipes"),
         (["sample-set", "show"], "--output jsonl adds", "and its selected rows"),
-        (["recipe", "create"], "optionally an instruction template", "one template"),
+        (["recipe", "create"], "optionally a system prompt", "one template"),
     ],
 )
 def test_help_says_what_the_command_does(

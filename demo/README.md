@@ -7,7 +7,7 @@ rather than teaching its commands:
 | Clip | Impression |
 |---|---|
 | `hero` | Choose the prepared files in guided setup, preview all twelve rows, run and export to Excel |
-| `compare` | Two drafts of the instructions run on the same random rows, ending in a comparison workbook |
+| `compare` | Two drafts of the prompt run on the same random rows, ending in a comparison workbook |
 | `safety` | Ctrl-C partway through a run, then a resume that sends only the rows not yet sent |
 
 The story is a systematic-review screen: does caffeine improve cognitive performance in

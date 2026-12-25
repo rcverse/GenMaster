@@ -37,15 +37,15 @@ https://rcverse.github.io/GenMaster/.
 - [1. Bring your data](docs/how-to/data.md): CSV files, folders and attached files.
 - [2. Write a recipe](docs/how-to/recipe.md): the prompt, the columns to send and what the model receives.
 - [3. Connect a model](docs/how-to/provider.md): API formats, keys, endpoints and provider settings.
-- [4. Try a few rows](docs/how-to/try.md): preview, approve and read the first answers.
+- [4. Try a few rows](docs/how-to/try.md): preview, approve and read the first responses.
 - [5. Run the rest](docs/how-to/run.md): send the waiting rows, watch, stop and recover after a crash.
-- [6. Export the answers](docs/how-to/export.md): workbook, CSV or JSONL, choosing columns and joining on your ID.
+- [6. Export the responses](docs/how-to/export.md): workbook, CSV or JSONL, choosing columns and joining on your ID.
 
 ### When you need more
 
-- [Get structured answers](docs/how-to/structured-answers.md): answers checked against a JSON Schema.
+- [Get structured output](docs/how-to/structured-answers.md): responses checked against a JSON Schema.
 - [Compare recipes](docs/how-to/compare.md): try several recipes on the same sample.
-- [Deal with failed rows](docs/how-to/failures.md): send failed rows again, skip them or choose another answer.
+- [Deal with failed rows](docs/how-to/failures.md): send failed rows again, skip them or choose another response.
 - [Vary the recipe by row](docs/how-to/per-row.md): a different recipe or provider setting for some rows.
 - [Use Gemini batch](docs/how-to/batch.md): submit, collect and give up a batch.
 - [Run it from a script](docs/how-to/scripts.md): unattended use with JSONL records.

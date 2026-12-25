@@ -1,7 +1,7 @@
 # `genmaster sample`
 
 A sample set is a fixed selection of rows. A sample run sends those rows through one or more
-recipes and compares the answers. The `sample-set` commands make and read sample sets, and the
+recipes and compares the responses. The `sample-set` commands make and read sample sets, and the
 `sample` commands run and compare them. For the job in order, see [Compare
 recipes](../how-to/compare.md).
 
@@ -197,14 +197,14 @@ workbooks are kept.
 
 | Sheet | Contents |
 |---|---|
-| `Comparison` | Every column of your data as `source:COLUMN`, then each recipe's answer as `RECIPE:COLUMN`. |
+| `Comparison` | Every column of your data as `source:COLUMN`, then each recipe's response as `RECIPE:COLUMN`. |
 | One sheet for each run | The same columns for one recipe. |
 
 Name at least two runs, in full. They must come from the same project and the same sample set.
 
-The answer columns are the top-level properties of the recipe's schema, or `response_text` when
-the recipe has none. A row without an answer shows `[FAILED_REQUEST]`, `[FAILED_VALIDATION]`,
-`[PENDING]` or `[SKIPPED]`.
+The response columns are the top-level properties of the recipe's schema, or `response_text` when
+the recipe has none. A row without a chosen response shows `[FAILED_REQUEST]`,
+`[FAILED_VALIDATION]`, `[PENDING]` or `[SKIPPED]`.
 
 See also: [Compare recipes](../how-to/compare.md), [Statuses and
 retries](../reference/statuses.md).

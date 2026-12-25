@@ -40,7 +40,7 @@ genmaster/projects/review/runs/v2-production-20261223-175940/run.log
 A project may also have `.env`, and a Gemini batch run has a `batch/` folder.
 
 > [!IMPORTANT]
-> The workspace holds your key, a full copy of your data and every answer, all in plain text.
+> The workspace holds your key, a full copy of your data and every response, all in plain text.
 > A run keeps every column of each row, including columns that were not sent. Keep the
 > workspace private.
 
@@ -59,7 +59,7 @@ A project may also have `.env`, and a Gemini batch run has a `batch/` folder.
 | `recipes/NAME/` | The recipe's prompt files and schema, beside `recipe.yaml`. | Yes | Later runs use the change. |
 | `run.json` | The run's name, type, recipe, data fingerprint and first approval. | No | The run can no longer be read. |
 | `jobs.jsonl` | One line for each row the run froze, with every column. | No | The run can no longer be read or resumed. |
-| `events.jsonl` | Every request, answer and decision. | No | Answers are lost, or the run is refused. |
+| `events.jsonl` | Every request, response and decision. | No | Responses are lost, or the run is refused. |
 | `events.jsonl.torn-DATE-TIME` | A kept copy of a [damaged last line](#damaged-or-incomplete-last-lines). | No need | Only the copy is lost. |
 | `frozen/` | The recipe, prompts and schema the run used. | No | `status`, `inspect`, `export` and `resume` refuse the run. |
 | `run.log` | A readable log, in local time. `logging.file_path` can rename it. | No need | Only the log is lost. |
@@ -122,7 +122,7 @@ lines. Each line is one JSON object with these keys:
 | `attempt_allocated` | An attempt is opened. | none |
 | `prepared` | The request is built, before it is sent. | `system_instruction`, `request_text`, `file_parts`, `model`, `parameters`, `extra_body` and more |
 | `dispatched` | Just before each call to the provider. | `ordinal`; `retry` from the second call on |
-| `response_received` | A reply arrives, before it is checked. | `raw_response`, `provider_outcome`, `provider_report` |
+| `response_received` | A response arrives, before it is checked. | `raw_response`, `provider_outcome`, `provider_report` |
 | `finished` | The attempt ends. | `report`, `parsed_output`, `extraction` |
 | `recovered` | An interrupted attempt is closed by a later command. | `report` |
 | `accepted` | You accept an attempt. | `reason` |
@@ -155,10 +155,10 @@ attempt:
 jq -c 'select(.job_id=="0005") | {attempt_id, event, data}' events.jsonl
 ```
 
-An attempt that got an answer back is possibly billed. So is one that was dispatched and has no
-clear result, as after a crash, a timeout or a server error. A request that was never sent is not,
-and nor is one the provider declined with a 4xx reply other than 408, 409 or 425. [Statuses and
-retries](statuses.md#outcomes) lists each case.
+An attempt is possibly billed when the model sent something back, or when the request was dispatched
+and has no clear result, as after a crash, a timeout or a server error. A request that was never sent
+is not, and nor is one the provider declined with a 4xx response other than 408, 409 or 425.
+[Statuses and retries](statuses.md#outcomes) lists each case.
 
 ### One row from start to finish
 
@@ -179,7 +179,7 @@ The `prepared` record shows what GenMaster intended to send. It does not prove t
 provider received or accepted it. Attached files are recorded by path, type and a hash taken
 when the request was prepared, not by their contents.
 
-## Read a prompt and an answer
+## Read a request and a response
 
 Run these with [`jq`](https://jqlang.org) from the run folder. The path of the run folder is in
 `data.summary.run_path` when you run `genmaster --output jsonl run status PROJECT RUN`, and is
@@ -194,7 +194,8 @@ $ jq -r 'select(.source_row_data.id=="12") | .job_id' jobs.jsonl
 0012
 ```
 
-The text sent for one row, apart from the instructions:
+The message sent for one row. In customised mode this is the user prompt, with the row's values
+filled in:
 
 ```console
 $ jq -r 'select(.event=="prepared" and .job_id=="0004") | .data.request_text' events.jsonl
@@ -207,7 +208,7 @@ Caffeine and reaction time (p = 0.051)
 </ABSTRACT>
 ```
 
-Use `.data.system_instruction` for the instructions. The answer exactly as it came back:
+Use `.data.system_instruction` for the prompt, or for the system prompt in customised mode. The response exactly as it came back:
 
 ```console
 $ jq -r 'select(.event=="response_received" and .job_id=="0004") | .data.raw_response' events.jsonl
@@ -223,7 +224,7 @@ jq -r 'select(.event=="finished" and .data.report.ok==false)
 
 A row with several attempts prints once for each. Add `.attempt_id` to tell them apart.
 [`run inspect --job`](../commands/run.md#genmaster-run-inspect) summarises the attempts, and with
-`--answers` prints the row and its answer.
+`--answers` prints the row and its response.
 
 ## Damaged or incomplete last lines
 

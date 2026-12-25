@@ -38,8 +38,8 @@ clear a value, give `update` the option in the last column.
 | `project.recipe_field` | column that [chooses each row's recipe](../how-to/per-row.md) | empty | `--recipe-field` | `--clear-recipe-field` |
 | `project.default_sample_set` | sample set used when a sample run names none | empty | `--default-sample-set` | `--clear-default-sample-set` |
 | `export.source_columns` | your columns to export; empty means all | `[]` | `--source-column` | `--clear-source-columns` |
-| `export.generated_columns` | answer columns to export; empty means all | `[]` | `--generated-column` | `--clear-generated-columns` |
-| `export.column_order` | columns to put first; the others follow, yours and then the answer's | `[]` | `--column-order` | `--clear-column-order` |
+| `export.generated_columns` | response columns to export; empty means all | `[]` | `--generated-column` | `--clear-generated-columns` |
+| `export.column_order` | columns to put first; the others follow, yours and then the response's | `[]` | `--column-order` | `--clear-column-order` |
 | `export.display_names` | new headings, as `COLUMN=NAME` | `{}` | `--display-name` | `--clear-display-names` |
 | `logging.console_level` | `DEBUG`, `INFO`, `WARNING` or `ERROR` | `INFO` | `--console-level` | set another value |
 | `logging.file_level` | level written to the run's log | `DEBUG` | `--file-level` | set another value |
@@ -95,26 +95,26 @@ options belong to `update`.
 | `recipe.created_at` | when it was created | | none | |
 | `input.selected_fields` | columns sent as text | `[]` | `--field` | `--clear-fields` |
 | `input.attachment_path_fields` | columns of file paths | `[]` | `--attachment-field` | `--clear-attachment-fields` |
-| `input.provider_options_field` | column of per-row extras | empty | `--provider-options-field` | `--clear-provider-options-field` |
+| `input.provider_options_field` | column of extra settings for each row | empty | `--provider-options-field` | `--clear-provider-options-field` |
 | `prompt.mode` | `default` or `customized` | required | `--prompt-mode` | |
-| `prompt.system_prompt_file` | instructions | empty | `--prompt-instructions` | `--clear-prompt-instructions`, customised mode |
+| `prompt.system_prompt_file` | the prompt; the system prompt in customised mode | empty | `--prompt-instructions` | `--clear-prompt-instructions`, customised mode |
 | `prompt.user_suffix_file` | text after each row, default mode | empty | `--prompt-user` | `--clear-prompt-user` |
-| `prompt.prompt_file` | user template, customised mode | empty | `--prompt-user` | required in that mode |
-| `schema.structured_output` | check answers against a schema | `false` | `--structured-output` | `--no-structured-output` |
+| `prompt.prompt_file` | user prompt, customised mode | empty | `--prompt-user` | required in that mode |
+| `schema.structured_output` | check responses against a schema | `false` | `--structured-output` | `--no-structured-output` |
 | `schema.schema_mode` | `schema-in-request` or `schema-in-prompt` | `schema-in-request` | `--schema-mode` | |
 | `schema.schema_file` | the schema | empty | `--schema` | `--no-structured-output` |
 | `generation.api_format` | `gemini`, `openai-responses` or `openai-chat` | `gemini` | `--api-format` | |
 | `generation.model` | model name | `gemini-3.8-flash`, `gemini` only | `--model` | |
 | `generation.base_url` | address of the service | the provider's own | `--base-url` | `--clear-base-url` |
 | `generation.api_key_env` | variable holding the key | required | `--api-key-env` | |
-| `generation.max_output_tokens` | longest answer, 1 or more | not sent | `--max-output-tokens` | `--clear-max-output-tokens` |
+| `generation.max_output_tokens` | longest response, 1 or more | not sent | `--max-output-tokens` | `--clear-max-output-tokens` |
 | `generation.thinking_level` | reasoning effort | not sent | `--thinking-level` | `--clear-thinking-level` |
 | `generation.media_resolution` | detail for Gemini images, video, PDFs | not sent | `--media-resolution` | `--clear-media-resolution` |
 | `generation.concurrency` | requests at a time, 1 or more | `5` | `--concurrency` | |
 | `generation.retry_count` | [automatic retries](statuses.md), 0 or more | `3` | `--retry-count` | |
-| `generation.timeout_seconds` | seconds to wait for each answer, 1 to 86400 | `120`, not written in the file | `--timeout-seconds` | `--timeout-seconds 120` |
+| `generation.timeout_seconds` | seconds to wait for each response, 1 to 86400 | `120`, not written in the file | `--timeout-seconds` | `--timeout-seconds 120` |
 | `generation.strict_schema` | ask for strict schema enforcement | `false` | `--strict-schema` | `--no-strict-schema` |
-| `generation.extra_body` | extra request fields | `{}` | `--extra-body`, `--extra-body-file` | `--extra-body '{}'` |
+| `generation.extra_body` | extra settings | `{}` | `--extra-body`, `--extra-body-file` | `--extra-body '{}'` |
 
 The default model is the one `genmaster recipe create --help` prints, and applies to `gemini`
 only. The other formats need `--model`. The level settings
@@ -133,20 +133,20 @@ GenMaster and never sent.
 | `generation.media_resolution` | `resolution` on image, video and PDF parts | refused | refused |
 | `generation.strict_schema` | refused | `text.format.strict` | `response_format.json_schema.strict` |
 | `schema.schema_file`, sent in the request | `response_format` | `text.format` | `response_format` |
-| `prompt.system_prompt_file`, the instructions | `system_instruction` | `instructions` | a `system` message |
+| `prompt.system_prompt_file`, the prompt | `system_instruction` | `instructions` | a `system` message |
 
 The `gemini` and `openai-responses` formats also send `store: false`. It asks the provider not
 to keep the request and is no guarantee. `openai-chat` and [Gemini batch](../how-to/batch.md)
 send no `store` field. Gemini batch spells the thinking field
 `thinking_config.thinking_level`, and does not send `media_resolution`.
 
-## Extras that are refused
+## Extra settings that are refused
 
-Extras are the request fields in `generation.extra_body`. GenMaster checks them when you save the
-recipe, and again for each row's [own extras](../how-to/per-row.md). "yes" means the format refuses
-the field.
+Extra settings are the request fields in `generation.extra_body`. GenMaster checks them when you
+save the recipe, and again for each row's [own extra settings](../how-to/per-row.md). "yes" means
+the format refuses the field.
 
-| Extra | gemini | openai-responses | openai-chat | Allowed when |
+| Extra setting | gemini | openai-responses | openai-chat | Allowed when |
 |---|---|---|---|---|
 | `extra_headers` | yes | yes | yes | |
 | `extra_query` | yes | yes | yes | |
@@ -185,7 +185,7 @@ the field.
 | `generation_config.speech_config` | yes | | | |
 | `generation_config.video_config` | yes | | | |
 
-Some extras are refused only in combination with a setting:
+Some extra settings are refused only in combination with a setting:
 
 - A thinking field while `generation.thinking_level` is set, or a length field while
   `generation.max_output_tokens` is set.

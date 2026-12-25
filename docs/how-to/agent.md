@@ -34,10 +34,10 @@ The skill tells the agent to take one decision at a time, in this order.
    saving the skill for later sessions and before choosing a folder.
 2. **Try the connection**, when you have no task yet. You choose a provider and model and enter
    your key. After you approve a preview, it sends three made-up rows. These are paid requests.
-3. **Agree the task.** You settle what one row is, which columns are sent, what the answer
+3. **Agree the task.** You settle what one row is, which columns are sent, what the response
    should contain, and which provider and model to use.
-4. **Pilot.** It runs a few rows and shows you the answers beside the inputs. A change to the
-   instructions means a new recipe and a new run.
+4. **Pilot.** It runs a few rows and shows you the responses beside the inputs. A change to the
+   prompt means a new recipe and a new run.
 5. **Full run.** It shows a new preview and waits for your approval again.
 6. **Hand back.** It exports the results, copies the file into your folder, checks that the
    rows match your own IDs and says what was not checked.
@@ -50,7 +50,7 @@ The skill tells the agent to take one decision at a time, in this order.
 | Opens your data | What it may read: column names, rows you choose, or counts only. |
 | Sends anything | To approve one saved preview: rows, columns, model, endpoint, key and retries. |
 | Sends failed rows again | To approve a new preview that counts rows you may already have paid for. |
-| Skips a row or accepts a failed answer | What you want done, and why. |
+| Skips a row or accepts a failed response | What you want done, and why. |
 | Exports a partial result or writes over your files | Whether you want that. |
 
 > [!IMPORTANT]
@@ -69,7 +69,7 @@ The skill tells the agent to take one decision at a time, in this order.
   [Connect a model](provider.md) covers the other way, an environment variable.
 - **The choice of provider and model**, and whether your data may be sent there at all.
   Remove names and other identifying details before the agent or the provider sees them.
-- **The answers.** A schema checks their shape. Only you can tell whether they are right.
+- **The responses.** A schema checks their shape. Only you can tell whether they are right.
 - **Approval.** Read the preview. Say yes to that preview or ask for a change.
 
 ## What it leaves behind
@@ -77,7 +77,7 @@ The skill tells the agent to take one decision at a time, in this order.
 | What | Where |
 | --- | --- |
 | `GENMASTER.md`, the agent's record of decisions, approvals and next steps | Your task folder |
-| Instructions and schema files, a copy of each export, run logs, any trial files | Your task folder |
+| Prompt and schema files, a copy of each export, run logs, any trial files | Your task folder |
 | The workspace: copies of your data, recipes, runs, previews and perhaps the key | `genmaster/` inside that folder |
 | The skill, if you agreed | `~/.agents/skills/genmaster` and `~/.claude/skills/genmaster` |
 
@@ -113,7 +113,7 @@ way:
 
 - Without a terminal to ask in, nothing is sent unless the command has `--yes`.
 - A preview ID sends once. Applying it again shows the earlier result.
-- GenMaster refuses a preview if its data, instructions or settings have changed. It does not
+- GenMaster refuses a preview if its data, prompt or settings have changed. It does not
   check the contents of attached files.
 - No command takes the key as an option.
 - Partial export, sending resolved rows again, removing a project and replacing an installed

@@ -22,7 +22,11 @@ def to_json_value(value: object) -> Any:
     if callable(model_dump):
         return to_json_value(model_dump(mode="json"))
     if is_dataclass(value) and not isinstance(value, type):
-        return {field.name: to_json_value(getattr(value, field.name)) for field in fields(value)}
+        return {
+            field.name: to_json_value(getattr(value, field.name))
+            for field in fields(value)
+            if not field.metadata.get("screen_only")
+        }
     if isinstance(value, Mapping):
         return {str(key): to_json_value(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):

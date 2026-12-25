@@ -116,19 +116,19 @@ Then it asks about the recipe:
 1. `Create the first recipe now?`
 2. `Recipe name`, default `default`
 3. `Prompt mode`: Default or Customized
-4. The prompt files. Default mode asks for `Instructions file`, then `Add user suffix file?`
-   and the file. Customized mode asks for `User template file`, then
-   `Add instruction template file?` and the file.
-5. `Choose CSV fields for each prompt`: select at least one with the space bar
+4. The prompt files. Default mode asks for `Prompt file`, then `Add user suffix file?`
+   and the file. Customized mode asks for `User prompt file`, then
+   `Add system prompt file?` and the file.
+5. `Choose the columns to send`: select at least one with the space bar
 6. `Which columns hold files to attach?`
-7. `Per-row provider options column`
+7. `Extra settings column`
 8. `Customize generation settings?`, default no
 9. `API format`, if you said yes
-10. `Structured JSON output?`. If yes, `Schema mode` and `Schema file`, then for some formats
+10. `Structured output?`. If yes, `Schema mode` and `Schema file`, then for some formats
     `Request strict schema enforcement?`
 11. If you are customising: `Model`, `Base URL`, `Max output tokens`, `Thinking level`,
-    `Media resolution`, `Concurrency` and `Retry count`. A question the format has no use for
-    is left out.
+    `Media resolution`, `Concurrency`, `Retry count` and `Seconds to wait for each response`. A
+    question the format has no use for is left out.
 12. `API key environment variable`
 13. A review, then `Save this recipe?`
 

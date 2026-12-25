@@ -1,4 +1,4 @@
-# Compare · two drafts of the instructions on the same locked sample.
+# Compare · two drafts of the prompt on the same locked sample.
 Output out/compare.gif
 Output out/compare.webm
 Source tapes/frame.tape

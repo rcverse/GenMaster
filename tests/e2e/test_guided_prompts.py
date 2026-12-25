@@ -92,6 +92,6 @@ def test_configuring_generation_offers_the_waiting_time(
     result = answer(keys, "recipe", "configure", "demo", "summary")
 
     assert result.exit_code == 0, result.output
-    assert "Seconds to wait for each answer" in result.output
+    assert "Seconds to wait for each response" in result.output
     saved = operator.data("recipe", "show", "demo", "summary")
     assert saved["config"]["generation"]["timeout_seconds"] == 900

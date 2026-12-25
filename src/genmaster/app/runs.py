@@ -2615,7 +2615,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
             request.data_path,
             provider_options_remedy=(
                 "This one-shot command builds its recipe from these flags, so drop "
-                "--provider-options-field to run without per-row extras."
+                "--provider-options-field to run without per-row extra settings."
             ),
         )
         generation = resolve_generation_endpoint(config.generation)

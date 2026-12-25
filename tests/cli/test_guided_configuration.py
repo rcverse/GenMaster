@@ -531,7 +531,7 @@ def test_guided_create_offers_the_options_column_with_a_none_choice(
 
     def select_one(message, choices, **kwargs):
         offered[message] = [(choice.value, choice.label) for choice in choices]
-        if message == "Per-row provider options column":
+        if message == "Extra settings column":
             return "request_options"
         if message == "API format":
             return "openai-chat"
@@ -562,7 +562,7 @@ def test_guided_create_offers_the_options_column_with_a_none_choice(
     )
 
     assert request is not None
-    assert offered["Per-row provider options column"] == [
+    assert offered["Extra settings column"] == [
         ("", "None"),
         ("title", "title"),
         ("request_options", "request_options"),
@@ -577,12 +577,12 @@ def test_guided_edit_selects_and_clears_the_options_column(tmp_path, monkeypatch
     workspace = _options_workspace(tmp_path)
     answers = {
         "Section": "prompt",
-        "Per-row provider options column": "request_options",
+        "Extra settings column": "request_options",
     }
     defaults: list[object] = []
 
     def select_one(message, choices, **kwargs):
-        if message == "Per-row provider options column":
+        if message == "Extra settings column":
             defaults.append(kwargs.get("default"))
         return answers[message]
 
@@ -603,7 +603,7 @@ def test_guided_edit_selects_and_clears_the_options_column(tmp_path, monkeypatch
         == "request_options"
     )
 
-    answers["Per-row provider options column"] = ""
+    answers["Extra settings column"] = ""
     guided_recipe.configure_recipe(_context(tmp_path), "demo", "summary")
 
     # The saved column is preselected in both edits, so "none" is a deliberate choice.
@@ -616,7 +616,7 @@ def test_guided_edit_cancellation_keeps_the_options_column(tmp_path, monkeypatch
     from genmaster.project.service import load_recipe_config
 
     workspace = _options_workspace(tmp_path, provider_options_field="request_options")
-    answers = {"Section": "prompt", "Per-row provider options column": ""}
+    answers = {"Section": "prompt", "Extra settings column": ""}
     monkeypatch.setattr(
         guided_recipe.interaction, "select_one", lambda message, *a, **k: answers[message]
     )

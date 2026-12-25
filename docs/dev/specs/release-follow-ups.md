@@ -8,6 +8,16 @@ from PyPI into a fresh Python 3.12 environment: it printed `0.3.0`, its skill re
 the GitHub Release assets. Earlier plans and verification records are in git history
 (`git log --diff-filter=D --name-only -- docs/`).
 
+## Waiting for the next release
+
+- **The website is ahead of the package.** The docs and home page say prompt, columns, response, recipe
+  and extra settings, and quote screens that 0.3.0 does not print. The next release closes the gap.
+- **Record the terminal clips again,** once that release is out: `demo/README.md` publishes clips only
+  from a released version. `demo/tapes/` waits for the new questions but has not been run with them.
+  `docs/guide.md` says that the present clips show 0.2.0.
+- **Tell script writers** in the release notes that the sentences of error messages changed, in JSON
+  output too, while every code and field name stayed.
+
 ## Found during the 0.3.0 work
 
 - **No live provider call.** Everything new in 0.3.0 was checked against local stand-ins. A changed

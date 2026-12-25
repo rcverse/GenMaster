@@ -23,13 +23,13 @@ and a separately approved connection trial. The example task starts after setup.
 > Yes. Include controlled studies in adults with a cognitive outcome.
 > Exclude single-person studies.
 
-**Agent · Agree the request**
+**Agent · Agree the recipe**
 > I'll ask for include, exclude or maybe and a short reason. Shall we use maybe
 > when the abstract leaves eligibility unclear?
 
-The user and agent agree the full [instructions](prompts/screen-v2.txt), schema,
-fields, provider and settings. The agent checks reading permission for reviewing
-the answers and saves the recipe.
+The user and agent agree the full [prompt](prompts/screen-v2.txt), schema,
+columns, provider and settings. The agent checks reading permission for reviewing
+the responses and saves the recipe.
 
 ## Pilot
 
@@ -52,21 +52,21 @@ key source, retry allowance and costs from the actual preview before asking.
 
 ## Review
 
-**Agent · Check the answers**
+**Agent · Check the responses**
 > Paper 4 compared caffeine with placebo in 18 adults. The model included it even
 > though the result was p = 0.051. Does that match your criteria?
 
 **You**
 > Yes. Eligibility doesn't depend on statistical significance.
 
-That judgement keeps the same instructions. Changing the design would call for a
-fresh pilot. The user accepting the answers leads to a separate preview for the
+That judgement keeps the same prompt. Changing the design would call for a
+fresh pilot. The user accepting the responses leads to a separate preview for the
 eight pending items.
 
 ## Finish
 
 **Agent · Send 8 rows**
-> The first four answers are saved. Shall I send the remaining eight under the
+> The first four responses are saved. Shall I send the remaining eight under the
 > same terms and charges per request?
 
 **You**

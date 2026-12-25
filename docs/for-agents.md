@@ -14,7 +14,7 @@ uses are classifying, coding, extracting, summarising or generating across hundr
 of records (survey answers, interview segments, abstracts, documents, images). It sends one
 request per row through Gemini or an endpoint that documents OpenAI Responses or Chat
 Completions. It freezes the prompt, settings and rows each run uses, records every request and
-answer in the run's event log, and resumes without paying twice for finished rows. A Gemini
+response in the run's event log, and resumes without paying twice for finished rows. A Gemini
 provider batch is always a new run carrying every row, so rows already run in a pilot are sent
 and paid for again.
 

@@ -6,7 +6,7 @@
 # GenMaster
 
 A Python command-line tool that runs one LLM task over every row of a CSV or every file in a folder,
-with a preview before you pay, validated answers, and a record of each request on your own disk.
+with a preview before you pay, validated responses, and a record of each request on your own disk.
 
 [![PyPI version](https://img.shields.io/pypi/v/genmaster)](https://pypi.org/project/genmaster/)
 [![Python versions](https://img.shields.io/pypi/pyversions/genmaster)](https://pypi.org/project/genmaster/)
@@ -19,7 +19,7 @@ with a preview before you pay, validated answers, and a record of each request o
 [Set it up with your coding agent](#with-a-coding-agent)
 
 It is for work such as screening papers, coding survey answers, sorting support tickets or pulling
-fields out of PDFs: the same question, asked of hundreds or thousands of independent rows.
+facts out of PDFs: the same question, asked of hundreds or thousands of independent rows.
 
 ## Install
 
@@ -30,7 +30,7 @@ Gemini, OpenAI or a compatible service.
 
 ```bash
 uv tool install genmaster    # or: pipx install genmaster
-genmaster setup              # asks for your data, instructions, columns and key, and sends nothing
+genmaster setup              # asks for your data, prompt, columns and key, and sends nothing
 ```
 
 ### With a coding agent
@@ -46,7 +46,7 @@ and help me install and set up GenMaster.
 ## Example
 
 Which of these twelve abstracts belong in a review of caffeine and cognitive performance? The recipe
-names the instructions, the columns to send, the shape of the answer and the model:
+names the prompt, the columns to send, the shape of the response and the model:
 
 ```bash
 genmaster project create review --data abstracts.csv
@@ -69,16 +69,17 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
 ◉ Recipe · v2
   To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
   Key       ✓ GEMINI_API_KEY found in your environment
-  Sends     fields title, abstract · no files
-  Asking    instructions system_prompt.txt
-  Answer    JSON, checked against the schema
+  Sends     columns title, abstract · no files
+  Prompt    system_prompt.txt
+  Response  structured output, checked against the schema
   Settings  2 at a time · up to 3 retries
   Request   response_format=json (schema: schema.json), store=false
 [...]
 genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
-Apply that preview, read the four answers, then send the other eight rows of the same run and export:
+Apply that preview, read the four responses, then send the other eight rows of the same run and
+export:
 
 ```bash
 genmaster run apply --id 595409038cdc9f45 --yes
@@ -98,7 +99,7 @@ The workbook has your columns, followed by one for each property in the schema:
 | 11 | Thinking you had coffee | maybe | Nobody actually had caffeine. |
 
 The abstracts are invented. The output is real, recorded against a local server that gives scripted
-answers, so it says nothing about a model's accuracy. The
+responses, so it says nothing about a model's accuracy. The
 [first run](https://rcverse.github.io/GenMaster/docs/tutorial/) in the documentation has the files and every step.
 
 ## How it works
@@ -121,7 +122,7 @@ Timeouts and other failures wait for
 have paid for them.
 
 **Everything is on disk.** Each run keeps frozen copies of the recipe and the CSV rows, and an append-only
-`events.jsonl` with every request, answer and decision. There is no database, account or server.
+`events.jsonl` with every request, response and decision. There is no database, account or server.
 
 ## What it supports
 
@@ -129,7 +130,7 @@ have paid for them.
 |---|---|
 | API formats | `gemini`, `openai-responses` and `openai-chat`, at Google, OpenAI or any service that documents one of these formats |
 | Input | CSV, or a folder with one row for each file. Rows can attach PDFs, images, audio and other files your provider accepts |
-| Answers | Text, or JSON checked against your JSON Schema |
+| Responses | Free text, or JSON checked against your JSON Schema |
 | Execution | Concurrent requests, or Google's asynchronous batch service |
 | Export | Excel, CSV and JSON Lines |
 | Automation | Every step without prompts, with JSON Lines output for scripts and agents |
@@ -138,10 +139,10 @@ have paid for them.
 
 - Each request holds one row. GenMaster cannot find themes across rows, remove duplicates or compare
   one row with another.
-- It checks the shape of an answer, not whether the answer is right. Read a sample yourself.
+- It checks the shape of a response, not whether the response is right. Read a sample yourself.
 - It does not estimate cost. It records the tokens your provider reports.
 - There is no conversation, tool use, image or audio output, or switching between providers.
-- The workspace holds your data and the answers unencrypted. Keep it private.
+- The workspace holds your data and the responses unencrypted. Keep it private.
 
 [Data, cost and limits](https://rcverse.github.io/GenMaster/docs/data-and-cost/) says exactly what is
 sent, what can be charged and what is repeated.
@@ -156,7 +157,7 @@ sent, what can be charged and what is repeated.
   [connect a model](https://rcverse.github.io/GenMaster/docs/how-to/provider/),
   [try a few rows](https://rcverse.github.io/GenMaster/docs/how-to/try/),
   [run the rest](https://rcverse.github.io/GenMaster/docs/how-to/run/) and
-  [export the answers](https://rcverse.github.io/GenMaster/docs/how-to/export/).
+  [export the responses](https://rcverse.github.io/GenMaster/docs/how-to/export/).
 - Understand [how GenMaster works](https://rcverse.github.io/GenMaster/docs/concepts/).
 - Look up [any command](https://rcverse.github.io/GenMaster/docs/reference/commands/),
   [any option](https://rcverse.github.io/GenMaster/docs/reference/options/),

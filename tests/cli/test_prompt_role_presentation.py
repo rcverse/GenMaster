@@ -58,13 +58,55 @@ def test_prompt_roles_across_all_preview_kinds(tmp_path, mode, kind):
     text = ' '.join(human.stdout.split())
     instructions_file, user_file = expected['instructions']['file'], expected['user']['file']
     sent = list(dict.fromkeys(expected['instructions']['fields'] + expected['user']['fields']))
-    assert f"Sends fields {', '.join(sent)}" in text
+    assert f"Sends columns {', '.join(sent)}" in text
     if mode == 'customized':
-        assert f'Asking template {user_file} with title' in text
-        assert f'instructions {instructions_file} with policy, title' in text
+        assert f'Prompt user prompt {user_file} with title' in text
+        assert f'system prompt {instructions_file} with policy, title' in text
     else:
-        assert f'Asking instructions {instructions_file}' in text
+        assert f'Prompt {instructions_file}' in text
         assert f'then suffix {user_file}' in text
+
+
+@pytest.mark.parametrize('kind', ['start', 'resume'])
+def test_a_shown_request_names_each_prompt_part_and_its_own_columns(tmp_path, kind):
+    from typer.testing import CliRunner
+
+    from genmaster.cli.app import app
+    from genmaster.runs.service import RunCreateRequest, create_run
+
+    root, _, _, _ = create(tmp_path)
+    args = ['run', 'start', 'demo', '--recipe', 'two']
+    if kind == 'resume':
+        create_run(RunCreateRequest(root, 'two', 'production', 'frozen', None))
+        args = ['run', 'resume', 'demo', 'frozen']
+    shown = CliRunner().invoke(
+        app, ['--workspace', str(tmp_path / 'genmaster'), *args, '--dry-run', '--show-row', '1'],
+        env={'COLUMNS': '200', 'TERM': 'dumb'})
+    assert shown.exit_code == 0, shown.output
+    request = [' '.join(line.split()) for line in shown.stdout.split('▣ Request')[1].splitlines()]
+    assert 'System prompt from policy, title' in request
+    assert 'User prompt from title' in request
+
+
+def test_a_recipe_folder_copied_by_hand_still_shows_its_request(tmp_path):
+    import shutil
+
+    from typer.testing import CliRunner
+
+    from genmaster.cli.app import app
+
+    root, _, _, _ = create(tmp_path)
+    shutil.copytree(root / 'recipes/two', root / 'recipes/copy')  # its recipe.yaml still says two
+    args = ['run', 'start', 'demo', '--recipe', 'copy', '--dry-run', '--show-row', '1']
+    shown = CliRunner().invoke(app, ['--workspace', str(tmp_path / 'genmaster'), *args],
+                               env={'COLUMNS': '200', 'TERM': 'dumb'})
+    assert shown.exit_code == 0, shown.output
+    assert 'User prompt from title' in ' '.join(shown.stdout.split())
+    [request] = plan(invoke(tmp_path, *args))['shown_requests']
+    assert set(request) == {
+        'row', 'source_row', 'row_count', 'recipe_name', 'instructions', 'message',
+        'message_columns', 'files', 'schema', 'schema_mode', 'blank_columns', 'columns_not_sent',
+        'row_options', 'problem', 'source_row_data'}
 
 
 def test_user_only_and_default_without_suffix_have_explicit_role_shape(tmp_path):

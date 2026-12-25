@@ -33,15 +33,21 @@ class RunRequestContext:
         """The columns whose text reaches a request, in the order they first appear."""
         if config.prompt.mode != "customized":
             return list(config.input.selected_fields)
-        selected = config.input.selected_fields
+        used = [column for columns in self.part_columns(config).values() for column in columns]
+        return list(dict.fromkeys(used))
+
+    def part_columns(self, config: RecipeConfig) -> dict[str, list[str]]:
+        """The columns each part of a customized prompt uses, under its asset's name."""
         assets = self.prepared_prompt_assets
-        used = [
-            field
+        return {
+            role: list(
+                dict.fromkeys(
+                    validate_customized_prompt(assets[role], config.input.selected_fields)
+                )
+            )
             for role in ("system_instruction", "template")
             if role in assets
-            for field in validate_customized_prompt(assets[role], selected)
-        ]
-        return list(dict.fromkeys(used))
+        }
 
 
 def load_run_request_context(

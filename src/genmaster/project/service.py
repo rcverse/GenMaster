@@ -224,7 +224,8 @@ def _audit_recipe_authoring_keys(payload: Any, *, recipe_file: Path) -> None:
                 f"Unknown generation key(s) in {recipe_file}: {', '.join(unknown)}. The "
                 "generation section is curated: unknown keys fail rather than being "
                 "silently dropped. Fix the name, or move provider-specific knobs under "
-                "generation.extra_body (Gemini batch refuses extras). See docs/cli-reference.md."
+                "generation.extra_body (Gemini batch refuses extra settings). "
+                "See docs/cli-reference.md."
             )
         raise ValueError(
             f"Unknown {section} key(s) in {recipe_file}: {', '.join(unknown)}. Fix or "
@@ -332,7 +333,7 @@ def check_answer_columns(
     )
     if shared:
         raise ValueError(
-            f"The answer and your data both have {', '.join(map(repr, shared))}, so the export "
+            f"The response and your data both have {', '.join(map(repr, shared))}, so the export "
             "could not hold both. Rename that property in the schema, or that column in your data. "
             "To leave one side out of every export instead, save the columns to keep with "
             "genmaster project update PROJECT --source-column COLUMN, repeated for each one."
@@ -547,7 +548,7 @@ def update_project_settings(
         else:
             recipe_column = str(recipe_field).strip()
             if not recipe_column:
-                raise ValueError("Recipe field cannot be empty.")
+                raise ValueError("Recipe column cannot be empty.")
             headers = read_csv_headers(
                 project_paths.inputs_dir / config.project.source_file
             )
@@ -714,7 +715,7 @@ def resolve_sample_set_selection(
 
 _WORKSPACE_GITIGNORE = """\
 # Written by GenMaster when this workspace was created. These paths hold the
-# provider key, copies of your data and the answers you paid for; keep them out
+# provider key, copies of your data and the responses you paid for; keep them out
 # of version control. Recipes and project settings stay shareable.
 projects/*/.env
 projects/*/inputs/

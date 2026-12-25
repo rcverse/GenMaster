@@ -1,8 +1,8 @@
 # Run the rest
 
-Step 5 of 6. At the end every row you chose to send has an answer, or is marked as failed so that
-you can [deal with it](failures.md). You need a run that you have [tried on a few rows](try.md)
-and whose answers you have read.
+Step 5 of 6. At the end every row you chose to send has a usable response, or is marked as failed
+so that you can [deal with it](failures.md). You need a run that you have [tried on a few
+rows](try.md) and whose responses you have read.
 
 ## Send the waiting rows
 
@@ -46,7 +46,7 @@ $ genmaster run apply --id 3f2937f06bb57b5f --yes
 [...]
 ```
 
-When the state is `complete`, [export the answers](export.md).
+When the state is `complete`, [export the responses](export.md).
 
 ## Send a few at a time
 
@@ -78,17 +78,17 @@ Ctrl-C, which leaves the run working. It is for a person at a terminal, so a scr
 genmaster run status review screening --watch
 ```
 
-While a run is sending, a row that is waiting for its answer is counted as `sending`. Give a run
+While a run is sending, a row that is waiting for its response is counted as `sending`. Give a run
 its label when it is not sending.
 
 ## Stop safely
 
 Press **Ctrl-C once**. GenMaster sends nothing new, waits for the requests already sent and saves
-their answers. The rest stay pending.
+their responses. The rest stay pending.
 
 ```console
 ⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending. Ctrl-C now quits
-without their answers.
+without their responses.
 ```
 
 From another terminal, `run stop` does the same and returns when the run has finished stopping.
@@ -100,9 +100,9 @@ genmaster run stop review screening
 Closing the terminal or sending `SIGTERM` also stops this way. A run started with `nohup` keeps
 going when its terminal closes.
 
-Press **Ctrl-C twice** to quit at once. GenMaster does not wait, and you lose the answers that were
-on their way. The provider may still do the work and charge for it. Those rows become failed rows
-marked as possibly billed. If the run is already stopping, the next Ctrl-C quits at once.
+Press **Ctrl-C twice** to quit at once. GenMaster does not wait, and you lose the responses that
+were on their way. The provider may still do the work and charge for it. Those rows become failed
+rows marked as possibly billed. If the run is already stopping, the next Ctrl-C quits at once.
 
 A sample run cannot be resumed, and `run stop` does not act on it. A [Gemini batch](batch.md) keeps
 running at Google whatever you do locally.
@@ -114,7 +114,7 @@ continue it. No command has to repair it first.
 
 | Rows at the moment of the crash | What they are afterwards |
 |---|---|
-| Answer already saved | `completed`, or failed as it was recorded. |
+| Response already saved | `completed`, or failed as it was recorded. |
 | On their way to the provider | `failed_request`, possibly billed. No more rows than are sent at the same time. |
 | Not yet sent | `pending`. |
 
@@ -142,7 +142,7 @@ $ genmaster run status review v2-production-20261223-183446
 ```
 
 `Local execution  no` means that nothing is sending the run. The state is `needs_resolution` if
-any failed row has no chosen answer, and `incomplete` if rows are only pending. To see what
+any failed row has no chosen response, and `incomplete` if rows are only pending. To see what
 happened to one interrupted row, and whether it may have cost money, inspect it by its job ID:
 
 ```bash
@@ -166,8 +166,8 @@ This leaves out the two rows that were on their way, because they are failed row
 
 ### Send those and the interrupted rows
 
-The default scope takes the pending rows and every failed row with no chosen answer, including rows
-that had failed before the crash.
+The default scope takes the pending rows and every failed row with no chosen response, including
+rows that had failed before the crash.
 
 ```console
 $ genmaster run resume review v2-production-20261223-183446 --dry-run

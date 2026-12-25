@@ -103,7 +103,7 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             target.group(group)
         if isinstance(value, runs.SkipJobResult) and value.undo_command:
             target.next_steps(
-                [NextStep("To bring the row back with the answer it has", value.undo_command)]
+                [NextStep("To bring the row back with the response it has", value.undo_command)]
             )
         run_result = value.run if isinstance(value, runs.WrapperRunResult) else value
         if isinstance(run_result, (runs.ProductionRunResult, runs.ResumeRunResult)):
@@ -122,7 +122,7 @@ def _next_run_step(project: str, run: str, next_action: str | None) -> list[Next
         "resume": ("Preview the rows not yet sent",
                    f"genmaster run resume {project} {run} --dry-run"),
         "resolve": ("Review the failed rows", f"genmaster run resolve {project} {run}"),
-        "export": ("Export the answers", f"genmaster run export {project} {run}"),
+        "export": ("Export the responses", f"genmaster run export {project} {run}"),
         "batch-collect": (
             "Collect the batch", f"genmaster run batch-collect {project} {run} --wait"
         ),
@@ -169,7 +169,7 @@ def render_recipe_form_context(
             KvGroup(
                 "Source",
                 [
-                    ("Fields", format_list(value.source_headers)),
+                    ("Columns", format_list(value.source_headers)),
                     ("Rows", "The source has no rows yet."),
                 ],
             )
@@ -186,13 +186,12 @@ def render_recipe_request_review(value: recipes.CreateRecipeRequest) -> None:
                     ("Project", value.project_name),
                     ("Recipe", value.recipe_name),
                     ("Prompt mode", value.definition.prompt_mode),
-                    ("Prompt files", format_list(value.definition.prompt_paths)),
-                    ("Fields", format_list(value.definition.selected_fields)),
+                    ("Columns to send", format_list(value.definition.selected_fields)),
                     *_prompt_role_rows(
                         recipes.recipe_request_prompt_roles(value), value.definition.prompt_mode),
                     ("Attachment columns", format_list(value.definition.attachment_path_fields)),
-                    ("Provider options column", value.definition.provider_options_field),
-                    ("Structured", value.definition.structured_output),
+                    ("Extra settings column", value.definition.provider_options_field),
+                    ("Structured output", value.definition.structured_output),
                     ("Schema", value.definition.schema_path),
                     ("API format", value.definition.api_format),
                     ("Model", value.definition.model),
@@ -203,7 +202,7 @@ def render_recipe_request_review(value: recipes.CreateRecipeRequest) -> None:
                     ("Media resolution", value.definition.media_resolution),
                     ("Concurrency", value.definition.concurrency),
                     ("Retries", value.definition.retry_count),
-                    ("Wait for each answer", f"{value.definition.timeout_seconds} s"),
+                    ("Wait for each response", f"{value.definition.timeout_seconds} s"),
                     ("Strict schema", value.definition.strict_schema),
                 ],
                 "◉",
@@ -335,8 +334,9 @@ def _plan_groups(value: object) -> list[KvGroup]:
                 )
             )
             if value.failure_reason_counts:
+                words = {"invalid_answer": "Invalid response"}
                 reasons = ", ".join(
-                    f"{reason.replace('_', ' ').capitalize()}: {count}"
+                    f"{words.get(reason, reason.replace('_', ' ').capitalize())}: {count}"
                     for reason, count in sorted(value.failure_reason_counts.items())
                 )
                 resume_rows.append(("Failure reasons", reasons))
@@ -396,18 +396,28 @@ def _skill_versions(installed: str, current: str) -> str:
     return f"version {installed}, and this is {current}"
 
 
+def _from_columns(columns: Sequence[str]) -> str:
+    return f"from {format_list(columns)}" if columns else ""
+
+
 def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
     """The request as the provider will get it, then what stays behind."""
+    parts = shown.part_columns
     passages = []
     if shown.instructions is not None:
-        passages.append(Passage("Instructions", text=shown.instructions))
-    source = f"from {format_list(shown.message_columns)}" if shown.message_columns else ""
-    passages.append(Passage("Message", source, shown.message))
+        system = _from_columns(parts.get("system_instruction", []) if parts else [])
+        prompt = "Prompt" if parts is None else "System prompt"
+        passages.append(Passage(prompt, system, shown.instructions))
+    if parts is None:
+        passages.append(Passage("Message", _from_columns(shown.message_columns), shown.message))
+    else:
+        passages.append(Passage("User prompt", _from_columns(parts["template"]), shown.message))
     if shown.schema is not None:
-        where = "instructions" if shown.schema_mode == "schema-in-prompt" else "request"
+        in_prompt = "prompt" if parts is None else "system prompt"
+        where = in_prompt if shown.schema_mode == "schema-in-prompt" else "request"
         passages.append(
             Passage(
-                "Answer must match",
+                "Response must match",
                 f"the schema, in the {where}",
                 "\n".join(_schema_lines(shown.schema)),
             )
@@ -415,7 +425,8 @@ def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
     files = [f"{item.name} ({item.mime_type})" for item in shown.files]
     passages.append(Passage("Files", format_list(files) if files else "none"))
     if shown.row_options is not None:
-        passages.append(Passage("Extra fields", json.dumps(shown.row_options, ensure_ascii=False)))
+        settings = json.dumps(shown.row_options, ensure_ascii=False)
+        passages.append(Passage("Extra settings", settings))
     if shown.columns_not_sent:
         kept = [
             f"{column} = {_one_line(shown.source_row_data[column], 40)}"
@@ -466,12 +477,16 @@ def _render_answers(screen: HumanScreen, value: answers.RunAnswersView) -> None:
     if value.job_id is not None:
         _render_one_answer(screen, value)
         return
-    answered = f"{value.answered_rows} of {value.row_count} rows have an answer"
-    screen.note(f"{value.run_name}: {answered}.")
+    accepted = sum(row.accepted_after_failed_check for row in value.rows)
+    usable = f"{value.answered_rows - accepted} of {value.row_count} rows have a usable response."
+    if accepted:
+        verb = "was" if accepted == 1 else "were"
+        usable += f" {accepted} more {verb} accepted after a failed check."
+    screen.note(f"{value.run_name}: {usable}")
     if value.tallies:
         screen.group(
             KvGroup(
-                "How the answers fall",
+                "How the responses fall",
                 [
                     (column, " · ".join(f"{word} {count}" for word, count in counts.items()))
                     for column, counts in value.tallies.items()
@@ -504,7 +519,9 @@ def _answer_card(row: answers.AnsweredRow) -> Card:
         for name, item in row.answer.items()
     )
     if row.earlier_answer:
-        headline += " (answer from before a failed rerun)"
+        headline += " (response from before a failed rerun)"
+    if row.accepted_after_failed_check:
+        headline += " (accepted after a failed check)"
     return Card(row.job_id, headline, lines)
 
 
@@ -517,16 +534,22 @@ def _render_one_answer(screen: HumanScreen, value: answers.RunAnswersView) -> No
         symbol=SYMBOLS["entity"],
     )
     if row.answer is not None:
+        notes = ["Accepted after a failed check."] if row.accepted_after_failed_check else []
+        if row.earlier_answer:
+            notes.append("From before a failed rerun.")
+        elif notes and row.last_error:
+            notes.append(row.last_error)
+        warning = " ".join(notes) or None
         screen.passages(
-            "The answer",
+            "The response",
             [Passage(name, text=_answer_text(item)) for name, item in row.answer.items()],
             symbol=SYMBOLS["output"],
-            warning="From before a failed rerun" if row.earlier_answer else None,
+            warning=warning,
         )
         return
     came_back = [Passage("What came back", text=row.unusable_answer)] if row.unusable_answer else []
     screen.passages(
-        "No answer",
+        "No usable response",
         came_back,
         symbol=SYMBOLS["output"],
         warning=f"Not usable. {row.last_error or row.status}"
@@ -667,7 +690,7 @@ def _recipe_group(name: str, facts: _RecipeFacts) -> KvGroup:
         ),
         ("Key", _key_text(generation.api_key_env, credential_source, credential_checked)),
     ]
-    sends = f"fields {format_list(list(selected_fields))}"
+    sends = f"columns {format_list(list(selected_fields))}"
     if attachment_path_fields:
         sends += f" · files from {format_list(list(attachment_path_fields))}"
         if attachment_forecast is not None:
@@ -676,7 +699,8 @@ def _recipe_group(name: str, facts: _RecipeFacts) -> KvGroup:
         sends += " · no files"
     rows.append(("Sends", sends))
     rows.extend(_asking_rows(prompt_roles, prompt_mode))
-    rows.append(("Answer", "JSON, checked against the schema" if structured_output else "text"))
+    expects = "structured output, checked against the schema" if structured_output else "free text"
+    rows.append(("Response", expects))
     if settings := _settings_line(generation, provider_options_field, batch=facts.batch):
         rows.append(("Settings", settings))
     if request_fields:
@@ -700,22 +724,23 @@ def _key_text(variable: str | None, source: str | None, checked: bool) -> Text:
 
 def _asking_rows(roles: PromptRoles | None, mode: str | None) -> list[tuple[str, object]]:
     if roles is None:
-        return [("Asking", f"{mode or 'default'} prompt")]
+        return [("Prompt", mode or "default")]
     instructions = roles.instructions
     if mode == "customized":
         rows: list[tuple[str, object]] = [
-            ("Asking", f"template {roles.user.file} with {format_list(roles.user.fields)}")
+            ("Prompt", f"user prompt {roles.user.file} with {format_list(roles.user.fields)}")
         ]
         if instructions is not None:
             rows.append(
-                ("", f"instructions {instructions.file} with {format_list(instructions.fields)}")
+                ("", f"system prompt {instructions.file} with {format_list(instructions.fields)}")
             )
     else:
-        rows = [("Asking", f"instructions {instructions.file if instructions else '–'}")]
+        rows = [("Prompt", instructions.file if instructions else "–")]
         if roles.user.file:
             rows.append(("", f"then suffix {roles.user.file}"))
     if roles.schema_block:
-        rows.append(("", f"schema appended to the instructions ({roles.schema_block})"))
+        part = "system prompt" if mode == "customized" else "prompt"
+        rows.append(("", f"schema appended to the {part} ({roles.schema_block})"))
     return rows
 
 
@@ -729,7 +754,7 @@ def _settings_line(
         else [f"{generation.concurrency} at a time", f"up to {generation.retry_count} retries"]
     )
     if not batch and generation.timeout_seconds != recipes.DEFAULT_TIMEOUT_SECONDS:
-        parts.append(f"waits up to {generation.timeout_seconds} s for each answer")
+        parts.append(f"waits up to {generation.timeout_seconds} s for each response")
     for label, setting in (
         ("max output tokens", generation.max_output_tokens),
         ("thinking", generation.thinking_level),
@@ -740,9 +765,9 @@ def _settings_line(
     if generation.strict_schema:
         parts.append("strict schema")
     if generation.extra_body:
-        parts.append(f"extra body {format_list(sorted(generation.extra_body))}")
+        parts.append(f"extra settings {format_list(sorted(generation.extra_body))}")
     if provider_options_field:
-        parts.append(f"per-row options from {provider_options_field}")
+        parts.append(f"extra settings per row from {provider_options_field}")
     return " · ".join(parts)
 
 
@@ -864,7 +889,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Recipe", value.recipe_name),
                     ("Prompt mode", value.prompt_mode),
                     ("Model", value.model),
-                    ("Structured", value.structured_output),
+                    ("Structured output", value.structured_output),
                 ],
                 "◉",
             )
@@ -878,14 +903,15 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Recipe", value.recipe_name),
                     ("Prompt mode", config.prompt.mode),
-                    ("Instructions file", config.prompt.system_prompt_file),
-                    ("User template" if config.prompt.mode == "customized" else "User suffix",
+                    ("System prompt file" if config.prompt.mode == "customized" else "Prompt file",
+                     config.prompt.system_prompt_file),
+                    ("User prompt file" if config.prompt.mode == "customized" else "User suffix",
                      config.prompt.prompt_file if config.prompt.mode == "customized"
                      else config.prompt.user_suffix_file),
-                    ("Fields", format_list(config.input.selected_fields)),
+                    ("Columns to send", format_list(config.input.selected_fields)),
                     ("Attachment columns", format_list(config.input.attachment_path_fields)),
-                    ("Provider options column", config.input.provider_options_field),
-                    ("Structured", config.schema_config.structured_output),
+                    ("Extra settings column", config.input.provider_options_field),
+                    ("Structured output", config.schema_config.structured_output),
                     ("Schema", config.schema_config.schema_file),
                 ],
                 "◉",
@@ -1153,7 +1179,7 @@ def _earlier_answer_rows(job_ids: list[str]) -> list[tuple[str, object]]:
     rows = "1 row" if len(job_ids) == 1 else f"{len(job_ids)} rows"
     shown = ", ".join(job_ids[:5]) + (", ..." if len(job_ids) > 5 else "")
     return [
-        ("Earlier answers", f"{rows} ({shown}): the latest attempt failed, so the answer from "
+        ("Earlier responses", f"{rows} ({shown}): the latest attempt failed, so the response from "
                             "before it is used"),
     ]
 
@@ -1464,9 +1490,9 @@ def _generation_rows(
         ("Media resolution", getattr(value, "media_resolution")),
         ("Concurrency", getattr(value, "concurrency")),
         ("Retries", getattr(value, "retry_count")),
-        ("Wait for each answer", f"{getattr(value, 'timeout_seconds')} s"),
+        ("Wait for each response", f"{getattr(value, 'timeout_seconds')} s"),
         ("Strict schema", getattr(value, "strict_schema")),
-        ("Extra body", getattr(value, "extra_body", None) or None),
+        ("Extra settings", getattr(value, "extra_body", None) or None),
     ]
     # The exact request fields the recipe sends, in the format's own spelling; the
     # operator checks each one in the provider's documentation.
@@ -1496,13 +1522,16 @@ def _prompt_role_rows(roles: PromptRoles | None, mode: str | None) -> list[tuple
     if roles is None:
         return []
     instructions = roles.instructions
+    customized = mode == "customized"
+    prompt = "System prompt" if customized else "Prompt"
+    message = "user prompt" if customized else "message"
     return [
-        ("Instructions file", instructions.file if instructions else None),
-        ("Instruction fields", format_list(instructions.fields if instructions else [])),
-        *([("Schema block", f"Appended to instructions ({roles.schema_block})")]
+        (f"{prompt} file", instructions.file if instructions else None),
+        (f"Columns in {prompt.lower()}", format_list(instructions.fields if instructions else [])),
+        *([("Schema block", f"Appended to {prompt.lower()} ({roles.schema_block})")]
           if roles.schema_block else []),
-        ("User template" if mode == "customized" else "User suffix", roles.user.file),
-        ("User fields", format_list(roles.user.fields)),
+        ("User prompt file" if customized else "User suffix", roles.user.file),
+        (f"Columns in {message}", format_list(roles.user.fields)),
     ]
 
 

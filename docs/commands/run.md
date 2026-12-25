@@ -102,7 +102,7 @@ records](../reference/files.md) for where previews are kept.
 
 ## `genmaster run inspect`
 
-Reads a run: which rows need attention, every attempt of one row, or the answers.
+Reads a run: which rows need attention, every attempt of one row, or the responses.
 
 <!-- cli: genmaster run inspect -->
 
@@ -126,7 +126,7 @@ genmaster run inspect review screening --answers
 | Option | What it does |
 | --- | --- |
 | `--job JOB` | Inspect one job id instead of the whole run. |
-| `--answers` | Show answers beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data. |
+| `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data. |
 
 <!-- /cli -->
 
@@ -134,12 +134,12 @@ genmaster run inspect review screening --answers
 of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
-sent, with the start of each column the recipe uses. Add `--job` for one row and its answer in
-full. A row without a usable answer shows its status, and with `--job` the text that came back.
+sent, with the start of each column the recipe uses. Add `--job` for one row and its response in
+full. A row without a chosen response shows its status, and with `--job` the text that came back.
 
 It reads production and sample runs.
 
-See also: [Read the answers](../how-to/try.md#read-the-answers), [Deal with failed
+See also: [Read the responses](../how-to/try.md#read-the-responses), [Deal with failed
 rows](../how-to/failures.md).
 
 ## `genmaster run status`
@@ -270,7 +270,7 @@ genmaster run resume review screening --scope pending --dry-run
 
 | Pace and retries | What it does |
 | --- | --- |
-| `--timeout-seconds N` | How long this resume waits for each answer, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe. |
+| `--timeout-seconds N` | How long this resume waits for each response, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe. |
 
 | Preview and permission | What it does |
 | --- | --- |
@@ -302,7 +302,7 @@ Stops a run that another terminal, or the background, is sending. It works like 
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No. | No. | A short-lived request to stop. The terminal that is sending saves the answers. | Yes. |
+| No. | No. | A short-lived request to stop. The terminal that is sending saves the responses. | Yes. |
 
 ```text
 genmaster run stop PROJECT RUN
@@ -319,7 +319,7 @@ genmaster run stop review screening
 
 <!-- /cli -->
 
-**Result.** It waits for the requests already sent, whose answers are saved. The other rows stay
+**Result.** It waits for the requests already sent, whose responses are saved. The other rows stay
 pending. It prints `Stopped no` if nothing holds the run. It acts on production runs only and does
 not cancel a Gemini batch at Google.
 
@@ -357,7 +357,7 @@ See also: [Deal with failed rows](../how-to/failures.md).
 
 ## `genmaster run accept`
 
-Makes one attempt the chosen answer for a row.
+Makes one attempt the chosen response for a row.
 
 <!-- cli: genmaster run accept -->
 
@@ -370,7 +370,7 @@ genmaster run accept PROJECT RUN JOB ATTEMPT [OPTIONS]
 ```
 
 ```bash
-genmaster run accept review screening 0004 attempt_001 --reason "First answer matches"
+genmaster run accept review screening 0004 attempt_001 --reason "First response matches"
 ```
 
 | Argument | What it is |
@@ -386,10 +386,10 @@ genmaster run accept review screening 0004 attempt_001 --reason "First answer ma
 
 <!-- /cli -->
 
-**Result.** The row counts as resolved and its chosen answer is exported. A reason is required,
+**Result.** The row counts as resolved and its chosen response is exported. A reason is required,
 and you should write one that is not empty. `run inspect --job` shows the attempt IDs.
 
-See also: [Choose a different answer](../how-to/failures.md#choose-a-different-answer) for which
+See also: [Choose a different response](../how-to/failures.md#choose-a-different-response) for which
 attempts can be accepted.
 
 ## `genmaster run skip`
@@ -423,14 +423,14 @@ genmaster run skip review screening JOB --reason "Duplicate paper"
 <!-- /cli -->
 
 **Result.** It acts at once, even on a completed row. Always give a reason that is not empty. If
-the row has an answer you can accept, the skip prints the `run accept` command that brings it back
+the row has a response you can accept, the skip prints the `run accept` command that brings it back
 at no cost.
 
 See also: [Leave a row out](../how-to/failures.md#leave-a-row-out).
 
 ## `genmaster run export`
 
-Writes the answers beside your source columns into a new file.
+Writes the responses beside your source columns into a new file.
 
 <!-- cli: genmaster run export -->
 
@@ -463,10 +463,11 @@ genmaster run export review screening
 
 <!-- /cli -->
 
-**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no answer,
-it asks at a terminal whether to export the ones that do. A script has to add `--allow-partial`.
+**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no chosen
+response, it asks at a terminal whether to export the ones that do. A script has to add
+`--allow-partial`.
 
-See also: [Export the answers](../how-to/export.md) for formats and columns.
+See also: [Export the responses](../how-to/export.md) for formats and columns.
 
 ## `genmaster run one-shot`
 
@@ -496,22 +497,22 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 | Prompt | What it does |
 | --- | --- |
-| `--prompt-mode MODE` | Prompt assembly: default uses instructions plus optional suffix; customized uses a user template, and optionally an instruction template, with {field} placeholders. One of `default`, `customized`. **Required.** |
-| `--prompt-instructions FILE` | Literal instructions required in default; optional instruction template in customized. |
-| `--prompt-user FILE` | Optional literal suffix in default; required complete user template in customized. |
+| `--prompt-mode MODE` | How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.** |
+| `--prompt-instructions FILE` | Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders. |
+| `--prompt-user FILE` | Optional literal suffix in default; required complete user prompt in customized. |
 
 | Data | What it does |
 | --- | --- |
 | `--data CSV` | CSV source to run; normal project/run artifacts are still created. **Required.** |
-| `--field COLUMN` | Repeatable CSV field included in the generated prompt; omit for no selected fields. |
+| `--field COLUMN` | Repeatable CSV column to send with each row; omit to send none. |
 | `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
-| `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of per-row provider extras; supported on normal runs of all three formats. Gemini batch refuses it. |
+| `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
 
-| Answers | What it does |
+| Response | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`. |
 | `--schema PATH` | JSON schema file for structured output. |
-| `--schema-mode MODE` | Send the schema in the provider request or append it to the prompt instructions; prompt mode requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
+| `--schema-mode MODE` | Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
 | `--strict-schema` / `--no-strict-schema` | Request strict schema enforcement; only relevant to structured output. Default: `--no-strict-schema`. |
 
 | Provider | What it does |
@@ -523,14 +524,14 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
-| `--extra-body JSON` | Repeatable JSON object of provider extras; duplicate top-level keys refuse. On update, replaces saved extras; {} clears them; omission preserves them. |
-| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extras; {} clears them. |
+| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. On update, replaces saved extra settings; {} clears them; omission preserves them. |
+| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Update replaces saved extra settings; {} clears them. |
 
 | Pace and retries | What it does |
 | --- | --- |
 | `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
 | `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
-| `--timeout-seconds N` | How long GenMaster waits for each answer, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
+| `--timeout-seconds N` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
 
 | Preview and permission | What it does |
 | --- | --- |
@@ -557,7 +558,7 @@ Asks Google for the results of a Gemini batch run, and saves them in the run.
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The answers, into the run. | Yes. |
+| No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The responses, into the run. | Yes. |
 
 ```text
 genmaster run batch-collect PROJECT RUN [OPTIONS]

@@ -143,7 +143,7 @@ def test_schema_block_disclosure_has_filename_without_contents(tmp_path):
     roles = analyze_prompt_roles("customized", ["title"], template, schema_block="schema.json")
     assert roles.schema_block == "schema.json"
     assert roles.sent_fields == ["title"]
-    assert ("Schema block", "Appended to instructions (schema.json)") in _prompt_role_rows(
+    assert ("Schema block", "Appended to system prompt (schema.json)") in _prompt_role_rows(
         roles, "customized"
     )
 

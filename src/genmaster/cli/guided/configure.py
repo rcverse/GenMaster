@@ -39,7 +39,7 @@ def configure_project(
     else:
         request, changes = _project_logging(context, view)
     if not changes:
-        HumanScreen.inline().warning("No fields selected; nothing changed.").render()
+        HumanScreen.inline().warning("No settings selected; nothing changed.").render()
         return
     HumanScreen.inline().review(
         [KvGroup("Changes", [(label, new) for label, (_, new) in changes.items()])],
@@ -254,7 +254,7 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
 def _fields(values: Sequence[tuple[str, str]]) -> set[str]:
     return set(
         interaction.select_many(
-            "Fields to change",
+            "Settings to change",
             [interaction.ChoiceItem(value, label, enabled=False) for value, label in values],
             min_count=0,
         )

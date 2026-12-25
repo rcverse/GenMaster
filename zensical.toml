@@ -20,10 +20,10 @@ nav = [
     { "3. Connect a model" = "how-to/provider.md" },
     { "4. Try a few rows" = "how-to/try.md" },
     { "5. Run the rest" = "how-to/run.md" },
-    { "6. Export the answers" = "how-to/export.md" },
+    { "6. Export the responses" = "how-to/export.md" },
   ] },
   { "When you need more" = [
-    { "Get structured answers" = "how-to/structured-answers.md" },
+    { "Get structured output" = "how-to/structured-answers.md" },
     { "Compare recipes" = "how-to/compare.md" },
     { "Deal with failed rows" = "how-to/failures.md" },
     { "Vary the recipe by row" = "how-to/per-row.md" },

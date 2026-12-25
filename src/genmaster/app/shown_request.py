@@ -66,6 +66,10 @@ class ShownRequest:
     # Why the row would fail before it is sent; None when it can be sent.
     problem: str | None
     source_row_data: dict[str, str] = field(default_factory=dict)
+    # The columns each part of a customized prompt uses; None in default mode.
+    part_columns: dict[str, list[str]] | None = field(
+        default=None, metadata={"screen_only": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -221,4 +225,7 @@ def _show(
         row_options=row_options,
         problem=problem,
         source_row_data=dict(row),
+        part_columns=(
+            recipe.context.part_columns(config) if config.prompt.mode == "customized" else None
+        ),
     )

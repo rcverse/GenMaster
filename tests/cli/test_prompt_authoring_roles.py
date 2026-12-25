@@ -206,7 +206,7 @@ def test_guided_mode_switch_collects_destination_template(tmp_path, monkeypatch)
     monkeypatch.setattr(guided.interaction, 'select_prompt_file',
                         lambda label, **kw: labels.append(label) or user)
     request, _ = guided._recipe_section_request(_context(tmp_path), form, 'prompt')
-    assert labels == ['User template file']
+    assert labels == ['User prompt file']
     assert request.prompt_paths == [user]
     recipes.update_recipe(request)
     assert load_recipe_config(root, 'summary').prompt.mode == 'customized'

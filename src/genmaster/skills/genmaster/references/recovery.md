@@ -27,7 +27,7 @@ missing field as unavailable rather than inferring it from the message.
 
 ## Show the Problem card before asking how to continue
 
-First explain which answers were kept, what
+First explain which responses were kept, what
 failed and what that means for the result and possible charges. Then recommend an action
 supported by that evidence. A rejection without an identified correction supports fixing
 the design, skipping with a reason or pausing; an unchanged retry needs an explanation of
@@ -38,15 +38,15 @@ Adapt this example and its choices to the actual state:
 ```text
 **Resolve <a failed row / n failed rows / the paused run>**
 
-<n> rows have answers saved. <Failed keys and reasons>; <n> rows remain unsent.
+<n> rows have usable responses saved. <Failed keys and reasons>; <n> rows remain unsent.
 <What delivery evidence says about possible charges>.
 I recommend <action> because <the evidence and its effect on your result>.
 
 Would you rather try to recover <key>, leave it blank, or pause?
-- I can leave it without an answer and record <reason> in the result.
+- I can leave it without a usable response and record <reason> in the result.
 - I can show which rows a retry would send and which may already have cost money.
   I'd wait for you to approve that preview before sending anything.
-- We can pause here and keep the answers already saved.
+- We can pause here and keep the usable responses already saved.
 ```
 
 Offer choices the state permits. Accepting, skipping, changing the design and abandoning a
@@ -62,7 +62,7 @@ and unstarted rows stay pending. Read the error before offering a resume. If the
 it, agree the correction and use a new recipe/run; repeating a frozen design repeats its cost.
 A resume starts a fresh counter and needs its own preview and approval.
 
-Eligible reply retries have a bounded call budget, even when the provider may bill them.
+Eligible response retries have a bounded call budget, even when the provider may bill them.
 `operational_error.retry_safety: bounded_retry` means retry policy, not evidence of zero charge.
 Read the attempts and their dispatch/retry evidence before proposing further spend.
 
@@ -71,10 +71,10 @@ Read the attempts and their dispatch/retry evidence before proposing further spe
 | Status | Meaning | Way forward |
 |---|---|---|
 | `pending` | not attempted, or an interrupted attempt that never reached the provider | preview `run resume PROJECT RUN --scope unfinished --dry-run` |
-| `sending` | another command is waiting for its answer | leave it; read status again later |
+| `sending` | another command is waiting for its response | leave it; read status again later |
 | `failed_request` | the request failed or produced no usable result; its delivery may be uncertain | inspect the attempts, then preview `run resume PROJECT RUN --scope unfinished --dry-run`; the preview shows possible charges and last failure reasons |
-| `failed_validation` | an answer came back but did not pass validation, or was cut short or refused | resume; for unstructured output, accept its text with `run accept PROJECT RUN JOB ATTEMPT --reason TEXT`; for structured output, resume, skip, or correct the recipe in a new run |
-| `skipped` | resolved without output, with a reason | nothing, unless the user wants it back: `run accept` with an answer it already has costs nothing; otherwise it is replayed |
+| `failed_validation` | a response came back but did not pass validation, or was cut short or refused | resume; for unstructured output, accept its text with `run accept PROJECT RUN JOB ATTEMPT --reason TEXT`; for structured output, resume, skip, or correct the recipe in a new run |
+| `skipped` | resolved without output, with a reason | nothing, unless the user wants it back: `run accept` with a response it already has costs nothing; otherwise it is replayed |
 
 `unfinished` selects pending and every failed row, including a historical failure marked
 non-retryable. `pending` selects pending rows only. The approved preview covers all selected
@@ -91,7 +91,7 @@ resume alone, and raise the recipe's own `--timeout-seconds` for later runs.
 
 `possibly_billed: false` for an ordinary 4xx decline, including 429, reflects the convention that
 the provider declined the generation request; billing is unverified. Only affirmative evidence
-that generation was unsent supports a no-generation-charge claim. A returned answer or uncertain
+that generation was unsent supports a no-generation-charge claim. A returned response or uncertain
 delivery sets `possibly_billed: true`. An older converted status named `dispatch_unknown`
 projects as `failed_request`; its attempt evidence still shows `stage: dispatch` and possible
 billing where delivery is uncertain.

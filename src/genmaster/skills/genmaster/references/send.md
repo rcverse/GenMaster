@@ -2,7 +2,7 @@
 
 Read this before asking for any provider-send approval: a trial, pilot, full run, resume,
 retry or sample comparison. Ask in the user's words, as `conversation.md` describes. A design decision
-and acceptance of pilot answers each lead to a preview; the Send card asks about that
+and acceptance of pilot responses each lead to a preview; the Send card asks about that
 preview's requests and transfer of data.
 
 ## Show every preview as the Send card
@@ -10,27 +10,28 @@ preview's requests and transfer of data.
 Summarise the saved preview so the user can judge it. Use a short paragraph or bullets
 for a simple send and a table when it helps compare recipes or settings. The fields below
 show what to cover. Take the request details from the preview's own output; the
-Key row comes from `credential_configured` and `credential_source`. Instructions and Answer
-format name the prompt and schema files the user agreed at 📋 Agree the task, and the
+Key row comes from `credential_configured` and `credential_source`. Prompt and Response
+name the prompt and schema files the user agreed at 📋 Agree the task, and the
 preview's prompt mode, structured setting, model and relevant settings must match the agreed
-design. Use the preview's role facts to identify each instruction file, user template or
-suffix and its fields; Sent per row uses the actual sent-field union, not just the authored
+design. Use the preview's role facts to identify each prompt file, user prompt or
+suffix and its columns; Columns sent uses the actual sent-column union, not just the authored
 selection. Match admitted or frozen filenames to the agreed originals. Name each prompt file
-(instructions and user text are both sent) by its name and its opening words, never the
+(system prompt and user text are both sent) by its name and its opening words, never the
 whole prompt. When the user has allowed you to read their rows, add `--show-row N` to the preview
 command and check one finished request yourself: every placeholder filled, no blank column that
 matters, the right files. Offer to show it to them. It prints row text, so leave it out under
 names-only or counts-only permission. The Request fields row is the preview's recipe-level forecast, using the
-names to check in the chosen provider's documentation. Approved row options may add or
-replace provider fields per row; disclose their column and that effect on the card.
+names to check in the chosen provider's documentation. Approved extra settings
+from a column may add or replace provider fields per row; disclose their column and that effect on
+the card.
 When `prompt_roles.schema_block` names a file, disclose that its schema block is appended to
-the instructions, and carry the schema delivery mode into Answer format.
+the prompt part the preview names, the system prompt in customised mode, and carry the schema delivery mode into Response.
 Carry any schema warnings onto the card with their source and path. They are advisory findings,
 not proof that the chosen endpoint or model will reject or enforce the schema.
 When `unsendable_rows` is not empty, those rows will fail before anything is sent for them: say how
 many and why in the Rows row, and offer to correct the data first.
-When the preview lists several recipes, give each its own rows from Sent per
-row to Key. Leave out the Row options row when the recipe sets no options column, and the
+When the preview lists several recipes, give each its own rows from Columns
+sent to Key. Leave out the Extra settings row when the recipe sets no column for them, and the
 Schema warnings row when there are none. For attachments, include Attachment timing:
 files are read when the run executes; keep them unchanged between preview and execution.
 When the CLI reference says the chosen API format uploads files to the provider's own file
@@ -53,14 +54,14 @@ resubmitted. Collection retrieves existing work.
 | **Requests** | <n> initial requests, one per row, sent now — or: as a supported provider batch, collected later |
 | **Possible charges** | <n distinct selected rows may already have cost money>; actual billing is unverified — resume previews only |
 | **Last failure reasons** | <reason: count>; latest failure for each selected failed row — resume previews only |
-| **Sent per row** | <fields>; <attachment columns>, as the files themselves |
+| **Columns sent** | <columns>, for each row; <attachment columns>, as the files themselves |
 | **Attachment timing** | files are read when the run executes; keep them unchanged between preview and execution — attachments only |
-| **Instructions** | <prompt files>, by agreed role: "<the opening words of each>…"; literal text or filled for each row as agreed |
-| **Answer format** | <schema file>, checked on every answer — or: free text |
+| **Prompt** | <prompt files>, by agreed part: "<the opening words of each>…"; literal text or filled for each row as agreed |
+| **Response** | structured output, every response checked against <schema file> — or: free text |
 | **Request fields** | <recipe-level forecast from the preview: tuning fields in the request format's own spelling, the schema as its filename, and planned file part types> |
 | **Schema warnings** | <every schema warning from the preview, with its source and schema path> |
 | **Retries** | <additional-call allowance per row>; eligible temporary failures only; additional calls may cost money — synchronous sends only |
-| **Row options** | <column>: approved settings may add or replace provider fields per row |
+| **Extra settings** | <column>: approved settings may add or replace provider fields per row |
 | **To** | <model> at <endpoint> |
 | **Key** | <VARIABLE>, found in <this project's key file / your environment> (not shown) — or: not found, so nothing can run yet |
 | **Cost** | your provider's price for the selected requests and any additional retry calls; GenMaster does not estimate it |
@@ -68,7 +69,7 @@ resubmitted. Collection retrieves existing work.
 <what happens after it runs>
 
 <Ask for approval of these requests and their possible charges. For example:
-“Shall I send these three rows so you can see how the answers look? If you'd like to
+“Shall I send these three rows so you can see how the responses look? If you'd like to
 check or change anything first, I'll keep the preview here.”>
 ```
 

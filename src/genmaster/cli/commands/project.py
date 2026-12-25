@@ -226,7 +226,7 @@ def update(
         default_sample_set=patch(
             default_sample_set, clear_default_sample_set, "default sample set"
         ),
-        recipe_field=patch(recipe_field, clear_recipe_field, "recipe field"),
+        recipe_field=patch(recipe_field, clear_recipe_field, "recipe column"),
         source_columns=patch(source_column, clear_source_columns, "source columns", []),
         generated_columns=patch(
             generated_column, clear_generated_columns, "generated columns", []

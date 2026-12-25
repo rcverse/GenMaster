@@ -616,14 +616,14 @@ def test_an_export_names_rows_that_carry_an_earlier_answer(
     assert exported["earlier_answer_job_ids"] == ["0001"]
     assert len(Path(exported["export_path"]).read_text().splitlines()) == 3
     shown = operator.ok("run", "export", "demo", finished_run.name).output
-    assert "Earlier answers" in shown and "0001" in shown
+    assert "Earlier responses" in shown and "0001" in shown
 
     status = operator.data("run", "status", "demo", finished_run.name)
     assert status["export_status"]["earlier_answer_job_ids"] == ["0001"]
     assert status["summary"]["job_counts"] == {"completed": 1, "failed_request": 1}
     assert status["summary"]["run_state"] == "complete"
     assert status["summary"]["next_action"] == "export"
-    assert "Earlier answers" in operator.ok("run", "status", "demo", finished_run.name).output
+    assert "Earlier responses" in operator.ok("run", "status", "demo", finished_run.name).output
 
 
 def test_accepting_a_failed_answer_completes_the_run(operator: Operator) -> None:

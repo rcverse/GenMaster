@@ -1,7 +1,7 @@
 # How GenMaster works
 
 GenMaster sends each row of your data to a language model on its own, with the same instructions,
-and puts the answers back beside the rows. This page explains the things that [the six
+and puts the responses back beside the rows. This page explains the things that [the six
 steps](index.md#the-job-in-six-steps) leave on your disk, and why they are separate.
 
 ## One picture
@@ -17,19 +17,19 @@ workspace                  the genmaster folder
 ```
 
 A project can hold many recipes and many runs. A run uses one recipe, unless a column of your data [names another for some rows](how-to/per-row.md). Steps 1 to 3 make the project and a recipe with a
-key it can use. Step 4 makes a run, step 5 adds to it, and step 6 writes its answers to a file.
+key it can use. Step 4 makes a run, step 5 adds to it, and step 6 writes its responses to a file.
 
 ## The recipe
 
 A recipe is a saved setup. It holds four things:
 
-- **the prompt**: a file of instructions, and how each row is added to it;
+- **the prompt**: a file that says what to do with every row, and how each row is added to it;
 - **the data to send**: the columns, and any columns that hold file paths;
 - **the model**: which provider, which model, and which key;
 - **how to run it**: how many requests at a time, how many automatic retries, and any model
   settings.
 
-It can also hold a schema, which makes every answer a JSON object with the parts you asked for.
+It can also hold a schema, which makes every response a JSON object with the parts you asked for.
 Each part becomes a column in your export.
 
 A recipe is a folder of plain files that you can open, copy and keep in version control. When you
@@ -56,8 +56,10 @@ A run is one execution of a recipe over the rows of a project. When a run starts
 the recipe and the rows into it. **You can edit the recipe the next minute, and the run still
 holds exactly what it used.** To use an edited recipe, you start a new run.
 
-Inside a run, each row is a job with a number such as `0004`. Each time GenMaster tries a job
-it records an attempt: the request, the answer and whether the answer passed its checks. An attempt is never overwritten. A repeat that GenMaster makes by itself, after a 429 for example, stays inside the same attempt. If you resume a run to send a failed row again, that is a second
+Inside a run, each row is a job with a number such as `0004`. Each time GenMaster tries a job it
+records an attempt: the request, the response and whether the response passed its checks. An
+attempt is never overwritten. A repeat that GenMaster makes by itself, after a 429 for example,
+stays inside the same attempt. If you resume a run to send a failed row again, that is a second
 attempt beside the first.
 
 You can leave rows for later. If you send four rows of twelve, the other eight stay pending in the
@@ -86,7 +88,7 @@ genmaster run apply --id ID --yes
 ```
 
 The two steps matter because the run cannot differ from the preview. If the data, the
-instructions or the settings change in between, GenMaster refuses the ID and asks for a new
+prompt or the settings change in between, GenMaster refuses the ID and asks for a new
 preview. Files named in attachment columns are the exception, because they are read when they are
 sent.
 

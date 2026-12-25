@@ -417,7 +417,7 @@ def _validate_export_columns(
             "to keep with --source-column, or the generated columns to keep with "
             "--generated-column. To keep both, rename the schema property in the recipe "
             "and create a new run. If no non-colliding selection exists, rename the "
-            "source CSV header, update the recipe's field or template reference, "
+            "source CSV header, update the recipe's columns or prompt to match, "
             "and create a new run."
         )
 

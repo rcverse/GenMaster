@@ -308,7 +308,7 @@ def test_resume_forecast_shows_billing_risk_failure_reasons_and_disclosure(
             limit=None,
             target_job_ids=["0001", "0002"],
             possibly_billed_count=1,
-            failure_reason_counts={"rate_limited": 1, "timed_out": 1},
+            failure_reason_counts={"invalid_answer": 1, "timed_out": 1},
         ),
         title="Resume",
     )
@@ -320,7 +320,7 @@ def test_resume_forecast_shows_billing_risk_failure_reasons_and_disclosure(
         "1 of 2 rows may already have cost money",
     )
     assert "Failure reasons" in output
-    assert "Rate limited: 1" in output
+    assert "Invalid response: 1" in output
     assert "Timed out: 1" in output
     assert "declined-by-convention" in output
     assert "not proof" in output
@@ -879,10 +879,10 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
 
     output = stream.getvalue()
     assert (
-        len(re.findall(r"^  Provider options column\s+request_options\s*$", output, re.MULTILINE))
+        len(re.findall(r"^  Extra settings column\s+request_options\s*$", output, re.MULTILINE))
         == 1
     )
-    assert output.count("per-row options from request_options") == 3
+    assert output.count("extra settings per row from request_options") == 3
     assert "Unexpected error" not in output
 
 

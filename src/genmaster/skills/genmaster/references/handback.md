@@ -15,7 +15,7 @@ is the default; CSV or JSONL suit a further stage or a script. `run export --hel
 selection and renaming. An incomplete run refuses a full export; exporting what exists needs the
 user's `--allow-partial`, and the hand-back then says plainly that it is partial.
 The result also counts what the file does not show: `earlier_answer_job_ids` are rows whose last
-attempt failed and whose answer is from before it, and `shortened_cells` and `cleaned_cells` are
+attempt failed and whose response is from before it, and `shortened_cells` and `cleaned_cells` are
 XLSX cells that lost text. Report any that are not zero, and export CSV when text was cut.
 `formula_like_cells` counts CSV cells that begin like a formula, which a spreadsheet may run when
 it opens the file. They are the user's data, unchanged: give an XLSX export to someone who will
@@ -56,17 +56,17 @@ Your results are in <linked file in your folder>.
 reasons and individual details within the agreed reading scope>.
 I checked <unique keys, source membership and any permitted content checks>.
 <Each flagged row holding text addressed to an AI: its key, the user's choice, and whether
-its answer was checked; read the unchecked ones before relying on them>.
+its response was checked; read the unchecked ones before relying on them>.
 
 These use <agreed prompt>, <model> at <service/endpoint>, run on <date>.
 The frozen prompt and settings, run and approved previews are recorded in GENMASTER.md.
-Please read a handful of answers against the source before relying on the rest.
-Completing the requests does not establish that the answers are right.
+Please read a handful of responses against the source before relying on the rest.
+Completing the requests does not establish that the responses are right.
 <For results used in counts, comparisons or decisions: the spot-check does not measure
 accuracy. Offer a check against human labels on a separate random set>.
 
 <Other runs and each unused preview, what they supplied and whether anything is still owed>.
-<An earlier paused run: its saved answers and unfinished rows, any possible charges,
+<An earlier paused run: its saved responses and unfinished rows, any possible charges,
 and that continuing needs a fresh preview and approval>.
 
 Does this give you what you need for this stage? If anything is missing, tell me and

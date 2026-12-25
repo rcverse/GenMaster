@@ -184,7 +184,7 @@ def recipe_configure(
     project: str = typer.Argument(..., help="Project that owns the recipe."),
     name: str = typer.Argument(..., help="Recipe name to create or edit."),
 ) -> None:
-    """Guided editor for Prompt and input, Structured output, or Generation settings."""
+    """Guided editor for Prompt and columns, Structured output, or Generation settings."""
     context = invocation_context(ctx)
     _guided(
         ctx,
