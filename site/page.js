@@ -5,6 +5,17 @@ root.classList.add('js'); if (!still) root.classList.add('motion');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const on = (els, yes = true, c = 'on') => [].concat(els).forEach(e => e && e.classList.toggle(c, yes));
 const STOP = Symbol('stop');
+const I18N = Object.assign({
+  pause: 'Pause',
+  play: 'Play',
+  running_progress: 'Running, {done} of {total} papers done',
+  shuttle_prompt: 'your prompt',
+  shuttle_schema: 'schema.json',
+  sending: 'Sending…',
+  copy: 'Copy',
+  copied: 'Copied',
+  selected: 'Selected',
+}, JSON.parse($('#i18n')?.textContent || '{}'));
 /* In one column a demo is taller than the screen, so its beginning and its end are never seen together. There every demo rests in its finished state, except the opening one, which fits and starts when the reader sends the prompt. */
 const column = matchMedia('(max-width: 1000px)');
 
@@ -30,8 +41,8 @@ class Player {
     whenRead(area, () => { this.begun = true; }, share => { this.seen = share >= .25; if (!asks && !column.matches && share > 0 && this.state === 'idle') { this.play(); this.begun = false; } });
   }
   label() {
-    const now = this.held ? 'play' : 'pause', b = this.button;
-    on(this.area, this.state === 'done', 'ended'); b.dataset.now = now; b.title = now[0].toUpperCase() + now.slice(1); b.setAttribute('aria-label', b.title);
+    const now = this.held ? 'play' : 'pause', b = this.button, text = now === 'play' ? I18N.play : I18N.pause;
+    on(this.area, this.state === 'done', 'ended'); b.dataset.now = now; b.title = text; b.setAttribute('aria-label', text);
   }
   finish() { this.gen++; this.state = 'done'; this.label(); }
   hold() { if (this.state === 'playing') { this.held = true; this.label(); } }
@@ -70,9 +81,16 @@ const stepsOf = scene => { const list = $('.acts', scene), acts = $$('button', l
 /* The chat. Agent text streams word by word; commands show that they are running. */
 const talk = $('.talk'), items = $$('.item', talk), entry = $('.entry', talk), chat = stepsOf($('#s-agent')), acts = chat.acts;
 const bits = el => $$(':scope > :not(.dot)', el), WORD = 55, HOLD = 60;
+const splitTokens = text => {
+  if (!/[\u4e00-\u9fff]/.test(text)) return text.match(/\S*\s|\S+/g) || [];
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    return [...new Intl.Segmenter(root.lang || 'zh', { granularity: 'word' }).segment(text)].map(s => s.segment);
+  }
+  return text.match(/[\u4e00-\u9fff]{1,2}|[^\u4e00-\u9fff\s]+\s*|\s+/g) || [];
+};
 if (!still) $$('.agent-says > p, .agent-says dl, .agent-says .file, .agent-says table', talk).forEach(el => {
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
-  nodes.forEach(n => n.replaceWith(...(n.data.match(/\S*\s|\S+/g) || []).map(w => Object.assign(document.createElement('span'), { className: 'w', textContent: w }))));
+  nodes.forEach(n => n.replaceWith(...splitTokens(n.data).map(w => Object.assign(document.createElement('span'), { className: 'w', textContent: w }))));
 });
 const cost = it => it.matches('.you') ? $('.said', it).textContent.length * 26 + 450 : it.matches('.tool') ? +it.dataset.busy + 450 : $$('.w', it).length * (WORD + HOLD) + 900;
 const spent = acts.map((_, a) => items.filter(i => +i.dataset.a === a).reduce((n, i) => n + cost(i), 0));
@@ -93,7 +111,7 @@ async function agentScene(wait, from = 0) {
     } else if (it.matches('.tool')) {
       const total = +it.dataset.count, note = $('.wait span', it), ms = +it.dataset.busy;
       on(it); on(it, true, 'busy'); toEnd(talk);
-      if (total) for (let n = 0; n < total; n++) { note.textContent = `Running, ${n} of ${total} papers done`; await go(ms / total); } else await go(ms);
+      if (total) for (let n = 0; n < total; n++) { note.textContent = I18N.running_progress.replace('{done}', n).replace('{total}', total); await go(ms / total); } else await go(ms);
       on(it, false, 'busy'); toEnd(talk); await go(450);
     } else {
       on(it);
@@ -190,7 +208,7 @@ async function makeScene(wait) {
     for (const name of ['prompt', 'name', 'data', 'file', 'model', 'run']) {
       const from = $(`[data-put="${name}"]`, pane), to = lines.filter(l => l.dataset.part === name);
       on(to, true, 'due'); rise(to);
-      if (from) { on(from, true, 'lit'); shuttle(make.area, from, to.at(-1), 'shuttle', name === 'prompt' ? 'your prompt' : from.textContent); await wait(560); on(from, false, 'lit'); }
+      if (from) { on(from, true, 'lit'); shuttle(make.area, from, to.at(-1), 'shuttle', name === 'prompt' ? I18N.shuttle_prompt : from.textContent); await wait(560); on(from, false, 'lit'); }
       on(to); await wait(130);
     }
     for (const note of notes) { on(note); await wait(420); }
@@ -220,7 +238,7 @@ tabs.forEach((t, i) => { t.addEventListener('click', () => choose(t)); t.addEven
 if (location.hash === '#terminal') choose(tabs[1]);
 
 /* Adding to a recipe. Each value travels from the spreadsheet or the setup into the request, then the responses come back as columns. */
-const desk = $('#s-build'), picks = $$('[data-pick]', desk), status = $('.status', desk), LABELS = { prompt: 'your prompt', schema: 'schema.json', model: '', thinking: '', setting: '' };
+const desk = $('#s-build'), picks = $$('[data-pick]', desk), status = $('.status', desk), LABELS = { prompt: I18N.shuttle_prompt, schema: I18N.shuttle_schema, model: '', thinking: '', setting: '' };
 const pane = $('.win', desk), views = $$('[data-view-of]', desk);
 let wanted = '';
 function view(name) { pane.dataset.view = name; views.forEach(b => { const yes = b.dataset.viewOf === name; b.setAttribute('aria-selected', String(yes)); b.tabIndex = yes ? 0 : -1; }); }
@@ -247,7 +265,7 @@ async function buildScene(wait) {
       const note = $('.cue', e); if (note) { on(note); await wait(900); }
     }
     on(ends); rise(ends); await wait(300); if (see(ends[0])) await wait(300);
-    status.textContent = 'Sending…'; await wait(700); on(pane, true, 'leaving'); await wait(700); status.textContent = ''; await wait(1300);
+    status.textContent = I18N.sending; await wait(700); on(pane, true, 'leaving'); await wait(700); status.textContent = ''; await wait(1300);
     on(pane, true, 'answered'); view('answer'); on(pane, false, 'leaving'); on(came);
     const reply = $('.state.show .answer code', desk), words = reply.textContent, room = hold([reply.parentElement]);
     try { for (let n = 0; n <= words.length; n += 2) { reply.textContent = words.slice(0, n); await wait(34); } } finally { reply.textContent = words; room(); }
@@ -304,22 +322,32 @@ const heads = [['agent', 'dl'], ['recipe', '#s-make'], ['build', '#s-build']].ma
 });
 /* Where the browser broke a heading, so its lines can come together as one */
 function broken(h) {
+  const cjk = /[\u4e00-\u9fff]/.test(h.textContent);
+  const pattern = cjk ? /[\u3000-\u303f\uff00-\uffef\u4e00-\u9fff]|[^\s\u3000-\u303f\uff00-\uffef\u4e00-\u9fff]+/g : /\S+/g;
   const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), out = [];
-  while (walk.nextNode()) for (const m of walk.currentNode.data.matchAll(/\S+/g)) {
-    const r = document.createRange(); r.setStart(walk.currentNode, m.index); r.setEnd(walk.currentNode, m.index + m[0].length);
-    const top = r.getBoundingClientRect().top; if (!out.length || Math.abs(top - out.at(-1).top) > 8) out.push({ words: [], top }); out.at(-1).words.push(m[0]);
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    for (const m of node.data.matchAll(pattern)) {
+      const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+      const top = r.getBoundingClientRect().top;
+      if (!out.length || Math.abs(top - out.at(-1).top) > 8) out.push({ words: [], top });
+      const line = out.at(-1);
+      if (cjk && line.words.length && m.index > 0 && /\s/.test(node.data[m.index - 1])) line.words.push(' ');
+      line.words.push(m[0]);
+    }
   }
-  return out.map(l => ({ words: l.words.join(' '), top: l.top - out[0].top }));
+  return out.map(l => ({ words: l.words.join(cjk ? '' : ' '), top: l.top - out[0].top }));
 }
 let docks = false, due = 0;
 function measure() {
   heads.forEach(p => { halt(p); p.h.classList.remove('away'); on(p.line, false); p.down = false; }); docks = wide.matches; root.classList.toggle('docks', docks); if (!docks) return;
   heads.forEach(p => {
+    const cjk = /[\u4e00-\u9fff]/.test(p.h.textContent), sep = cjk ? '' : ' ';
     const said = broken(p.h), size = getComputedStyle(p.h).fontSize, from = p.line.getBoundingClientRect().left + parseFloat(getComputedStyle(p.line).paddingLeft); let i = 0;
-    p.small.textContent = said.map(l => l.words).join(' '); p.line.replaceChildren(p.small); p.x = p.h.getBoundingClientRect().left - from;
+    p.small.textContent = said.map(l => l.words).join(sep); p.line.replaceChildren(p.small); p.x = p.h.getBoundingClientRect().left - from;
     // Each line is matched to its own words in the small heading, so the swap at the end cannot be seen.
     p.lines = said.map(l => {
-      const r = document.createRange(); r.setStart(p.small.firstChild, i); r.setEnd(p.small.firstChild, i + l.words.length); i += l.words.length + 1;
+      const r = document.createRange(); r.setStart(p.small.firstChild, i); r.setEnd(p.small.firstChild, i + l.words.length); i += l.words.length + sep.length;
       const b = r.getBoundingClientRect(), el = document.createElement('span'); el.className = 'big'; el.textContent = l.words; el.style.fontSize = size; p.line.append(el);
       return { el, top: l.top, left: b.left - from, scale: b.width / el.offsetWidth };
     });
@@ -398,7 +426,7 @@ document.fonts.ready.then(() => { measure(); let w = innerWidth; addEventListene
 
 $$('button[data-copy]').forEach(b => b.addEventListener('click', async () => {
   const el = document.getElementById(b.dataset.copy);
-  try { await navigator.clipboard.writeText(el.textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren(el); b.textContent = 'Selected'; }
-  setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+  try { await navigator.clipboard.writeText(el.textContent); b.textContent = I18N.copied; } catch { getSelection().selectAllChildren(el); b.textContent = I18N.selected; }
+  setTimeout(() => { b.textContent = I18N.copy; }, 1800);
 }));
 })();

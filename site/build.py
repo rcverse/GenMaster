@@ -1,4 +1,6 @@
-"""Build the GenMaster website into site/public. Usage: python3 site/build.py
+"""Build the GenMaster website (English and Simplified Chinese) into site/public.
+
+Usage: python3 site/build.py
 
 The page is page.html, style.css and page.js, filled with what record.py and save_recipes.py
 recorded from GenMaster itself. The assertions stop the build when the page and those
@@ -16,16 +18,337 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT, OUT = HERE.parent, HERE / "public"
 REC = json.loads((HERE / "data/recorded.json").read_text())
+SAVED = json.loads((HERE / "data/recipes.json").read_text())
 COMMANDS = REC["commands"]
 MODEL = "gemini-helium"
 NAMES = {"caffeine-review", "paper-screener", "screening", "abstracts.csv", "prompt.txt", "schema.json"}
+PDF = "08-shift-workers.pdf"
+BAR = "━" * 24
+
+EN_LOCALE = {
+    "meta": {
+        "lang": "en-GB",
+        "title": "GenMaster: batch LLM jobs without writing another script",
+        "description": "Save your prompt, model and structured output as a recipe. GenMaster runs it on every item in your spreadsheet or folder of files.",
+        "canonical": "https://rcverse.github.io/GenMaster/",
+        "og_title": "Batch LLM jobs without writing another script",
+        "og_description": "Save your prompt, model and structured output as a recipe. GenMaster runs it on every item in your spreadsheet or folder of files.",
+        "og_image_alt": "GenMaster: batch LLM jobs without writing another script",
+    },
+    "nav": {
+        "skip": "Skip to how it works",
+        "nav_aria": "On this page",
+        "agent_full": "Agent-native",
+        "agent_short": "Agent",
+        "recipe": "Recipes",
+        "build": "Customise",
+        "compare_full": "Compare prompts",
+        "compare_short": "Compare",
+        "record_full": "Errors and records",
+        "record_short": "Records",
+        "docs": "Docs",
+        "github": "GitHub",
+        "lang_switch": "简体中文",
+        "lang_switch_aria": "切换到简体中文",
+        "hop_prev": "Previous view",
+        "hop_next": "Next view",
+    },
+    "controls": {
+        "pause": "Pause",
+        "play": "Play",
+        "replay": "Replay",
+    },
+    "hero": {
+        "h1_lines": ["Batch LLM jobs", "without writing", "another script."],
+        "stand_html": 'Screen papers, code survey answers or sort support tickets. <b class="g">GenMaster</b> is a Python CLI that helps you run the same LLM task over all your data, be it <mark>a spreadsheet or a folder of files</mark>. Save your prompt and settings as a <mark>recipe</mark>, try it on a few items, then improve it and run it again. It comes with a <mark>skill for your coding agent</mark>.',
+        "start_heading": "Get started with GenMaster",
+        "way_agent_heading": "With your coding agent",
+        "way_agent_desc": "Paste this as a prompt to your coding agent, and let it set up GenMaster for you.",
+        "way_agent_prompt": "Read https://github.com/<wbr>rcverse/<wbr>GenMaster/<wbr>blob/<wbr>main/<wbr>docs/<wbr>for-agents.md\nand help me install and set up GenMaster.",
+        "way_agent_copy_aria": "Copy the message for your coding agent",
+        "way_cli_heading": "In the terminal",
+        "way_cli_desc": "Prefer to type it yourself? Setup asks you about your data, prompt and model.",
+        "way_cli_copy_aria": "Copy the install and setup commands",
+        "copy": "Copy",
+        "tabs_aria": "Two ways to use GenMaster",
+        "tab_agent": "With your agent",
+        "tab_cli": "In the terminal",
+        "agent_bar": "Your coding agent",
+        "agent_log_aria": "Conversation with a coding agent",
+        "cli_bar": "Terminal",
+        "cli_log_aria": "Terminal session",
+        "demo_end": "End of the demo",
+        "send_btn": "Send",
+        "send_hint": "send it to see how it works",
+        "acts_aria": "Steps in the demo",
+        "agent_acts": [
+            "Let it read your data",
+            "Discuss and confirm your recipe",
+            "Try a few papers first",
+            "Check those responses",
+            "Run the rest and export",
+        ],
+        "cli_acts": [
+            "Choose your spreadsheet",
+            "Set up your recipe",
+            "Try a few papers first",
+            "Check those responses",
+            "Run the rest and export",
+        ],
+    },
+    "chat": {
+        "running": "Running",
+        "more_lines": "… +{n} lines",
+        "act0_user": "/genmaster Which papers in abstracts.csv belong in our caffeine review? Adult studies with a control group only.",
+        "act0_skill_got": "Loaded",
+        "act0_topic": "Choose what to read",
+        "act0_body": "I see abstracts.csv, with 12 papers. May I read the first five? Anything I open here goes to my model provider.",
+        "act1_user_read": "Yes, read those",
+        "act1_read_got": "Read 5 papers",
+        "act1_write_got": "Wrote 2 files",
+        "act1_topic_recipe": "Agree the recipe",
+        "act1_recipe_intro": "I’ll send each title and abstract to the model, with this prompt:",
+        "act1_recipe_outro_1": "I’d ask for structured output, so each paper comes back with a decision and a reason.",
+        "act1_recipe_outro_2": "Does that fit? And which provider and model would you like to use?",
+        "act1_user_model": "That fits. Gemini, with gemini-helium",
+        "act1_topic_key": "Add your key",
+        "act1_key_body": "Please run this in your own terminal. It asks for your API key there, so the key never appears in this chat.",
+        "act1_user_key_done": "Key entered",
+        "act2_topic": "Send 4 papers",
+        "act2_dl": {
+            "papers_dt": "Papers",
+            "papers_dd": "1 to 4, of 12",
+            "columns_dt": "Columns sent",
+            "columns_dd": "title, abstract",
+            "to_dt": "To",
+            "to_dd": "{model} at Gemini",
+            "cost_dt": "Cost",
+            "cost_dd": "your provider’s price; GenMaster does not estimate it",
+        },
+        "act2_ask": "Shall I send these four, so you can see how the responses look?",
+        "act3_user": "Yes, send them",
+        "act3_topic": "Check the responses",
+        "act3_intro": "Four responses, and all of them fit the schema.",
+        "act3_table_paper": "Paper",
+        "act3_ask": "Do these look right to you, or would you change something first?",
+        "act4_user_rest": "They look right. Run the rest",
+        "act4_topic_rest": "Send the other 8 papers",
+        "act4_rest_body": "Same recipe, papers 5 to 12. The first four won’t be sent again. Shall I go ahead?",
+        "act4_user_go": "Go ahead",
+        "act4_topic_done": "Results are ready",
+        "act4_done_body": "All 12 papers have a response: {include} include, {exclude} exclude, {maybe} maybe. The Excel file has them beside your original data.",
+    },
+    "cli_notes": {
+        "step0": "Point GenMaster at your spreadsheet",
+        "step1": "Set up a recipe, and add your key",
+        "step2": "Try four papers. It shows what it will send, then asks",
+        "step3": "Save those four responses, and read them beside your data",
+        "step4_resume": "Send the rest. The first four aren’t sent again",
+        "step4_export": "Save everything as an Excel file",
+    },
+    "agent_section": {
+        "heading": "Designed for your coding agent",
+        "intro_html": "The skill that comes with GenMaster teaches your agent how to run a job properly, and to <mark>ask before it sends anything</mark>.",
+        "helps": [
+            {"title": "Helps prepare your spreadsheet", "desc": "Describe your data or show the raw files. Your agent tells you what is missing, and offers to help you fix it."},
+            {"title": "Drafts the recipe with you", "desc": "It works back from the result you need, and shows you the prompt and settings before saving them."},
+            {"title": "Tests before the full run", "desc": "You see a few responses beside your data, then decide."},
+            {"title": "Notices planted instructions", "desc": "If something it reads in your data is addressed to an AI, it tells you and carries on with your task."},
+            {"title": "Explains failures", "desc": "It tells you what went wrong, and whether sending an item again could be charged twice."},
+            {"title": "Writes down what you agreed", "desc": "Your decisions go in GENMASTER.md, so another session can carry on."},
+        ],
+    },
+    "recipe_section": {
+        "heading_html": "Set up a recipe. <br>Skip the script.",
+        "intro_html": "In GenMaster, every task starts with a recipe. It’s your <mark>saved setup</mark>: the prompt, the data to send, the model, and how to run it. It lives in your project as plain files you can read.",
+        "make_heading": "Two ways to make one",
+        "make_tabs_aria": "Two ways to make a recipe",
+        "make_tab_agent": "With your agent",
+        "make_tab_cli": "In the terminal",
+        "make_saved_heading": "Each recipe is stored locally in your project",
+        "blank_empty": "No recipes yet",
+        "agree": {
+            "user_1": "/genmaster Set up a recipe to screen these papers",
+            "topic": "Agree the recipe",
+            "p1_before_data": "For each paper, I’ll send the ",
+            "data_text": "title and abstract",
+            "p1_between": " to ",
+            "p1_after_model": " at Gemini, with this prompt:",
+            "p2_before_run": "I recommend ",
+            "run_text": "5 at a time, with up to 3 retries",
+            "p2_after_run": ". Does that fit?",
+            "user_2": "Yes, save it",
+        },
+        "first_notes": {
+            "selected_fields": "columns to send",
+            "system_prompt_file": "your prompt, above",
+            "model": "or any other model",
+            "concurrency": "how to run it",
+        },
+        "rest_heading": "GenMaster does the rest, so you don’t script it again",
+        "stages": [
+            {"title": "Fills in the prompt", "desc": "with each paper’s title and abstract"},
+            {"title": "Sends requests in parallel", "desc": "up to the limit you set"},
+            {"title": "Backs off and retries", "desc": "waiting longer each time the provider is busy"},
+            {"title": "Checks structured output", "desc": "against your schema, and sets bad ones aside"},
+            {"title": "Records everything", "desc": "so a stopped run can carry on"},
+            {"title": "Exports the results", "desc": "to a new file, beside your own columns"},
+        ],
+    },
+    "build_section": {
+        "heading": "Add to your recipe as you need",
+        "intro": "Start with a small recipe, and add to it when the task needs more. Here, you’re deciding which papers belong in a review of caffeine and thinking.",
+        "steps": [
+            {"tab": "Ask a question", "desc_html": "A recipe can be as simple as <mark>a prompt and the columns to send</mark>. GenMaster sends your prompt with each paper’s title and abstract, one paper at a time. The model responds in plain text, and its responses become a new column when you export."},
+            {"tab": "Attach files", "desc_html": "When the abstract isn’t enough, add <mark>a column of file paths</mark>, and the model reads the files too. Name that column in the recipe, and each file is sent with its row. PDFs, images and recordings all work if your model can read them, and rows without a file are fine."},
+            {"tab": "Get structured output", "desc_html": "Plain text is easy to read but hard to sort or count. Add <mark>a schema</mark> that names the fields you want, such as a decision and a reason, and each becomes its own column when you export. A response that doesn’t fit is marked as failed, and you can send that paper again."},
+            {"tab": "Take more control", "desc_html": "By default, GenMaster lays out each request for you. You can also <mark>write the whole prompt yourself</mark> and choose where the title and abstract go, or <mark>pass further settings to your provider</mark>, such as a higher thinking level or priority service."},
+            {"tab": "Mix recipes in one run", "desc_html": "Some rows need more than others. Save <mark>a second recipe</mark>, then add a column that says which one each row uses. Here, paper 8 uses one that reads the full paper, and blank rows use your default. It’s still one run and one export."},
+        ],
+        "sheets_heading": "Your spreadsheet",
+        "folder_aria": "Recipe files",
+        "request_tab_aria": "Paper 8",
+        "request_tab_req": "Request for paper 8",
+        "request_tab_ans": "Response",
+        "request_aria": "Request for paper 8",
+        "request_to": "POST to the Gemini API",
+        "waiting_model": "Waiting for the model",
+        "yaml_notes": [
+            {"selected_fields": "columns to send"},
+            {"attachment_path_fields": "a column of files"},
+            {"schema": "asks for your schema"},
+            {"prompt_file": "your own layout", "extra_body": "extra settings"},
+        ],
+        "mixed_notes": {"default_recipe": "if blank", "recipe_field": "your column"},
+        "mixed_desc_default": "Sends the title and abstract.",
+        "mixed_desc_full": "Also attaches the paper, with a higher thinking level.",
+        "request_notes": {
+            "prompt_same": "your prompt, the same every time",
+            "paper8_cols": "paper 8, from the two columns",
+            "prompt_filled": "your prompt, with paper&nbsp;8 filled in",
+            "full_paper_uploaded": "the full paper, uploaded for you",
+            "full_paper_mixed": "sent because this row says full-paper-screener",
+            "schema_allowed": "your schema: the only responses allowed",
+            "extra_passed": "passed on just as you wrote them",
+        },
+        "came_back_notes": {
+            "answer_note": "what the model sent back",
+            "export_note": "puts every response in a file",
+        },
+        "back_notes": [
+            "the response, added when you export",
+            "with the full paper, it can tell",
+            "one column for each field",
+            "the same columns, from your own prompt",
+            "one export, two recipes",
+        ],
+    },
+    "compare_section": {
+        "heading": "Compare prompts on the same data",
+        "intro_html": "Your first prompt is rarely the one you keep. Save each version as a recipe, run them on the same papers, and <mark>see which responses change</mark> before you run everything.",
+        "recipe_badge": "recipe",
+        "same_settings": "the same settings",
+        "paper8_note": "abstract only, so still a maybe",
+        "figcaption": "With the criteria spelled out, seven of the twelve decisions change. They’re in bold.",
+    },
+    "record_section": {
+        "heading": "Errors handled, every attempt recorded",
+        "intro": "This run of twelve papers met a busy provider, a response with a field missing and a dropped connection, and was then stopped. One resume finished it.",
+        "track_first_pass": "First pass",
+        "track_resumed": "Resumed",
+        "track_only_four": "only the unfinished four were sent",
+        "say_status": {
+            "done": "received",
+            "again": "sent again",
+            "bad": "field missing",
+            "gone": "no response",
+            "left": "not sent",
+            "kept": "kept",
+        },
+        "track_notes": {
+            "at4": "the provider was busy, so it waited and tried again",
+            "at6": "“decision” is missing, so it’s kept but not used",
+            "at9": "no response, so it asks before resending",
+            "at11": "you stopped the run here",
+        },
+        "choose_paper": "Choose any paper above to see its record.",
+        "paper_bar_prefix": "Paper {n}",
+        "history": {
+            "first_try": "First try",
+            "second_try": "Second try, after you resumed",
+            "busy_wait": "Provider was busy <code>{code}</code>, so it waited {seconds} second",
+            "sent_again": "Sent again",
+            "sent": "Sent",
+            "tokens": "{input} tokens in, {output} out",
+            "ok_schema": "Fits your schema, so it’s in your results",
+            "bad_validation": "“decision” is missing, so it’s marked as failed",
+            "bad_dropped": "Connection dropped. You may have been charged, so it waits for your decision",
+        },
+        "run_record": {
+            "bar_title": "The whole run",
+            "recipe_dt": "Recipe",
+            "recipe_dd": "{name}, in its own copy: <code>frozen/{name}/</code>",
+            "events_dt": "Every event",
+            "events_dd": "<code>events.jsonl</code>, with each request, response and error",
+            "data_dt": "Your data",
+            "data_dd": "{n} papers {fingerprint}",
+            "approved_dt": "You approved",
+            "approved_first": "the first pass at {time} {fingerprint}",
+            "approved_resume": "the resume at {time} {fingerprint}",
+            "fingerprint_cue": "if anything changes, so does its fingerprint",
+        },
+        "points": [
+            {"dt": "Errors are handled for you", "dd_html": "When your provider is busy, GenMaster <mark>waits and tries again</mark>, doubling the wait each time. After a timeout or a dropped connection, it doesn’t send again until you approve."},
+            {"dt": "Every run has its own record", "dd_html": "It keeps the prompt, model and settings, with <mark>fingerprints of your data file and of what you approved</mark>. Change the recipe tomorrow, and this record stays as it was."},
+            {"dt": "Nothing is lost, even when it fails", "dd_html": "Failed responses and errors are kept too. Resume a run, and <mark>only the unfinished papers</mark> are sent."},
+        ],
+    },
+    "key_section": {
+        "heading": "Use the API key you already have",
+        "intro_html": "GenMaster works with the <mark>Gemini API</mark> and <mark>any service that supports OpenAI’s Responses or Chat Completions API</mark>. There’s no GenMaster account. Requests go straight from your computer to your provider, and you pay them directly.",
+        "more_link": "What depends on your provider and model",
+        "more_href": "docs/how-to/provider/#settings-and-your-provider",
+    },
+    "close_section": {
+        "heading_html": "Try GenMaster <br>now",
+        "sub": "Start with a few items, check the responses, then run the rest.",
+        "cli_desc": "Setup asks about your data, prompt and model.",
+        "no_uv_html": 'No uv? Use <code>pipx install genmaster</code>, or <a href="https://docs.astral.sh/uv/getting-started/installation/">install uv</a> first.',
+        "limit_note": "The model sees one item at a time, so GenMaster can’t compare your items, spot duplicates or sum up themes across them.",
+        "reqs_note": "You need Python 3.12 or later, on macOS, Linux, or Windows with WSL, and your own API key from Gemini or an OpenAI-compatible provider. GenMaster is open source, under the MIT licence.",
+    },
+    "footer": {
+        "back_to_top_aria": "GenMaster, back to the top",
+        "made_with_html": 'Made with love… and tokens 💸 by <a href="https://github.com/rcverse">rcverse</a>',
+        "read_heading": "Read",
+        "read_docs": "Documentation",
+        "read_agents": "For coding agents",
+        "read_releases": "What’s new",
+        "project_heading": "Project",
+        "project_source": "Source on GitHub",
+        "project_pypi": "Package on PyPI",
+        "project_issues": "Report a problem",
+        "project_license": "MIT licence",
+        "made_up": "The papers, responses and model name are made up for this page. Commands and output come from GenMaster itself, run against a stand-in for the provider, and are shortened.",
+    },
+    "js": {
+        "pause": "Pause",
+        "play": "Play",
+        "running_progress": "Running, {done} of {total} papers done",
+        "shuttle_prompt": "your prompt",
+        "shuttle_schema": "schema.json",
+        "sending": "Sending…",
+        "copy": "Copy",
+        "copied": "Copied",
+        "selected": "Selected",
+    },
+}
 
 
 def esc(text):
     return escape(str(text).replace("'", "’"), quote=False)
 
 
-# ---- windows: anything the software writes sits in a dark window, with a bar that says what it is
 def glyph(paths):
     return f'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">{paths}</svg>'
 
@@ -38,13 +361,114 @@ GLYPHS = {
 }
 
 
-# Two buttons for every animation. The script picks the first one's icon, and its label for screen readers.
-PLAY = ('<div class="controls"><button type="button" class="play" data-now="pause" aria-label="Pause" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="currentColor">'
-        '<path class="i-pause" d="M5 3.5h3.5v13H5zM11.500 3.5H15v13h-3.500z"/><path class="i-play" d="M5.500 3l11 7-11 7z"/>'
-        '</svg></button><button type="button" class="play replay" aria-label="Replay" title="Replay" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" d="M15.700 7.200A6.500 6.500 0 1 0 16.500 10M16.300 3v4.500h-4.500"/></svg></button></div>').replace("500", "5").replace("700", "7").replace("200", "2").replace("300", "3")
+def arrow(d):
+    return f'<svg viewBox="0 0 90 60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="{d}"/></svg>'
 
 
-# ---- the chat: wording follows the packaged skill's cards, shortened
+LEFT = arrow("M84 34C60 22 34 22 8 32M23 17L7 32l19 11")
+UP = arrow("M8 52C36 52 62 40 72 10M58 22L73 8l9 18")
+DOWN = arrow("M14 8C40 6 62 18 66 50M52 38l14 14 12-16")
+
+
+def icon(paths):
+    """Every icon fills the same square, 4 to 28 each way on a 32-unit grid, so they line up and weigh the same."""
+    return f'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">{paths}</svg>'
+
+
+STAGE_ICONS = [
+    '<path d="M5 4h22v24H5zM10 9.5h12M10 22.5h7"/><path d="M10 14h12v4H10z" fill="currentColor"/>',
+    '<path d="M4 7h23M4 16h23M4 25h23M25 4.5L27.5 7 25 9.5M25 13.5l2.5 2.5-2.5 2.5M25 22.5l2.5 2.5-2.5 2.5"/>',
+    '<path d="M26.25 12A11 11 0 1 0 26.25 20M27 5v7h-7M16 10.5V16l4 2.5"/>',
+    '<path d="M10 4H4v24h6M22 4h6v24h-6M10.5 16.5l4 4 7-8.5"/>',
+    '<path d="M4 9h19v19H4zM9 4h19v19M9 16h9M9 21h5"/>',
+    '<path d="M4 5h24v22H4zM4 12h24M12 5v22M20 5v22"/><path d="M20 12h8v15h-8z" fill="currentColor"/>',
+]
+
+HELP_ICONS = [
+    '<path d="M4 14h24v14H4zM4 21h24M16 14v14M16 4v5M12.5 6.5L16 10l3.5-3.5"/>',
+    '<path d="M16 5H4v23h23V16"/><path d="M24 4l4 4-11.5 11.5L11.5 20.5l1-5z"/>',
+    '<path d="M4 4h5v5H4zM13.5 4h5v5h-5zM23 4h5v5h-5z" fill="currentColor"/><path d="M4 13.5h5v5H4zM13.5 13.5h5v5h-5zM23 13.5h5v5h-5zM4 23h5v5H4zM13.5 23h5v5h-5zM23 23h5v5h-5z"/>',
+    '<circle cx="14" cy="14" r="10"/><path d="M21.5 21.5L28 28M10 12h8M10 16.5h5"/>',
+    '<path d="M4 4h24v18H17l-6 6v-6H4zM16 9v4.5M16 17.5v.01"/>',
+    '<path d="M5 4h22v24H5zM10 4v24M14.5 16l3 3.5 5-7"/>',
+]
+
+FONTS = [
+    ("Archivo", "100 900", "font-stretch:62% 125%;", "archivo-latin.woff2"),
+    ("STIX Two Text", "400 700", "", "stix-two-text-latin.woff2"),
+    ("STIX Two Text", "400", "font-style:italic;", "stix-two-text-italic-latin.woff2"),
+    ("JetBrains Mono", "100 800", "", "jetbrains-mono-latin.woff2"),
+    ("Pen", "400", "", "nanum-pen-script-latin.woff2"),
+]
+
+# ---- Verify recorded data up front so the build stops on any mismatch
+def last(step):
+    return REC[step][-1]["data"]
+
+
+def tidy(name):
+    text = re.sub(r"^.*\x08", "", REC[name], flags=re.M)
+    return re.sub(r" · http://127\S+", "", text)
+
+
+counts = last("apply")["job_counts"]
+assert counts == {"completed": 4, "pending": 8}
+papers = {row[0]: dict(title=row[1], abstract=row[2], first=(row[3], row[4]), second=(row[5], row[6])) for row in REC["compare"][1:]}
+assert len(papers) == 12
+tally = {d: sum(p["second"][0] == d for p in papers.values()) for d in ("include", "exclude", "maybe")}
+assert last("apply_rest")["job_counts"] == {"completed": 12} and last("export")["export_path"].endswith(".xlsx")
+criteria = (ROOT / "demo/prompts/screen-v2.txt").read_text().rstrip().split("\n")
+first_criteria = (ROOT / "demo/prompts/screen-v1.txt").read_text().rstrip().split("\n")
+assert criteria[:2] == first_criteria
+assert REC["compare"][0][3::2] == ["paper-screener:decision", "stricter-screener:decision"]
+changed = [k for k, p in papers.items() if p["first"][0] != p["second"][0]]
+assert len(changed) == 7 and "2" in changed
+
+SETUP, SIMPLE = tidy("setup"), tidy("setup_simple")
+assert "✓ Setup complete" in SETUP and "? GEMINI_API_KEY ********" in SETUP and re.search(r"Model +gemini-helium", SETUP)
+assert re.search(r"Model +gemini-helium", SIMPLE) and "✓ Setup complete" in SIMPLE
+assert re.search(r"Settings +5 at a time · up to 3 retries", REC["pilot"])
+assert last("recipe")["recipe_name"] == "paper-screener"
+
+sent = [next(s for s in step["sent"] if s["paper"] == "8")["payload"] for step in REC["steps"]]
+rows = [next(r for r in step["rows"] if r["id"] == "8") for step in REC["steps"]]
+assert [not isinstance(s["input"], str) for s in sent[:4]] == [False, True, True, True] and ["response_format" in s for s in sent[:4]] == [False, False, True, True]
+assert rows[2]["decision"] == rows[3]["decision"] == "include"
+first_ask = sent[0]["system_instruction"].strip()
+assert all(s["system_instruction"].strip() == first_ask for s in [*sent[:3], sent[4]])
+template = (HERE / "data/template.txt").read_text().rstrip()
+assert [s.get("system_prompt.txt", "").strip() for s in SAVED[:3]] == [first_ask] * 3 and SAVED[3]["prompt.txt"].strip() == template
+assert rows[0]["response_text"].startswith("Maybe") and rows[1]["response_text"].startswith("Include")
+
+T = REC["trouble"]
+stopped, resumed, event = T["stopped"][-1]["data"]["summary"]["job_counts"], T["resumed"][-1]["data"]["summary"]["job_counts"], T["events"]
+assert stopped == {"completed": 8, "failed_validation": 1, "failed_request": 1, "pending": 2} and resumed == {"completed": 12}
+bad_reply = json.loads(next(e["data"]["raw_response"] for e in event if e["job_id"] == "0006" and e["event"] == "response_received"))
+assert list(bad_reply) == ["reason"] and "generation_config" not in sent[2] and "system_instruction" not in sent[3]
+assert sent[3]["generation_config"] == {"thinking_level": "high"} and sent[3]["service_tier"] == "priority"
+
+
+def of(job, name, attempt="attempt_001"):
+    return [e["data"] for e in event if e["job_id"] == job and e["event"] == name and e["attempt_id"] == attempt]
+
+
+busy, bad, gone = of("0004", "dispatched")[1]["retry"], of("0006", "finished")[0]["report"], of("0009", "finished")[0]["report"]
+again = next(e["data"] for e in T["preview"] if "plan_id" in e.get("data", {}))
+assert busy["status_code"] == 429 and again["target_job_ids"] == ["0006", "0009", "0011", "0012"] and again["possibly_billed_count"] == 2
+assert busy["delay_seconds"] == 1
+
+M = T["manifest"]
+approvals = [M["approval"], next(e["data"]["approval"] for e in event if e["event"] == "approval_recorded")]
+assert [a["command"] for a in approvals] == ["run.start", "run.resume"] and "frozen/paper-screener/recipe.yaml" in T["files"]
+
+ASK = " ".join(esc(first_ask).split())
+PLACES = " ".join(re.sub(r"{([a-z]+)}", r"<b>{\1}</b>", esc(template)).split())
+SENDS = {"model": "model", "schema_file": "schema", "thinking_level": "thinking", "service_tier": "setting"}
+FOLDER_TOP = '<div class="folder">'
+PANEL = '"{}" tabindex="0" role="region" aria-label="{}"'
+FIRST_STATUS = {4: "again", 6: "bad", 9: "gone", 11: "left", 12: "left"}
+
+
 def command(args):
     out = ['<span class="cmd">genmaster</span>']
     for i, word in enumerate(args.split()):
@@ -62,11 +486,6 @@ def you(act, text):
     return item(act, "you", f'<p><span class="q">&gt;</span> <span class="said">{esc(text)}</span></p>')
 
 
-def tool(act, call, output, busy=900, count=0):
-    more = f' data-count="{count}"' if count else ""
-    return item(act, "tool", f'<div class="call"><i class="dot"></i>{call}</div><p class="wait" aria-hidden="true"><i class="spin"></i> <span>Running</span></p><p class="got">{output}</p>', f' data-busy="{busy}"{more}')
-
-
 def says(act, title, inner):
     return item(act, "agent-says", f'<i class="dot"></i><p class="topic">{title}</p>{inner}')
 
@@ -78,61 +497,6 @@ def bash(step, short):
 
 def field(name, value):
     return f'"{name}": <span class="str">{escape(json.dumps(value, ensure_ascii=False), quote=False)}</span>'
-
-
-def last(step):
-    return REC[step][-1]["data"]
-
-
-counts = last("apply")["job_counts"]
-assert counts == {"completed": 4, "pending": 8}
-papers = {row[0]: dict(title=row[1], abstract=row[2], first=(row[3], row[4]), second=(row[5], row[6])) for row in REC["compare"][1:]}
-assert len(papers) == 12
-tally = {d: sum(p["second"][0] == d for p in papers.values()) for d in ("include", "exclude", "maybe")}
-assert last("apply_rest")["job_counts"] == {"completed": 12} and last("export")["export_path"].endswith(".xlsx")
-criteria = (ROOT / "demo/prompts/screen-v2.txt").read_text().rstrip().split("\n")
-pilot = "".join(f"<tr><td>{esc(p['title'])}</td><td>{p['second'][0]}</td><td>{esc(p['second'][1])}</td></tr>" for p in list(papers.values())[:4])
-prompt_file = "".join(f'<p class="prompt-text">{esc(line)}</p>' for line in criteria[:2])
-KEY_COMMAND = command("project configure caffeine-review --section api-key").replace("</span> <span", "</span> --workspace ./genmaster <span", 1)
-chat = "".join([
-    you(0, "/genmaster Which papers in abstracts.csv belong in our caffeine review? Adult studies with a control group only."),
-    tool(0, "<b>Skill</b>(genmaster)", "Loaded", 600),
-    says(0, "Choose what to read", "<p>I see abstracts.csv, with 12 papers. May I read the first five? Anything I open here goes to my model provider.</p>"),
-    you(1, "Yes, read those"),
-    tool(1, '<b>Read</b>(<span class="name">abstracts.csv</span>)', "Read 5 papers", 600),
-    tool(1, '<b>Write</b>(<span class="name">prompt.txt</span>, <span class="name">schema.json</span>)', "Wrote 2 files", 600),
-    says(1, "Agree the recipe", "<p>I’ll send each title and abstract to the model, with this prompt:</p>"
-         f'<div class="file"><b>prompt.txt</b>{prompt_file}<p class="more">… +{len(criteria) - 2} lines</p></div>'
-         "<p>I’d ask for structured output, so each paper comes back with a decision and a reason.</p><p>Does that fit? And which provider and model would you like to use?</p>"),
-    you(1, "That fits. Gemini, with gemini-helium"),
-    tool(1, bash("project", "project create caffeine-review"), "{… " + field("project_name", "caffeine-review") + " …}", 600),
-    says(1, "Add your key", "<p>Please run this in your own terminal. It asks for your API key there, so the key never appears in this chat.</p>"
-         f'<div class="file">{KEY_COMMAND}</div>'),
-    you(1, "Key entered"),
-    tool(1, bash("recipe", "recipe create caffeine-review paper-screener"), "{… " + field("recipe_name", last("recipe")["recipe_name"]) + " …}", 600),
-    tool(2, bash("preview", "run start caffeine-review --limit 4 --dry-run"), "{… " + field("plan_id", REC["plan_id"]) + " …}", 800),
-    says(2, "Send 4 papers", f"<dl><dt>Papers</dt><dd>1 to 4, of 12</dd><dt>Columns sent</dt><dd>title, abstract</dd><dt>To</dt><dd>{MODEL} at Gemini</dd>"
-         "<dt>Cost</dt><dd>your provider’s price; GenMaster does not estimate it</dd></dl><p>Shall I send these four, so you can see how the responses look?</p>"),
-    you(3, "Yes, send them"),
-    tool(3, bash("apply", COMMANDS["apply"]), '{… "job_counts": {' + field("completed", 4) + ", " + field("pending", 8) + "} …}", 2200, 4),
-    says(3, "Check the responses", f'<p>Four responses, and all of them fit the schema.</p><table><thead><tr><th>Paper</th><th>decision</th><th>reason</th></tr></thead><tbody>{pilot}</tbody></table>'
-         "<p>Do these look right to you, or would you change something first?</p>"),
-    you(4, "They look right. Run the rest"),
-    tool(4, bash("rest", "run resume caffeine-review --scope pending --dry-run"), "{… " + field("plan_id", COMMANDS["apply_rest"].split()[3]) + " …}", 700),
-    says(4, "Send the other 8 papers", "<p>Same recipe, papers 5 to 12. The first four won’t be sent again. Shall I go ahead?</p>"),
-    you(4, "Go ahead"),
-    tool(4, bash("apply_rest", COMMANDS["apply_rest"]), '{… "job_counts": {' + field("completed", 12) + "} …}", 2600, 8),
-    tool(4, bash("export", "run export caffeine-review"), "{… " + field("export_path", "….xlsx") + " …}", 600),
-    says(4, "Results are ready", f"<p>All 12 papers have a response: {tally['include']} include, {tally['exclude']} exclude, {tally['maybe']} maybe. The Excel file has them beside your original data.</p>"),
-])
-
-# ---- the terminal: one recorded session, in the same five steps as the chat
-def tidy(name):
-    text = re.sub(r"^.*\x08", "", REC[name], flags=re.M)
-    return re.sub(r" · http://127\S+", "", text)
-
-
-SETUP, SIMPLE = tidy("setup"), tidy("setup_simple")
 
 
 def ask(prompt, answer, check=None, session=None):
@@ -165,64 +529,6 @@ def jobs(name, question, n):
             f'<span class="ln"><span class="ok done">✓ {n} succeeded</span>    ✗ 0 failed</span>')
 
 
-BAR = "━" * 24
-assert "✓ Setup complete" in SETUP and "? GEMINI_API_KEY ********" in SETUP and re.search(r"Model +gemini-helium", SETUP)
-look = "".join(f"<tr><td>{r['id']}</td><td>{esc(r['title'])}</td><td>{r['decision']}</td><td>{esc(r['reason'])}</td></tr>" for r in REC["look_rows"])
-SESSION = [
-    [note("Point GenMaster at your spreadsheet"), typed("setup"), ask("Project name", "caffeine-review"), ask("Source CSV", "abstracts.csv")],
-    [note("Set up a recipe, and add your key"), ask("Recipe name", "paper-screener"), ask("Prompt file", "prompt.txt"), ask("Choose the columns to send", "title, abstract", "['title"),
-     ask("Structured output?", "Yes"), ask("Schema file", "schema.json"), '<span class="ln ask"><span class="ok">?</span> Model <span class="ans">gemini-helium</span></span>',
-     ask("Store an API key for this project now?", "Yes"), ask("GEMINI_API_KEY", "********"), '<span class="ln ok">✓ Setup complete</span>'],
-    [note("Try four papers. It shows what it will send, then asks"), typed("run start caffeine-review --limit 4"), printed("pilot", "Sending", "To", "Key", "Sends"), jobs("pilot", "Run 4 jobs? [y/N]", 4)],
-    [note("Save those four responses, and read them beside your data"), typed("run export caffeine-review screening --allow-partial --format csv"), printed("look", "Rows"),
-     f'<span class="ln sheeted"><table><thead><tr><th>id</th><th>title</th><th>decision</th><th>reason</th></tr></thead><tbody>{look}</tbody></table></span>'],
-    [note("Send the rest. The first four aren’t sent again"), typed("run resume caffeine-review screening --scope pending"), printed("finish", "Sending", "Possibly billed"), jobs("finish", "Resume 8 jobs? 0 jobs may already have cost money. [y/N]", 8),
-     note("Save everything as an Excel file"), typed("run export caffeine-review screening"), printed("save", "Rows", "State")],
-]
-cli = "".join(f'<div class="part" data-a="{i}">{"".join(part)}</div>' for i, part in enumerate(SESSION))
-
-def arrow(d):
-    return f'<svg viewBox="0 0 90 60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="{d}"/></svg>'
-
-
-PDF = "08-shift-workers.pdf"
-sent = [next(s for s in step["sent"] if s["paper"] == "8")["payload"] for step in REC["steps"]]
-rows = [next(r for r in step["rows"] if r["id"] == "8") for step in REC["steps"]]
-assert [not isinstance(s["input"], str) for s in sent[:4]] == [False, True, True, True] and ["response_format" in s for s in sent[:4]] == [False, False, True, True]
-assert rows[2]["decision"] == rows[3]["decision"] == "include"
-first_ask = sent[0]["system_instruction"].strip()
-assert all(s["system_instruction"].strip() == first_ask for s in [*sent[:3], sent[4]])  # every step but the fourth shares one prompt
-template = (HERE / "data/template.txt").read_text().rstrip()
-
-
-def chips(*names):
-    return " ".join(f'<span class="chip" data-from="{n}">{n}</span>' for n in names)
-
-
-bad_reply = json.loads(next(e["data"]["raw_response"] for e in REC["trouble"]["events"] if e["job_id"] == "0006" and e["event"] == "response_received"))
-assert list(bad_reply) == ["reason"] and "generation_config" not in sent[2] and "system_instruction" not in sent[3]
-assert sent[3]["generation_config"] == {"thinking_level": "high"} and sent[3]["service_tier"] == "priority"
-STEPS = [  # the tab, and what it adds to the recipe, with that part marked
-    ("Ask a question", "A recipe can be as simple as <mark>a prompt and the columns to send</mark>. GenMaster sends your prompt with each paper’s title and abstract, one paper at a time. The model responds in plain text, and its responses become a new column when you export."),
-    ("Attach files", "When the abstract isn’t enough, add <mark>a column of file paths</mark>, and the model reads the files too. Name that column in the recipe, and each file is sent with its row. PDFs, images and recordings all work if your model can read them, and rows without a file are fine."),
-    ("Get structured output", "Plain text is easy to read but hard to sort or count. Add <mark>a schema</mark> that names the fields you want, such as a decision and a reason, and each becomes its own column when you export. A response that doesn’t fit is marked as failed, and you can send that paper again."),
-    ("Take more control", "By default, GenMaster lays out each request for you. You can also <mark>write the whole prompt yourself</mark> and choose where the title and abstract go, or <mark>pass further settings to your provider</mark>, such as a higher thinking level or priority service."),
-    ("Mix recipes in one run", "Some rows need more than others. Save <mark>a second recipe</mark>, then add a column that says which one each row uses. Here, paper 8 uses one that reads the full paper, and blank rows use your default. It’s still one run and one export."),
-]
-LEFT = arrow("M84 34C60 22 34 22 8 32M23 17L7 32l19 11")
-UP = arrow("M8 52C36 52 62 40 72 10M58 22L73 8l9 18")
-DOWN = arrow("M14 8C40 6 62 18 66 50M52 38l14 14 12-16")
-
-
-# ---- a recipe as the files GenMaster saves: the prompt, recipe.yaml with a few notes on it, and the schema
-SAVED = json.loads((HERE / "data/recipes.json").read_text())
-assert [s.get("system_prompt.txt", "").strip() for s in SAVED[:3]] == [first_ask] * 3 and SAVED[3]["prompt.txt"].strip() == template
-ASK, PLACES = " ".join(esc(first_ask).split()), " ".join(re.sub(r"{([a-z]+)}", r"<b>{\1}</b>", esc(template)).split())
-FIRST_NOTES = {"selected_fields": "columns to send", "system_prompt_file": "your prompt, above", "model": "or any other model", "concurrency": "how to run it"}
-NOTES = [{"selected_fields": "columns to send"}, {"attachment_path_fields": "a column of files"}, {"schema": "asks for your schema"}, {"prompt_file": "your own layout", "extra_body": "extra settings"}]
-SENDS = {"model": "model", "schema_file": "schema", "thinking_level": "thinking", "service_tier": "setting"}  # lines whose values travel into the request
-
-
 def settings(i):
     """recipe.yaml at step i, without the settings that are empty or off."""
     kept = [ln for ln in SAVED[i]["recipe.yaml"].splitlines() if "created_at" not in ln and not ln.endswith(("[]", "{}", "false"))]
@@ -231,7 +537,7 @@ def settings(i):
     return [ln for ln in kept if i >= 2 or "schema" not in ln]
 
 
-def yaml(i, notes, straight=False):
+def yaml_block(i, notes, straight=False):
     now, before, out, part = settings(i), settings(i - 1) if i else [], "", ""
     widest = max(len(ln) for ln in now if ln.strip().split(":")[0] in notes)
     for ln in now:
@@ -241,136 +547,35 @@ def yaml(i, notes, straight=False):
         text = f'<span class="k">{name}</span>:' + (f' <span class="v">{value.strip()}</span>' if value else "") if colon else f'- <span class="v">{name[2:]}</span>'
         text = f'<span class="{"new-text" if i and ln not in before else "same"}"{sends}>{text}</span>'
         far = (" far" if len(ln) > 17 else "") + (" own" if name == "system_prompt_file" else "")
-        note = f'<span class="at{far}" style="--w:{widest if straight else len(ln)};--n:{len(ln)}"><span class="hand cue">{notes[name]}{LEFT}</span></span>' if name in notes else ""
-        out += f'<span class="l" data-part="{part}" style="--i:{len(ln) - len(ln.lstrip())}">{text}{note}</span>'
+        note_html = f'<span class="at{far}" style="--w:{widest if straight else len(ln)};--n:{len(ln)}"><span class="hand cue">{notes[name]}{LEFT}</span></span>' if name in notes else ""
+        out += f'<span class="l" data-part="{part}" style="--i:{len(ln) - len(ln.lstrip())}">{text}{note_html}</span>'
     return f'<code class="yaml">{out}</code>'
 
 
-def folder(i, notes=None, straight=False):
+def folder(i, notes, straight=False):
     """The recipe's folder at step i, with the prompt first."""
     name, text = ("prompt.txt", f'<span class="new-text">{PLACES}</span>') if i == 3 else ("system_prompt.txt", ASK)
     shape = "schema.json" if i != 2 else '<span class="new-text">schema.json</span>'
     schema = f'<div class="top sub"><b>{shape}</b><span>decision, reason</span></div>' if i >= 2 else ""
     return (f'<div class="folder"><div class="top" data-part="prompt"><b>{name}</b><span>recipes/paper-screener/</span></div><p class="prompt-text" data-part="prompt" data-from="prompt">{text}</p>'
-            f'<div class="top sub" data-part="name"><b>recipe.yaml</b></div>{yaml(i, notes or NOTES[i], straight)}{schema}</div>')
+            f'<div class="top sub" data-part="name"><b>recipe.yaml</b></div>{yaml_block(i, notes, straight)}{schema}</div>')
 
 
-def mixed():
-    """The project's own setting, and the two recipes it chooses between."""
-    kept = [ln for ln in REC["steps"][4]["project"]["project.yaml"].splitlines() if ln in ("project:", "  name: caffeine-review", "  default_recipe: paper-screener", "  recipe_field: recipe")]
-    assert len(kept) == 4
-    notes, out = {"default_recipe": "if blank", "recipe_field": "your column"}, ""
-    for ln in kept:
-        name, _, value = ln.strip().partition(":")
-        text = f'<span class="k">{name}</span>:' + (f' <span class="v">{value.strip()}</span>' if value else "")
-        text = f'<span class="new-text">{text}</span>' if name in notes else text
-        note = f'<span class="at{" far" if len(ln) > 17 else ""}" style="--w:{len(ln)};--n:{len(ln)}"><span class="hand cue">{notes[name]}{LEFT}</span></span>' if name in notes else ""
-        out += f'<span class="l" style="--i:{len(ln) - len(ln.lstrip())}">{text}{note}</span>'
-    return (f'<div class="folder"><div class="top"><b>project.yaml</b><span>caffeine-review/</span></div><code class="yaml">{out}</code>'
-            '<div class="top sub"><b>recipes/paper-screener/</b></div><p>Sends the title and abstract.</p>'
-            '<div class="top sub"><b><span class="new-text">recipes/full-paper-screener/</span></b></div><p>Also attaches the paper, with a higher thinking level.</p></div>')
-
-
-def folder_brief(name, prompt):
-    return (f'<div class="folder"><div class="top"><b>{name}</b><span>recipe</span></div><p class="prompt-text">{prompt}</p>'
-            '<div class="top sub"><b>recipe.yaml</b><span>the same settings</span></div></div>')
-
-
-# ---- two ways to make the same recipe: agree it with an agent, or answer GenMaster's questions
-assert last("recipe")["recipe_name"] == "paper-screener"
-gives = lambda part, text: f'<span data-put="{part}">{text}</span>'  # noqa: E731
-agree = (f'<p class="you bit"><span class="q">&gt;</span> <span class="said">/genmaster Set up a recipe to screen these papers</span></p>'
-         f'<div class="reply bit"><i class="dot"></i><p class="topic">Agree the recipe</p><p>For each paper, I’ll send the {gives("data", "title and abstract")} to {gives("model", MODEL)} at Gemini, with this prompt:</p></div>'
-         f'<div class="reply bit"><div class="file"><b>prompt.txt</b><p class="prompt-text" data-put="prompt">{ASK}</p></div></div>'
-         f'<div class="reply bit"><p>I recommend {gives("run", "5 at a time, with up to 3 retries")}. Does that fit?</p></div>'
-         f'<p class="you bit"><span class="q">&gt;</span> <span class="said">Yes, save it</span></p>'
-         f'<div class="tool bit"><div class="call"><i class="dot"></i><b>Bash</b>({command("recipe create caffeine-review paper-screener")})</div><p class="got">{{… "recipe_name": {gives("name", chr(34) + "paper-screener" + chr(34))} …}}</p></div>')
-
-
-def question(prompt, answer, part="", check=None):
-    line_ = ask(prompt, answer, check, SIMPLE).replace('class="ln ask"', 'class="ln ask bit"')
-    return line_.replace('<span class="ans">', f'<span class="ans" data-put="{part}">') if part else line_
-
-
-answer_it = (typed("setup").replace("ln typed", "ln bit") + question("Recipe name", "paper-screener", "name", "default") + question("Prompt file", "prompt.txt", "prompt")
-             + question("Choose the columns to send", "title, abstract", "data", "['title") + question("Structured output?", "No")
-             + f'<span class="ln ask bit"><span class="ok">?</span> Model <span class="ans" data-put="model">{MODEL}</span></span>'
-             + question("Concurrency", "5") + question("Retry count", "3", "run") + question("Save this recipe?", "Yes"))
-assert re.search(r"Model +gemini-helium", SIMPLE) and "✓ Setup complete" in SIMPLE
-FOLDER_TOP = '<div class="folder">'
-BLANK = ('<div class="blank" aria-hidden="true"><div class="top"><b>recipes/</b><span>caffeine-review/</span></div><p><svg viewBox="0 0 48 40" width="60" height="50" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 35V5h15l5 6h22v24z"/></svg>No recipes yet</p></div>')
-make = ('<div id="s-make"><div class="made"><h3>Two ways to make one</h3><div class="dark win"><div class="bar"><div class="ways-in" role="tablist" aria-label="Two ways to make a recipe">'
-        f'<button type="button" role="tab" id="m-agent" aria-controls="mk-agent" aria-selected="true">{GLYPHS["CHATS"]}With your agent</button>'
-        f'<button type="button" role="tab" id="m-cli" aria-controls="mk-cli" aria-selected="false" tabindex="-1">{GLYPHS["TERMINAL"]}In the terminal</button></div>'
-        f'{PLAY}</div><div class="way-in show" id="mk-agent" role="tabpanel" aria-labelledby="m-agent">{agree}</div>'
-        f'<div class="way-in" id="mk-cli" role="tabpanel" aria-labelledby="m-cli">{answer_it}</div></div></div>'
-        f'<div class="saved"><h3>Each recipe is stored locally in your project</h3>{folder(0, FIRST_NOTES, True).replace(FOLDER_TOP, FOLDER_TOP + BLANK, 1)}</div></div>')
-
-
-# The request, as JSON. Parts are left out, but what is shown is where GenMaster put it.
-def line(indent, html):
-    html = re.sub(r'(</span>)([\]},"]+)$', r'\1<span class="p">\2</span>', html)  # punctuation arrives with the value before it
-    return f'<span class="l" style="--i:{indent}">{html or "&nbsp;"}</span>'
+def line(indent, html_text):
+    html_text = re.sub(r'(</span>)([\]},"]+)$', r'\1<span class="p">\2</span>', html_text)
+    return f'<span class="l" style="--i:{indent}">{html_text or "&nbsp;"}</span>'
 
 
 def key(name):
     return f'<span class="k">"{name}"</span>: '
 
 
-def lands(name, html, cls="v", more=""):
-    return f'<span class="{cls}" data-to="{name}"{more}>{html}</span>'
+def lands(name, html_text, cls="v", more=""):
+    return f'<span class="{cls}" data-to="{name}"{more}>{html_text}</span>'
 
 
-def entry(lines, note="", fresh=False, last=False):
-    return f'<div class="entry-of{" fresh" if fresh else ""}{" last" if last else ""}"><code>{"".join(lines)}</code>{f"<p class=\"hand cue\">{note}{LEFT}</p>" if note and fresh else ""}</div>'
-
-
-def request(i):
-    payload, own = sent[i], papers["8"]
-    text = payload["input"] if i == 0 else payload["input"][0]["content"][0]["text"]
-    title, abstract = (lands(f, esc(own[f]), "fill", f' data-place="{{{f}}}"' if i == 3 else "") for f in ("title", "abstract"))
-    assert text.strip() == (template.format(**own) if i == 3 else f"<TITLE>\n{own['title']}\n</TITLE>\n\n<ABSTRACT>\n{own['abstract']}\n</ABSTRACT>")
-    assert payload["model"] == MODEL
-    out = [entry([line(0, "{"), line(2, key("model") + lands("model", f'"{MODEL}"') + ",")], fresh=i == 0)]
-    if i != 3:
-        out.append(entry([line(2, key("system_instruction") + lands("prompt", f'"{esc(first_ask)}"', "v prompt-text") + ",")], "your prompt, the same every time", i == 0))
-    start, end = (key("input") + '"', '"') if i == 0 else ('{"type": "text", ' + key("text") + '"', '"},')
-    deep = 2 if i == 0 else 4
-    if i != 3:
-        body = [line(deep, start + "&lt;TITLE&gt;"), line(deep + 2, title), line(deep + 2, "&lt;/TITLE&gt;"), line(deep + 2, "&lt;ABSTRACT&gt;"), line(deep + 2, abstract), line(deep + 2, "&lt;/ABSTRACT&gt;" + end)]
-    else:
-        filled = {"title": title, "abstract": abstract}
-        body = []
-        for n, words in enumerate(template.split("\n")):
-            bits = re.split(r"{([a-z]+)}", words)
-            html = "".join(filled[b] if odd else lands("prompt", esc(b), "v prompt-text") if b else "" for b, odd in zip(bits, [False, True] * 3, strict=False))
-            body.append(line(deep if n == 0 else deep + 2, (start if n == 0 else "") + html + (end if n == template.count("\n") else "")))
-    if i:
-        file_part = payload["input"][0]["content"][1]
-        assert file_part["type"] == "document" and file_part["mime_type"] == "application/pdf" and file_part["uri"].endswith("/files/one")
-        body.insert(0, line(2, key("input") + "["))
-    out.append(entry(body, "paper 8, from the two columns" if i == 0 else "your prompt, with paper&nbsp;8 filled in", i in (0, 3)))
-    if i:
-        out.append(entry([line(4, '{"type": "document", "mime_type": "application/pdf",'), line(6, key("uri") + lands("paper", '"…/files/one"', "fill") + ("}]," if i > 1 else "}]"))], "the full paper, uploaded for you" if i == 1 else "sent because this row says full-paper-screener", i in (1, 4)))
-    if i >= 2:
-        props = payload["response_format"][0]["schema"]["properties"]
-        assert props == {"decision": {"type": "string", "enum": ["include", "exclude", "maybe"]}, "reason": {"type": "string"}}
-        out.append(entry([line(2, key("response_format") + '[{"schema": {"properties": {'), line(4, key("decision") + lands("schema", '{"type": "string", "enum": ["include", "exclude", "maybe"]}') + ","),
-                          line(4, key("reason") + lands("schema", '{"type": "string"}')), line(2, "}}}]" + ("," if i >= 3 else ""))], "your schema: the only responses allowed", i == 2))
-    if i == 3:
-        assert payload["generation_config"] == {"thinking_level": "high"} and payload["service_tier"] == "priority"
-        out.append(entry([line(2, key("generation_config") + '{"thinking_level": ' + lands("thinking", '"high"') + "},"), line(2, key("service_tier") + lands("setting", '"priority"'))], "passed on just as you wrote them", True))
-    if i == 4:
-        assert payload["generation_config"] == {"thinking_level": "high"} and "service_tier" not in payload
-        out.append(entry([line(2, key("generation_config") + '{"thinking_level": ' + lands("thinking", '"high"') + "}")], fresh=True))
-    return "".join(out) + entry([line(0, "}")], last=i == 0)
-
-
-def came_back(i):
-    """What the model sent back for paper 8, and the command that puts every response in a file."""
-    came = next(s for s in REC["steps"][i]["sent"] if s["paper"] == "8")["answer"]
-    return (f'<div class="answer"><code>{esc(came)}</code><p class="hand cue">what the model sent back{LEFT}</p></div>'
-            f'<div class="export"><code><span class="q">$</span> {command("run export caffeine-review screening")}</code><p class="hand cue">puts every response in a file{LEFT}</p></div>')
+def entry(lines, note_text="", fresh=False, last_entry=False):
+    return f'<div class="entry-of{" fresh" if fresh else ""}{" last" if last_entry else ""}"><code>{"".join(lines)}</code>{f"<p class=\"hand cue\">{note_text}{LEFT}</p>" if note_text and fresh else ""}</div>'
 
 
 def sheet(i):
@@ -385,128 +590,6 @@ def sheet(i):
         cells = "".join(f'<td class="c-{f}"' + (f' data-from="{f}"' if follow else "") + f'>{(PDF if r[f] else "") if f == "paper" else pick(f, esc(r[f]))}</td>' for f in own)
         body += f'<tr{" class=follow" if follow else ""}><td>{r["id"]}</td>{cells}' + "".join(f'<td class="added{"" if n else " first"}"><span>{esc(r[f])}</span></td>' for n, f in enumerate(fields)) + "</tr>"
     return f'<div class="lift"><div class="printed small"><table class="g{len(fields)}{" mix" if i == 4 else ""}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div></div>'
-
-
-BACK = ["the response, added when you export", "with the full paper, it can tell", "one column for each field", "the same columns, from your own prompt", "one export, two recipes"]
-assert rows[0]["response_text"].startswith("Maybe") and rows[1]["response_text"].startswith("Include")
-PANEL = '"{}" tabindex="0" role="region" aria-label="{}"'  # it can scroll, so the keyboard has to reach it
-walk = ('<div id="s-build" data-at="0"><div class="picking"><div class="picks">' + "".join(f'<button type="button" data-pick="{i}">{name}</button>' for i, (name, _) in enumerate(STEPS)) + "</div>"
-        + '<div class="abouts">' + "".join(f'<p class="state about" data-state="{i}">{adds}</p>' for i, (_, adds) in enumerate(STEPS)) + "</div></div>"
-        '<div class="sheets"><h3>Your spreadsheet</h3>'
-        + "".join(f'<div class="state" data-state="{i}"><p class="hand cue">{BACK[i]}{DOWN}</p>{sheet(i)}</div>' for i in range(5)) + "</div>"
-        '<div class="files">' + "".join(f'<div class="state" data-state="{i}">{(folder(i) if i < 4 else mixed()).replace(chr(34) + "folder" + chr(34), PANEL.format("folder", "Recipe files"), 1)}</div>' for i in range(5)) + "</div>"
-        f'<div class="dark win" data-view="request"><div class="bar"><div class="ways-in" role="tablist" aria-label="Paper 8"><button type="button" role="tab" data-view-of="request" aria-selected="true">{GLYPHS["JSON"]}Request for paper 8</button>'
-        f'<button type="button" role="tab" data-view-of="answer" aria-selected="false">Response</button></div><span class="status" aria-hidden="true"></span><span class="to">POST to the Gemini API</span>{PLAY}</div>'
-        + "".join(f'<div class={PANEL.format("state request", "Request for paper 8")} data-state="{i}">{request(i)}</div><div class="state came" data-state="{i}">{came_back(i)}</div>' for i in range(5)) + '<p class="between" aria-hidden="true"><i></i><i></i><i></i>Waiting for the model</p></div></div>')
-
-# ---- one recorded run that met four problems, then was resumed
-T = REC["trouble"]
-stopped, resumed, event = T["stopped"][-1]["data"]["summary"]["job_counts"], T["resumed"][-1]["data"]["summary"]["job_counts"], T["events"]
-assert stopped == {"completed": 8, "failed_validation": 1, "failed_request": 1, "pending": 2} and resumed == {"completed": 12}
-
-
-def of(job, name, attempt="attempt_001"):
-    return [e["data"] for e in event if e["job_id"] == job and e["event"] == name and e["attempt_id"] == attempt]
-
-
-busy, bad, gone = of("0004", "dispatched")[1]["retry"], of("0006", "finished")[0]["report"], of("0009", "finished")[0]["report"]
-again = next(e["data"] for e in T["preview"] if "plan_id" in e.get("data", {}))
-assert busy["status_code"] == 429 and again["target_job_ids"] == ["0006", "0009", "0011", "0012"] and again["possibly_billed_count"] == 2
-FIRST = {4: "again", 6: "bad", 9: "gone", 11: "left", 12: "left"}
-SAY = {"done": "received", "again": "sent again", "bad": "field missing", "gone": "no response", "left": "not sent", "kept": "kept"}
-cells = lambda kinds: "".join(f'<li class="{k}"><button type="button" data-paper="{n}"><b>{n}</b><span>{SAY[k]}</span></button></li>' for n, k in kinds)  # noqa: E731
-NOTES = [(4, 6, "the provider was busy, so it waited and tried again"), (6, 9, "“decision” is missing, so it’s kept but not used"), (9, 11, "no response, so it asks before resending"), (11, 13, "you stopped the run here")]
-track = ('<div class="track" id="s-track"><div class="notes">' + "".join(f'<p class="hand cue" data-at="{a}" style="grid-column:{a}/{b}">{text}</p>' for a, b, text in NOTES)
-         + "</div><h3>First pass</h3><ol>" + cells((n, FIRST.get(n, "done")) for n in range(1, 13)) + "</ol><h3>Resumed</h3><ol>"
-         + cells((n, "done" if f"{n:04d}" in again["target_job_ids"] else "kept") for n in range(1, 13)) + f'</ol>{PLAY}<p class="hand n-only cue">'
-         'only the unfinished four were sent' + arrow("M12 50C30 52 60 44 76 14M60 22L77 12l4 20") + '</p></div>')
-assert busy["delay_seconds"] == 1
-
-# ---- the records kept for that run: what GenMaster wrote down about each paper, and about the run itself
-M = T["manifest"]
-approvals = [M["approval"], next(e["data"]["approval"] for e in event if e["event"] == "approval_recorded")]
-assert [a["command"] for a in approvals] == ["run.start", "run.resume"] and "frozen/paper-screener/recipe.yaml" in T["files"]
-clock = lambda stamp: stamp[11:19]  # noqa: E731
-
-
-def history(n):
-    """One paper's record: every request, response and check, in order."""
-    out, job, attempts = [], f"{n:04d}", []
-    for e in (e for e in event if e["job_id"] == job):
-        data, when = e["data"], clock(e["recorded_at"])
-        if e["attempt_id"] not in attempts:
-            attempts.append(e["attempt_id"])
-            out.append(f"<li class=try>{'First try' if len(attempts) == 1 else 'Second try, after you resumed'}</li>")
-        if e["event"] == "dispatched":
-            again_after = data.get("retry")
-            if again_after:
-                out.append(("bad", when, f"Provider was busy <code>{again_after['status_code']}</code>, so it waited {again_after['delay_seconds']:g} second"))
-            out.append(("", when, "Sent again" if again_after else "Sent"))
-        elif e["event"] == "response_received":
-            usage = data["provider_report"]["usage"]
-            out.append(("", when, f"<code>{esc(data['raw_response'])}</code> <small>{usage['input_tokens']} tokens in, {usage['output_tokens']} out</small>"))
-        elif e["event"] == "finished":
-            report = data["report"]
-            if report["ok"]:
-                out.append(("ok", when, "Fits your schema, so it’s in your results"))
-            elif report["stage"] == "validation":
-                assert "'decision' is a required property" in report["error"]
-                out.append(("bad", when, "“decision” is missing, so it’s marked as failed"))
-            else:
-                assert report["operational_error"]["dispatch_certainty"] == "unknown"
-                out.append(("bad", when, "Connection dropped. You may have been charged, so it waits for your decision"))
-    return "".join(x if isinstance(x, str) else f'<li class="{x[0]}"><time>{x[1]}</time><span>{x[2]}</span></li>' for x in out)
-
-
-paper_records = "".join(f'<div class="paper-record{" on" if n == 6 else ""}" data-record="{n}"><div class="bar"><b>{GLYPHS["LOG"]}Paper {n}</b><span>{esc(papers[str(n)]["title"])}</span></div><ol>{history(n)}</ol></div>' for n in range(1, 13))
-print_of = lambda value: f'<code class="print">{value[:8]} {value[8:16]}…</code>'  # noqa: E731
-run_record = (f'<div class="dark win run-record"><div class="bar"><b>{GLYPHS["JSON"]}The whole run</b><span>run.json</span></div><dl>'
-              f'<div><dt>Recipe</dt><dd>{M["recipe_name"]}, in its own copy: <code>frozen/{M["recipe_name"]}/</code></dd></div>'
-              '<div><dt>Every event</dt><dd><code>events.jsonl</code>, with each request, response and error</dd></div>'
-              f'<div><dt>Your data</dt><dd>{M["total_source_rows"]} papers {print_of(M["source_file_hash"])}</dd></div>'
-              f'<div><dt>You approved</dt><dd>the first pass at {clock(approvals[0]["approved_at"])} {print_of(approvals[0]["intent_fingerprint"])}</dd></div>'
-              f'<div><dt></dt><dd>the resume at {clock(approvals[1]["approved_at"])} {print_of(approvals[1]["intent_fingerprint"])}</dd></div>'
-              '</dl>'
-              '<p class="hand" data-in>if anything changes, so does its fingerprint' + arrow("M78 50C60 52 30 44 14 14M10 30L13 12l17 8") + "</p></div>")
-record = f'<div class="dark win papers" id="s-papers" aria-live="polite">{paper_records}</div>{run_record}'
-
-# ---- what GenMaster handles: each icon draws what happens to the requests
-def icon(paths):
-    """Every icon fills the same square, 4 to 28 each way on a 32-unit grid, so they line up and weigh the same."""
-    return f'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">{paths}</svg>'
-
-
-assert re.search(r"Settings +5 at a time · up to 3 retries", REC["pilot"])  # GenMaster's defaults
-STAGES = [
-    ("Fills in the prompt", "with each paper’s title and abstract", '<path d="M5 4h22v24H5zM10 9.5h12M10 22.5h7"/><path d="M10 14h12v4H10z" fill="currentColor"/>'),
-    ("Sends requests in parallel", "up to the limit you set", '<path d="M4 7h23M4 16h23M4 25h23M25 4.5L27.5 7 25 9.5M25 13.5l2.5 2.5-2.5 2.5M25 22.5l2.5 2.5-2.5 2.5"/>'),
-    ("Backs off and retries", "waiting longer each time the provider is busy", '<path d="M26.25 12A11 11 0 1 0 26.25 20M27 5v7h-7M16 10.5V16l4 2.5"/>'),
-    ("Checks structured output", "against your schema, and sets bad ones aside", '<path d="M10 4H4v24h6M22 4h6v24h-6M10.5 16.5l4 4 7-8.5"/>'),
-    ("Records everything", "so a stopped run can carry on", '<path d="M4 9h19v19H4zM9 4h19v19M9 16h9M9 21h5"/>'),
-    ("Exports the results", "to a new file, beside your own columns", '<path d="M4 5h24v22H4zM4 12h24M12 5v22M20 5v22"/><path d="M20 12h8v15h-8z" fill="currentColor"/>'),
-]
-stages = "".join(f"<li>{icon(paths)}<b>{name}</b><span>{text}</span></li>" for name, text, paths in STAGES)
-
-HELPS = [
-    ("Helps prepare your spreadsheet", "Describe your data or show the raw files. Your agent tells you what is missing, and offers to help you fix it.", '<path d="M4 14h24v14H4zM4 21h24M16 14v14M16 4v5M12.5 6.5L16 10l3.5-3.5"/>'),
-    ("Drafts the recipe with you", "It works back from the result you need, and shows you the prompt and settings before saving them.", '<path d="M16 5H4v23h23V16"/><path d="M24 4l4 4-11.5 11.5L11.5 20.5l1-5z"/>'),
-    ("Tests before the full run", "You see a few responses beside your data, then decide.", '<path d="M4 4h5v5H4zM13.5 4h5v5h-5zM23 4h5v5h-5z" fill="currentColor"/><path d="M4 13.5h5v5H4zM13.5 13.5h5v5h-5zM23 13.5h5v5h-5zM4 23h5v5H4zM13.5 23h5v5h-5zM23 23h5v5h-5z"/>'),
-    ("Notices planted instructions", "If something it reads in your data is addressed to an AI, it tells you and carries on with your task.", '<circle cx="14" cy="14" r="10"/><path d="M21.5 21.5L28 28M10 12h8M10 16.5h5"/>'),
-    ("Explains failures", "It tells you what went wrong, and whether sending an item again could be charged twice.", '<path d="M4 4h24v18H17l-6 6v-6H4zM16 9v4.5M16 17.5v.01"/>'),
-    ("Writes down what you agreed", "Your decisions go in GENMASTER.md, so another session can carry on.", '<path d="M5 4h22v24H5zM10 4v24M14.5 16l3 3.5 5-7"/>'),
-]
-helps = "".join(f"<div>{icon(paths)}<dt>{name}</dt><dd>{text}</dd></div>" for name, text, paths in HELPS)
-
-first = (ROOT / "demo/prompts/screen-v1.txt").read_text().rstrip().split("\n")
-assert criteria[:2] == first
-prompts = folder_brief("paper-screener", " ".join(esc(x) for x in first)) + folder_brief("stricter-screener", " ".join(esc(x) for x in first) + " <mark>" + " ".join(esc(x) for x in criteria[2:]) + "</mark>").replace('"folder"', '"folder later"', 1)
-assert REC["compare"][0][3::2] == ["paper-screener:decision", "stricter-screener:decision"]
-
-changed = [k for k, p in papers.items() if p["first"][0] != p["second"][0]]
-assert len(changed) == 7 and "2" in changed
-compare = ('<div class="lift"><div class="printed"><div class="scroll"><table class="versus"><thead><tr><th>title</th><th>paper-screener</th><th><span class="second">stricter-screener</span></th><th><span class="second">reason</span></th></tr></thead><tbody>' + "".join(
-    f'<tr{" class=diff" if k in changed else ""} ><td>{esc(p["title"])}{"<span class=hand>abstract only, so still a maybe</span>" if k == "8" else ""}</td><td><span class="d {p["first"][0]}">{p["first"][0]}</span></td><td><span class="d {p["second"][0]}">{p["second"][0]}</span></td><td><span class="why">{esc(p["second"][1])}</span></td></tr>'
-    for k, p in papers.items()) + "</tbody></table></div></div></div>")
 
 
 def edge():
@@ -524,25 +607,414 @@ def b64(path):
     return base64.b64encode(path.read_bytes()).decode()
 
 
-FONTS = [
-    ("Archivo", "100 900", "font-stretch:62% 125%;", "archivo-latin.woff2"),
-    ("STIX Two Text", "400 700", "", "stix-two-text-latin.woff2"),
-    ("STIX Two Text", "400", "font-style:italic;", "stix-two-text-italic-latin.woff2"),
-    ("JetBrains Mono", "100 800", "", "jetbrains-mono-latin.woff2"),
-    ("Pen", "400", "", "nanum-pen-script-latin.woff2"),
-]
-fonts = "".join(
-    f"@font-face{{font-family:'{family}';font-weight:{weights};{extra}font-display:swap;src:url(fonts/{file}) format('woff2')}}\n"
-    for family, weights, extra, file in FONTS)
-page = (HERE / "page.html").read_text()
-for name, value in {
-    "WORDMARK": re.sub(r'\s(width|height)="[^"]*"', "", (HERE / "wordmark-dark.svg").read_text(), count=2).strip(),
-    **GLYPHS, "PLAY": PLAY, "UP": UP, "CHAT": chat, "CLI": cli, "MAKE": make, "STAGES": stages, "HELPS": helps, "WALK": walk, "COMPARE": compare, "PROMPTS": prompts, "TRACK": track, "RECORD": record,
-    "CSS": (HERE / "style.css").read_text().replace("{{EDGE}}", edge()).replace("{{CREASES}}", b64(HERE / "paper.webp")), "JS": (HERE / "page.js").read_text(), "FONTS": fonts,
-}.items():
-    page = page.replace("{{" + name + "}}", value)
-assert "{{" not in page, "a placeholder was not filled"
-shutil.copytree(HERE / "static", OUT, dirs_exist_ok=True)
-shutil.copytree(HERE / "fonts", OUT / "fonts", dirs_exist_ok=True)
-(OUT / "index.html").write_text(page)
-print(OUT / "index.html", len(page) // 1024, "KB")
+def build_page(
+    loc: dict,
+    *,
+    asset_prefix: str = "",
+    lang_switch_href: str = "zh/",
+    lang_switch_lang: str = "zh-Hans",
+    for_agents_href: str = "https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md",
+) -> str:
+    """Render the full landing page HTML for one locale dictionary."""
+    ctrl = loc["controls"]
+    play_html = (
+        f'<div class="controls"><button type="button" class="play" data-now="pause" aria-label="{escape(ctrl["pause"])}" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="currentColor">'
+        '<path class="i-pause" d="M5 3.5h3.5v13H5zM11.5 3.5H15v13h-3.5z"/><path class="i-play" d="M5.5 3l11 7-11 7z"/>'
+        f'</svg></button><button type="button" class="play replay" aria-label="{escape(ctrl["replay"])}" title="{escape(ctrl["replay"])}" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" d="M15.7 7.2A6.5 6.5 0 1 0 16.5 10M16.3 3v4.5h-4.5"/></svg></button></div>'
+    )
+
+    ch = loc["chat"]
+
+    def tool(act, call, output, busy=900, count=0):
+        more = f' data-count="{count}"' if count else ""
+        return item(act, "tool", f'<div class="call"><i class="dot"></i>{call}</div><p class="wait" aria-hidden="true"><i class="spin"></i> <span>{esc(ch["running"])}</span></p><p class="got">{output}</p>', f' data-busy="{busy}"{more}')
+
+    pilot = "".join(f"<tr><td>{esc(p['title'])}</td><td>{p['second'][0]}</td><td>{esc(p['second'][1])}</td></tr>" for p in list(papers.values())[:4])
+    prompt_file = "".join(f'<p class="prompt-text">{esc(ln)}</p>' for ln in criteria[:2])
+    key_command = command("project configure caffeine-review --section api-key").replace("</span> <span", "</span> --workspace ./genmaster <span", 1)
+    dl = ch["act2_dl"]
+    chat = "".join([
+        you(0, ch["act0_user"]),
+        tool(0, "<b>Skill</b>(genmaster)", esc(ch["act0_skill_got"]), 600),
+        says(0, esc(ch["act0_topic"]), f"<p>{esc(ch['act0_body'])}</p>"),
+        you(1, ch["act1_user_read"]),
+        tool(1, '<b>Read</b>(<span class="name">abstracts.csv</span>)', esc(ch["act1_read_got"]), 600),
+        tool(1, '<b>Write</b>(<span class="name">prompt.txt</span>, <span class="name">schema.json</span>)', esc(ch["act1_write_got"]), 600),
+        says(1, esc(ch["act1_topic_recipe"]), f"<p>{esc(ch['act1_recipe_intro'])}</p>"
+             f'<div class="file"><b>prompt.txt</b>{prompt_file}<p class="more">{esc(ch["more_lines"].format(n=len(criteria) - 2))}</p></div>'
+             f"<p>{esc(ch['act1_recipe_outro_1'])}</p><p>{esc(ch['act1_recipe_outro_2'])}</p>"),
+        you(1, ch["act1_user_model"]),
+        tool(1, bash("project", "project create caffeine-review"), "{… " + field("project_name", "caffeine-review") + " …}", 600),
+        says(1, esc(ch["act1_topic_key"]), f"<p>{esc(ch['act1_key_body'])}</p>"
+             f'<div class="file">{key_command}</div>'),
+        you(1, ch["act1_user_key_done"]),
+        tool(1, bash("recipe", "recipe create caffeine-review paper-screener"), "{… " + field("recipe_name", last("recipe")["recipe_name"]) + " …}", 600),
+        tool(2, bash("preview", "run start caffeine-review --limit 4 --dry-run"), "{… " + field("plan_id", REC["plan_id"]) + " …}", 800),
+        says(2, esc(ch["act2_topic"]), f"<dl><dt>{esc(dl['papers_dt'])}</dt><dd>{esc(dl['papers_dd'])}</dd><dt>{esc(dl['columns_dt'])}</dt><dd>{esc(dl['columns_dd'])}</dd><dt>{esc(dl['to_dt'])}</dt><dd>{esc(dl['to_dd'].format(model=MODEL))}</dd>"
+             f"<dt>{esc(dl['cost_dt'])}</dt><dd>{esc(dl['cost_dd'])}</dd></dl><p>{esc(ch['act2_ask'])}</p>"),
+        you(3, ch["act3_user"]),
+        tool(3, bash("apply", COMMANDS["apply"]), '{… "job_counts": {' + field("completed", 4) + ", " + field("pending", 8) + "} …}", 2200, 4),
+        says(3, esc(ch["act3_topic"]), f'<p>{esc(ch["act3_intro"])}</p><table><thead><tr><th>{esc(ch["act3_table_paper"])}</th><th>decision</th><th>reason</th></tr></thead><tbody>{pilot}</tbody></table>'
+             f"<p>{esc(ch['act3_ask'])}</p>"),
+        you(4, ch["act4_user_rest"]),
+        tool(4, bash("rest", "run resume caffeine-review --scope pending --dry-run"), "{… " + field("plan_id", COMMANDS["apply_rest"].split()[3]) + " …}", 700),
+        says(4, esc(ch["act4_topic_rest"]), f"<p>{esc(ch['act4_rest_body'])}</p>"),
+        you(4, ch["act4_user_go"]),
+        tool(4, bash("apply_rest", COMMANDS["apply_rest"]), '{… "job_counts": {' + field("completed", 12) + "} …}", 2600, 8),
+        tool(4, bash("export", "run export caffeine-review"), "{… " + field("export_path", "….xlsx") + " …}", 600),
+        says(4, esc(ch["act4_topic_done"]), f"<p>{esc(ch['act4_done_body'].format(**tally))}</p>"),
+    ])
+
+    cn = loc["cli_notes"]
+    look = "".join(f"<tr><td>{r['id']}</td><td>{esc(r['title'])}</td><td>{r['decision']}</td><td>{esc(r['reason'])}</td></tr>" for r in REC["look_rows"])
+    session = [
+        [note(cn["step0"]), typed("setup"), ask("Project name", "caffeine-review"), ask("Source CSV", "abstracts.csv")],
+        [note(cn["step1"]), ask("Recipe name", "paper-screener"), ask("Prompt file", "prompt.txt"), ask("Choose the columns to send", "title, abstract", "['title"),
+         ask("Structured output?", "Yes"), ask("Schema file", "schema.json"), '<span class="ln ask"><span class="ok">?</span> Model <span class="ans">gemini-helium</span></span>',
+         ask("Store an API key for this project now?", "Yes"), ask("GEMINI_API_KEY", "********"), '<span class="ln ok">✓ Setup complete</span>'],
+        [note(cn["step2"]), typed("run start caffeine-review --limit 4"), printed("pilot", "Sending", "To", "Key", "Sends"), jobs("pilot", "Run 4 jobs? [y/N]", 4)],
+        [note(cn["step3"]), typed("run export caffeine-review screening --allow-partial --format csv"), printed("look", "Rows"),
+         f'<span class="ln sheeted"><table><thead><tr><th>id</th><th>title</th><th>decision</th><th>reason</th></tr></thead><tbody>{look}</tbody></table></span>'],
+        [note(cn["step4_resume"]), typed("run resume caffeine-review screening --scope pending"), printed("finish", "Sending", "Possibly billed"), jobs("finish", "Resume 8 jobs? 0 jobs may already have cost money. [y/N]", 8),
+         note(cn["step4_export"]), typed("run export caffeine-review screening"), printed("save", "Rows", "State")],
+    ]
+    cli = "".join(f'<div class="part" data-a="{i}">{"".join(part)}</div>' for i, part in enumerate(session))
+
+    rs = loc["recipe_section"]
+    ag = rs["agree"]
+    gives = lambda part, text: f'<span data-put="{part}">{text}</span>'  # noqa: E731
+    agree = (f'<p class="you bit"><span class="q">&gt;</span> <span class="said">{esc(ag["user_1"])}</span></p>'
+             f'<div class="reply bit"><i class="dot"></i><p class="topic">{esc(ag["topic"])}</p><p>{esc(ag["p1_before_data"])}{gives("data", esc(ag["data_text"]))}{esc(ag["p1_between"])}{gives("model", MODEL)}{esc(ag["p1_after_model"])}</p></div>'
+             f'<div class="reply bit"><div class="file"><b>prompt.txt</b><p class="prompt-text" data-put="prompt">{ASK}</p></div></div>'
+             f'<div class="reply bit"><p>{esc(ag["p2_before_run"])}{gives("run", esc(ag["run_text"]))}{esc(ag["p2_after_run"])}</p></div>'
+             f'<p class="you bit"><span class="q">&gt;</span> <span class="said">{esc(ag["user_2"])}</span></p>'
+             f'<div class="tool bit"><div class="call"><i class="dot"></i><b>Bash</b>({command("recipe create caffeine-review paper-screener")})</div><p class="got">{{… "recipe_name": {gives("name", chr(34) + "paper-screener" + chr(34))} …}}</p></div>')
+
+    def question(prompt_text, answer, part="", check=None):
+        line_ = ask(prompt_text, answer, check, SIMPLE).replace('class="ln ask"', 'class="ln ask bit"')
+        return line_.replace('<span class="ans">', f'<span class="ans" data-put="{part}">') if part else line_
+
+    answer_it = (typed("setup").replace("ln typed", "ln bit") + question("Recipe name", "paper-screener", "name", "default") + question("Prompt file", "prompt.txt", "prompt")
+                 + question("Choose the columns to send", "title, abstract", "data", "['title") + question("Structured output?", "No")
+                 + f'<span class="ln ask bit"><span class="ok">?</span> Model <span class="ans" data-put="model">{MODEL}</span></span>'
+                 + question("Concurrency", "5") + question("Retry count", "3", "run") + question("Save this recipe?", "Yes"))
+    blank = f'<div class="blank" aria-hidden="true"><div class="top"><b>recipes/</b><span>caffeine-review/</span></div><p><svg viewBox="0 0 48 40" width="60" height="50" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 35V5h15l5 6h22v24z"/></svg>{esc(rs["blank_empty"])}</p></div>'
+    make = (f'<div id="s-make"><div class="made"><h3>{esc(rs["make_heading"])}</h3><div class="dark win"><div class="bar"><div class="ways-in" role="tablist" aria-label="{escape(rs["make_tabs_aria"])}">'
+            f'<button type="button" role="tab" id="m-agent" aria-controls="mk-agent" aria-selected="true">{GLYPHS["CHATS"]}{esc(rs["make_tab_agent"])}</button>'
+            f'<button type="button" role="tab" id="m-cli" aria-controls="mk-cli" aria-selected="false" tabindex="-1">{GLYPHS["TERMINAL"]}{esc(rs["make_tab_cli"])}</button></div>'
+            f'{play_html}</div><div class="way-in show" id="mk-agent" role="tabpanel" aria-labelledby="m-agent">{agree}</div>'
+            f'<div class="way-in" id="mk-cli" role="tabpanel" aria-labelledby="m-cli">{answer_it}</div></div></div>'
+            f'<div class="saved"><h3>{esc(rs["make_saved_heading"])}</h3>{folder(0, rs["first_notes"], True).replace(FOLDER_TOP, FOLDER_TOP + blank, 1)}</div></div>')
+
+    bs = loc["build_section"]
+
+    def mixed():
+        kept = [ln for ln in REC["steps"][4]["project"]["project.yaml"].splitlines() if ln in ("project:", "  name: caffeine-review", "  default_recipe: paper-screener", "  recipe_field: recipe")]
+        assert len(kept) == 4
+        notes, out = bs["mixed_notes"], ""
+        for ln in kept:
+            name, _, value = ln.strip().partition(":")
+            text = f'<span class="k">{name}</span>:' + (f' <span class="v">{value.strip()}</span>' if value else "")
+            text = f'<span class="new-text">{text}</span>' if name in notes else text
+            note_html = f'<span class="at{" far" if len(ln) > 17 else ""}" style="--w:{len(ln)};--n:{len(ln)}"><span class="hand cue">{notes[name]}{LEFT}</span></span>' if name in notes else ""
+            out += f'<span class="l" style="--i:{len(ln) - len(ln.lstrip())}">{text}{note_html}</span>'
+        return (f'<div class="folder"><div class="top"><b>project.yaml</b><span>caffeine-review/</span></div><code class="yaml">{out}</code>'
+                f'<div class="top sub"><b>recipes/paper-screener/</b></div><p>{esc(bs["mixed_desc_default"])}</p>'
+                f'<div class="top sub"><b><span class="new-text">recipes/full-paper-screener/</span></b></div><p>{esc(bs["mixed_desc_full"])}</p></div>')
+
+    rn = bs["request_notes"]
+
+    def request(i):
+        payload, own = sent[i], papers["8"]
+        text = payload["input"] if i == 0 else payload["input"][0]["content"][0]["text"]
+        title, abstract = (lands(f, esc(own[f]), "fill", f' data-place="{{{f}}}"' if i == 3 else "") for f in ("title", "abstract"))
+        assert text.strip() == (template.format(**own) if i == 3 else f"<TITLE>\n{own['title']}\n</TITLE>\n\n<ABSTRACT>\n{own['abstract']}\n</ABSTRACT>")
+        assert payload["model"] == MODEL
+        out = [entry([line(0, "{"), line(2, key("model") + lands("model", f'"{MODEL}"') + ",")], fresh=i == 0)]
+        if i != 3:
+            out.append(entry([line(2, key("system_instruction") + lands("prompt", f'"{esc(first_ask)}"', "v prompt-text") + ",")], rn["prompt_same"], i == 0))
+        start, end = (key("input") + '"', '"') if i == 0 else ('{"type": "text", ' + key("text") + '"', '"},')
+        deep = 2 if i == 0 else 4
+        if i != 3:
+            body = [line(deep, start + "&lt;TITLE&gt;"), line(deep + 2, title), line(deep + 2, "&lt;/TITLE&gt;"), line(deep + 2, "&lt;ABSTRACT&gt;"), line(deep + 2, abstract), line(deep + 2, "&lt;/ABSTRACT&gt;" + end)]
+        else:
+            filled = {"title": title, "abstract": abstract}
+            body = []
+            for n, words in enumerate(template.split("\n")):
+                bits = re.split(r"{([a-z]+)}", words)
+                html_line = "".join(filled[b] if odd else lands("prompt", esc(b), "v prompt-text") if b else "" for b, odd in zip(bits, [False, True] * 3, strict=False))
+                body.append(line(deep if n == 0 else deep + 2, (start if n == 0 else "") + html_line + (end if n == template.count("\n") else "")))
+        if i:
+            file_part = payload["input"][0]["content"][1]
+            assert file_part["type"] == "document" and file_part["mime_type"] == "application/pdf" and file_part["uri"].endswith("/files/one")
+            body.insert(0, line(2, key("input") + "["))
+        out.append(entry(body, rn["paper8_cols"] if i == 0 else rn["prompt_filled"], i in (0, 3)))
+        if i:
+            out.append(entry([line(4, '{"type": "document", "mime_type": "application/pdf",'), line(6, key("uri") + lands("paper", '"…/files/one"', "fill") + ("}]," if i > 1 else "}]"))], rn["full_paper_uploaded"] if i == 1 else rn["full_paper_mixed"], i in (1, 4)))
+        if i >= 2:
+            props = payload["response_format"][0]["schema"]["properties"]
+            assert props == {"decision": {"type": "string", "enum": ["include", "exclude", "maybe"]}, "reason": {"type": "string"}}
+            out.append(entry([line(2, key("response_format") + '[{"schema": {"properties": {'), line(4, key("decision") + lands("schema", '{"type": "string", "enum": ["include", "exclude", "maybe"]}') + ","),
+                              line(4, key("reason") + lands("schema", '{"type": "string"}')), line(2, "}}}]" + ("," if i >= 3 else ""))], rn["schema_allowed"], i == 2))
+        if i == 3:
+            assert payload["generation_config"] == {"thinking_level": "high"} and payload["service_tier"] == "priority"
+            out.append(entry([line(2, key("generation_config") + '{"thinking_level": ' + lands("thinking", '"high"') + "},"), line(2, key("service_tier") + lands("setting", '"priority"'))], rn["extra_passed"], True))
+        if i == 4:
+            assert payload["generation_config"] == {"thinking_level": "high"} and "service_tier" not in payload
+            out.append(entry([line(2, key("generation_config") + '{"thinking_level": ' + lands("thinking", '"high"') + "}")], fresh=True))
+        return "".join(out) + entry([line(0, "}")], last_entry=i == 0)
+
+    cbn = bs["came_back_notes"]
+
+    def came_back(i):
+        came = next(s for s in REC["steps"][i]["sent"] if s["paper"] == "8")["answer"]
+        return (f'<div class="answer"><code>{esc(came)}</code><p class="hand cue">{cbn["answer_note"]}{LEFT}</p></div>'
+                f'<div class="export"><code><span class="q">$</span> {command("run export caffeine-review screening")}</code><p class="hand cue">{cbn["export_note"]}{LEFT}</p></div>')
+
+    walk = (
+        '<div id="s-build" data-at="0"><div class="picking"><div class="picks">'
+        + "".join(f'<button type="button" data-pick="{i}">{esc(step["tab"])}</button>' for i, step in enumerate(bs["steps"])) + "</div>"
+        + '<div class="abouts">' + "".join(f'<p class="state about" data-state="{i}">{step["desc_html"]}</p>' for i, step in enumerate(bs["steps"])) + "</div></div>"
+        f'<div class="sheets"><h3>{esc(bs["sheets_heading"])}</h3>'
+        + "".join(f'<div class="state" data-state="{i}"><p class="hand cue">{bs["back_notes"][i]}{DOWN}</p>{sheet(i)}</div>' for i in range(5)) + "</div>"
+        '<div class="files">' + "".join(f'<div class="state" data-state="{i}">{(folder(i, bs["yaml_notes"][i]) if i < 4 else mixed()).replace(chr(34) + "folder" + chr(34), PANEL.format("folder", escape(bs["folder_aria"])), 1)}</div>' for i in range(5)) + "</div>"
+        f'<div class="dark win" data-view="request"><div class="bar"><div class="ways-in" role="tablist" aria-label="{escape(bs["request_tab_aria"])}"><button type="button" role="tab" data-view-of="request" aria-selected="true">{GLYPHS["JSON"]}{esc(bs["request_tab_req"])}</button>'
+        f'<button type="button" role="tab" data-view-of="answer" aria-selected="false">{esc(bs["request_tab_ans"])}</button></div><span class="status" aria-hidden="true"></span><span class="to">{esc(bs["request_to"])}</span>{play_html}</div>'
+        + "".join(f'<div class={PANEL.format("state request", escape(bs["request_aria"]))} data-state="{i}">{request(i)}</div><div class="state came" data-state="{i}">{came_back(i)}</div>' for i in range(5))
+        + f'<p class="between" aria-hidden="true"><i></i><i></i><i></i>{esc(bs["waiting_model"])}</p></div></div>'
+    )
+
+    rec_s = loc["record_section"]
+    say = rec_s["say_status"]
+    tn = rec_s["track_notes"]
+    cells = lambda kinds: "".join(f'<li class="{k}"><button type="button" data-paper="{n}"><b>{n}</b><span>{esc(say[k])}</span></button></li>' for n, k in kinds)  # noqa: E731
+    track_notes = [(4, 6, tn["at4"]), (6, 9, tn["at6"]), (9, 11, tn["at9"]), (11, 13, tn["at11"])]
+    track = (
+        '<div class="track" id="s-track"><div class="notes">' + "".join(f'<p class="hand cue" data-at="{a}" style="grid-column:{a}/{b}">{text}</p>' for a, b, text in track_notes)
+        + f"</div><h3>{esc(rec_s['track_first_pass'])}</h3><ol>" + cells((n, FIRST_STATUS.get(n, "done")) for n in range(1, 13))
+        + f"</ol><h3>{esc(rec_s['track_resumed'])}</h3><ol>"
+        + cells((n, "done" if f"{n:04d}" in again["target_job_ids"] else "kept") for n in range(1, 13))
+        + f'</ol>{play_html}<p class="hand n-only cue">'
+        + rec_s["track_only_four"] + arrow("M12 50C30 52 60 44 76 14M60 22L77 12l4 20") + '</p></div>'
+    )
+
+    clock = lambda stamp: stamp[11:19]  # noqa: E731
+    hist = rec_s["history"]
+
+    def history(n):
+        out, job, attempts = [], f"{n:04d}", []
+        for e in (e for e in event if e["job_id"] == job):
+            data, when = e["data"], clock(e["recorded_at"])
+            if e["attempt_id"] not in attempts:
+                attempts.append(e["attempt_id"])
+                out.append(f"<li class=try>{esc(hist['first_try'] if len(attempts) == 1 else hist['second_try'])}</li>")
+            if e["event"] == "dispatched":
+                again_after = data.get("retry")
+                if again_after:
+                    out.append(("bad", when, hist["busy_wait"].format(code=again_after["status_code"], seconds=f"{again_after['delay_seconds']:g}")))
+                out.append(("", when, esc(hist["sent_again"] if again_after else hist["sent"])))
+            elif e["event"] == "response_received":
+                usage = data["provider_report"]["usage"]
+                toks = hist["tokens"].format(input=usage["input_tokens"], output=usage["output_tokens"])
+                out.append(("", when, f"<code>{esc(data['raw_response'])}</code> <small>{esc(toks)}</small>"))
+            elif e["event"] == "finished":
+                report = data["report"]
+                if report["ok"]:
+                    out.append(("ok", when, esc(hist["ok_schema"])))
+                elif report["stage"] == "validation":
+                    assert "'decision' is a required property" in report["error"]
+                    out.append(("bad", when, esc(hist["bad_validation"])))
+                else:
+                    assert report["operational_error"]["dispatch_certainty"] == "unknown"
+                    out.append(("bad", when, esc(hist["bad_dropped"])))
+        return "".join(x if isinstance(x, str) else f'<li class="{x[0]}"><time>{x[1]}</time><span>{x[2]}</span></li>' for x in out)
+
+    paper_records = "".join(
+        f'<div class="paper-record{" on" if n == 6 else ""}" data-record="{n}"><div class="bar"><b>{GLYPHS["LOG"]}{esc(rec_s["paper_bar_prefix"].format(n=n))}</b><span>{esc(papers[str(n)]["title"])}</span></div><ol>{history(n)}</ol></div>'
+        for n in range(1, 13)
+    )
+    print_of = lambda value: f'<code class="print">{value[:8]} {value[8:16]}…</code>'  # noqa: E731
+    rr = rec_s["run_record"]
+    run_record = (
+        f'<div class="dark win run-record"><div class="bar"><b>{GLYPHS["JSON"]}{esc(rr["bar_title"])}</b><span>run.json</span></div><dl>'
+        f'<div><dt>{esc(rr["recipe_dt"])}</dt><dd>{rr["recipe_dd"].format(name=M["recipe_name"])}</dd></div>'
+        f'<div><dt>{esc(rr["events_dt"])}</dt><dd>{rr["events_dd"]}</dd></div>'
+        f'<div><dt>{esc(rr["data_dt"])}</dt><dd>{rr["data_dd"].format(n=M["total_source_rows"], fingerprint=print_of(M["source_file_hash"]))}</dd></div>'
+        f'<div><dt>{esc(rr["approved_dt"])}</dt><dd>{rr["approved_first"].format(time=clock(approvals[0]["approved_at"]), fingerprint=print_of(approvals[0]["intent_fingerprint"]))}</dd></div>'
+        f'<div><dt></dt><dd>{rr["approved_resume"].format(time=clock(approvals[1]["approved_at"]), fingerprint=print_of(approvals[1]["intent_fingerprint"]))}</dd></div>'
+        '</dl>'
+        f'<p class="hand" data-in>{rr["fingerprint_cue"]}' + arrow("M78 50C60 52 30 44 14 14M10 30L13 12l17 8") + "</p></div>"
+    )
+    record = f'<div class="dark win papers" id="s-papers" aria-live="polite">{paper_records}</div>{run_record}'
+
+    stages = "".join(f"<li>{icon(paths)}<b>{esc(st['title'])}</b><span>{esc(st['desc'])}</span></li>" for st, paths in zip(rs["stages"], STAGE_ICONS, strict=True))
+    helps = "".join(f"<div>{icon(paths)}<dt>{esc(hp['title'])}</dt><dd>{esc(hp['desc'])}</dd></div>" for hp, paths in zip(loc["agent_section"]["helps"], HELP_ICONS, strict=True))
+
+    cs = loc["compare_section"]
+
+    def folder_brief(name, prompt_html):
+        return (f'<div class="folder"><div class="top"><b>{name}</b><span>{esc(cs["recipe_badge"])}</span></div><p class="prompt-text">{prompt_html}</p>'
+                f'<div class="top sub"><b>recipe.yaml</b><span>{esc(cs["same_settings"])}</span></div></div>')
+
+    prompts = folder_brief("paper-screener", " ".join(esc(x) for x in first_criteria)) + folder_brief("stricter-screener", " ".join(esc(x) for x in first_criteria) + " <mark>" + " ".join(esc(x) for x in criteria[2:]) + "</mark>").replace('"folder"', '"folder later"', 1)
+    paper8_note = esc(cs["paper8_note"])
+    compare = (
+        '<div class="lift"><div class="printed"><div class="scroll"><table class="versus"><thead><tr><th>title</th><th>paper-screener</th><th><span class="second">stricter-screener</span></th><th><span class="second">reason</span></th></tr></thead><tbody>'
+        + "".join(
+            f'<tr{" class=diff" if k in changed else ""} ><td>{esc(p["title"])}{f"<span class=hand>{paper8_note}</span>" if k == "8" else ""}</td><td><span class="d {p["first"][0]}">{p["first"][0]}</span></td><td><span class="d {p["second"][0]}">{p["second"][0]}</span></td><td><span class="why">{esc(p["second"][1])}</span></td></tr>'
+            for k, p in papers.items()
+        )
+        + "</tbody></table></div></div></div>"
+    )
+
+    fonts_css = "".join(
+        f"@font-face{{font-family:'{family}';font-weight:{weights};{extra}font-display:swap;src:url({asset_prefix}fonts/{file}) format('woff2')}}\n"
+        for family, weights, extra, file in FONTS
+    )
+    meta, nav, hero = loc["meta"], loc["nav"], loc["hero"]
+    ks, cl, ft = loc["key_section"], loc["close_section"], loc["footer"]
+    acts_html = lambda items: "".join(f'<li><button type="button" data-act="{i}">{esc(label)}</button></li>' for i, label in enumerate(items))  # noqa: E731
+    record_points = "".join(f"<div><dt>{esc(p['dt'])}</dt><dd>{p['dd_html']}</dd></div>" for p in rec_s["points"])
+    i18n_json = json.dumps(loc["js"], ensure_ascii=False).replace("</", "<\\/")
+
+    page = (HERE / "page.html").read_text()
+    replacements = {
+        "META_LANG": escape(meta["lang"]),
+        "META_TITLE": escape(meta["title"]),
+        "META_DESCRIPTION": escape(meta["description"]),
+        "META_CANONICAL": escape(meta["canonical"]),
+        "META_OG_TITLE": escape(meta["og_title"]),
+        "META_OG_DESCRIPTION": escape(meta["og_description"]),
+        "META_OG_IMAGE_ALT": escape(meta["og_image_alt"]),
+        "ASSETS": asset_prefix,
+        "FONTS": fonts_css,
+        "CSS": (HERE / "style.css").read_text().replace("{{EDGE}}", edge()).replace("{{CREASES}}", b64(HERE / "paper.webp")),
+        "NAV_SKIP": esc(nav["skip"]),
+        "WORDMARK": re.sub(r'\s(width|height)="[^"]*"', "", (HERE / "wordmark-dark.svg").read_text(), count=2).strip(),
+        "NAV_ARIA": escape(nav["nav_aria"]),
+        "NAV_AGENT_FULL": esc(nav["agent_full"]),
+        "NAV_AGENT_SHORT": esc(nav["agent_short"]),
+        "NAV_RECIPE": esc(nav["recipe"]),
+        "NAV_BUILD": esc(nav["build"]),
+        "NAV_COMPARE_FULL": esc(nav["compare_full"]),
+        "NAV_COMPARE_SHORT": esc(nav["compare_short"]),
+        "NAV_RECORD_FULL": esc(nav["record_full"]),
+        "NAV_RECORD_SHORT": esc(nav["record_short"]),
+        "NAV_DOCS": esc(nav["docs"]),
+        "LANG_SWITCH_HREF": lang_switch_href,
+        "LANG_SWITCH_LANG": lang_switch_lang,
+        "NAV_LANG_SWITCH_ARIA": escape(nav["lang_switch_aria"]),
+        "NAV_LANG_SWITCH": esc(nav["lang_switch"]),
+        "NAV_GITHUB": esc(nav["github"]),
+        "NAV_HOP_PREV": escape(nav["hop_prev"]),
+        "NAV_HOP_NEXT": escape(nav["hop_next"]),
+        "HERO_H1": " ".join(f"<span>{esc(ln)}</span>" for ln in hero["h1_lines"]),
+        "HERO_STAND": hero["stand_html"],
+        "HERO_START_HEADING": esc(hero["start_heading"]),
+        "HERO_WAY_AGENT_HEADING": esc(hero["way_agent_heading"]),
+        "HERO_WAY_AGENT_DESC": esc(hero["way_agent_desc"]),
+        "HERO_WAY_AGENT_PROMPT": hero["way_agent_prompt"],
+        "HERO_WAY_AGENT_COPY_ARIA": escape(hero["way_agent_copy_aria"]),
+        "HERO_COPY": esc(hero["copy"]),
+        "HERO_WAY_CLI_HEADING": esc(hero["way_cli_heading"]),
+        "HERO_WAY_CLI_DESC": esc(hero["way_cli_desc"]),
+        "HERO_WAY_CLI_COPY_ARIA": escape(hero["way_cli_copy_aria"]),
+        "HERO_TABS_ARIA": escape(hero["tabs_aria"]),
+        "HERO_TAB_AGENT": esc(hero["tab_agent"]),
+        "HERO_TAB_CLI": esc(hero["tab_cli"]),
+        "PLAY": play_html,
+        **GLYPHS,
+        "HERO_AGENT_BAR": esc(hero["agent_bar"]),
+        "HERO_AGENT_LOG_ARIA": escape(hero["agent_log_aria"]),
+        "CHAT": chat,
+        "HERO_DEMO_END": esc(hero["demo_end"]),
+        "HERO_SEND_BTN": esc(hero["send_btn"]),
+        "HERO_SEND_HINT": esc(hero["send_hint"]),
+        "UP": UP,
+        "HERO_ACTS_ARIA": escape(hero["acts_aria"]),
+        "HERO_AGENT_ACTS": acts_html(hero["agent_acts"]),
+        "HERO_CLI_BAR": esc(hero["cli_bar"]),
+        "HERO_CLI_LOG_ARIA": escape(hero["cli_log_aria"]),
+        "CLI": cli,
+        "HERO_CLI_ACTS": acts_html(hero["cli_acts"]),
+        "AGENT_HEADING": esc(loc["agent_section"]["heading"]),
+        "AGENT_INTRO": loc["agent_section"]["intro_html"],
+        "HELPS": helps,
+        "RECIPE_HEADING": rs["heading_html"],
+        "RECIPE_INTRO": rs["intro_html"],
+        "MAKE": make,
+        "RECIPE_REST_HEADING": esc(rs["rest_heading"]),
+        "STAGES": stages,
+        "BUILD_HEADING": esc(bs["heading"]),
+        "BUILD_INTRO": esc(bs["intro"]),
+        "WALK": walk,
+        "COMPARE_HEADING": esc(cs["heading"]),
+        "COMPARE_INTRO": cs["intro_html"],
+        "PROMPTS": prompts,
+        "COMPARE": compare,
+        "COMPARE_FIGCAPTION": esc(cs["figcaption"]),
+        "RECORD_HEADING": esc(rec_s["heading"]).replace("\n", "<br>"),
+        "RECORD_INTRO": esc(rec_s["intro"]),
+        "TRACK": track,
+        "RECORD_CHOOSE": esc(rec_s["choose_paper"]),
+        "RECORD": record,
+        "RECORD_POINTS": record_points,
+        "KEY_HEADING": esc(ks["heading"]),
+        "KEY_INTRO": ks["intro_html"],
+        "KEY_MORE_HREF": ks["more_href"],
+        "KEY_MORE_LINK": esc(ks["more_link"]),
+        "CLOSE_HEADING": cl["heading_html"],
+        "CLOSE_SUB": esc(cl["sub"]),
+        "CLOSE_CLI_DESC": esc(cl["cli_desc"]),
+        "CLOSE_NO_UV": cl["no_uv_html"],
+        "CLOSE_LIMIT": esc(cl["limit_note"]),
+        "CLOSE_REQS": esc(cl["reqs_note"]),
+        "FOOTER_TOP_ARIA": escape(ft["back_to_top_aria"]),
+        "FOOTER_MADE_WITH": ft["made_with_html"],
+        "FOOTER_READ_HEADING": esc(ft["read_heading"]),
+        "FOOTER_READ_DOCS": esc(ft["read_docs"]),
+        "FOOTER_AGENTS_HREF": for_agents_href,
+        "FOOTER_READ_AGENTS": esc(ft["read_agents"]),
+        "FOOTER_READ_RELEASES": esc(ft["read_releases"]),
+        "FOOTER_PROJECT_HEADING": esc(ft["project_heading"]),
+        "FOOTER_PROJECT_SOURCE": esc(ft["project_source"]),
+        "FOOTER_PROJECT_PYPI": esc(ft["project_pypi"]),
+        "FOOTER_PROJECT_ISSUES": esc(ft["project_issues"]),
+        "FOOTER_PROJECT_LICENSE": esc(ft["project_license"]),
+        "FOOTER_MADE_UP": esc(ft["made_up"]),
+        "I18N_JSON": i18n_json,
+        "JS": (HERE / "page.js").read_text(),
+    }
+    for name, value in replacements.items():
+        page = page.replace("{{" + name + "}}", value)
+    assert "{{" not in page, "a placeholder was not filled"
+    return page
+
+
+def build_all() -> None:
+    zh_locale = json.loads((HERE / "locale_zh.json").read_text(encoding="utf-8"))
+    en_page = build_page(
+        EN_LOCALE,
+        asset_prefix="",
+        lang_switch_href="zh/",
+        lang_switch_lang="zh-Hans",
+        for_agents_href="https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md",
+    )
+    zh_page = build_page(
+        zh_locale,
+        asset_prefix="../",
+        lang_switch_href="../",
+        lang_switch_lang="en",
+        for_agents_href="https://github.com/rcverse/GenMaster/blob/main/docs-zh/for-agents.md",
+    )
+    shutil.copytree(HERE / "static", OUT, dirs_exist_ok=True)
+    shutil.copytree(HERE / "fonts", OUT / "fonts", dirs_exist_ok=True)
+    (OUT / "index.html").write_text(en_page, encoding="utf-8")
+    (OUT / "zh").mkdir(parents=True, exist_ok=True)
+    (OUT / "zh/index.html").write_text(zh_page, encoding="utf-8")
+    print(OUT / "index.html", len(en_page) // 1024, "KB")
+    print(OUT / "zh/index.html", len(zh_page) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    build_all()

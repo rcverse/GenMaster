@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% set is_zh = config.theme.language == "zh" %}
 {% block styles %}{{ super() }}<link rel="stylesheet" href="{{ 'assets/docs.css' | url }}">{% endblock %}
 {% block scripts %}{{ super() }}<script>
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-copy]");
   if (!button) return;
-  let said = "Copied";
-  try { await navigator.clipboard.writeText(button.dataset.copy); } catch { said = "Not copied"; }
+  let said = {{ '"已复制"' if is_zh else '"Copied"' }};
+  try { await navigator.clipboard.writeText(button.dataset.copy); } catch { said = {{ '"未能复制"' if is_zh else '"Not copied"' }}; }
   button.textContent = said;
-  setTimeout(() => { button.textContent = "Copy"; }, 1600);
+  setTimeout(() => { button.textContent = {{ '"复制"' if is_zh else '"Copy"' }}; }, 1600);
 });
 </script>{% endblock %}

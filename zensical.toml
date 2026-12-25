@@ -55,6 +55,16 @@ nav = [
 repository = "https://github.com/rcverse/GenMaster"
 homepage = "https://rcverse.github.io/GenMaster/docs/"
 
+[[project.extra.alternate]]
+name = "English"
+link = "/GenMaster/docs/"
+lang = "en"
+
+[[project.extra.alternate]]
+name = "简体中文"
+link = "/GenMaster/zh/docs/"
+lang = "zh-Hans"
+
 [project.theme]
 language = "en"
 custom_dir = "site/docs/theme"

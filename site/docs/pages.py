@@ -36,7 +36,43 @@ WORD = re.compile(r"<tr>\s*<td[^>]*>([^<]+)</td>(.*?)</tr>", re.DOTALL)
 ROW = re.compile(r"<tr>\s*<td[^>]*>(<code[^>]*>.*?)</td>(.*?)</tr>", re.DOTALL)
 SOURCE = "https://github.com/rcverse/GenMaster/blob/main/"
 LEAD = '<strong class="lead">'
-STEPS = "The job, step by step"
+# Keep names such as `--limit` or `plan_id` whole while still splitting on CJK/fullwidth punctuation.
+SEARCH_SEPARATOR = (
+    r"""[\s\u200b\u3000,:!=\[\]()\\"`/"""
+    r"""、。，．？！；：（）《》「」『』【】“”‘’—–·]+|\.(?!\d)"""
+)
+
+LOCALE_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "steps_group": "The job, step by step",
+        "steps_aria": "The six steps",
+        "result": "Result.",
+        "step_th": "Step",
+        "sends_th": "Sends data",
+        "copy": "Copy",
+        "output_aria": "Output",
+        "as_markdown": "This page as Markdown",
+    },
+    "zh": {
+        "steps_group": "按步骤完成任务",
+        "steps_aria": "六步流程",
+        "result": "结果。",
+        "step_th": "步骤",
+        "sends_th": "发送数据",
+        "copy": "复制",
+        "output_aria": "输出",
+        "as_markdown": "查看本页 Markdown 原文",
+    },
+}
+
+
+ADMONITION_TITLES_ZH: dict[str, str] = {
+    "Note": "提示",
+    "Tip": "小贴士",
+    "Important": "重要",
+    "Warning": "注意",
+    "Caution": "当心",
+}
 
 
 def _text(markup: str) -> str:
@@ -95,7 +131,7 @@ def _split(language: str, text: str) -> tuple[list[tuple[str, str]], list[str]]:
     return typed, printed
 
 
-def _window(match: re.Match[str]) -> str:
+def _window(match: re.Match[str], labels: dict[str, str]) -> str:
     language, text = match[1], _text(match[2])
     if language == "text":
         if not FORM.fullmatch(text):
@@ -112,17 +148,21 @@ def _window(match: re.Match[str]) -> str:
             for kind, line in typed)
         copied = "\n".join(line for kind, line in typed if kind in ("first", "more"))
         out.append(f'<div class="typed"><pre>{lines}</pre><button type="button" class="copy" '
-                   f'data-copy="{html.escape(copied)}">Copy</button></div>')
+                   f'data-copy="{html.escape(copied)}">{html.escape(labels["copy"])}</button></div>')
     if any(line.strip() for line in printed):
         shown = html.escape("\n".join(printed).strip("\n"))
-        out.append('<pre class="printed" tabindex="0" role="region" aria-label="Output">'
+        aria = html.escape(labels["output_aria"])
+        out.append(f'<pre class="printed" tabindex="0" role="region" aria-label="{aria}">'
                    f"{shown}</pre>")
     return "".join([*out, "</div>"])
 
 
-def _steps(page: str, nav: list[Any]) -> str:
+def _steps(page: str, nav: list[Any], labels: dict[str, str]) -> str:
     """The strip on a step page: the six steps, with this one marked."""
-    group = next(g[STEPS] for g in nav if STEPS in g)
+    steps_key = labels["steps_group"]
+    group = next((g[steps_key] for g in nav if steps_key in g), None)
+    if group is None:
+        return ""
     here = [next(iter(entry.values())) for entry in group]
     if page not in here:
         return ""
@@ -134,7 +174,8 @@ def _steps(page: str, nav: list[Any]) -> str:
         target = "../" + path.removeprefix("how-to/").removesuffix(".md") + "/"
         items.append(f'<li><a href="{target}"{current}><b>{number}</b> '
                      f"<span>{name}</span></a></li>")
-    return ('<nav class="steps-strip" aria-label="The six steps"><ol>'
+    aria = html.escape(labels["steps_aria"])
+    return (f'<nav class="steps-strip" aria-label="{aria}"><ol>'
             f'{"".join(items)}</ol></nav>')
 
 
@@ -167,10 +208,10 @@ def _rows(body: str, page: str, items: list[dict[str, Any]]) -> str:
     return "".join([*out, body[at:]])
 
 
-def _label(match: re.Match[str]) -> str:
+def _label(match: re.Match[str], step_th: str) -> str:
     """Name each cell's column, for narrow screens, where a table is shown as a list."""
     names = [_text(n) for n in re.findall(r"<th[^>]*>(.*?)</th>", match[0], re.DOTALL)]
-    if len(names) < 3 or names[0] == "Step":
+    if len(names) < 3 or names[0] == step_th:
         return match[0]
 
     def row(found: re.Match[str]) -> str:
@@ -187,12 +228,21 @@ def _menu(text: str) -> str:
                   r"\1<code>\2</code>\3", text)
 
 
-def finish(root: Path, public: Path) -> None:
+def finish(
+    root: Path,
+    public: Path,
+    *,
+    lang: str = "en",
+    config_name: str = "zensical.toml",
+) -> None:
     """Rework every built page in place, and publish the Markdown beside it."""
-    docs, site = root / "docs", public / "docs"
-    nav = tomllib.loads((root / "zensical.toml").read_text())["project"]["nav"]
+    labels = LOCALE_LABELS[lang]
+    cfg = tomllib.loads((root / config_name).read_text(encoding="utf-8"))["project"]
+    docs = root / cfg["docs_dir"]
+    site = public / Path(cfg["site_dir"]).relative_to("site/public")
+    nav = cfg["nav"]
     index = site / "search.json"
-    search = json.loads(index.read_text())
+    search = json.loads(index.read_text(encoding="utf-8"))
     for source in sorted(docs.rglob("*.md")):
         name = source.relative_to(docs)
         if name.parts[0] == "dev":
@@ -201,36 +251,58 @@ def finish(root: Path, public: Path) -> None:
         shutil.copyfile(source, site / name)
         address = "" if name.name == "index.md" else f"{name.with_suffix('')}/"
         built = site / address / "index.html"
-        text = built.read_text()
+        text = built.read_text(encoding="utf-8")
         start, end = text.index("<article"), text.index("</article>")
-        body = BLOCK.sub(_window, text[start:end])
+        body = BLOCK.sub(lambda m: _window(m, labels), text[start:end])
         body = SHORT.sub(lambda m: f'<code class="whole">{m[1] or m[2]}</code>', body)
         body = re.sub(r"<code>[^<]*</code>", lambda m: OPTION.sub(
             r'<span class="whole">\1</span>', m[0]), body)
         body = _rows(body, address, search["items"])
-        body = re.sub(r"<table>.*?</table>", _label, body, flags=re.DOTALL)
-        body = body.replace("<p><strong>Result.</strong>", f"<p>{LEAD}Result.</strong>")
-        for heading, kind in (("Step", "job"), ("Sends data", "facts")):
-            body = re.sub(rf"<table>(?=\s*<thead>\s*<tr>\s*<th>{heading}</th>)",
+        body = re.sub(r"<table>.*?</table>", lambda m: _label(m, labels["step_th"]), body, flags=re.DOTALL)
+        result_label = labels["result"]
+        body = body.replace(
+            f"<p><strong>{result_label}</strong>",
+            f"<p>{LEAD}{result_label}</strong>",
+        )
+        for heading, kind in ((labels["step_th"], "job"), (labels["sends_th"], "facts")):
+            body = re.sub(rf"<table>(?=\s*<thead>\s*<tr>\s*<th>{re.escape(heading)}</th>)",
                           f'<table class="{kind}">', body)
-        body = body.replace("<h1", _steps(str(name), nav) + "<h1", 1)
+        if lang == "zh":
+            for en_title, zh_title in ADMONITION_TITLES_ZH.items():
+                body = body.replace(
+                    f'<p class="admonition-title">{en_title}</p>',
+                    f'<p class="admonition-title">{zh_title}</p>',
+                )
+        body = body.replace("<h1", _steps(str(name), nav, labels) + "<h1", 1)
         copy = f"../{name.name}" if address else name.name
-        body += f'<p class="as-text"><a href="{copy}">This page as Markdown</a></p>'
+        body += f'<p class="as-text"><a href="{copy}">{html.escape(labels["as_markdown"])}</a></p>'
         head = f'<link rel="alternate" type="text/markdown" href="{copy}"></head>'
         built.write_text(
-            _menu(text[:start] + body + text[end:]).replace("</head>", head, 1))
+            _menu(text[:start] + body + text[end:]).replace("</head>", head, 1),
+            encoding="utf-8",
+        )
+    # Adjust relative font URLs in docs.css when the docs site sits deeper than site/public/docs/.
+    css_path = site / "assets/docs.css"
+    if css_path.is_file():
+        depth = len((site / "assets").relative_to(public).parts)
+        if depth != 2:
+            rel_fonts = "../" * depth + "fonts/"
+            css_path.write_text(
+                css_path.read_text(encoding="utf-8").replace("url(../../fonts/", f"url({rel_fonts}"),
+                encoding="utf-8",
+            )
     # Pages kept for old links would answer a search with another page of links.
     old = ("cli-reference/", "guide/")
     search["items"] = [i for i in search["items"] if not i["location"].startswith(old)]
-    # Keep a name such as `--limit` or `plan_id` whole: it should find itself, not every "limit".
-    search["config"]["separator"] = r"""[\s,:!=\[\]()\\"`/]+|\.(?!\d)"""
+    search["config"]["separator"] = SEARCH_SEPARATOR
     # A word near the start of a title counts for more, and every command starts with the same one.
     for item in search["items"]:
         item["title"] = re.sub(r"</?code[^>]*>", "", item["title"])
         if item["title"].startswith("genmaster ") and item["level"] == 2:
             item["title"] = item["title"].removeprefix("genmaster ")
             item["text"] += f"<p>genmaster {item['title']}</p>"
-    index.write_text(json.dumps(search, ensure_ascii=False, separators=(",", ":")))
-    # The index for agents, at the root of the site. Its links to docs/ work there unchanged.
-    llms = re.sub(r"\]\((?!docs/(?!dev/)|https:)", f"]({SOURCE}", (root / "llms.txt").read_text())
-    (public / "llms.txt").write_text(llms)
+    index.write_text(json.dumps(search, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    if lang == "en":
+        # The index for agents, at the root of the site. Its links to docs/ work there unchanged.
+        llms = re.sub(r"\]\((?!docs/(?!dev/)|https:)", f"]({SOURCE}", (root / "llms.txt").read_text())
+        (public / "llms.txt").write_text(llms, encoding="utf-8")

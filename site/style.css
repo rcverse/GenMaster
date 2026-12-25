@@ -237,3 +237,54 @@ main > section[id] { scroll-margin-top: calc(40px - var(--room)); }
 @media (max-width: 1600px) { .sheets .mix .c-abstract { display: none; } .sheets .mix .c-title { width: auto; } }
 @media (min-width: 1001px) { .sheets td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sheets .c-title { width: 25%; } .sheets .g2 th.added:not(.first) { width: 31%; } } @media (max-width: 640px) { .sheets .mix th.added.first { width: 4.9rem; } }
 :is(#s-make, #s-build, .compare .body, #s-track) { scroll-margin-top: calc(16px + var(--dock, 0px)); }
+.nav .lang-switch { font-weight: 550; color: var(--mid); } .nav .lang-switch:hover { color: var(--ink); }
+
+/* Simplified Chinese typography and layout adjustments */
+html[lang^="zh"] {
+  --sans: Archivo, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+  --serif: "STIX Two Text", "Songti SC", "Noto Serif SC", "STSong", "SimSun", serif;
+  --mono: "JetBrains Mono", "PingFang SC", "Noto Sans SC", ui-monospace, Menlo, monospace;
+}
+html[lang^="zh"] body { line-height: 1.72; }
+html[lang^="zh"] h1 { font-size: clamp(2.4rem, 7.2vw, 7.8rem); line-height: 1.15; letter-spacing: 0; margin-left: 0; }
+html[lang^="zh"] h2 { font-size: clamp(1.9rem, 5vw, 5rem); line-height: 1.16; letter-spacing: 0; margin-left: 0; }
+html[lang^="zh"] h2.small { line-height: 1.3; letter-spacing: 0; }
+html[lang^="zh"] h3 { line-height: 1.32; letter-spacing: 0; }
+html[lang^="zh"] .stand { line-height: 1.56; }
+html[lang^="zh"] .intro { line-height: 1.62; }
+html[lang^="zh"] .way p, html[lang^="zh"] .abouts .about, html[lang^="zh"] .says > p:first-child, html[lang^="zh"] .try p, html[lang^="zh"] .folder > p, html[lang^="zh"] .rest-of-it span { line-height: 1.68; }
+html[lang^="zh"] .helper dt, html[lang^="zh"] .points dt { line-height: 1.32; letter-spacing: 0; }
+html[lang^="zh"] .docks .held { font-size: 32px; line-height: 1.16; letter-spacing: 0; }
+html[lang^="zh"] .held .big { letter-spacing: 0; }
+html[lang^="zh"] .hand { font-family: "Kaiti SC", "STKaiti", "BiauKai", "FangSong", "Noto Serif SC", var(--serif); font-style: italic; font-size: 1.16rem; line-height: 1.35; }
+html[lang^="zh"] .drafts { font-family: Pen, "Segoe Print", cursive; font-style: normal; }
+html[lang^="zh"] .folder .hand { font-size: 1.02rem; line-height: 1.35; }
+html[lang^="zh"] .files .hand { font-size: .96rem; }
+html[lang^="zh"] .win .hand { font-size: 1.04rem; line-height: 1.35; }
+html[lang^="zh"] .sheets .hand { font-size: 1.1rem; }
+html[lang^="zh"] .notes .hand { font-size: clamp(.94rem, 1.25vw, 1.12rem); line-height: 1.35; }
+html[lang^="zh"] .versus .hand { font-size: .98rem; }
+html[lang^="zh"] .run-record .hand { font-size: 1.08rem; }
+html[lang^="zh"] .sign .hand { font-size: 1.14rem; }
+html[lang^="zh"] .waiting .talk .hint { font-size: 1.1rem; }
+html[lang^="zh"] .entry-of, html[lang^="zh"] .came > div { grid-template-columns: minmax(0, 1fr) 12rem; column-gap: 3.6rem; }
+html[lang^="zh"] .acts button { font-family: var(--sans); font-size: 1rem; line-height: 1.4; }
+html[lang^="zh"] .track li span { font-size: .84rem; line-height: 1.25; }
+html[lang^="zh"] .run-record dl > div { grid-template-columns: 6.4rem minmax(0, 1fr); }
+html[lang^="zh"] .copy button { width: 84px; }
+html[lang^="zh"] summary::after { content: "展开全部"; }
+html[lang^="zh"] [open] summary::after { content: "收起"; }
+@media (max-width: 1300px) {
+  html[lang^="zh"] .entry-of, html[lang^="zh"] .came > div { grid-template-columns: minmax(0, 1fr) 9.5rem; }
+  html[lang^="zh"] .folder .hand, html[lang^="zh"] .files .folder .hand { font-size: .94rem; }
+}
+@media (max-width: 1000px) {
+  html[lang^="zh"] .notes .hand::before { content: "第 " attr(data-at) " 篇："; }
+  html[lang^="zh"] .motion .acts::before { font-family: var(--sans); font-size: 1rem; }
+}
+@media (max-width: 640px) {
+  html[lang^="zh"] h1 { font-size: 10.5vw; }
+  html[lang^="zh"] h2 { font-size: 8.8vw; }
+  html[lang^="zh"] .entry-of, html[lang^="zh"] .came > div { grid-template-columns: minmax(0, 1fr); }
+  html[lang^="zh"] .folder .hand, html[lang^="zh"] .files .folder .hand { font-size: .92rem; }
+}

@@ -1,0 +1,144 @@
+# 简体中文命令参考元数据：供 `scripts/cli_reference.py --lang zh` 生成 `docs-zh/commands/` 与
+# `docs-zh/reference/` 的自动同步区块。
+#
+# M1 脚手架已包含完整中文界面标签、六个步骤分组、全部选项分组与示例命令条目（`setup`、
+# `run start`、`run apply`），后续里程碑按此格式补全其余命令条目即可。
+
+[ui]
+sends = "发送数据"
+cost = "可能产生费用"
+writes = "写入内容"
+script = "适合脚本调用"
+script_yes = "是。"
+script_no = "否，需要在终端里交互回答问题。"
+argument = "参数"
+argument_meaning = "说明"
+option = "选项"
+option_meaning = "作用"
+optional = "（可选）"
+required = "**必填。**"
+one_of = "可选值：{choices}。"
+default = "默认值：`{value}`。"
+cmd_col = "命令"
+does_col = "用途"
+sends_col = "发送数据 / 可能计费"
+writes_col = "修改文件"
+in_script_col = "适合脚本"
+yes = "是"
+no = "否"
+nothing_prefix = "无"
+form = "写法：{form}。"
+in_commands = "用于 {where}：{text}"
+
+# 按任务的六个步骤排列，与 `docs-zh/index.md` 对应。
+[[steps]]
+name = "初始化 GenMaster"
+about = "`genmaster setup` 会通过问答一次帮你完成第 1 到第 3 步。"
+commands = ["setup", "workspace", "skill"]
+
+[[steps]]
+name = "1. 准备数据"
+about = "项目里保存着导入后的数据副本。详见[准备数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/data/)。"
+commands = ["project create", "project list", "project show", "project update", "project reset", "project remove"]
+
+[[steps]]
+name = "2. 编写配方"
+about = "配方保存了提示词、要发送的列、模型和运行参数。详见[编写配方（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/)。"
+commands = ["recipe create", "recipe list", "recipe show", "recipe update", "recipe duplicate", "recipe configure"]
+
+[[steps]]
+name = "3. 接入模型"
+about = "配方里写明了所选模型，此命令用来安全保存对应的 API Key。详见[接入模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/provider/)。"
+commands = ["project configure"]
+
+[[steps]]
+name = "4. 先试跑几行"
+about = "先生成预览、确认后再发送，并检查返回结果。详见[先试跑几行（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/)。"
+commands = ["run start", "run apply", "run inspect", "run label", "run status", "run list", "run one-shot"]
+
+[[steps]]
+name = "5. 跑完剩余数据"
+about = "继续发送剩余行、安全中止运行，以及处理失败的单行任务。详见[跑完剩余数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/run/)与[处理失败行（英文）](https://rcverse.github.io/GenMaster/docs/how-to/failures/)。"
+commands = ["run resume", "run stop", "run resolve", "run accept", "run skip", "run batch-collect"]
+
+[[steps]]
+name = "6. 导出结果"
+about = "把模型回复排回你的原始数据旁边。详见[导出结果（英文）](https://rcverse.github.io/GenMaster/docs/how-to/export/)。"
+commands = ["run export"]
+
+[[steps]]
+name = "在样本上对比配方"
+about = "可选步骤，通常穿插在第 4 步与第 5 步之间。详见[对比配方（英文）](https://rcverse.github.io/GenMaster/docs/how-to/compare/)。"
+commands = ["sample-set create", "sample-set list", "sample-set show", "sample run", "sample compare"]
+
+# M1 示例命令条目（M2 起陆续补齐全部命令）
+[commands."setup"]
+does = "通过交互问答引导你创建项目、首份配方并配置 API Key。"
+sends = "否。"
+cost = "否。"
+writes = "写入项目目录；若你选择继续，还会写入配方及项目 `.env` 中的 API Key。"
+person = true
+example = "genmaster setup"
+
+[commands."run start"]
+does = "发起一次新运行：用指定配方处理部分或全部数据行。"
+sends = "是，经你确认后发送所选行；加上 `--dry-run` 时不发送。"
+cost = "是。"
+writes = "新建运行目录；加上 `--dry-run` 时只保存预览计划。"
+example = "genmaster run start review --recipe v2 --limit 4 --dry-run"
+
+[commands."run apply"]
+does = "按已保存的预览计划原样执行发送。"
+sends = "是，经你确认后发送预览中列出的行；加上 `--dry-run` 时不发送。"
+cost = "是。"
+writes = "写入该次运行或新的尝试记录，并记录计划已执行；加上 `--dry-run` 时无写入。"
+example = "genmaster run apply --id ID --yes"
+
+[notes]
+"--scope" = "没有任何 `--scope` 取值会只选中失败行；若要重跑指定失败行，请用 `--job` 逐个指定。"
+"--job" = "若只想重发失败的行，为每一行重复传入一次 `--job`。"
+"--retry-count" = "仅对可安全重试的瞬时错误生效；不会自动重发超时、答非所问或未通过 Schema 校验的回复。"
+"--yes" = "在会发送数据的命令上，它表示你同意发送并承担费用。没有绑定保存好的预览时，重复执行两次会付两次费。"
+"--rerun-resolved" = "它额外纳入的每一行都会重新发送，并可能再次产生费用。"
+"--max-output-tokens" = "对应 `recipe.yaml` 里的 `generation.max_output_tokens` 配置项。"
+
+# 选项超过 6 个的命令按以下分组和顺序展示。
+[[groups]]
+name = "运行范围"
+options = ["--recipe", "--recipe-name", "--sample-set", "--limit", "--job", "--scope", "--rerun-resolved", "--batch", "--abandon-batch"]
+
+[[groups]]
+name = "提示词"
+options = ["--prompt-mode", "--prompt-instructions", "--prompt-user", "--clear-prompt-instructions", "--clear-prompt-user"]
+
+[[groups]]
+name = "数据与附件"
+options = ["--data", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
+
+[[groups]]
+name = "返回格式"
+options = ["--structured-output", "--schema", "--schema-mode", "--strict-schema", "--clear-schema"]
+
+[[groups]]
+name = "服务商与模型"
+options = ["--api-format", "--model", "--api-key-env", "--base-url", "--clear-base-url", "--max-output-tokens", "--clear-max-output-tokens", "--thinking-level", "--clear-thinking-level", "--media-resolution", "--clear-media-resolution", "--extra-body", "--extra-body-file"]
+
+[[groups]]
+name = "并发与重试"
+options = ["--concurrency", "--retry-count", "--timeout-seconds"]
+
+[[groups]]
+name = "项目默认项"
+options = ["--default-recipe", "--clear-default-recipe", "--default-sample-set", "--clear-default-sample-set", "--recipe-field", "--clear-recipe-field"]
+
+[[groups]]
+name = "导出设置"
+options = ["--format", "--allow-partial", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override", "--clear-source-columns", "--clear-generated-columns", "--clear-column-order", "--clear-display-names"]
+
+[[groups]]
+name = "日志"
+options = ["--console-level", "--file-level", "--file-path"]
+
+[[groups]]
+name = "预览与确认"
+options = ["--dry-run", "--show-row", "--yes"]

@@ -165,3 +165,28 @@
 }
 @media (max-width: 22em) { .md-typeset .whole { white-space: normal; overflow-wrap: anywhere; } .md-logo svg { height: 19px !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* Language switcher in header */
+.md-select__inner { background: var(--paper); border: 1px solid var(--edge); box-shadow: var(--md-shadow-z2); }
+.md-select__link { font-family: var(--sans); color: var(--body); }
+.md-select__link:hover, .md-select__link:focus { background: var(--wash); color: var(--ink); }
+
+/* Simplified Chinese typography adjustments */
+:is(html[lang="zh"], html[lang^="zh-"]) {
+  --sans: Archivo, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+  --serif: "STIX Two Text", "Songti SC", "Noto Serif SC", "STSong", "SimSun", serif;
+  --mono: "JetBrains Mono", "PingFang SC", "Noto Sans SC", ui-monospace, Menlo, monospace;
+  --md-text-font: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --md-code-font: "JetBrains Mono", "PingFang SC", "Noto Sans SC", monospace;
+}
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset { font-family: var(--sans); font-size: .92rem; line-height: 1.72; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset h1 { font-size: clamp(1.9rem, 4.4vw, 3.1rem); line-height: 1.18; letter-spacing: 0; margin-left: 0; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset h1 + p { font-size: 1.06rem; line-height: 1.68; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset h2 { line-height: 1.28; letter-spacing: 0; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset h3 { line-height: 1.35; letter-spacing: 0; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-nav { line-height: 1.45; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset table,
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset table:not([class]) { line-height: 1.6; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset .job td:first-child { font-size: 1.12rem; line-height: 1.32; letter-spacing: 0; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset .job td:last-child { font-family: var(--sans); font-size: .86rem; line-height: 1.62; }
+:is(html[lang="zh"], html[lang^="zh-"]) .md-typeset .language-text:has(.filename) pre > code { font-style: normal; font-family: var(--serif); line-height: 1.65; }

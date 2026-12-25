@@ -3,6 +3,8 @@
   <img alt="GenMaster: batch LLM jobs without writing another script. A spreadsheet of study titles, with a decision and a reason added to each row." src="https://raw.githubusercontent.com/rcverse/GenMaster/v0.3.0/docs/assets/banner-light.png">
 </picture>
 
+**English** · [简体中文](README.zh-CN.md)
+
 # GenMaster
 
 A Python command-line tool that runs one LLM task over every row of a CSV or every file in a folder,
