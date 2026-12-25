@@ -98,8 +98,8 @@ because there is nothing to send and an export would hold no rows. The screen th
 A [Gemini batch](../how-to/batch.md) run shows its batch state as the run state until the results
 are collected. A collected run shows the states under [Run states](#run-states), except that
 pending jobs make it `needs_resolution`. Once a batch no longer holds the rows, the next action
-follows the rows: `resolve` when a failed one has no chosen response, `resume` when some are pending
-and none has failed, `export` when they all have responses.
+follows the rows: `resolve` when a failed one has no chosen response, otherwise `resume` while some
+are pending, and `export` when they all have responses.
 
 While a batch is `preparing`, `prepared`, `submitting`, `submitted`, `submission_unknown`,
 `collecting` or `collection_failed`, it holds the run's rows. You cannot accept, skip or
