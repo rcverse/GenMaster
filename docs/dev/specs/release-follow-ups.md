@@ -1,26 +1,24 @@
 # Release follow-ups
 
-Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, and 0.3.0 on 2026-12-24.
-Each item needs its own approval. Releases go through the `/release` project skill and
-`.github/workflows/release.yml`, which publishes through PyPI trusted publishing. 0.3.0 was installed
-from PyPI into a fresh Python 3.12 environment: it printed `0.3.0`, its skill reported
-`genmaster-version: "0.3.0"`, a preview ran without sending anything, and both files' SHA-256 matched
+Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, 0.3.0 on 2026-12-24 and
+0.4.0 on 2026-12-25. Each item needs its own approval. Releases go through the `/release` project skill
+and `.github/workflows/release.yml`, which publishes through PyPI trusted publishing. 0.4.0 was installed
+from PyPI into a fresh Python 3.12 environment: it printed `0.4.0`, its skill reported
+`genmaster-version: "0.4.0"`, a preview ran without sending anything, and both files' SHA-256 matched
 the GitHub Release assets. Earlier plans and verification records are in git history
 (`git log --diff-filter=D --name-only -- docs/`).
 
-## Waiting for the next release
+## Due since 0.4.0
 
-- **The website is ahead of the package.** The docs and home page say prompt, columns, response, recipe
-  and extra settings, and quote screens that 0.3.0 does not print. The next release closes the gap.
-- **Record the terminal clips again,** once that release is out: `demo/README.md` publishes clips only
-  from a released version. `demo/tapes/` waits for the new questions but has not been run with them.
-  `docs/guide.md` says that the present clips show 0.2.0.
-- **Tell script writers** in the release notes that the sentences of error messages changed, in JSON
-  output too, while every code and field name stayed.
+- **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
+  0.4.0 is the first with the present words. `demo/tapes/` waits for its questions but has not been run
+  with them. `docs/guide.md` says that the present clips show 0.2.0.
+- **The agent's cards have not been tried with a live agent** in their 0.4.0 wording. It uses quota, so
+  ask first; [operator-experience-backlog.md](operator-experience-backlog.md) says how to compare.
 
 ## Found during the 0.3.0 work
 
-- **No live provider call.** Everything new in 0.3.0 was checked against local stand-ins. A changed
+- **No live provider call.** Everything new in 0.3.0 and 0.4.0 was checked against local stand-ins. A changed
   waiting time, a batch that Google refuses and a batch that Google no longer has were not tried live.
 - **The default model is a generation old.** On 2026-12-24 Google's model page listed
   `gemini-3.8-flash` as stable and called it the previous generation. Choosing another default is a
