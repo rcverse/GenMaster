@@ -196,11 +196,11 @@ resume, as under [Submission failed](#submission-failed), to send them as separa
 preview may say `Possibly billed 0` of your rows. That reflects GenMaster's records, not
 Google's bill, so check the console.
 
-GenMaster uploads the batch input and any attached files to the Gemini Files API. `run batch-collect`
-asks Google to delete them once the batch has ended. That includes a batch that was refused, so run it
-once even when there is nothing to collect. Google deletes whatever is left after [48
-hours](../data-and-cost.md#what-leaves-your-computer). GenMaster does not delete Google's result
-file.
+GenMaster uploads the batch input and any attached files to the Gemini Files API. It asks Google to
+delete them at once when the batch is refused, and otherwise when `run batch-collect` finds that the
+batch has ended. So run it once for a batch that failed or expired too. Google deletes whatever is left
+after [48 hours](../data-and-cost.md#what-leaves-your-computer). GenMaster does not delete Google's
+result file.
 
 ### The provider no longer finds the batch
 

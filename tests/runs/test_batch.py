@@ -404,6 +404,8 @@ def test_submit_batch_definite_rejection_is_terminal_and_idempotent(tmp_path: Pa
     assert second.manifest.state == "submission_failed"
     assert connector.create_calls == 1
     assert persisted["last_error"] == "request rejected"
+    assert persisted["cleanup_attempted"] is True
+    assert connector.cleanup_calls == 1
 
 
 def test_submit_batch_already_submitted_is_a_provider_noop(tmp_path: Path) -> None:

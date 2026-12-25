@@ -993,6 +993,7 @@ def _prepare_and_submit_batch(
         manifest.last_error = _safe_batch_error(error, connector)
         manifest.updated_at = utc_now()
         _write_batch_manifest(paths, manifest)
+        _cleanup_terminal_batch_inputs(paths, connector, manifest)
         return BatchSubmissionResult(
             manifest=manifest,
             failed_request_job_ids=tuple(failed_request_job_ids),
@@ -1147,6 +1148,7 @@ def _submit_prepared_batch(
         manifest.last_error = _safe_batch_error(error, connector)
         manifest.updated_at = utc_now()
         _write_batch_manifest(paths, manifest)
+        _cleanup_terminal_batch_inputs(paths, connector, manifest)
         return BatchSubmissionResult(
             manifest=manifest,
             failed_request_job_ids=failed_request_job_ids,

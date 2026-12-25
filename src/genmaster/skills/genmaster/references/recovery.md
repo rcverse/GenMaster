@@ -121,7 +121,7 @@ never submits. Then follow the state:
 | `submitted`, and collecting reports 404 | the provider does not find the batch. Have the user check the key and their provider console before anything else |
 | `collection_failed` | collect again to recover the paid results; some may already be saved, so read the counts |
 | `collected` | results are local; check `run status` and continue with recovery or hand-back |
-| `submission_failed` | no batch was accepted; inspect the failure and collect once, which deletes the uploaded input, then preview ordinary resume |
+| `submission_failed` | no batch was accepted; inspect the failure, then preview ordinary resume |
 | `failed`, `cancelled`, `expired` | the provider ended the batch; the rows are local again. Inspect the recorded error, then preview a resume and show the user how it would run before asking. Its possible charges do not count the batch, so say that the provider may have charged for it and have the user check their provider console |
 | `abandoned` | the user gave up this batch's results; its rows continue as ordinary jobs |
 

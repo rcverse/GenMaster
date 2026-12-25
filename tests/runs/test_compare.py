@@ -96,7 +96,7 @@ def test_every_comparison_sheet_has_a_unique_name_that_excel_accepts(
     assert max(map(len, workbook.sheetnames)) <= 31
     # Each sheet still holds its own recipe's responses.
     for number, sheet in enumerate(workbook.worksheets[1:]):
-        responses = {sheet.cell(row, sheet.max_column).value for row in (2, 3)}
+        responses = {str(sheet.cell(row, sheet.max_column).value) for row in (2, 3)}
         assert responses == {f"{number}-1", f"{number}-2"}
 
 

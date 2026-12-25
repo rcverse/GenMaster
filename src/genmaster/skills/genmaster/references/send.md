@@ -36,7 +36,7 @@ Schema warnings row when there are none. For attachments, include Attachment tim
 files are read when the run executes; keep them unchanged between preview and execution.
 When the chosen API format uploads files to the provider's own file storage, say so too, with how
 long they stay: GenMaster asks for their deletion after the request, or for a batch when it is
-collected, and the provider's own limit applies to whatever is left. GenMaster's page `docs/data-and-cost.md` gives that limit and its source.
+refused or collected, and the provider's own limit applies to whatever is left. GenMaster's page `docs/data-and-cost.md` gives that limit and its source.
 The saved preview binds their paths. If their contents change, ask for a fresh preview and
 approval before execution.
 

@@ -79,8 +79,8 @@ hold home-folder paths, and the findings file restates every point.*
 6. The skill tells an agent to update a saved copy with the `check_command` that `genmaster workspace`
    reports, so an install for one agent stays an install for one agent.
 7. The skill and `docs/data-and-cost.md` agree on what happens to files uploaded to Gemini: deleted after
-   the request, or for a batch when `run batch-collect` finds that it has ended or was refused, and by
-   Google after 48 hours otherwise, with Google named as the source.
+   the request, or for a batch when it is refused or when `run batch-collect` finds that it has ended, and
+   by Google after 48 hours otherwise, with Google named as the source.
 8. The home page has one `h1` and no heading inside a simulated conversation. `run apply` in the demo
    carries the recorded plan ID and `--yes`.
 9. `D-002-findings.md` has a final result on every line.
