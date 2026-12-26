@@ -28,6 +28,6 @@
   whose applied records name the same run
   - review: an auditor of paid requests — can applying a preview send twice, or lose the record that it was sent, because
     of how its run is named?
-- [ ] T8 The pages, the skill, the recorded output and the home page show the product as it is — serves 17 · boundary:
+- [x] T8 The pages, the skill, the recorded output and the home page show the product as it is — serves 17 · boundary:
   `docs/`, `README.md`, `PRODUCT.md`, the skill, `site/` · check: `pytest tests/docs tests/test_skill_content.py`, the
   website build, and the recordings made again from GenMaster — the pages read against what each command prints

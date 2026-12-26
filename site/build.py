@@ -169,12 +169,12 @@ BAR = "━" * 24
 assert "✓ Setup complete" in SETUP and "? GEMINI_API_KEY ********" in SETUP and re.search(r"Model +gemini-helium", SETUP)
 look = "".join(f"<tr><td>{r['id']}</td><td>{esc(r['title'])}</td><td>{r['decision']}</td><td>{esc(r['reason'])}</td></tr>" for r in REC["look_rows"])
 SESSION = [
-    [note("Point GenMaster at your spreadsheet"), typed("setup"), ask("Project name", "caffeine-review"), ask("Source CSV", "abstracts.csv")],
+    [note("Point GenMaster at your spreadsheet"), typed("setup"), ask("Project name", "caffeine-review"), ask("Source file", "abstracts.csv")],
     [note("Set up a recipe, and add your key"), ask("Recipe name", "paper-screener"), ask("Prompt file", "prompt.txt"), ask("Choose the columns to send", "title, abstract", "['title"),
      ask("Structured output?", "Yes"), ask("Schema file", "schema.json"), '<span class="ln ask"><span class="ok">?</span> Model <span class="ans">gemini-helium</span></span>',
      ask("Store an API key for this project now?", "Yes"), ask("GEMINI_API_KEY", "********"), '<span class="ln ok">✓ Setup complete</span>'],
     [note("Try four papers. It shows what it will send, then asks"), typed("run start caffeine-review --limit 4"), printed("pilot", "Sending", "To", "Key", "Sends"), jobs("pilot", "Run 4 jobs? [y/N]", 4)],
-    [note("Save those four responses, and read them beside your data"), typed("run export caffeine-review screening --allow-partial --format csv"), printed("look", "Rows"),
+    [note("Save those four responses, and read them beside your data"), typed("run export caffeine-review screening --allow-partial --answered-only --format csv"), printed("look", "Rows"),
      f'<span class="ln sheeted"><table><thead><tr><th>id</th><th>title</th><th>decision</th><th>reason</th></tr></thead><tbody>{look}</tbody></table></span>'],
     [note("Send the rest. The first four aren’t sent again"), typed("run resume caffeine-review screening --scope pending"), printed("finish", "Sending", "Possibly billed"), jobs("finish", "Resume 8 jobs? 0 jobs may already have cost money. [y/N]", 8),
      note("Save everything as an Excel file"), typed("run export caffeine-review screening"), printed("save", "Rows", "State")],

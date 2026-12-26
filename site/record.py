@@ -311,7 +311,7 @@ def session(args, script, env=os.environ | KEY):
 whole_demo, root = root, folder("caffeine-review")
 shutil.copy(HERE / "data/ask.txt", root / "prompt.txt")
 out["setup_simple"] = session(["setup"], [
-    ("Project name", [b"caffeine-review", ENTER]), ("CSV file", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
+    ("Project name", [b"caffeine-review", ENTER]), ("Table", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
     ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Prompt file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
     ("Choose the columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Extra settings column", [ENTER]),
     ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured output", [b"n"]),
@@ -320,7 +320,7 @@ out["setup_simple"] = session(["setup"], [
     ("Save this recipe", [ENTER]), ("Store an API key", [b"y"]), ("API key", [KEY["GEMINI_API_KEY"].encode(), ENTER])], NO_KEY)
 root = whole_demo
 out["setup"] = session(["setup"], [
-    ("Project name", [b"caffeine-review", ENTER]), ("CSV file", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
+    ("Project name", [b"caffeine-review", ENTER]), ("Table", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
     ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Prompt file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
     ("Choose the columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Extra settings column", [ENTER]),
     ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured output", [b"y"]), ("Schema mode", [ENTER]), ("Schema file", [ENTER]),
@@ -332,7 +332,7 @@ SHOW = "caffeine-review", "screening"
 out["pilot"] = session(["run", "start", "caffeine-review", "--limit", "4"], [("[y/N]", [b"y\r"])], NO_KEY)
 named = next((root / "genmaster/projects/caffeine-review/runs").iterdir()).name
 run(root, "run", "label", "caffeine-review", named, "screening")
-out["look"] = session(["run", "export", *SHOW, "--allow-partial", "--format", "csv"], [], NO_KEY)
+out["look"] = session(["run", "export", *SHOW, "--allow-partial", "--answered-only", "--format", "csv"], [], NO_KEY)
 with next(root.rglob("exports/*.csv")).open(newline="") as fh:
     out["look_rows"] = list(csv.DictReader(fh))
 out["finish"] = session(["run", "resume", *SHOW, "--scope", "pending"], [("[y/N]", [b"y\r"])], NO_KEY)

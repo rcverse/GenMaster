@@ -43,7 +43,7 @@ Show actual outputs next to their inputs, with the commands `SKILL.md` gives for
 permission. `run inspect PROJECT RUN --answers` gives every row that was sent with its response, and
 `unsent_rows` counts the others; `--job JOB` gives one row, and `--source-column COLUMN` only the columns
 you name. When the user will review a local file instead, export the pilot's results:
-`run export PROJECT RUN --format csv --allow-partial`. The unfinished run needs their choice
+`run export PROJECT RUN --format csv --allow-partial --answered-only`. The unfinished run needs their choice
 to receive that partial export. Reading generated outputs is part of consent to look; a
 names-only or counts-only route gives the file to the user to inspect themselves.
 Show the pilot rows that failed too, with their counts from `run status` and, for a row you may read,

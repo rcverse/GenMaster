@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import shlex
 import shutil
 import time
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
@@ -3305,10 +3304,9 @@ def export_run(request: ExportRunRequest) -> ExportResult:
                 "export_ready_jobs": exc.export_ready_jobs,
             },
             next_steps=[
-                shlex.join(
-                    ["genmaster", "--workspace", str(request.workspace_root.resolve()), "run",
-                     "export", request.project_name, run_root.name, "--allow-partial",
-                     *(["--answered-only"] if request.answered_only else [])]
+                command(
+                    "run", "export", request.project_name, run_root.name, "--allow-partial",
+                    *(["--answered-only"] if request.answered_only else []),
                 )
             ],
         ) from exc

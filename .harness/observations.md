@@ -36,3 +36,5 @@ appearing twice gets a real fix. This file is public.
   system's own range would end it.
 - 2026-12-26 · `tests/e2e/test_request_timeout.py::test_the_waiting_time_is_never_sent` failed once in CI: it
   looked for `345` in every header, and the stand-in's port was 43457. It leaves the address out.
+- 2026-12-27 · D-005 T6 was committed with an over-long line: lint had run in the same command, and `;` let the
+  commit go ahead. The kind of 2026-12-25's type error in D-002 T13. Chain the checks and the commit with `&&`.
