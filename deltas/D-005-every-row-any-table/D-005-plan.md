@@ -38,6 +38,9 @@
   the stand-in, or a replay that shows another preview's run
   - review T7-2: an auditor of paid requests — do the repairs hold, and did they open another way to send something
     other than what was approved?
+- [x] T13 The frozen run itself is compared with what was approved, and a failed one-shot deletes only what it made (from
+  the late review, which ran out of quota before it could reply) — serves 14 · boundary: one-shot creation · check:
+  `pytest tests/e2e/test_approved_rows.py` — red on an edit that is undone before the check
 - [x] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
   to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on
   a row swallowed by an open quotation mark

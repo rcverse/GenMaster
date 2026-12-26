@@ -12,7 +12,7 @@ import pytest
 
 from genmaster.app import plans, runs, samples
 from genmaster.runs import service
-from genmaster.runs.storage import read_run_record
+from genmaster.runs.storage import RunStorage, read_run_record
 from genmaster.table_input import read_comma_table
 from tests.e2e import fake_provider
 from tests.e2e.operator_cli import Operator
@@ -72,6 +72,84 @@ def test_a_one_shot_refuses_when_its_new_project_was_edited_before_the_run_was_m
     assert "changed while the run was being made" in refused["message"]
     assert fake_provider.CALLS == []
     assert list((operator.workspace / "projects").iterdir()) == []
+
+
+def test_an_edit_that_is_undone_before_the_check_still_refuses(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = operator.write("data.csv", "title\nROW-approved\n")
+    plan = _plan(operator, *_one_shot(operator, data))
+    prepare = RunStorage.initialize
+
+    def restored_after_freezing(self: RunStorage, run: Any, jobs: Any) -> None:
+        source = self.root.parent / "inputs/source.csv"
+        prepare(self, run, jobs)
+        source.write_text("title\nROW-approved\n")
+
+    make_run = runs.run_service.create_run
+
+    def edited_first(request: service.RunCreateRequest) -> Path:
+        source = request.project_root / "inputs/source.csv"
+        source.write_text("title\nROW-other\nROW-extra\n")
+        return make_run(request)
+
+    monkeypatch.setattr(RunStorage, "initialize", restored_after_freezing)
+    monkeypatch.setattr(runs.run_service, "create_run", edited_first)
+    assert "changed while the run was being made" in _apply(operator, plan)["message"]
+    assert fake_provider.CALLS == []
+
+
+def test_a_recipe_column_switched_on_meanwhile_is_refused(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = operator.write("data.csv", "title,recipe\nROW-1,dearer\n")
+    plan = _plan(operator, *_one_shot(operator, data))
+    make_run = runs.run_service.create_run
+
+    def switched_first(request: service.RunCreateRequest) -> Path:
+        name = request.project_root.name
+        operator.ok("recipe", "duplicate", name, "x", "dearer")
+        operator.ok("recipe", "update", name, "dearer", "--model", "dearer")
+        operator.ok("project", "update", name, "--recipe-field", "recipe")
+        return make_run(request)
+
+    monkeypatch.setattr(runs.run_service, "create_run", switched_first)
+    assert "changed while the run was being made" in _apply(operator, plan)["message"]
+    assert fake_provider.CALLS == []
+
+
+@pytest.mark.parametrize("when", ["before it was filled", "after it was filled"])
+def test_a_failed_one_shot_leaves_what_another_command_paid_for(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, when: str
+) -> None:
+    data = operator.write("data.csv", "title\nROW-1\n")
+    plan = _plan(operator, *_one_shot(operator, data))
+    name = plan["project_name"]
+
+    def somebody_else() -> None:
+        monkeypatch.undo()
+        if when.startswith("before"):
+            operator.ok("project", "create", name, "--data", data)
+            assert operator.recipe(name, "title").exit_code == 0
+        operator.run(name)
+
+    if when.startswith("before"):
+        create = runs.create_source_project
+
+        def beaten(request: Any) -> Any:
+            somebody_else()
+            return create(request)
+
+        monkeypatch.setattr(runs, "create_source_project", beaten)
+    else:
+        def interrupted(request: service.RunCreateRequest) -> Path:
+            somebody_else()
+            raise ValueError("interrupted")
+
+        monkeypatch.setattr(runs.run_service, "create_run", interrupted)
+    assert "code" in _apply(operator, plan)
+    assert len(operator.data("run", "list", name)) == 1
+    assert len(fake_provider.CALLS) == 1
 
 
 @pytest.mark.parametrize(
@@ -145,6 +223,16 @@ def test_a_project_folder_that_appears_late_is_left_alone(
     assert result.project_name == f"{preview['project_name']}-2"
     assert list(loaded.project_root.iterdir()) == []
     assert _apply(operator, preview)["project_name"] == result.project_name
+
+
+def test_a_link_to_nothing_takes_the_name_like_a_folder(operator: Operator) -> None:
+    data = operator.write("data.csv", "title\nROW-1\n")
+    preview = _plan(operator, *_one_shot(operator, data))
+    link = operator.workspace / "projects" / preview["project_name"]
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to("missing", target_is_directory=True)
+    assert _apply(operator, preview)["project_name"] == f"{preview['project_name']}-2"
+    assert link.is_symlink()
 
 
 def test_an_interrupted_sample_does_not_show_another_samples_runs(

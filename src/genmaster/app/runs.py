@@ -23,6 +23,7 @@ from genmaster.app.errors import (
     INVALID_REQUEST,
     MISSING_KEY,
     PARTIAL_EXPORT_REQUIRED,
+    PROJECT_ALREADY_EXISTS,
     PROVIDER_FAILURE,
     RUN_NOT_FOUND,
     AppError,
@@ -183,6 +184,7 @@ from genmaster.runs.storage import (
     RunPaths,
     RunStorage,
     default_log_path,
+    published_run_roots,
     read_run_record,
     run_source_headers,
     snapshot_read_operation,
@@ -2880,7 +2882,7 @@ def _free_project_root(workspace_root: Path, wanted: str) -> Path:
     """A folder for a new project of this name, with a number after it when it is taken."""
 
     root, counter = _project_root(workspace_root, wanted), 2
-    while root.exists():
+    while root.exists() or root.is_symlink():  # A link to nothing takes the name too.
         root, counter = _project_root(workspace_root, f"{wanted}-{counter}"), counter + 1
     return root
 
@@ -2913,45 +2915,45 @@ def _reserve_project(plan: WrapperRunPlan) -> WrapperRunPlan:
         )
 
 
-def _refuse_changed_copies(plan: WrapperRunPlan) -> None:
-    """The new project's own files are what the run froze; they must say what was approved."""
+def _refuse_other_than_approved(plan: WrapperRunPlan, store: RunStorage) -> None:
+    """What the run froze is what it sends, so it is compared with what the preview showed."""
 
     assert plan.definition is not None and plan.content is not None
-    paths = ProjectPaths.for_root(plan.project_root)
-    rows = load_source_rows(paths.source_csv)
-    config = load_recipe_config(plan.project_root, plan.recipe_name)
-    approved = admit_recipe(plan.definition, plan.recipe_name, plan.content.headers)
+    changed = ValueError(
+        "The new project's files changed while the run was being made, so nothing was sent; "
+        "preview again with --dry-run."
+    )
+    snapshot = store.snapshot()
+    name = plan.recipe_name
+    # Another recipe is frozen only when the project's recipe column names one.
+    if (snapshot.run.recipe_name, snapshot.run.recipe_names) != (name, []):
+        raise changed
+    rows = [job.source_row_data for job in snapshot.jobs]
+    config = load_run_recipe_configs(RunPaths.for_root(store.root))[name]
+    approved = admit_recipe(plan.definition, name, plan.content.headers)
+    approved.generation = resolve_generation_endpoint(approved.generation)
     prompt = config.prompt
-    names = (
+    prompts = (
         [prompt.system_prompt_file, prompt.user_suffix_file]
         if prompt.mode == "default"
         else [prompt.prompt_file, prompt.system_prompt_file]
     )
-    files = dict(zip([name for name in names if name], plan.prompt_paths))
+    folder = store.recipe_asset_dir(name, "prompts")
+    files = {folder / file: path for file, path in zip(filter(None, prompts), plan.prompt_paths)}
     if config.schema_config.schema_file and plan.schema_path:
-        files[config.schema_config.schema_file] = plan.schema_path
-    folder = paths.recipe_root(plan.recipe_name)
+        schema = store.recipe_asset_dir(name, "schema") / config.schema_config.schema_file
+        files[schema] = plan.schema_path
     if (
-        rows_digest(read_csv_headers(paths.source_csv), rows) != plan.content.found.digest
+        snapshot.source_headers != plan.content.headers
+        or rows_digest(plan.content.headers, rows) != plan.content.found.digest
         or config.model_dump(exclude={"recipe"}) != approved.model_dump(exclude={"recipe"})
-        or any((folder / name).read_bytes() != path.read_bytes() for name, path in files.items())
+        or any(frozen.read_bytes() != path.read_bytes() for frozen, path in files.items())
     ):
-        raise ValueError(
-            "The new project's files changed while the run was being made, so nothing was sent; "
-            "preview again with --dry-run."
-        )
+        raise changed
 
 
 def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
-    """Fill the reserved project and make its run; the folder goes again when that fails."""
-
-    def still_approved() -> None:
-        _refuse_changed_copies(plan)
-        if check := plans.still_approved(
-            plan.approval,
-            lambda arguments: _one_shot_intent(replace(plan, creation_invocation=arguments)),
-        ):
-            check()
+    """Fill the reserved project and make its run; what this made goes again when that fails."""
 
     try:
         create_source_project(
@@ -2986,15 +2988,23 @@ def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
                 execution_mode="batch" if plan.batch_requested else "sync",
                 plan_id=plan.plan_id,
                 creation_intent_fingerprint=plan.creation_intent_fingerprint,
-                still_approved=still_approved,
+                still_approved=plans.still_approved(
+                    plan.approval,
+                    lambda arguments: _one_shot_intent(
+                        replace(plan, creation_invocation=arguments)
+                    ),
+                ),
+                check_frozen=lambda store: _refuse_other_than_approved(plan, store),
             )
         )
         return run_root
-    except BaseException:
-        # Publication is the on-disk rename, not the return from create_run.
-        # A failure just after rename must preserve the run and its approval.
-        published = RunPaths.for_root(plan.project_root / "runs" / plan.run_name).manifest_file
-        if not published.is_file() and plan.project_root.exists():
+    except BaseException as error:
+        # Publication is the on-disk rename, not the return from create_run. A run that is there,
+        # this one or one that another command made meanwhile, is evidence of what was paid for.
+        # So is a project that another command made in the folder before this could.
+        theirs = isinstance(error, AppError) and error.code == PROJECT_ALREADY_EXISTS
+        abandoned = plan.project_root.exists() and not published_run_roots(plan.project_root)
+        if abandoned and not theirs:
             shutil.rmtree(plan.project_root)
         raise
 

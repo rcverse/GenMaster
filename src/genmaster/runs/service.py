@@ -95,6 +95,8 @@ class RunCreateRequest:
     # Raises when the inputs differ from the approved ones. Called once they are copied, so a
     # change that arrives during the copy leaves no run behind.
     still_approved: Callable[[], None] | None = None
+    # Reads the finished run before it is published; an error keeps it from being made.
+    check_frozen: Callable[[RunStorage], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -413,6 +415,8 @@ def _create_run(request: RunCreateRequest) -> Path:
             raise ValueError(f"Run {request.run_name!r} already exists.")
         if request.still_approved is not None:
             request.still_approved()
+        if request.check_frozen is not None:
+            request.check_frozen(store)
         os.rename(staging_root, run_root)
         RunStorage._sync_directory(run_root.parent)
         RunStorage._sync_directory(project_paths.root)
