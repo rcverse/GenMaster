@@ -1,5 +1,4 @@
 # Decisions — what earns an entry here
-<!-- installed by harness-init -->
 
 **The test — all three must hold:**
 

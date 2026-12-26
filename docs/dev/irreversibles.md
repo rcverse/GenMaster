@@ -1,6 +1,5 @@
 # Irreversibles — actions that wait for the user's go-ahead
-<!-- seeded by harness-init · universal defaults + this repo's own entries ·
-     the installed guard is generated from this file; keep them in step -->
+<!-- universal defaults + this repo's own entries -->
 
 - **Pushing to `main`**, merging a pull request included — ask first. *(It can publish the website at
   once, without waiting for the tests.)* A delta's branch, its `archive/D-NNN` tag and a `handoff/`
@@ -13,8 +12,8 @@
 - **Paid or quota-using calls** — ask first: anything sent to a real provider,
   `GENMASTER_LIVE_GEMINI=1`, `scripts/live_canary.py`, and agent evaluations
   (`tests/e2e/agent_task.py launch`). The local stand-ins and the default reviewer need no go-ahead.
-- **Deleting files** — trash over `rm`, always; bulk or recursive deletion asks first.
-  *(Recoverable beats gone.)*
+- **Deleting files** — what you made in this work goes to the trash without asking, folders included. Any
+  other bulk or recursive deletion asks first. *(Recoverable beats gone.)*
 - **Deleting run records** (anything under a real `genmaster/` workspace) — ask first. *(They are the
   only evidence of answers someone paid for.)*
 - **Discarding uncommitted work** (`reset --hard`, `clean -f`, checkout-over) — ask first.
@@ -29,7 +28,12 @@
 
 ## The guard
 
-`.claude/settings.json` makes Claude Code ask before the usual commands for these, and blocks reading
-`.env`. It lets a command on one file, one branch or one stash pass, and asks before the bulk and forced
-forms. It matches command text, so another spelling of the same command can pass. This list is the rule;
-the guard is a reminder. Other agents have only the list.
+The guard in `.claude/settings.json` refuses a few commands outright: a forced push, deleting the GitHub
+repository, and opening `.env`. A command belongs there only if the owner would never say yes to it in
+ordinary work here; when they do want one, give them the command to run themselves. Every other entry above
+is kept by asking in chat.
+
+The guard has no rule that asks, because a permission prompt holds the whole run until the owner answers it.
+Each `Bash` refusal has one `*` at most: with two, Claude Code reads on into the rest of the line, and
+`Bash(git push * -f*)` also refuses `git push origin main; rm -f notes.txt`. It matches the text of a command,
+so another spelling can pass: the list is the rule.

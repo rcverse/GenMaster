@@ -1,5 +1,5 @@
 # AGENTS.md — how to work in this repo
-<!-- installed by harness-init · 2026-12-24 · harness-init re-run = audit, repairs proposed -->
+<!-- harness rules 6.3 · kept up to date by harness-setup -->
 
 GenMaster is a Python CLI with a built-in skill for coding agents. It applies one set of LLM
 instructions to every row of a CSV, for people who write scripts and people who work through an agent.
@@ -20,7 +20,7 @@ Everything needed to continue is on GitHub. After cloning:
 ```bash
 git config user.email 15172074+rcverse@users.noreply.github.com   # the owner's commits; set per clone
 uv sync
-npx skills add git@github.com:rcverse/rcverse-custom-skills.git -g --skill harness-init harness-spec harness-plan harness-build
+npx skills add git@github.com:rcverse/rcverse-custom-skills.git -g --skill harness-setup harness-spec harness-plan harness-build
 ```
 
 - Check `git config user.email` before the first commit. Commits are public, and a global personal
@@ -111,9 +111,13 @@ unless the owner says otherwise.
 ## Safety floors
 
 - **Irreversibles** (`docs/dev/irreversibles.md`): stop, say what would happen in plain words, and get
-  the go-ahead, except where the entry itself says a brief the owner approved covers it. A direct ask for the
-  action is the intent; the go-ahead comes after the consequences are said. Where the runtime supports
-  it, an installed guard enforces this.
+  the go-ahead, except where the entry itself says a brief the owner approved covers it. Asked to take the
+  action now, say the consequences first; the go-ahead comes after them. Cleared for later, as in "push it once
+  the checks pass" before a night away, you have the go-ahead for the actions named: log it as `ruled` where a
+  delta is open, take each when the work reaches it, and report it. It never stands in for accepting a delta's
+  work they have not seen. No permission prompt backs this list up; the owner relies on you to keep it.
+- **Delete with `trash`**, files and folders alike, your own scratch included, so that a mistake can be taken
+  back. `rm` is for a machine that has no `trash`.
 - **At any stop, end the turn on the question.** Only the owner's answer in a later message decides
   it.
 - **A blocked tool call or a denied permission** is the safeguard working. Leave that action undone, with
@@ -153,7 +157,7 @@ when a skill says the path on the left, use the one on the right.
 | `docs/context.md` | `docs/reference/glossary.md`, written for users, in its own table format. Read it once per session, before the first harness decision or dispatch, and use its terms |
 | `docs/deferrals.md` | `docs/dev/specs/`, for decisions parked on purpose and faults the owner let wait: the file that owns the topic, else `deferred-work.md`. Each entry carries the moment it comes due. An idea parked in passing ("someday") is clarified with the owner in one line first |
 | `docs/decisions/` | `docs/dev/decisions/`; its `README.md` holds the test and the entry shape |
-| `docs/irreversibles.md` | `docs/dev/irreversibles.md`; the guard in `.claude/settings.json` is generated from it |
+| `docs/irreversibles.md` | `docs/dev/irreversibles.md`; it also says what the guard in `.claude/settings.json` refuses |
 | `docs/archive/` | `docs/dev/archive/`: one note per finished delta, its full record at the tag `archive/D-NNN` |
 | `deltas/` | the same: work in flight, each with its own log |
 | `.harness/` | the same: `observations.md` is committed; drafts in `staging/` are gitignored |
@@ -161,7 +165,7 @@ when a skill says the path on the left, use the one on the right.
 ## Keeping this file true
 
 Slot sections change in place, a line entering only after a lived episode and announced when made.
-Other sections change only through `harness-init`'s audit; note an improvement as one line in
+Other sections change only through `harness-setup`; note an improvement as one line in
 `.harness/observations.md`. Wrongness in the truth files is fixed when noticed; a conflict between the
 files and reality goes to the owner.
 
@@ -172,7 +176,7 @@ before this one stops.
 
 - A delta gets a branch, `D-NNN` or `D-NNN-M#`, with a commit per verified task. Truth files merge with
   the code at close, so `main` never holds code its own docs contradict. Push after each commit, as
-  `git push origin D-NNN`: the guard asks about other forms.
+  `git push origin D-NNN`.
 - Open the delta's pull request before acceptance, so CI has passed when the owner decides. Once they
   accept and give the go-ahead to push to `main`, merge it with a merge commit, which keeps each
   task's commit, and pull.
