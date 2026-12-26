@@ -37,15 +37,15 @@ show a warning. Each one costs trust before anyone looks at an answer.
 
 **Your calls**
 1. Is `genmaster_status` in every export, or only when a row has no response? — I recommend every export, so a script
-   can rely on it. The other answer keeps finished files as they are, but the columns then depend on how the run went.
+   can rely on it. The other answer keeps finished files as they are, but the columns then depend on how the run went. **Ruled:** in every export.
 2. Do failed and waiting rows get the same treatment as skipped ones, once you allow a partial export? — I recommend
-   yes: rows out always equal rows in. The other answer keeps gaps in partial files.
+   yes: rows out always equal rows in. The other answer keeps gaps in partial files. **Ruled:** yes, every row stays.
 3. How should Excel dates arrive? — I recommend `2026-12-26`, whatever the cell shows, because `03/04` means two
-   different days in two countries. The other answer copies the screen, and GenMaster cannot always reproduce it.
+   different days in two countries. The other answer copies the screen, and GenMaster cannot always reproduce it. **Ruled:** `2026-12-26`, whatever the cell shows.
 4. Are rows that Excel hides or filters out included? — I recommend yes, with a line that counts them, so that nothing
-   is lost silently. The other answer sends only what you can see.
+   is lost silently. The other answer sends only what you can see. **Ruled:** included, and counted on the screen.
 5. Does D-004 (Chinese) wait for this before its next milestone? — I recommend yes. Both change the same pages, and it
-   is waiting for your review now.
+   is waiting for your review now. **Ruled:** yes, D-004 waits before its next milestone.
 
 ## The working contract
 
