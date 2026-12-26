@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
@@ -37,6 +38,7 @@ from genmaster.project.service import (
     list_recipes,
     load_project_config,
     load_recipe_config,
+    load_recipe_schema,
     scaffold_project,
     update_project_settings,
 )
@@ -45,6 +47,7 @@ from genmaster.runs.batch import load_batch_manifest
 from genmaster.runs.locking import run_liveness
 from genmaster.runs.models import RunManifest, batch_can_be_given_up, batch_owns_jobs
 from genmaster.runs.storage import RunPaths, read_run_record
+from genmaster.schema import answer_columns
 
 
 class _Unset(Enum):
@@ -162,15 +165,74 @@ def resolve_workspace(start: Path, override: Path | None) -> Path:
         if candidate.name == "genmaster" and (candidate / "projects").is_dir():
             return candidate
         child = candidate / "genmaster"
-        if child.is_dir():
+        if child.is_dir() and _name_on_disk(child) == "genmaster":
             return child
     return current / "genmaster"
+
+
+def _name_on_disk(folder: Path) -> str:
+    """This existing folder's own name; a Mac's disk also finds it under other letter cases."""
+
+    try:
+        names = os.listdir(folder.parent)
+    except OSError:
+        return folder.name
+    if folder.name in names:
+        return folder.name
+    return next((name for name in names if name.lower() == folder.name.lower()), folder.name)
+
+
+def refuse_lookalike_workspace(workspace_root: Path) -> None:
+    """Refuse to start a workspace inside another folder whose name differs only in case."""
+
+    if not workspace_root.is_dir() or (workspace_root / "projects").is_dir():
+        return
+    if (name := _name_on_disk(workspace_root)) != workspace_root.name:
+        raise AppError(
+            INVALID_REQUEST,
+            f"A folder named {name} is already here, and this disk does not tell that name from "
+            f"{workspace_root.name}. Name another place with --workspace PATH.",
+        )
+
+
+def split_display_names(values: Iterable[str], columns: Iterable[str]) -> dict[str, str]:
+    """Read COLUMN=NAME values; a column's own name can hold an equals sign."""
+
+    known = sorted(columns, key=len, reverse=True)
+    result: dict[str, str] = {}
+    for value in values:
+        column = next((name for name in known if value.startswith(f"{name}=")), None)
+        if column is None:
+            column, _, name = value.partition("=")
+        else:
+            name = value[len(column) + 1 :]
+        if not column.strip() or not name.strip():
+            raise AppError(INVALID_REQUEST, "--display-name must use COLUMN=NAME.")
+        result[column.strip()] = name.strip()
+    return result
+
+
+def read_display_names(
+    workspace_root: Path, project_name: str, values: Iterable[str]
+) -> dict[str, str]:
+    """Read COLUMN=NAME values against the project's columns and its recipes' responses."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project_name)
+    try:
+        columns = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
+        for recipe in list_recipes(project_root):
+            config = load_recipe_config(project_root, recipe)
+            columns += answer_columns(load_recipe_schema(project_root, config))
+    except (OSError, ValueError) as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+    return split_display_names(values, columns)
 
 
 def create_project(request: CreateProjectRequest) -> ProjectResult:
     """Create one project source without creating a recipe."""
 
     project_name = _normalize_name(request.project_name)
+    refuse_lookalike_workspace(request.workspace_root)
     project_root = _project_root(request.workspace_root, project_name)
     if (project_root / "project.yaml").exists():
         raise AppError(
@@ -351,8 +413,8 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 INVALID_REQUEST,
                 f"Nothing was deleted: run {name} is still working, and its responses would be "
-                f"lost. If it is sending, stop it with genmaster run stop {project} {name}, or "
-                "press Ctrl-C where a sample run was started. Then repeat this command.",
+                f"lost. If it is sending, stop it with genmaster run stop {project} {name}. Then "
+                "repeat this command.",
                 details={"project": project, "run": name},
             )
         try:

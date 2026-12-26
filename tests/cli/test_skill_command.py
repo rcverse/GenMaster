@@ -260,3 +260,17 @@ def test_a_skill_linked_to_itself_is_repaired_without_force(tmp_path: Path) -> N
     assert result.exit_code == 0, result.output
     assert "same folder" in result.output
     assert _tree(canonical) == _tree(PACKAGE)
+
+
+def test_an_install_that_cannot_write_says_how_to_read_the_skill(tmp_path: Path) -> None:
+    # A file where the folder must go fails for every user, unlike a permission bit.
+    (tmp_path / ".agents").write_text("in the way")
+
+    screen = _invoke(tmp_path, "skill", "--yes")
+    [record] = [item for item in _records(_invoke(tmp_path, "--output", "jsonl", "skill", "--yes"))
+                if item["event"] == "error"]
+
+    assert screen.exit_code == 1
+    assert "Could not install the skill" in screen.output
+    assert "genmaster skill --print" in screen.output
+    assert record["data"]["next_steps"] == ["genmaster skill --print"]

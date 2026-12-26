@@ -192,7 +192,8 @@ def running(tmp_path, request):
 
 @pytest.mark.parametrize(
     "running",
-    ["start", "relocked-resume", "apply-start", "apply-resume", "start-no-ps"],
+    ["start", "relocked-resume", "apply-start", "apply-resume", "start-no-ps",
+     "sample", "apply-sample"],
     indirect=True,
 )
 def test_run_stop_drains_the_lock_owner_and_waits_for_release(running):

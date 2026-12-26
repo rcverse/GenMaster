@@ -15,3 +15,4 @@ Seed: `docs/dev/specs/preview-and-reading-scope.md`.
 - 2026-12-26 · settled: a preview is refused if the data or a recipe changes while it is being made, or while the question waits on the screen — the answer covers only what was shown → A13
 - 2026-12-26 · settled: `run inspect --answers --job` no longer counts the other rows' answers in JSONL (`tallies` is empty) — reading one row must show one row → A7
 - 2026-12-26 · settled: an applied preview, previewed again, repeats the rows, counts and files that were approved, where it showed 0 — `applied: true` says that nothing more is sent → A4
+- 2026-12-26 · settled: no project is started inside a folder whose name differs from `genmaster` only in case, unless it already holds projects — without this, a command run beside the `GenMaster` folder would still write into it → A12

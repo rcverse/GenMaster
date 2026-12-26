@@ -16,7 +16,6 @@ from genmaster.app.errors import (
     ACTIVE_OR_UNCERTAIN_BATCH,
     AMBIGUOUS_RUN,
     MISSING_KEY,
-    PARTIAL_EXPORT_REQUIRED,
     PROJECT_NOT_FOUND,
     RECIPE_NOT_FOUND,
     RUN_NOT_FOUND,
@@ -726,8 +725,6 @@ def error_next_steps(error: AppError) -> list[str]:
         # No project to point at (e.g. a one-shot's project does not exist yet):
         # the message itself names the variable and both remedies.
         return []
-    if error.code == PARTIAL_EXPORT_REQUIRED:
-        return [f"genmaster run export {project} {run} --allow-partial"]
     if error.code == ACTIVE_OR_UNCERTAIN_BATCH:
         return [f"genmaster run batch-collect {project} {run}"]
     return []

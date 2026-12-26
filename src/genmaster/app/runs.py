@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import shlex
 import shutil
 import time
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
@@ -36,6 +37,8 @@ from genmaster.app.projects import (
     _existing_workspace_project_root,
     credential_source,
     is_credential_configured,
+    refuse_lookalike_workspace,
+    split_display_names,
 )
 from genmaster.app.projects import create_project as create_source_project
 from genmaster.app.projects import update_project as update_source_project
@@ -131,7 +134,12 @@ from genmaster.runs.execute import (
     select_run_attempt,
     skip_run_job,
 )
-from genmaster.runs.export import WrittenExport, load_export_status, write_export
+from genmaster.runs.export import (
+    WrittenExport,
+    list_available_generated_columns,
+    load_export_status,
+    write_export,
+)
 from genmaster.runs.inspect import (
     load_job_inspection,
     load_run_inspection,
@@ -173,6 +181,7 @@ from genmaster.runs.storage import (
     RunStorage,
     default_log_path,
     read_run_record,
+    run_source_headers,
     snapshot_read_operation,
     write_run_record,
 )
@@ -2668,6 +2677,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         if request.batch and request.limit is not None:
             raise ValueError("Batch runs do not support --limit; run synchronously for a pilot.")
         definition = request.definition
+        refuse_lookalike_workspace(request.workspace_root)
         inputs = [request.data_path, *definition.prompt_paths, definition.schema_path]
         before = plans.inputs_digest(*inputs)
         config = admit_recipe(
@@ -3163,6 +3173,17 @@ def skip_job(request: SkipJobRequest) -> SkipJobResult:
     )
 
 
+def read_display_names(request: RunRequest, values: Iterable[str]) -> dict[str, str]:
+    """Read COLUMN=NAME values against the columns this run can export."""
+
+    _, run_root, _, _ = _resolve_run(request)
+    try:
+        columns = run_source_headers(run_root) + list_available_generated_columns(run_root)
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
+    return split_display_names(values, columns)
+
+
 def export_run(request: ExportRunRequest) -> ExportResult:
     """Export local results and return readiness as successful data."""
 
@@ -3187,12 +3208,20 @@ def export_run(request: ExportRunRequest) -> ExportResult:
             PARTIAL_EXPORT_REQUIRED,
             str(exc),
             details={
+                "project": request.project_name,
+                "run": run_root.name,
                 "pending_jobs": exc.pending_jobs,
                 "failed_jobs": exc.failed_jobs,
                 "skipped_jobs": exc.skipped_jobs,
                 "required_jobs": exc.required_jobs,
                 "export_ready_jobs": exc.export_ready_jobs,
             },
+            next_steps=[
+                shlex.join(
+                    ["genmaster", "--workspace", str(request.workspace_root.resolve()), "run",
+                     "export", request.project_name, run_root.name, "--allow-partial"]
+                )
+            ],
         ) from exc
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
@@ -3661,7 +3690,7 @@ STOP_ACKNOWLEDGE_SECONDS = 5.0
 
 
 def stop_run(request: RunRequest) -> StopRunResult:
-    _, root, _, _ = _resolve_run(request)
+    _, root, _, _ = _resolve_run(request, allow_sample=True)
     manifest = RunManifest.model_validate(read_run_record(root))
     batch = load_batch_manifest(RunPaths.for_root(root))
     mode = manifest.execution_mode or (
