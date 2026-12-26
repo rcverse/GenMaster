@@ -192,8 +192,10 @@ def test_sample_execution_uses_one_plan_wide_progress_callback(
     monkeypatch.setattr(app_samples, "_prepare_run_execution", lambda *args, **kwargs: object())
     monkeypatch.setattr(app_samples, "write_sample_comparison", lambda roots: None)
 
-    def fake_execute(run_root: Path, connector: object, *, progress_callback) -> None:
-        del connector
+    def fake_execute(
+        run_root: Path, connector: object, *, held_back, progress_callback
+    ) -> None:
+        del connector, held_back
         progress_callback(
             RunProgressEvent("job_completed", run_root, run_root.name, 2, 2, "0002")
         )

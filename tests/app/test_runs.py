@@ -416,7 +416,7 @@ def test_execute_sample_run_uses_planned_run_names(
 
     monkeypatch.setattr(app_samples, "utc_now", lambda: "2026-04-21T10:15:01.123456Z")
     monkeypatch.setattr(app_runs, "configure_logging", lambda run_root: None)
-    monkeypatch.setattr(app_samples, "execute_run", lambda run_root, connector: None)
+    monkeypatch.setattr(app_samples, "execute_run", lambda *args, **kwargs: None)
 
     result = execute_sample_run(plan)
     created_runs = [run.run_path for run in result.runs]
@@ -513,7 +513,7 @@ def test_execute_project_run_persists_plan_label(
 
     monkeypatch.setattr(app_runs, "configure_logging", lambda run_root: None)
     monkeypatch.setattr(app_runs, "verify_generation_preflight", lambda **kwargs: None)
-    monkeypatch.setattr(app_runs, "execute_run", lambda run_root, connector: None)
+    monkeypatch.setattr(app_runs, "execute_run", lambda *args, **kwargs: None)
     _patch_provider_connector(monkeypatch)
 
     run_root = execute_project_run(replace(plan, label="March review batch"))
@@ -729,8 +729,8 @@ def test_execute_sample_run_aggregates_progress_across_recipes(
     monkeypatch.setattr(app_runs, "configure_logging", lambda run_root: None)
     _patch_provider_connector(monkeypatch)
 
-    def fake_execute_run(run_root, connector, progress_callback=None) -> None:
-        del connector
+    def fake_execute_run(run_root, connector, *, held_back, progress_callback=None) -> None:
+        del connector, held_back
         if progress_callback is None:
             return
         run_name = run_root.name
@@ -882,9 +882,11 @@ def test_execute_resume_executes_only_the_approved_plan_targets(
         limit,
 
         rerun_resolved=False,
+        held_back,
         progress_callback=None,
     ):
         del prepare_execution, progress_callback
+        captured["held_back"] = held_back
         captured["run_root"] = run_root
         captured["job_ids"] = list(job_ids)
         captured["scope"] = scope
@@ -899,6 +901,7 @@ def test_execute_resume_executes_only_the_approved_plan_targets(
         "job_ids": ["0001", "0002"],
         "scope": "unfinished",
         "limit": 2,
+        "held_back": set(),
     }
 
 
