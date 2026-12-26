@@ -2998,6 +2998,12 @@ def list_runs(workspace_root: Path, project: str) -> list[RunSummary]:
     return [_run_summary(run_root) for run_root in list_production_run_roots(project_root)]
 
 
+def count_sample_runs(workspace_root: Path, project: str) -> int:
+    """How many sample runs a project has; the run list leaves them out."""
+
+    return len(list_sample_run_roots(_existing_workspace_project_root(workspace_root, project)))
+
+
 @snapshot_read_operation()
 def show_run_status(request: RunRequest) -> RunStatusResult:
     """Show projected local state without provider contact or recovery writes."""

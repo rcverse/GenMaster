@@ -131,11 +131,13 @@ class CommandOutput:
                 )
                 typer.echo(self._execution_line)
 
-    def collection(self, values: list[TerminalResult], *, title: str) -> None:
+    def collection(
+        self, values: list[TerminalResult], *, title: str, empty: str = "None found."
+    ) -> None:
         if self.writer is not None:
             self.writer.result(values)
         else:
-            render_collection(values, title=title)
+            render_collection(values, title=title, empty=empty)
 
     def fail(self, error: AppError) -> NoReturn:
         steps = error_next_steps(error)

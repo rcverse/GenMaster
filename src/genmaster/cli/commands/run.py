@@ -404,7 +404,10 @@ def list_runs(
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.list")
     result = app_call(output, lambda: runs.list_runs(context.workspace_root, project))
-    output.collection(list(result), title="GenMaster · Runs")
+    empty = "No runs yet."
+    if not result and (samples := runs.count_sample_runs(context.workspace_root, project)):
+        empty = f"No full runs yet. {samples} sample {'run' if samples == 1 else 'runs'}."
+    output.collection(list(result), title="GenMaster · Runs", empty=empty)
 
 
 @run_app.command(epilog="\b\nExamples:\n  genmaster run status demo run-20260830")

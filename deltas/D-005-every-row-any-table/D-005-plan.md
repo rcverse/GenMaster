@@ -16,7 +16,7 @@
 - [x] T4 A dated or three-digit version of the model that was asked for is no mismatch — serves 13 · boundary: provider
   report comparison and its pages · check: `pytest tests/runs/test_provider_reports.py` — red on `claude-opus-5` against
   `claude-opus-5-6` called the same
-- [ ] T5 The run list, the run inspection and the home page say what the brief promises — serves 16 · boundary: views,
+- [x] T5 The run list, the run inspection and the home page say what the brief promises — serves 16 · boundary: views,
   the home page · check: `pytest tests/cli/test_views.py tests/cli/test_human_presentation.py` and a search of the page —
   red on "None found" for a project that has sample runs
 - [ ] T6 Commands that GenMaster suggests hold the real names and the `--workspace` that was given, and work when

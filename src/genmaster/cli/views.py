@@ -140,11 +140,15 @@ def _next_run_step(
 
 
 def render_collection(
-    values: Sequence[object], *, title: str, screen: HumanScreen | None = None
+    values: Sequence[object],
+    *,
+    title: str,
+    empty: str = "None found.",
+    screen: HumanScreen | None = None,
 ) -> None:
     target = screen or HumanScreen(title)
     if not values:
-        target.note("None found.").render()
+        target.note(empty).render()
         return
     for index, value in enumerate(values, start=1):
         groups = _result_groups(value)
@@ -1382,7 +1386,7 @@ def _render_inspection(
     screen.group(KvGroup("Dispatch contract", [
         ("Frozen version", inspection.parameter_contract_version),
         ("Current version", inspection.current_parameter_contract_version),
-        ("Contract permits dispatch", inspection.dispatch_contract_current),
+        ("Can be sent", inspection.dispatch_contract_current),
     ]))
     if inspection.dispatch_contract_reason:
         screen.bullets("Dispatch blocked", [inspection.dispatch_contract_reason])
