@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -184,6 +185,23 @@ def provider_report_summary(snapshot: RunSnapshot) -> dict[str, Any]:
     }
 
 
+# What a provider adds to a model's name for one release of it: a date, or a version of three
+# digits. A shorter number is left as a difference, since claude-opus-5-6 is not claude-opus-5.
+_MONTH, _DAY = "(0[1-9]|1[0-2])", "(0[1-9]|[12][0-9]|3[01])"
+_RELEASE = re.compile(
+    rf"[-@](20[0-9]{{2}}-{_MONTH}-{_DAY}|20[0-9]{{6}}|{_MONTH}-{_DAY}|{_MONTH}-20[0-9]{{2}}"
+    r"|[0-9]{4}|[0-9]{3})"
+)
+
+
+def _same_model(sent: str, served: str) -> bool:
+    sent, served = sent.removeprefix("models/"), served.removeprefix("models/")
+    if sent == served:
+        return True
+    name = sent.removesuffix("-latest")
+    return served.startswith(name) and _RELEASE.fullmatch(served, len(name)) is not None
+
+
 def provider_report_mismatches(evidence: AttemptEvidence) -> list[str]:
     """Derive exact sent/reported differences from immutable request evidence."""
 
@@ -197,7 +215,7 @@ def provider_report_mismatches(evidence: AttemptEvidence) -> list[str]:
     if (
         isinstance(sent_model, str)
         and isinstance(served_model, str)
-        and sent_model != served_model
+        and not _same_model(sent_model, served_model)
     ):
         mismatches.append(
             f"served_model: sent {sent_model}; provider reported {served_model}"

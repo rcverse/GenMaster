@@ -13,7 +13,7 @@
 - [x] T3 `.xlsx` is accepted wherever `--data` takes a CSV and in setup, one sheet at a time — serves 7, 8, 9, 12 ·
   respects Decisions 1, 3 · boundary: as T2 · check: the same two files — red on `007` sent as `7`, a date sent as a
   number, or a hidden row dropped without a word
-- [ ] T4 A dated or three-digit version of the model that was asked for is no mismatch — serves 13 · boundary: provider
+- [x] T4 A dated or three-digit version of the model that was asked for is no mismatch — serves 13 · boundary: provider
   report comparison and its pages · check: `pytest tests/runs/test_provider_reports.py` — red on `claude-opus-5` against
   `claude-opus-5-6` called the same
 - [ ] T5 The run list, the run inspection and the home page say what the brief promises — serves 16 · boundary: views,
