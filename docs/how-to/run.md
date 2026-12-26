@@ -104,7 +104,7 @@ Press **Ctrl-C twice** to quit at once. GenMaster does not wait, and you lose th
 were on their way. The provider may still do the work and charge for it. Those rows become failed
 rows marked as possibly billed. If the run is already stopping, the next Ctrl-C quits at once.
 
-A sample run cannot be resumed, and `run stop` does not act on it. A [Gemini batch](batch.md) keeps
+`run stop` stops a sample run too, but a sample run cannot be resumed. A [Gemini batch](batch.md) keeps
 running at Google whatever you do locally.
 
 ## After a crash or a power cut

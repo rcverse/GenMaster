@@ -50,6 +50,9 @@ its check:
 genmaster run inspect review screening --answers --job 0007
 ```
 
+The second command prints your row, and with `--output jsonl` so does the first. To show only some of your
+columns, name each with `--source-column`. An error or a response can still quote the others.
+
 ## Choose what to do
 
 | Cause | What to do |

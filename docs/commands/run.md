@@ -135,8 +135,12 @@ genmaster run inspect review screening --answers
 of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
-sent, with the start of each column the recipe uses. Add `--job` for one row and its response in
-full. A row without a chosen response shows its status, and with `--job` the text that came back.
+sent, with the start of each column the recipe uses. Rows that were never sent are left out and counted
+below the cards. Add `--job` for one row and its response in full. A row without a chosen response shows
+its status, and with `--job` the text that came back.
+
+`--source-column` chooses which of your columns are shown, with `--answers` or `--job`. A response or an
+error is shown as it is, so it can quote a column you did not name.
 
 It reads production and sample runs.
 
@@ -321,8 +325,8 @@ genmaster run stop review screening
 <!-- /cli -->
 
 **Result.** It waits for the requests already sent, whose responses are saved. The other rows stay
-pending. It prints `Stopped no` if nothing holds the run. It acts on production runs only and does
-not cancel a Gemini batch at Google.
+pending. It prints `Stopped no` if nothing holds the run. When a sample run compares several recipes,
+stopping the run that is sending ends them all. It does not cancel a Gemini batch at Google.
 
 See also: [Stop safely](../how-to/run.md#stop-safely).
 

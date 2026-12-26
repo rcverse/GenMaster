@@ -35,6 +35,8 @@ still exits 0, and the message is in
 | `has a setting GenMaster cannot use` | A hand edit gave a setting a value it cannot take. | Correct the setting the message names. |
 | `Unexpected error: [Errno 20] Not a directory` | `--workspace` points inside a file. | Give a folder. |
 | `Installing would replace a skill that differs from this version` | The installed skill is another version or was changed. | See [`genmaster skill`](../commands/workspace.md#genmaster-skill) before adding `--force`. |
+| `Could not install the skill at` | GenMaster cannot write to that folder. | Give it a folder it can write, or let the agent read the skill with `genmaster skill --print`. |
+| `A folder named NAME is already here, and this disk does not tell that name from` | On most Macs, `GenMaster` and `genmaster` are one folder. | Name another place with `--workspace PATH`. |
 | `Too many levels of symbolic links` when an agent opens the skill | GenMaster 0.2.0 saved it where one skills folder links to the other. | Run `genmaster skill --yes` again. |
 
 ## Recipes
@@ -79,8 +81,8 @@ Nothing has been sent when you see these.
 | `Multiple sample sets exist; choose one explicitly.` | No default sample set. | Add `--sample-set NAME`. |
 | `Sample set 'NAME' no longer matches the project's data` | The data changed after the set was made. | Create a new sample set. |
 | `Batch runs do not support --limit` | A batch sends every row. | Drop `--limit`, or run without `--batch`. |
-| `Batch runs require the gemini API format` | The recipe uses another format. | Run without `--batch`. |
-| `Batch runs cannot carry media_resolution` | Gemini batch has no such setting. | Clear it, or run without `--batch`. |
+| `Batch runs require the gemini API format` | The recipe that the rows use, which the message names, has another format. | Run without `--batch`. |
+| `Batch runs cannot carry media_resolution` | The recipe that the rows use sets it, and Gemini batch has no such setting. | Clear it, or run without `--batch`. |
 | `A batch runs one recipe` | The recipe column picks several. | Run without `--batch`. |
 | `Batch runs cannot carry generation.extra_body` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
 | `extra settings per row` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
@@ -89,6 +91,8 @@ Nothing has been sent when you see these.
 | `Previewed intent changed; preview again with --dry-run before spending.` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `intent changed` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `changed after planning` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
+| `could not be sent when this was previewed` | A file that was missing has appeared, so a row that would have stayed behind could now go. | Make a new preview and read it. |
+| `changed while this preview was being made` | Another program or person saved the data or a recipe at that moment. | Preview again. |
 | `Saved preview uses` a retired format name, shape or arguments | The preview is from an older version. | Preview again. |
 | `Applied plan has missing run artifacts` | The preview was applied and its run folder has since gone. | Find out what happened to the run before you send again. |
 | `Plan 'ID' never sent anything.` | GenMaster 0.2.0 started two runs in the same second and kept only one. | Preview again. |
@@ -138,6 +142,8 @@ message.
 | `No production runs exist yet.` | The project has no run. Sample runs do not count. | Preview one with `genmaster run start PROJECT --dry-run`. |
 | `Run label 'NAME' matches multiple production runs` | The command needs one run. | Give the full run name. |
 | `Multiple production runs exist` | The command needs one run. | Give the full run name. |
+| `was never sent, so it has no response to show` | `run inspect --answers --job` names a row that has not gone. | Name a row that was sent. `run status` counts the others. |
+| `This run's data has no column named` | `--source-column` on `run inspect` names a column the run does not have. | Use one of the names the message lists. |
 | `is a sample run. Only run status and run inspect read sample runs` | Sample runs cannot be resumed, exported or changed. | Read the responses with `run inspect --answers`, or in the [comparison workbook](../how-to/compare.md#read-the-workbook). To send rows again, preview a new sample run. |
 | `Run resolution requires an interactive human terminal.` | `run resolve` asks questions. | Use `run inspect`, `run resume`, `run accept` and `run skip`. |
 | `Cannot select a request-failed attempt.` | There is no usable response to accept. | Resume or skip the row. |
@@ -150,7 +156,7 @@ message.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Partial export detected` | Rows are pending or failed. | Finish them, or add `--allow-partial`. |
+| `Partial export detected` | Rows are pending or failed. | Finish them, or run the command it prints, which adds `--allow-partial`. |
 | `name both a source column and a generated column` | A response property has the name of one of your columns. | Leave one of them out with `--source-column` or `--generated-column`. `--display-name` does not help. See [Export the responses](../how-to/export.md). |
 | `Unknown source columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--source-column` again with the right name. See [Export the responses](../how-to/export.md#save-your-choice). |
 | `Unknown generated columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--generated-column` again with the right name. See [Export the responses](../how-to/export.md#save-your-choice). |

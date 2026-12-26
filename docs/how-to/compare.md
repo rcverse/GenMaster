@@ -111,7 +111,7 @@ Use the full run names. The runs must come from the same sample set.
   sample set.
 - **Some rows failed.** A sample run cannot be resumed. Fix the cause, then preview a new sample
   run. Every row in it is sent again.
-- **You stopped it with Ctrl-C.** The requests already sent are finished and saved. The workbook is
+- **You stopped it with Ctrl-C or `run stop`.** The requests already sent are finished and saved. The workbook is
   still written, with `[PENDING]` for the rows that were not sent.
 
 When you have settled on a recipe, [run it on all your data](run.md). The exact entries are

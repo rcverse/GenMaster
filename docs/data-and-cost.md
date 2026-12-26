@@ -15,11 +15,12 @@ GenMaster sends requests only to the provider named in the recipe. Each request 
   [extra settings](how-to/provider.md#pass-extra-settings) you added.
 
 The preview lists the columns, the service and the settings. To see the finished request for one
-row as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request).
+row as well, with all its text, add [`--show-row`](how-to/try.md#see-one-finished-request). Its counts,
+recipes and files are those of the rows about to be sent, not of the whole table.
 
 With the `gemini` format, attached files are uploaded to Google's Files API before the request, and
 so is the input of a [Gemini batch](how-to/batch.md). GenMaster asks Google to delete them after the
-request. For a batch it asks when Google refuses the batch, or when `run batch-collect` finds that the
+request. For a batch it asks when Google refuses the batch, by when the input was already uploaded, or when `run batch-collect` finds that the
 batch has ended.
 Google deletes whatever is left after 48 hours, as its [Files
 page](https://aistudio.google.com/docs/files) says. The two OpenAI formats send files inside the
@@ -30,7 +31,8 @@ carries them, because they decide which account pays. The preview names them on 
 line. They never go to another company's address. GenMaster ignores `OPENAI_CUSTOM_HEADERS`.
 
 GenMaster has no server of its own. If you work with a coding agent, whatever the agent reads may
-also go to the company that runs the agent's model. That is separate from what GenMaster sends.
+also go to the company that runs the agent's model. That is separate from what GenMaster sends. The
+[skill](how-to/agent.md) has the agent ask first, and read only the rows and columns you agree to.
 
 Creating projects and recipes, previewing, checking status, inspecting and exporting work on local
 files. `run batch-collect` contacts Google to fetch results.
@@ -62,7 +64,8 @@ provider's prices, run a few rows, and look at the token counts in `run status` 
 
 A failed row can still cost money. If the connection drops or the provider takes too long, the
 model may have done the work and only the response was lost. GenMaster marks such a row as possibly
-billed, and the preview of a resume counts them. A response that fails your schema was also
+billed, and the preview of a resume counts them. It counts the rows of a Gemini batch that ended without
+results in the same way. A response that fails your schema was also
 received, so expect to pay for it.
 
 ## What is repeated automatically

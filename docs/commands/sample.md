@@ -157,7 +157,8 @@ it. With `--yes` it sends the rows straight away. With neither, it shows the pre
 Some things work differently from a production run:
 
 - A sample run cannot be resumed, exported or labelled. [`run status`](run.md#genmaster-run-status)
-  and [`run inspect`](run.md#genmaster-run-inspect) read it by its full name.
+  and [`run inspect`](run.md#genmaster-run-inspect) read it by its full name, and [`run
+  stop`](run.md#genmaster-run-stop) stops it while it is sending.
 - A column that [chooses the recipe for each row](../how-to/per-row.md) is ignored.
 - It cannot use [Gemini batch](../how-to/batch.md).
 

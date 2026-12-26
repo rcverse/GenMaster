@@ -147,7 +147,8 @@ This table shows a synchronous request with the default retry limit of three.
 
 **Possibly billed** (`possibly_billed`) means the provider may have charged. "No" for a 4xx response
 follows the usual billing convention and does not prove the request was free. If any earlier try in
-the attempt was uncertain, the attempt stays possibly billed. `run inspect PROJECT RUN --job ID`
+the attempt was uncertain, the attempt stays possibly billed. A row of a Gemini batch that failed, expired
+or was cancelled has no attempt, and a resume preview counts it as possibly billed. `run inspect PROJECT RUN --job ID`
 shows it for each attempt, and [Files and run records](files.md#evidence-for-possibly_billed) says
 what it is worked out from.
 
