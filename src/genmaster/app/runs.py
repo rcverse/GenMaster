@@ -134,10 +134,12 @@ from genmaster.runs.execute import (
     select_run_attempt,
     skip_run_job,
 )
+from genmaster.runs.export import STATUS_COLUMN as STATUS_COLUMN
 from genmaster.runs.export import (
     WrittenExport,
     list_available_generated_columns,
     load_export_status,
+    status_column_name,
     write_export,
 )
 from genmaster.runs.inspect import (
@@ -382,7 +384,7 @@ def recommend_next_run_action(readiness: ExportReadiness) -> str | None:
     """Choose the next operator action from export readiness."""
 
     if readiness.required_jobs == 0:
-        # Every row was skipped: there is nothing to send and an export would hold no rows.
+        # Every row was skipped: there is nothing to send and an export would hold no response.
         return None
     if readiness.export_ready_jobs == readiness.required_jobs:
         return "export"
@@ -760,6 +762,7 @@ class ExportRunRequest(RunRequest):
     display_names: dict[str, str] | None = None
     save_override: bool = False
     format: str = "xlsx"
+    answered_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -936,10 +939,16 @@ class ExportResult:
     project_name: str
     run_name: str
     export_path: Path
+    # Some rows that should have a response have none.
     partial: bool
     job_counts: dict[str, int]
     run_state: str
     next_action: str | None
+    rows_written: int
+    rows_without_response: int
+    # The rows written without a response, by status, and the column that says so in the file.
+    without_response_by_status: dict[str, int]
+    status_column: str | None
     # Rows whose latest attempt failed, exported with the answer from before it.
     earlier_answer_job_ids: list[str] = field(default_factory=list)
     # XLSX only: cells cut to Excel's length limit, and cells stripped of control characters.
@@ -1902,6 +1911,7 @@ def _write_run_export(
     display_names: dict[str, str] | None,
     save_override: bool,
     format: str = "xlsx",
+    answered_only: bool = False,
 ) -> WrittenExport:
     """Write one export workbook for a production run."""
 
@@ -1920,6 +1930,7 @@ def _write_run_export(
             display_names=display_names,
             save_override=save_override,
             format=format,
+            answered_only=answered_only,
         )
 
 
@@ -3209,7 +3220,11 @@ def read_display_names(request: RunRequest, values: Iterable[str]) -> dict[str, 
 
     _, run_root, _, _ = _resolve_run(request)
     try:
-        columns = run_source_headers(run_root) + list_available_generated_columns(run_root)
+        columns = [
+            *run_source_headers(run_root),
+            *list_available_generated_columns(run_root),
+            status_column_name(run_root),
+        ]
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
     return split_display_names(values, columns)
@@ -3233,6 +3248,7 @@ def export_run(request: ExportRunRequest) -> ExportResult:
             display_names=request.display_names,
             save_override=request.save_override,
             format=request.format,
+            answered_only=request.answered_only,
         )
     except PartialExportRequiredError as exc:
         raise AppError(
@@ -3250,7 +3266,8 @@ def export_run(request: ExportRunRequest) -> ExportResult:
             next_steps=[
                 shlex.join(
                     ["genmaster", "--workspace", str(request.workspace_root.resolve()), "run",
-                     "export", request.project_name, run_root.name, "--allow-partial"]
+                     "export", request.project_name, run_root.name, "--allow-partial",
+                     *(["--answered-only"] if request.answered_only else [])]
                 )
             ],
         ) from exc
@@ -3266,6 +3283,10 @@ def export_run(request: ExportRunRequest) -> ExportResult:
         job_counts=summary.job_counts,
         run_state=summary.run_state,
         next_action=summary.next_action,
+        rows_written=written.rows_written,
+        rows_without_response=sum(written.without_response.values()),
+        without_response_by_status=written.without_response,
+        status_column=written.status_column,
         earlier_answer_job_ids=readiness.earlier_answer_job_ids,
         shortened_cells=written.shortened_cells,
         cleaned_cells=written.cleaned_cells,

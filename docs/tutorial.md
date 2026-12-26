@@ -225,12 +225,13 @@ genmaster run export review screening
   Run      v2-production-20261223-175940
   Path     ~/caffeine-review/genmaster/projects/review/runs/v2-production-2026122
            3-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
+  Rows     12 rows written: 12 with a response
   Partial  no
-  Rows     completed 12
   State    complete
 ```
 
-The workbook has your three columns followed by `decision` and `reason`, one line per paper.
+The workbook has your three columns followed by `decision` and `reason`, one line per paper. The last
+column, `genmaster_status`, says `completed` for each of them.
 Compare it with [the recorded one](assets/screening.xlsx).
 
 Now look at paper 11. Everyone in that trial drank decaf, and the scripted response is "maybe". It

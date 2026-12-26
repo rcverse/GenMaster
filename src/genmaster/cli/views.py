@@ -1142,8 +1142,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Run", value.run_name),
                     ("Path", value.export_path),
+                    ("Rows", _written_line(value)),
+                    *_status_column_rows(value.status_column),
                     ("Partial", value.partial),
-                    ("Rows", _count_line(value.job_counts)),
                     *_earlier_answer_rows(value.earlier_answer_job_ids),
                     *_excel_limit_rows(value, "export with --format csv"),
                     *_formula_rows(value.formula_like_cells),
@@ -1228,6 +1229,23 @@ def _result_groups(value: object) -> list[KvGroup]:
         done = [(target.outcome, target.path) for target in value.targets]
         return [KvGroup("Removed", done or [("nothing", "no skill was installed")])]
     raise TypeError(f"No human result renderer for {type(value).__name__}.")
+
+
+def _written_line(value: runs.ExportResult) -> str:
+    noun = "row" if value.rows_written == 1 else "rows"
+    missing = value.without_response_by_status
+    parts = [f"{value.rows_written - value.rows_without_response} with a response"]
+    parts += [f"{count} {status}" for status, count in sorted(missing.items())]
+    line = f"{value.rows_written} {noun} written: {', '.join(parts)}"
+    left_out = sum(value.job_counts.values()) - value.rows_written
+    return f"{line}; {left_out} without one left out" if left_out else line
+
+
+def _status_column_rows(name: str | None) -> list[tuple[str, object]]:
+    """Said only when the data already uses the usual name."""
+    if name in {None, runs.STATUS_COLUMN}:
+        return []
+    return [("Status column", f"{name}, because your data already has {runs.STATUS_COLUMN}")]
 
 
 def _earlier_answer_rows(job_ids: list[str]) -> list[tuple[str, object]]:

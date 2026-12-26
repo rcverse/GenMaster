@@ -76,8 +76,9 @@ show a warning. Each one costs trust before anyone looks at an answer.
     and columns are shown by `project create`, the one-shot preview and setup, and are in their JSON.
 11. The project's copy is a comma CSV, and every later step reads it. A comma CSV is copied byte for byte, as today.
 12. `.xls`, `.ods` and other files are refused with what to do: save as `.xlsx` or CSV.
-13. The served model equals the one sent when it is the same name followed by a date or version number, or the name
-    without `-latest` followed by one, with or without a `models/` prefix. `run inspect --job` still shows the served
+13. The served model equals the one sent when it is the same name followed by a date or a three-digit version, or the
+    name without `-latest` followed by one, with or without a `models/` prefix. A shorter number is another model:
+    `claude-opus-5-6` is not `claude-opus-5`. `run inspect --job` still shows the served
     name. Anything else is a mismatch.
 14. An applied preview creates its run under the name the preview showed; when that name is taken, a number is added and
     the result says the real name.

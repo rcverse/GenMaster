@@ -18,7 +18,11 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Install for one agent on
 
 ## `--allow-partial`
 
-In [`run export`](../commands/run.md#genmaster-run-export): Export while rows are pending or failed, leaving them out. Without it, a terminal asks and a script is refused.
+In [`run export`](../commands/run.md#genmaster-run-export): Export while rows are pending or failed; the file says so on each of them. Without it, a terminal asks and a script is refused.
+
+## `--answered-only`
+
+In [`run export`](../commands/run.md#genmaster-run-export): Write only the rows that have a response, and no genmaster_status column.
 
 ## `--answers`
 

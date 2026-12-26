@@ -775,9 +775,14 @@ def export(
         False,
         "--allow-partial",
         help=(
-            "Export while rows are pending or failed, leaving them out. Without it, a terminal "
-            "asks and a script is refused."
+            "Export while rows are pending or failed; the file says so on each of them. Without "
+            "it, a terminal asks and a script is refused."
         ),
+    ),
+    answered_only: bool = typer.Option(
+        False,
+        "--answered-only",
+        help="Write only the rows that have a response, and no genmaster_status column.",
     ),
     source_column: list[str] | None = typer.Option(
         None, "--source-column", metavar="COLUMN", help="Repeatable source column to include."
@@ -822,6 +827,7 @@ def export(
         display_names,
         save_override,
         format.value,
+        answered_only,
     )
     try:
         result = runs.export_run(request)
@@ -830,8 +836,9 @@ def export(
             output.fail(error)
         counts = error.details
         if not typer.confirm(
-            f"Export {counts['export_ready_jobs']} of {counts['required_jobs']} rows? "
-            f"{counts['pending_jobs']} pending and {counts['failed_jobs']} failed are left out.",
+            f"{counts['export_ready_jobs']} of {counts['required_jobs']} rows have a response; "
+            f"{counts['pending_jobs']} are pending and {counts['failed_jobs']} failed. "
+            f"Export {'only the rows with a response' if answered_only else 'every row'}?",
             default=False,
         ):
             output.result(ExecutionCancelledResult(), title="GenMaster · Export")

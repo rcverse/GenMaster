@@ -399,7 +399,7 @@ attempts can be accepted.
 
 ## `genmaster run skip`
 
-Leaves a row out of the run and its export.
+Leaves a row out of the run. The export keeps the row, without a response.
 
 <!-- cli: genmaster run skip -->
 
@@ -459,7 +459,8 @@ genmaster run export review screening
 | Export | What it does |
 | --- | --- |
 | `--format FORMAT` | Export artifact format; selection and readiness rules are the same for all formats. Text that begins like a formula is safe to open in xlsx, and csv leaves it to the spreadsheet. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`. |
-| `--allow-partial` | Export while rows are pending or failed, leaving them out. Without it, a terminal asks and a script is refused. |
+| `--allow-partial` | Export while rows are pending or failed; the file says so on each of them. Without it, a terminal asks and a script is refused. |
+| `--answered-only` | Write only the rows that have a response, and no genmaster_status column. |
 | `--source-column COLUMN` | Repeatable source column to include. |
 | `--generated-column COLUMN` | Repeatable generated column to include. |
 | `--column-order COLUMN` | Repeatable output column order. |
@@ -468,9 +469,9 @@ genmaster run export review screening
 
 <!-- /cli -->
 
-**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no chosen
-response, it asks at a terminal whether to export the ones that do. A script has to add
-`--allow-partial`.
+**Result.** The path of the new file, in the run's `exports/` folder, and how many rows it has with and
+without a response. If rows are pending or failed, it asks at a terminal whether to export. A script has to
+add `--allow-partial`.
 
 See also: [Export the responses](../how-to/export.md) for formats and columns.
 

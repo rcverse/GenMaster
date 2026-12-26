@@ -209,7 +209,11 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `reason` | `run accept`, `run skip` | The reason you gave. |
 | `undo_command` | `run skip` | Brings the row back at no cost, or null. |
 | `export_path` | `run export` | The file that was written. |
-| `partial` | `run export` | Some rows are not in the file. |
+| `partial` | `run export` | Some rows that should have a response have none. A skipped row does not count. |
+| `rows_written` | `run export` | How many rows the file has. |
+| `rows_without_response` | `run export` | How many of them have no response. |
+| `without_response_by_status` | `run export` | Those rows, counted by status. |
+| `status_column` | `run export` | What the status column is called in the file, before any `--display-name`. Null when the file has none. |
 | `earlier_answer_job_ids` | `run export` | Rows exported with the response from before a failed attempt. |
 | `shortened_cells` | `run export`, `sample run`, `sample compare` | XLSX cells cut to Excel's length limit. |
 | `cleaned_cells` | `run export`, `sample run`, `sample compare` | XLSX cells with control characters removed. |
@@ -297,13 +301,18 @@ still be billed.
 
 `run export` writes `RUN-export-DATE-TIME.EXT` in the run's `exports` folder, with the time
 in UTC. It never overwrites a file, and only your user account can read it. It has one row
-per exported row, in the order of your data. It holds the chosen columns of your data and
-of the response, and no ID, status or error column of its own.
+for each row of the run, in the order of your data. It holds the chosen columns of your data and
+of the response, then `genmaster_status`. It has no ID or error column of its own. With
+`--answered-only` it has the rows with a response and no status column.
+
+`genmaster_status` is the [row status](statuses.md#job-statuses) that `run status` counts, or `accepted` for a
+response you accepted after it failed its check. When your data or the response already has a column of that
+name, the new one is `genmaster_status_2`.
 
 With no schema, the response column is `response_text`. With a schema, there is one column for each
 top-level property. A run with several recipes has every recipe's columns, the default recipe's
 first. A row leaves the other recipes' columns empty. To choose columns, and for which rows are
-left out and what can be lost, see [Export the responses](../how-to/export.md).
+without a response and what can be lost, see [Export the responses](../how-to/export.md).
 
 | | XLSX | CSV | JSONL |
 | --- | --- | --- | --- |
@@ -314,6 +323,7 @@ left out and what can be lost, see [Export the responses](../how-to/export.md).
 | Null | Empty cell | Empty | `null` |
 | Lists and objects | JSON text, keys sorted | JSON text, keys sorted | JSON, order as received |
 | Property missing from a response | Empty cell | Empty | `""` |
+| Row without a response | Empty cells | Empty | `null` |
 
 XLSX headings are bold, and your columns and the response columns have different fill
 colours. The first row is frozen, a filter is set and text wraps. No cell is stored as a

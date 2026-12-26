@@ -451,7 +451,7 @@ def test_an_answer_named_like_an_exported_column_is_refused_before_a_preview(
     assert len(fake_provider.CALLS) == 1
     exported = operator.data("run", "export", "demo", run.name, "--format", "csv")
     header = Path(exported["export_path"]).read_text().splitlines()[0]
-    assert header == "id,title,ok"
+    assert header == "id,title,ok,genmaster_status"
 
 
 def test_a_response_text_column_in_the_data_is_refused_for_a_text_recipe(

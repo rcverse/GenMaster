@@ -115,7 +115,7 @@ writes = "Your choice and reason, into the run."
 example = "genmaster run accept review screening 0004 attempt_001 --reason \"First response matches\""
 
 [commands."run skip"]
-does = "Leave a row out of the run and its export."
+does = "Leave a row out of the run; the export keeps it without a response."
 sends = "No."
 cost = "No."
 writes = "Your choice and reason, into the run."
@@ -351,7 +351,7 @@ options = ["--default-recipe", "--clear-default-recipe", "--default-sample-set",
 
 [[groups]]
 name = "Export"
-options = ["--format", "--allow-partial", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override", "--clear-source-columns", "--clear-generated-columns", "--clear-column-order", "--clear-display-names"]
+options = ["--format", "--allow-partial", "--answered-only", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override", "--clear-source-columns", "--clear-generated-columns", "--clear-column-order", "--clear-display-names"]
 
 [[groups]]
 name = "Logs"

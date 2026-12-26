@@ -11,7 +11,7 @@ The words these pages use, with one meaning each. The step numbers are those of 
 | Attachment | A file named in a row and sent with it, such as a PDF or an image. Set up in step 1, [Bring your data](../how-to/data.md). |
 | Attempt | One try at a job, with its request, response and checks. It is never changed afterwards. Sending a row again in step 5 adds one. |
 | Automatic retry | A repeat that GenMaster makes by itself inside one attempt, during a send. See [Statuses and retries](statuses.md). |
-| Chosen response | The response GenMaster exports for a row: the one from its latest successful attempt, or the one you accepted. A row without one is left out of the export. See [Attempts and retries](statuses.md#attempts-and-retries). |
+| Chosen response | The response GenMaster exports for a row: the one from its latest successful attempt, or the one you accepted. The export keeps a row without one, with its [status](../how-to/export.md#read-the-status-of-each-row). See [Attempts and retries](statuses.md#attempts-and-retries). |
 | Column | One of the named values in your CSV. A recipe, written in step 2, lists the ones to send. |
 | Endpoint | The web address requests go to. A recipe's base URL changes it. Steps 2 and 3. |
 | Extra settings | Provider settings that GenMaster passes on as you wrote them, for the whole recipe or from a column. Step 2. See [Connect a model](../how-to/provider.md#pass-extra-settings). |

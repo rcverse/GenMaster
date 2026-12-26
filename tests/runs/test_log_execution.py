@@ -210,7 +210,7 @@ def test_new_storage_export_override_is_an_event(tmp_path: Path) -> None:
     assert not (store.root / "export.yaml").exists()
     assert store.snapshot().export_settings["display_names"] == {"title": "Paper"}
     second = write_export(store.root, format="csv", allow_partial=True).path
-    assert second.read_text().splitlines()[0] == "Paper,response_text"
+    assert second.read_text().splitlines()[0] == "Paper,response_text,genmaster_status"
 
 
 def test_inspection_keeps_one_snapshot_when_a_writer_finishes_mid_read(
