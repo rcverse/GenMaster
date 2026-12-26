@@ -116,6 +116,13 @@ def test_rows_of_an_ended_batch_were_sent_and_may_have_cost_money(
     assert plan["possibly_billed_count"] == 2
     assert "2 of 2 rows may already have cost money" in operator.ok(*resume, "--dry-run").output
 
+    operator.ok("run", "apply", "--id", plan["plan_id"], "--yes")
+    [again] = [record["data"] for record in operator.records(
+        "run", "apply", "--id", plan["plan_id"], "--dry-run") if record["event"] == "plan"]
+    assert again["applied"] is True
+    for fact in ("possibly_billed_count", "failure_reason_counts", "replay_counts", "job_counts"):
+        assert again[fact] == plan[fact], fact
+
 
 def test_rows_of_a_refused_batch_were_never_sent(operator: Operator, batch_run: Path) -> None:
     fake_gemini.BATCH_CREATE_ERROR = {
@@ -210,6 +217,23 @@ def test_a_batch_record_holds_no_text_of_its_requests(
     manifest = operator.data("run", "status", "demo", run)["reconciliation"]["manifest"]
     assert [item["job_id"] for item in manifest["requests"]] == ["0001", "0002"]
     assert manifest["requests"][0]["request_text"] is None
+
+
+def test_a_batch_record_holds_no_file_name_and_no_prompt(
+    operator: Operator, batch_run: Path
+) -> None:
+    address = operator.data("recipe", "show", "demo", "summary")["config"]["generation"]["base_url"]
+    operator.project("filed", [["title", "file"], ["ROW-1", str(operator.write("PAPER.txt", "x"))]])
+    options = ["--api-format", "gemini", "--base-url", address, "--attachment-field", "file"]
+    assert operator.recipe("filed", "title", extra=options).exit_code == 0
+    run = operator.data("run", "start", "filed", "--batch", "--yes")["run_name"]
+
+    [stored] = [path.read_text() for path in
+                (operator.workspace / "projects/filed/runs" / run).glob("events.jsonl")]
+    printed = operator.cli("--output", "jsonl", "run", "status", "filed", run).output
+
+    assert "PAPER" in stored and "Summarise the row." in stored
+    assert "PAPER" not in printed and "Summarise the row." not in printed
 
 
 def test_one_row_says_nothing_of_what_other_rows_answered(operator: Operator) -> None:

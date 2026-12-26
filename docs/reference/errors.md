@@ -92,6 +92,7 @@ Nothing has been sent when you see these.
 | `intent changed` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `changed after planning` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `does not say which rows would not be sent` | The saved preview is damaged. | Make a new preview and read it. |
+| `changed while this was being applied` | Another program or person saved the data or a recipe at that moment. Nothing was sent. | Make a new preview and read it. |
 | `changed while this preview was being made` | Another program or person saved the data or a recipe at that moment. | Preview again. |
 | `Saved preview uses` a retired format name, shape or arguments | The preview is from an older version. | Preview again. |
 | `Applied plan has missing run artifacts` | The preview was applied and its run folder has since gone. | Find out what happened to the run before you send again. |

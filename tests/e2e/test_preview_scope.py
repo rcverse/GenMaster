@@ -12,7 +12,7 @@ import pytest
 
 from genmaster.app import runs, samples
 from genmaster.providers.gemini import GeminiConnector
-from genmaster.runs import batch, execute
+from genmaster.runs import batch, execute, service
 from tests.e2e import fake_gemini, fake_provider
 from tests.e2e.operator_cli import Operator
 
@@ -389,12 +389,17 @@ def test_a_sample_set_made_during_a_preview_does_not_refuse_it(
     assert _plan(operator, *command)["invocation_job_count"] == 1
 
 
-def test_a_preview_that_does_not_say_which_rows_stay_is_not_applied(operator: Operator) -> None:
+@pytest.mark.parametrize("damage", ["missing", {}, "0001"])
+def test_a_preview_that_does_not_say_which_rows_stay_is_not_applied(
+    operator: Operator, damage: object
+) -> None:
     command = _file_commands(operator, [["ROW-1", ""]])["start"]
     plan_id = operator.preview(*command)
     [saved] = (operator.workspace / "plans").glob("*.jsonl")
     record = json.loads(saved.read_text())
-    del record["forecast"]["data"]["unsendable_rows"]
+    record["forecast"]["data"]["unsendable_rows"] = damage
+    if damage == "missing":
+        del record["forecast"]["data"]["unsendable_rows"]
     saved.write_text(json.dumps(record) + "\n")
 
     refused = operator.data("run", "apply", "--id", plan_id, "--yes")
@@ -653,6 +658,70 @@ def test_a_batch_whose_blank_rows_use_the_default_still_needs_one_recipe(
     refused = operator.data(*command, "--dry-run")
 
     assert "these rows use 2 (alt, basic)" in refused["message"]
+
+
+@pytest.mark.parametrize("kind, batch", [
+    ("start", False), ("start", True), ("one-shot", False), ("one-shot", True), ("sample", False),
+])
+def test_a_save_after_the_approval_was_checked_sends_nothing(
+    operator: Operator, gemini: Callable[..., None], monkeypatch: pytest.MonkeyPatch,
+    kind: str, batch: bool,
+) -> None:
+    """The last moment a change can slip in is while the run copies what was approved."""
+    operator.project("demo", [["title", "private"], ["ROW-1", "PRIVATE-1"]])
+    gemini("basic")
+    operator.ok("sample-set", "create", "demo", "all", "--rows", "1")
+    source = operator.root / "demo.csv"
+    recipe = operator.workspace / "projects/demo/recipes/basic/recipe.yaml"
+    address = operator.data("recipe", "show", "demo", "basic")["config"]["generation"]["base_url"]
+    one_shot = ["run", "one-shot", "--data", source, "--recipe-name", "quick",
+                *operator.recipe_options("title"), "--api-format", "gemini", "--base-url", address]
+    command: list[object] = {
+        "start": ["run", "start", "demo", "--recipe", "basic"],
+        "one-shot": one_shot,
+        "sample": ["sample", "run", "demo", "--sample-set", "all", "--recipe", "basic"],
+    }[kind]
+    create = service._create_run
+
+    def another_program_saves(request: Any) -> Path:
+        if kind == "one-shot":
+            source.write_text("title,private\nOTHER,PRIVATE-1\n")
+        else:
+            recipe.write_text(recipe.read_text().replace("- title", "- private"))
+        return create(request)
+
+    monkeypatch.setattr(service, "_create_run", another_program_saves)
+    fake_gemini.CALLS.clear()
+
+    refused = operator.data(*command, *(["--batch"] if batch else []), "--yes")
+
+    assert "changed" in refused["message"] and "preview again" in refused["message"]
+    assert fake_gemini.CALLS == []
+    assert not list((operator.workspace / "projects").glob("*/runs/*/run.yaml"))
+    assert [path.name for path in (operator.workspace / "projects").iterdir()] == ["demo"]
+
+
+@pytest.mark.parametrize("kind", ["start", "one-shot", "sample", "resume"])
+def test_applying_a_preview_shows_the_rows_it_holds_back(operator: Operator, kind: str) -> None:
+    late = operator.root / "late.pdf"
+    commands = _file_commands(operator, [["ROW-1", ""], ["ROW-2", ""], ["ROW-3", str(late)]])
+    if kind == "resume":
+        started = operator.data(*commands["start"], "--limit", "1", "--yes")
+        commands["resume"] = ["run", "resume", "demo", Path(started["run_path"]).name]
+    plan_id = operator.preview(*commands[kind])
+    _pdf(operator, "late.pdf")
+    apply = ["run", "apply", "--id", plan_id]
+
+    [plan] = [record["data"] for record in operator.records(*apply, "--dry-run")
+              if record["event"] == "plan"]
+    shown = operator.ok(*apply, "--dry-run").output
+
+    [held] = plan["unsendable_rows"]
+    assert held["row"] == "0003" and "when this was previewed" in held["reason"]
+    facts = plan["recipes"][0] if "recipes" in plan else plan
+    forecast = facts.get("attachment_forecast") or plan["attachment_forecasts"]["basic"]
+    assert forecast["total_count"] == 0
+    assert "Will fail" in shown
 
 
 @pytest.mark.parametrize("stage", ["start", "preparing"])

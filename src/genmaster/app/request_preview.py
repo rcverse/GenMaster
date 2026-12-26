@@ -53,9 +53,14 @@ class RowsToSend:
 
 
 def rows_to_send(
-    rows: Iterable[tuple[str, str, Mapping[str, str]]], configs: Mapping[str, RecipeConfig]
+    rows: Iterable[tuple[str, str, Mapping[str, str]]],
+    configs: Mapping[str, RecipeConfig],
+    staying: Mapping[tuple[str, str], str],
 ) -> RowsToSend:
-    """Check each (job ID, recipe name, row) about to be sent; reads no file content."""
+    """Check each (job ID, recipe name, row) about to be sent; reads no file content.
+
+    `staying` gives a reason for each row that an approval already said would not be sent.
+    """
 
     covered = list(rows)
     unsendable = []
@@ -66,6 +71,7 @@ def rows_to_send(
             if config is None
             else unsendable_reason(config, row)
         )
+        reason = reason or staying.get((job_id, recipe_name))
         if reason is not None:
             unsendable.append(UnsendableRow(job_id, recipe_name, reason))
     return RowsToSend(covered, unsendable)

@@ -344,6 +344,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
             )
         inputs = [*project_inputs(project_root), sample_set_file]
         before = plans.inputs_digest(*inputs)
+        staying = plans.told_to_stay(request)
         sample_set = load_sample_set(project_root, sample_set_name)
         recipe_names, recipe_message = _resolve_recipe_names(project_root, request.recipe_names)
     except AppError:
@@ -419,6 +420,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 for number, row in enumerate(sample_rows, start=1)
             ),
             {recipe_name: config},
+            staying,
         )
         unsendable_rows.extend(sending.unsendable)
         going = sending.going_to(recipe_name)
@@ -559,6 +561,9 @@ def _execute_sample_run(
                     run_name=plan.planned_run_names[recipe.recipe_name],
                     sample_set_name=plan.sample_set_name,
                     approval=plan.approval,
+                    still_approved=plans.still_approved(
+                        plan.approval, lambda _: _sample_intent(plan)
+                    ),
                 )
             )
             created_runs.append(run_root)

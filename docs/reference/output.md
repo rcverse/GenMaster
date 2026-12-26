@@ -146,7 +146,7 @@ them in `data` too, by recipe name.
 | `credential_source` | Every plan | Where the key was found: the project or the environment. |
 | `request_fields` | Every plan | The exact fields the request will have. |
 | `schema_warnings` | Every plan | Findings about the schema in strict mode. |
-| `unsendable_rows` | Every plan | Each row that will fail before it is sent, with `row`, `recipe_name` and `reason`. |
+| `unsendable_rows` | Every plan | Each row that will fail before it is sent, with `row`, `recipe_name` and `reason`. When you apply a saved preview, the rows it listed are here too, with `when this was previewed` in the reason. |
 | `missing_keys_outside_send` | `run start`, `run resume` | Recipes that only other rows use and whose key was not found, with the variable. Applying is refused until it is set. |
 | `shown_requests` | With `--show-row` | One for each recipe that would send the row, with `instructions`, `message`, `files`, `schema`, the columns used in `source_row_data`, and the names of the others in `columns_not_sent`. The saved preview does not hold them. |
 | `possibly_billed_count` | `run resume` | How many of the rows to be sent may already have been billed, rows of an ended Gemini batch included. |

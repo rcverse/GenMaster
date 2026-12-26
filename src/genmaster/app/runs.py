@@ -1105,6 +1105,7 @@ def _plan_existing_project_run(
     label: str | None,
     job_limit: int | None,
     batch_requested: bool,
+    staying: Mapping[tuple[str, str], str],
 ) -> ProductionRunPlan:
     """Build a complete production plan from a resolved project root."""
 
@@ -1161,6 +1162,7 @@ def _plan_existing_project_run(
             for index, row in enumerate(source_rows[:job_limit])
         ),
         recipe_configs,
+        staying,
     )
     recipe_breakdown = _recipe_row_breakdown(
         resolution, default_recipe=resolved_recipe, row_count=len(sending.rows)
@@ -1331,6 +1333,7 @@ def execute_project_run(
             label=plan.label,
             approval=plan.approval,
             execution_mode="batch" if plan.batch_requested else "sync",
+            still_approved=_project_still_approved(plan),
         )
     )
     connector = _prepare_run_execution(
@@ -1351,6 +1354,15 @@ def execute_project_run(
         progress_callback=progress_callback,
     )
     return run_root
+
+
+def _project_still_approved(plan: ProductionRunPlan) -> Callable[[], None] | None:
+    return plans.still_approved(
+        plan.approval,
+        lambda arguments: run_service.canonical_creation_intent(
+            plan.project_root, recipe_name=plan.recipe_name, invocation=arguments
+        ),
+    )
 
 
 def _preflight_project_run_recipes(plan: ProductionRunPlan) -> None:
@@ -1428,6 +1440,7 @@ def execute_project_batch_run(
             label=plan.label,
             approval=plan.approval,
             execution_mode="batch" if plan.batch_requested else "sync",
+            still_approved=_project_still_approved(plan),
         )
     )
     connector_factory = _prepare_run_execution(
@@ -2161,6 +2174,7 @@ def plan_resume_run_jobs(
     rerun_resolved: bool = False,
     abandon_batch: bool = False,
     timeout_seconds: int | None = None,
+    staying: Mapping[tuple[str, str], str] | None = None,
 ) -> ResumeRunPlan:
     """Build a resume forecast for one production run."""
 
@@ -2260,7 +2274,7 @@ def plan_resume_run_jobs(
         # Its files are uploaded and its requests are written, so local files change nothing.
         RowsToSend(selected_rows, [])
         if batch_action == "submit" and batch is not None and batch.state == "prepared"
-        else rows_to_send(selected_rows, frozen_configs)
+        else rows_to_send(selected_rows, frozen_configs, staying or {})
     )
     shown_configs = {
         name: config for name, config in frozen_configs.items() if name in sending.recipe_names
@@ -2566,6 +2580,7 @@ def plan_run_start(request: StartRunRequest) -> ProductionRunPlan:
             label=None,
             job_limit=request.limit,
             batch_requested=request.batch,
+            staying=plans.told_to_stay(request),
         )
         if request.plan_id is not None:
             if request.plan_id is not None and not request.plan_id.strip():
@@ -2632,6 +2647,7 @@ def _execute_run_start(
                     plan_id=plan.plan_id,
                     creation_intent_fingerprint=plan.creation_intent_fingerprint,
                     creation_invocation=plan.creation_invocation,
+                    still_approved=_project_still_approved(plan),
                 ),
                 reuse_only=plan.existing_run_root is not None,
                 before_publish=before_publish,
@@ -2681,6 +2697,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         refuse_lookalike_workspace(request.workspace_root)
         inputs = [request.data_path, *definition.prompt_paths, definition.schema_path]
         before = plans.inputs_digest(*inputs)
+        staying = plans.told_to_stay(request)
         config = admit_recipe(
             definition,
             request.recipe_name,
@@ -2727,6 +2744,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
             for number, row in enumerate(selected_rows, start=1)
         ),
         {request.recipe_name: config},
+        staying,
     )
     going = sending.going_to(request.recipe_name)
     plan = WrapperRunPlan(
@@ -2846,6 +2864,12 @@ def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
                 execution_mode="batch" if plan.batch_requested else "sync",
                 plan_id=plan.plan_id,
                 creation_intent_fingerprint=plan.creation_intent_fingerprint,
+                still_approved=plans.still_approved(
+                    plan.approval,
+                    lambda arguments: _one_shot_intent(
+                        replace(plan, creation_invocation=arguments)
+                    ),
+                ),
             )
         )
         return run_root
@@ -3069,6 +3093,7 @@ def plan_resume(request: ResumeRunRequest) -> ResumeRunPlan:
             rerun_resolved=request.rerun_resolved,
             abandon_batch=request.abandon_batch,
             timeout_seconds=request.timeout_seconds,
+            staying=plans.told_to_stay(request),
         )
         return replace(
             plan, **plans.preview_fields(request, "run.resume", _resume_intent(plan))
@@ -3806,6 +3831,13 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
         schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
         unsendable_rows=approved.unsendable,
         attachment_forecasts=_forecast_for(approved, configs),
+        **{
+            fact: forecast[fact]
+            for fact in (
+                "job_counts", "possibly_billed_count", "failure_reason_counts", "replay_counts"
+            )
+            if fact in forecast
+        },
         batch_display_name=batch.display_name if batch else None,
         batch_requested=submitted,
         empty_target_reason=("This plan was already applied; no requests dispatched."),

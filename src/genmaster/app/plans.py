@@ -451,18 +451,49 @@ def recheck(plan: SpendPlan, current: SpendPlan, *, changed: str) -> None:
         raise ValueError(changed)
 
 
-def held_back(plan: SpendPlan, recipe_name: str | None = None) -> set[str]:
-    """The jobs that must not be sent: what was shown for approval said they would stay.
+def still_approved(
+    approval: dict[str, Any] | None, intent: Callable[[dict[str, Any]], str]
+) -> Callable[[], None] | None:
+    """A check for the moment a run has copied its inputs: they are the ones approved."""
+    if approval is None:
+        return None
 
-    A saved preview and the plan shown when it is applied can differ, because a file can go
-    or come back between them. A row stays behind when either said so.
+    def check() -> None:
+        arguments = approval["arguments"]
+        current = fingerprint_intent({
+            "arguments": arguments, "command": approval["command"], "intent": intent(arguments)
+        })
+        if current != approval["intent_fingerprint"]:
+            raise ValueError(
+                "The data or a recipe changed while this was being applied, so nothing was sent; "
+                "preview again with --dry-run."
+            )
+
+    return check
+
+
+def held_back(plan: SpendPlan, recipe_name: str | None = None) -> set[str]:
+    """The jobs that must not be sent: what was shown for approval said they would stay."""
+    return {item.row for item in plan.unsendable_rows if recipe_name in {None, item.recipe_name}}
+
+
+def told_to_stay(request: Any) -> dict[tuple[str, str], str]:
+    """The rows, by job and recipe, that the saved preview being applied said would not be sent.
+
+    They stay behind even when what stopped them is gone, such as a missing file that arrived.
     """
-    rows = {(item.row, item.recipe_name) for item in plan.unsendable_rows}
-    if plan.approval and plan.approval["plan_id"]:
-        workspace = Path(plan.approval["arguments"]["workspace_root"])
-        told = approved_forecast(workspace, plan.approval["plan_id"])
-        rows |= {(item["row"], item["recipe_name"]) for item in told["unsendable_rows"]}
-    return {row for row, name in rows if recipe_name in {None, name}}
+    if not request.plan_id:
+        return {}
+    told = approved_forecast(request.workspace_root, request.plan_id).get("unsendable_rows")
+    if not isinstance(told, list):
+        raise ValueError(
+            "The saved preview does not say which rows would not be sent; "
+            "preview again with --dry-run."
+        )
+    return {
+        (item["row"], item["recipe_name"]): f"{item['reason']}, when this was previewed"
+        for item in told
+    }
 
 
 def approved_forecast(workspace: Path, plan_id: str) -> dict[str, Any]:
@@ -479,11 +510,6 @@ def preview_fields(request: Any, command: str, intent: str) -> dict[str, Any]:
         if checked != fingerprint:
             raise ValueError(
                 "Previewed intent changed; preview again with --dry-run before spending."
-            )
-        if "unsendable_rows" not in approved_forecast(request.workspace_root, request.plan_id):
-            raise ValueError(
-                "The saved preview does not say which rows would not be sent; "
-                "preview again with --dry-run."
             )
     return {
         "approval": {

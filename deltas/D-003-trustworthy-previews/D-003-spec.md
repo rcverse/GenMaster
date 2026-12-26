@@ -98,7 +98,7 @@ reading command returns rows that were never sent, with every column.
 12. The five small faults behave as the brief says, each with a test through the real CLI path.
 13. An approval sends nothing that its preview left out. A row that could not be sent stays behind and fails
     unsent, even when it could be sent by then; the others go. The approval is refused when the data or a recipe
-    changed while the preview was made or while the question was on the screen, and when the saved preview does
+    changed while the preview was made, while the question was on the screen, or while the run copied it, and when the saved preview does
     not say which rows stay. A file that has gone holds back only its own row.
 14. Every page, table, recorded output and generated list that shows a changed preview or command matches it.
 
