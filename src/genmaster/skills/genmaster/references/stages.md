@@ -47,14 +47,15 @@ you name. When the user will review a local file instead, export the pilot's res
 to receive that partial export. Reading generated outputs is part of consent to look; a
 names-only or counts-only route gives the file to the user to inspect themselves.
 Show the pilot rows that failed too, with their counts from `run status` and, for a row you may read,
-the error from `run inspect PROJECT RUN --job JOB`, which takes `--source-column` as well: a failure in
-the pilot often points at the prompt or schema. For structured output, read the extraction attempts to distinguish malformed or
+with the user's yes to errors, what `run inspect PROJECT RUN --job JOB` says, which takes `--source-column`
+as well: a failure in the pilot often points at the prompt or schema. For structured output, read the extraction attempts to distinguish malformed or
 ambiguous JSON from an object that failed schema validation. Read the provider evidence too:
 `run status` totals reported token counters with their coverage, and `run inspect --job` shows
 the served model, reported settings and any exact mismatch with the sent request. Treat a
 mismatch or implausibly small input count as a design question for the user, not as an automatic
 failure or proof that a file was ignored. If the user changes the prompt, schema or model, the
-pilot run stays as it is: update the recipe and pilot again in a new run.
+pilot run stays as it is: update the recipe and pilot again in a new run. When rows have been excluded,
+the new run needs a prepared copy first (`intake.md`, Leave out a row the user excludes).
 
 Flagged rows from intake that fall within the pilot get the same side-by-side view: show each
 one's response next to its input, and ask the user whether the response followed the embedded
@@ -121,7 +122,7 @@ Done when the user has read the pilot's outputs and said the recipe is ready for
 ## 🚀 Continue the same run for the rest of the stage
 
 Completed pilot rows are never selected again. A failed row may already have cost money, so
-read `run status` and inspect failed attempts before showing a resume preview. The preview
+read `run status`, and the failed attempts whose errors you may read, before showing a resume preview. The preview
 reports the selected rows' possible charges and last failure reasons; the user's approval
 chooses whether to send them again:
 
@@ -141,7 +142,8 @@ With no failed pilot rows, the two scopes select the same rows.
 
 For the supported batch route, the full run is instead a new run, `run start PROJECT --recipe RECIPE
 --batch --dry-run`, and the pilot's rows are sent and paid for again inside it; say so. A batch
-always carries every row: `--batch` refuses `--limit`. A new run's `run_name` in a preview is
+always carries every row: `--batch` refuses `--limit`, and a row skipped in the pilot goes too, so an
+excluded row needs the prepared copy first. A new run's `run_name` in a preview is
 provisional; no run exists until it is applied.
 
 Show the preview as the Send card, get approval, apply and monitor, as below.
@@ -172,19 +174,21 @@ Estimate duration from the pilot's elapsed time scaled to the row count, and say
 
 ## Monitor without touching the provider
 
-`run status PROJECT RUN` reads local state: run state, counts by job status, next action.
+`run status PROJECT RUN` reads local state: run state, counts by job status, next action. It can also
+quote why a batch was refused, so `SKILL.md`'s table for errors covers it, and every send.
 While the run is executing it shows `run_state: running` and `next_action: wait`, and a row
 waiting for its response counts as `sending`. If the process that sent it dies, the row reads as
 `failed_request` with `possibly_billed: true`.
-`run inspect PROJECT RUN --job JOB` shows the attempt's dispatch evidence, for a row you may read. To stop a synchronous
+`run inspect PROJECT RUN --job JOB` shows the attempt's dispatch evidence, for a row whose response and
+error you may read. To stop a synchronous
 run, `run stop PROJECT RUN` drains in-flight requests and waits for the run to release its lock;
 finished rows are kept.
 
 Automatic retries share the recipe's budget across eligible causes and stay in one attempt.
 Their waits report a reason and can exceed a minute when the provider supplies a minimum delay;
 manual stop prevents further retry calls. A provider response can still be billed. A failure-limit
-result stops starting rows after ten consecutive failures; read its count and latest error and
-follow `recovery.md` before buying more work.
+result stops starting rows after ten consecutive failures; read its count, and its latest error when you
+may read every row's errors, and follow `recovery.md` before buying more work.
 
 A batch run is owned by the provider after submission. Collect it with
 `run batch-collect PROJECT RUN --wait --timeout-minutes 30`, choosing a wait suited to the run.

@@ -66,7 +66,7 @@ Next: <the next action or question, with the responsible person>
 Open questions: <what remains proposed, or none>
 
 ## Decisions and outcomes
-- <date> — Reading permission: <files, source rows, columns and outputs allowed>; user's reply: <words>.
+- <date> — Reading permission: <files, source rows, columns, responses, errors and file names allowed>; user's reply: <words>.
 - <date> — Design agreed: <row, key, columns sent, response, provider/model and settings>.
 - <date> — Preview <plan_id> approved for <scope>; <what the user saw and replied>.
 - <date> — Outcome: <actual run, counts, interpretation and user's decision>.
@@ -147,10 +147,13 @@ exists:
   in order, and a batch sends every row, so no row can be skipped before the send that would carry it.
   Agree the copy with the user first: its file name, which keys it leaves out and why. Write it beside
   their table and leave their table as it is; a script can do this without printing a cell. Check that
-  the copy has every other row, then create the project from the copy. A project that already exists
-  keeps its table, so an exclusion agreed later needs a new project.
-- **After a run exists,** a row that has not been sent takes
-  `run skip PROJECT RUN JOB --reason TEXT` before the next resume preview.
+  the copy has every other row, then create the project from the copy.
+- **While a run continues,** a row that has not been sent takes
+  `run skip PROJECT RUN JOB --reason TEXT` before the next resume preview. A skip belongs to that run alone.
+- **Before any later run,** a revised recipe, a batch or a sample comparison included, make the prepared
+  copy. A project keeps its whole table, and a new run takes its rows from there, so the row would be sent.
+  Create a new project from the copy with the agreed recipe files, and let the user enter the key for it.
+  Check that the preview's row count is lower by the rows left out.
 
 Record each excluded key and its reason in `GENMASTER.md`. The hand-back names it.
 

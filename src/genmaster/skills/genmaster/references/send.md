@@ -14,7 +14,8 @@ own rows from Columns sent to Key.
 
 **Rows and requests.** The preview's counts, recipes, files and request fields describe the rows of this
 send. When `unsendable_rows` is not empty, those rows will fail before anything is sent for them: say how
-many and why in the Rows row, and offer to correct the data first.
+many and why in the Rows row, and offer to correct the data first. When you left out file names or recipe
+values, give the count and the command that shows the user the rest.
 
 **Prompt and Response** name the prompt and schema files the user agreed at 📋 Agree the task.
 
@@ -42,8 +43,8 @@ are none.
 
 **Attachments.** Include Attachment timing: files are read when the run executes; keep them unchanged
 between preview and execution. The saved preview binds their paths. If their contents change, ask for a
-fresh preview and approval before execution. If a file that was missing has appeared, GenMaster refuses
-the saved preview, and the row needs a fresh one.
+fresh preview and approval before execution. A row that the preview said would not be sent stays behind
+even if its missing file appears; it fails unsent, and a resume preview offers it again.
 
 When the chosen API format uploads files to the provider's own file storage, say so too, with how long
 they stay: GenMaster asks for their deletion after the request, or for a batch when it is refused or
