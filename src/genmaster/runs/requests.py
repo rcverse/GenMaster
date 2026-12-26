@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from collections.abc import Collection
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable, Dict, Mapping, Optional
 
+from genmaster.errors import RowOptionsError
 from genmaster.file_input import guess_mime_type, resolve_attachment_path, sha256_bytes
 from genmaster.project.models import RecipeConfig
 from genmaster.project.paths import resolve_safe_workspace_relative_path
@@ -28,6 +30,9 @@ class RunRequestContext:
     """Prepared prompt assets reused while building job requests."""
 
     prepared_prompt_assets: dict[str, str]
+    # Jobs whose approval said that they would not be sent. They stay behind even when what
+    # stopped them is gone, such as a missing file that has since appeared.
+    held_back: frozenset[str] = frozenset()
 
     def columns(self, config: RecipeConfig) -> list[str]:
         """The columns whose text reaches a request, in the order they first appear."""
@@ -55,12 +60,14 @@ def load_run_request_context(
     config: RecipeConfig,
     *,
     recipe_name: str | None = None,
+    held_back: Collection[str] = (),
 ) -> RunRequestContext:
     """Load a frozen run's prompt assets once for all its requests."""
 
-    return load_request_context(
+    context = load_request_context(
         config, lambda name: _resolve_prompt_asset(paths, name, recipe_name=recipe_name)
     )
+    return replace(context, held_back=frozenset(held_back))
 
 
 def load_request_context(
@@ -120,6 +127,16 @@ def build_provider_request(
             "This row has nothing to send: the recipe sends only files, and every file column "
             "is blank here."
         )
+    # The one place effective extras are resolved: frozen recipe defaults plus this
+    # job's own row cell, merged and validated. A fresh dictionary per job, so parallel
+    # workers never share one mutable dictionary with the frozen recipe.
+    extra_body = _row_options(config, manifest.source_row_data)
+    # Last, so that a row that still cannot be sent says why.
+    if manifest.job_id in context.held_back:
+        raise ValueError(
+            "The approved preview said that this row would not be sent, so it was left out. "
+            "Preview a resume to send it."
+        )
     return ProviderRequest(
         job_id=manifest.job_id,
         request_text=request_text,
@@ -128,16 +145,7 @@ def build_provider_request(
         schema=schema,
         system_instruction=system_instruction,
         file_parts=file_parts,
-        # The one place effective extras are resolved: frozen recipe defaults plus this
-        # job's own row cell, merged and validated. A fresh dictionary per job, so parallel
-        # workers never share one mutable dictionary with the frozen recipe.
-        extra_body=merge_row_provider_options(
-            generation=config.generation,
-            structured_output=config.schema_config.structured_output,
-            schema_mode=config.schema_config.schema_mode,
-            source_row_data=manifest.source_row_data,
-            provider_options_field=config.input.provider_options_field,
-        ),
+        extra_body=extra_body,
     )
 
 
@@ -244,9 +252,27 @@ def unsendable_reason(config: RecipeConfig, row: Mapping[str, str]) -> str | Non
             return f"not a full path: {Path(cell).name} (column {field})"
         if not path.is_file():
             return f"file not found: {path.name} (column {field})"
+        try:
+            path.open("rb").close()
+        except OSError:
+            return f"file cannot be opened: {path.name} (column {field})"
     if _sends_only_files(config) and not any(cells.values()):
         return "nothing to send, because every file column is blank"
+    try:
+        _row_options(config, row)
+    except RowOptionsError:
+        return f"its extra settings cannot be used (column {config.input.provider_options_field})"
     return None
+
+
+def _row_options(config: RecipeConfig, row: Mapping[str, str]) -> dict[str, Any]:
+    return merge_row_provider_options(
+        generation=config.generation,
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+        source_row_data=row,
+        provider_options_field=config.input.provider_options_field,
+    )
 
 
 def _sends_only_files(config: RecipeConfig) -> bool:

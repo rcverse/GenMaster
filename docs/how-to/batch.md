@@ -154,7 +154,9 @@ genmaster run resume review RUN --dry-run
 genmaster run apply --id ID --yes
 ```
 
-Applying it sends the rows as separate requests, as a normal run does, and the preview says so.
+Google generated nothing for them, so they count as not sent. The data was already uploaded by then, and
+GenMaster asks Google to delete it. Applying the preview sends the rows as separate requests, as a normal
+run does, and the preview says so.
 There is no way to submit a second batch in the same run.
 
 ### Submission unknown
@@ -191,10 +193,10 @@ not valid UTF-8 text. If collecting keeps failing, you can abandon the batch and
 
 ### Failed, cancelled or expired
 
-The batch has ended and no results are downloaded. The rows stay `pending`. Preview a
-resume, as under [Submission failed](#submission-failed), to send them as separate requests. The
-preview may say `Possibly billed 0` of your rows. That reflects GenMaster's records, not
-Google's bill, so check the console.
+The batch has ended and no results are downloaded. The rows stay `pending`, but Google received them and
+may have charged for them. `run inspect --answers` says so, and a resume preview counts them as `Possibly
+billed`. Check the bill in Google's console. Then preview a resume, as under [Submission
+failed](#submission-failed), to send them as separate requests.
 
 GenMaster uploads the batch input and any attached files to the Gemini Files API. It asks Google to
 delete them at once when the batch is refused, and otherwise when `run batch-collect` finds that the

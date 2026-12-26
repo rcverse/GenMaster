@@ -75,8 +75,9 @@ A panel counts the rows while they are sent. Then you get the result:
 
 An ID works once, and applying it again sends nothing. If the data, the recipe or its files
 changed after the preview, GenMaster refuses the ID and you preview again. Attached files are the
-exception. They are read when they are sent, so a file you change after the preview is sent as
-changed.
+exception. They are read when they are sent, so a file you change after the preview is sent as changed.
+A row listed under `Will fail` stays behind even if its missing file has appeared since. It fails at no
+cost, and [a resume](failures.md) offers it again.
 
 ## Give the run a label
 
@@ -115,7 +116,8 @@ $ genmaster run inspect review screening --answers
 
 Read each response against its row. GenMaster can check that a response has the right shape. It
 cannot check that the response is right. Each abstract is cut to one line here. Add `--job 0004` to
-this command to see one row and its response in full.
+this command to see one row and its response in full. To show only some of your columns, name each with
+`--source-column`.
 
 If the responses are good, [run the rest](run.md).
 
@@ -170,11 +172,12 @@ $ genmaster run start review --recipe v2 --dry-run --show-row 2
   │ reason: string
 
   Files  none
-  Not sent  id = 2
+  Not sent  id
 ```
 
-It warns when a column the prompt uses is blank in that row. It prints your data on screen, and
-nothing of it is saved with the preview.
+`Not sent` names the columns that stay on your computer, without what is in them. The preview warns when
+a column the prompt uses is blank in that row. It prints your data on screen, and nothing of it is saved
+with the preview.
 
 ## Start from a CSV in one command
 
@@ -198,10 +201,11 @@ gives both numbers.
 |---|---|
 | `Sending` | How many rows will be sent, out of how many. |
 | `Will fail` | Rows that cannot be sent, and why, such as a missing file. Shown only when there are any. They cost nothing. |
+| `Will not start` | A key that is missing for a recipe that only later rows use. Every recipe the table needs must have its key before anything is sent. |
 | `Run` | The name the run will get. The final time stamp is set when you apply. |
 | `To` | The API format, model and address that receive your data. |
 | `Key` | Whether a key was found, and where. A missing key stops the apply. |
-| `Sends` | The columns and attachment columns that leave your computer. |
+| `Sends` | The columns and attachment columns that leave your computer, and how many files the rows of this send have. |
 | `Prompt` | The prompt files. |
 | `Response` | Free text, or structured output checked against your schema. |
 | `Settings` | How many requests run at once, and the automatic retry limit. |

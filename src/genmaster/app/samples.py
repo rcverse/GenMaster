@@ -24,26 +24,27 @@ from genmaster.app.projects import (
 )
 from genmaster.app.request_preview import (
     UnsendableRow,
-    find_unsendable_rows,
     frozen_recipe_request_preview,
     live_recipe_request_preview,
+    rows_to_send,
 )
 from genmaster.app.runs import (
     _EXPECTED_OPERATION_ERRORS,
     AttachmentForecast,
     ExecutionProgressCallback,
+    _approved_rows,
+    _attachment_forecast,
     _execution_progress_callback,
     _expected_app_error,
     _frozen_prompt_roles,
-    _frozen_rows_by_recipe,
     _prepare_run_execution,
     _source_rows_for_plan,
-    summarize_project_attachments,
+    project_inputs,
     verify_generation_preflight,
 )
 from genmaster.csv_input import read_csv_headers
 from genmaster.io import utc_now
-from genmaster.project.models import RecipeConfig, RecipeGenerationConfig, SampleSetManifest
+from genmaster.project.models import RecipeGenerationConfig, SampleSetManifest
 from genmaster.project.paths import ProjectPaths, read_json_file
 from genmaster.project.sample_sets import (
     SampleSetCreateRequest as StoredSampleSetCreateRequest,
@@ -341,6 +342,9 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                     "candidate_count": len(candidates),
                 },
             )
+        inputs = [*project_inputs(project_root), sample_set_file]
+        before = plans.inputs_digest(*inputs)
+        staying = plans.told_to_stay(request)
         sample_set = load_sample_set(project_root, sample_set_name)
         recipe_names, recipe_message = _resolve_recipe_names(project_root, request.recipe_names)
     except AppError:
@@ -364,7 +368,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         )
 
     recipe_plans: list[SampleRecipePlan] = []
-    configs: dict[str, RecipeConfig] = {}
+    unsendable_rows: list[UnsendableRow] = []
     project_config = load_project_config(project_root)
     sample_rows = _source_rows_for_plan(project_root, sample_set.name)
     headers = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
@@ -410,7 +414,16 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
             )
         except _EXPECTED_OPERATION_ERRORS as exc:
             raise _expected_app_error(exc) from exc
-        configs[recipe_name] = config
+        sending = rows_to_send(
+            (
+                (f"{number:04d}", recipe_name, row)
+                for number, row in enumerate(sample_rows, start=1)
+            ),
+            {recipe_name: config},
+            staying,
+        )
+        unsendable_rows.extend(sending.unsendable)
+        going = sending.going_to(recipe_name)
         recipe_plans.append(
             SampleRecipePlan(
                 recipe_name=recipe_name,
@@ -418,10 +431,8 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 structured_output=config.schema_config.structured_output,
                 schema_mode=config.schema_config.schema_mode,
                 attachment_path_fields=list(config.input.attachment_path_fields),
-                attachment_forecast=summarize_project_attachments(
-                    project_root=project_root,
-                    recipe_name=recipe_name,
-                    sample_set_name=sample_set.name,
+                attachment_forecast=_attachment_forecast(
+                    going, config.input.attachment_path_fields
                 ),
                 provider_options_field=config.input.provider_options_field,
                 credential_configured=is_credential_configured(
@@ -434,7 +445,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 selected_fields=recipe_prompt_fields(project_root, config),
                 prompt_roles=recipe_prompt_roles(project_root, config),
                 **live_recipe_request_preview(
-                    project_root, config, rows=sample_rows, batch=False,
+                    project_root, config, rows=going, batch=False,
                 ),
             )
         )
@@ -460,18 +471,14 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         run_artifacts_destination=project_root / "runs",
         sample_set_message=sample_set_message,
         recipe_message=recipe_message,
-        unsendable_rows=find_unsendable_rows(
-            (
-                (f"{number:04d}", recipe_name, row)
-                for recipe_name in recipe_names
-                for number, row in enumerate(sample_rows, start=1)
-            ),
-            configs,
-        ),
+        unsendable_rows=unsendable_rows,
     )
     try:
         intent = _sample_intent(plan)
-        return replace(plan, **plans.preview_fields(request, "sample.run", intent))
+        plans.refuse_changed_inputs(before, *inputs)
+        return replace(
+            plan, **plans.preview_fields(request, "sample.run", intent)
+        )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
 
@@ -554,17 +561,22 @@ def _execute_sample_run(
                     run_name=plan.planned_run_names[recipe.recipe_name],
                     sample_set_name=plan.sample_set_name,
                     approval=plan.approval,
+                    still_approved=plans.still_approved(
+                        plan.approval, lambda _: _sample_intent(plan)
+                    ),
                 )
             )
             created_runs.append(run_root)
-    for run_root in created_runs:
+    for recipe, run_root in zip(plan.recipes, created_runs, strict=True):
         if (stop := current_stop()) is not None and stop.draining:
             break
         connector = _prepare_run_execution(run_root, env_path=plan.project_root / ".env")
-        if callback is None:
-            execute_run(run_root, connector)
-        else:
-            execute_run(run_root, connector, progress_callback=callback)
+        execute_run(
+            run_root,
+            connector,
+            held_back=plans.held_back(plan, recipe.recipe_name),
+            progress_callback=callback,
+        )
 
     written = write_sample_comparison(created_runs) if len(created_runs) >= 2 else None
     return SampleRunResult(
@@ -700,13 +712,12 @@ def _execute_sample_approved(plan: SampleRunPlan, *, progress_callback=None) -> 
             receipt = plans.lookup(request, "sample.run")
             if receipt:
                 return cast(SampleRunResult, plans.recovered_result("sample.run", receipt))
-            current = plan_sample_run(request) if request.plan_id else None
-            if (
-                current
-                and current.approval
-                and current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]
-            ):
-                raise ValueError("Previewed sample intent changed; preview again with --dry-run.")
+            if request.plan_id or plan.approval["route"] == "interactive":
+                plans.recheck(
+                    plan,
+                    plan_sample_run(request),
+                    changed="Previewed sample intent changed; preview again with --dry-run.",
+                )
             result = _execute_sample_run_public(plan, progress_callback=progress_callback)
             if request.plan_id and result.comparison_path:
                 plans.append_record(
@@ -749,8 +760,10 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
     # Replay creates no new comparison or generation. Its identities and selection
     # are recorded on the member runs, independent of authoring recipes/sample sets.
     project = roots[0].parents[1]
+    forecast = plans.approved_forecast(request.workspace_root, receipt["plan_id"])
     recipes = []
     for root, manifest in zip(roots, manifests, strict=True):
+        going = _approved_rows(root, receipt, forecast).going_to(manifest.recipe_name)
         config = load_run_recipe_configs(
             RunPaths.for_root(root), allow_retired_api_formats=True
         )[manifest.recipe_name]
@@ -760,13 +773,14 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
             structured_output=config.schema_config.structured_output,
             schema_mode=config.schema_config.schema_mode,
             attachment_path_fields=list(config.input.attachment_path_fields),
-            attachment_forecast=None, provider_options_field=config.input.provider_options_field,
+            attachment_forecast=_attachment_forecast(
+                going, config.input.attachment_path_fields
+            ),
+            provider_options_field=config.input.provider_options_field,
             prompt_mode=config.prompt.mode, selected_fields=roles.sent_fields, prompt_roles=roles,
             credential_checked=False,
             **frozen_recipe_request_preview(
-                root, config,
-                rows=_frozen_rows_by_recipe(root).get(manifest.recipe_name, []),
-                batch=manifest.execution_mode == "batch",
+                root, config, rows=going, batch=manifest.execution_mode == "batch",
             ),
         ))
     return SampleRunPlan(
@@ -778,7 +792,8 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
         recipes=recipes,
         planned_run_names={manifest.recipe_name: manifest.run_name for manifest in manifests},
         selected_row_count=manifests[0].selected_row_count,
-        total_jobs=0,
+        total_jobs=sum(manifest.selected_row_count for manifest in manifests),
+        unsendable_rows=[UnsendableRow(**item) for item in forecast.get("unsendable_rows", [])],
         structured_outputs={},
         compare_destination=project / "compare" if len(roots) >= 2 else None,
         run_artifacts_destination=roots[0].parent,

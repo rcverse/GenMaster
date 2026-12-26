@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Collection
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextvars import copy_context
 from dataclasses import asdict, dataclass
@@ -151,6 +152,7 @@ def execute_run(
     *,
     job_ids: Optional[Iterable[str]] = None,
     rerun_resolved: bool = False,
+    held_back: Collection[str] = (),
     progress_callback: ProgressCallback | None = None,
 ) -> list[str]:
     """Execute pending jobs while serializing mutations for this run."""
@@ -162,6 +164,7 @@ def execute_run(
             job_ids=job_ids,
             rerun_resolved=rerun_resolved,
 
+            held_back=held_back,
             progress_callback=progress_callback,
         )
 
@@ -172,6 +175,7 @@ def _execute_run(
     *,
     job_ids: Optional[Iterable[str]] = None,
     rerun_resolved: bool = False,
+    held_back: Collection[str] = (),
     progress_callback: ProgressCallback | None = None,
 ) -> list[str]:
     """Execute pending jobs in a run workspace."""
@@ -194,6 +198,7 @@ def _execute_run(
         selected_job_ids,
         rerun_resolved=rerun_resolved,
 
+        held_back=held_back,
         progress_callback=progress_callback,
     )
 
@@ -241,6 +246,7 @@ def resume_planned_run(
     scope: ResumeScope = "unfinished",
     limit: int | None = None,
     rerun_resolved: bool = False,
+    held_back: Collection[str] = (),
     progress_callback: ProgressCallback | None = None,
 ) -> ResumeExecution:
     """Recheck the approved targets under lock before provider or logging setup."""
@@ -253,6 +259,7 @@ def resume_planned_run(
             limit=limit,
             rerun_resolved=rerun_resolved,
 
+            held_back=held_back,
             progress_callback=progress_callback,
         )
 
@@ -265,6 +272,7 @@ def _resume_planned_run(
     scope: ResumeScope = "unfinished",
     limit: int | None = None,
     rerun_resolved: bool = False,
+    held_back: Collection[str] = (),
     progress_callback: ProgressCallback | None = None,
 ) -> ResumeExecution:
     """Select and dispatch approved jobs. The caller must hold the run mutation lock."""
@@ -288,6 +296,7 @@ def _resume_planned_run(
         selection.job_ids,
         rerun_resolved=rerun_resolved,
 
+        held_back=held_back,
         progress_callback=progress_callback,
     )
     return ResumeExecution(processed)
@@ -462,6 +471,7 @@ def _run_jobs(
     job_ids,
     *,
     rerun_resolved,
+    held_back,
     progress_callback=None,
 ):
     # Each Job has one worker, including when explicit targets repeat.
@@ -498,6 +508,7 @@ def _run_jobs(
                 job_ids,
                 rerun_resolved=rerun_resolved,
 
+                held_back=held_back,
                 progress_callback=progress_callback,
             )
         finally:
@@ -510,6 +521,7 @@ def _run_jobs_body(
     job_ids: list[str],
     *,
     rerun_resolved: bool,
+    held_back: Collection[str],
     progress_callback: ProgressCallback | None,
 ) -> list[str]:
     if not job_ids:
@@ -533,7 +545,9 @@ def _run_jobs_body(
         for name, config in configs.items()
     }
     prompt_contexts = {
-        name: load_run_request_context(paths, config, recipe_name=name)
+        name: load_run_request_context(
+            paths, config, recipe_name=name, held_back=held_back
+        )
         for name, config in configs.items()
     }
 

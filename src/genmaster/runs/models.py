@@ -95,6 +95,16 @@ class BatchManifest(BaseModel):
     created_at: str
     updated_at: str
 
+    def without_request_content(self) -> dict[str, Any]:
+        """This record for a reader who asked about the batch, not about the rows in it."""
+
+        values = self.model_dump(mode="json")
+        for request in values["requests"]:
+            request.update(request_text=None, system_instruction=None, file_parts=[])
+        for upload in values["uploads"]:
+            upload["source_path"] = None
+        return values
+
 
 PROVIDER_OWNED_BATCH_STATES = frozenset(
     {
@@ -112,6 +122,13 @@ PROVIDER_OWNED_BATCH_STATES = frozenset(
 def batch_owns_jobs(manifest: BatchManifest | None) -> bool:
     """Whether local job mutations/export must defer to batch advancement."""
     return manifest is not None and manifest.state in PROVIDER_OWNED_BATCH_STATES
+
+
+def jobs_a_batch_may_have_sent(manifest: BatchManifest | None) -> set[str]:
+    """Rows the provider may have received in this batch, whatever became of it since."""
+    if manifest is None or manifest.state in {"preparing", "prepared", "submission_failed"}:
+        return set()
+    return {request.job_id for request in manifest.requests}
 
 
 def batch_is_missing(manifest: BatchManifest) -> bool:
@@ -296,6 +313,11 @@ class AttemptEvidence:
                     **operational, "required_permission": None, "retry_safety": "requires_approval",
                 }
         return result
+
+    @property
+    def was_sent(self) -> bool:
+        """Whether GenMaster began to send this attempt, even if the connection then failed."""
+        return bool(self.dispatches) or self.projected_report()["possibly_billed"]
 
     def possibly_billed(self, report: dict[str, Any]) -> bool:
         """Derive risk from every try; a later unsent failure cannot erase receipt."""

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import csv
+import json
+import shlex
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tests.e2e import fake_provider
 from tests.e2e.operator_cli import Operator
 
 SCHEMA = {
@@ -114,3 +117,46 @@ def test_a_run_selection_without_source_columns_stays_without_them(
     headers(operator, run, "--column-order", "summary", "--save-override")
 
     assert headers(operator, run) == ["summary"]
+@pytest.mark.parametrize("given, column, heading", [
+    ("a=b=Title", "a=b", "Title"),
+    ("a=b=c=d", "a=b", "c=d"),
+    ("a=Short", "a", "Short"),
+    ("made=up=Made", "made=up", "Made"),
+])
+def test_a_column_whose_name_holds_an_equals_sign_gets_its_heading(
+    operator: Operator, given: str, column: str, heading: str
+) -> None:
+    operator.project("demo", [["title", "a", "a=b"], ["ROW-1", "A", "B"]])
+    schema = {"type": "object", "properties": {"made=up": {"type": "string"}},
+              "required": ["made=up"], "additionalProperties": False}
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "text": '{"made=up": "M"}'}
+    assert operator.recipe("demo", "title", schema=schema).exit_code == 0
+    run = operator.run("demo").name
+    export = ["run", "export", "demo", run, "--format", "jsonl"]
+
+    once = json.loads(Path(operator.data(*export, "--display-name", given)["export_path"])
+                      .read_text())
+    operator.ok("project", "update", "demo", "--display-name", given)
+    saved = json.loads(Path(operator.data(*export)["export_path"]).read_text())
+
+    assert once == saved
+    assert once[heading] == {"a": "A", "a=b": "B", "made=up": "M"}[column]
+    assert column not in once
+    assert export_settings(operator)["display_names"] == {column: heading}
+
+
+def test_a_refused_partial_export_gives_the_command_that_works(operator: Operator) -> None:
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    started = operator.data("run", "start", "demo", "--limit", "1", "--yes")
+    run = Path(started["run_path"]).name
+
+    refused = operator.data("run", "export", "demo", run)
+    shown = operator.cli("run", "export", "demo", run).output
+
+    [step] = refused["next_steps"]
+    assert (refused["details"]["project"], refused["details"]["run"]) == ("demo", run)
+    words = shlex.split(step)
+    assert words[0] == "genmaster" and str(operator.workspace.resolve()) in words
+    assert "PROJECT" not in shown and "RUN --" not in shown and run in shown
+    assert operator.ok(*words[1:]).exit_code == 0

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from pathlib import Path
 from uuid import uuid4
@@ -85,6 +86,8 @@ def load_batch_manifest(paths: RunPaths) -> BatchManifest | None:
 def submit_batch_run(
     run_root: Path,
     connector: BatchProviderConnector,
+    *,
+    held_back: Collection[str] = (),
 ) -> BatchSubmissionResult:
     """Prepare and submit one durable provider batch.
 
@@ -93,12 +96,14 @@ def submit_batch_run(
     """
 
     with run_mutation_lock(run_root):
-        return _submit_batch_run(run_root, connector)
+        return _submit_batch_run(run_root, connector, held_back=held_back)
 
 
 def _submit_batch_run(
     run_root: Path,
     connector: BatchProviderConnector,
+    *,
+    held_back: Collection[str] = (),
 ) -> BatchSubmissionResult:
     paths = RunPaths.for_root(run_root)
     persisted_manifest = load_batch_manifest(paths)
@@ -137,6 +142,7 @@ def _submit_batch_run(
         run_root,
         connector,
         previous_manifest=persisted_manifest,
+        held_back=held_back,
     )
 
 
@@ -863,6 +869,7 @@ def _prepare_and_submit_batch(
     connector: BatchProviderConnector,
     *,
     previous_manifest: BatchManifest | None,
+    held_back: Collection[str],
 ) -> BatchSubmissionResult:
     paths = RunPaths.for_root(run_root)
     recover_incomplete_attempts(paths)
@@ -901,7 +908,7 @@ def _prepare_and_submit_batch(
     run_manifest.execution_mode = "batch"
     write_run_record(paths.root, run_manifest.model_dump(mode="json"))
 
-    request_context = load_run_request_context(paths, config)
+    request_context = load_run_request_context(paths, config, held_back=held_back)
     schema = None
     if config.schema_config.structured_output and config.schema_config.schema_file:
         schema = load_and_validate_schema(paths.schema_dir / config.schema_config.schema_file)

@@ -228,7 +228,7 @@ def test_show_row_prints_exactly_what_the_run_then_sends(operator: Operator) -> 
     assert shown["columns_not_sent"] == ["id"]
     assert shown["schema"] == SCHEMA
     for text in ("Request · row 0001 of 1", "Summarise the row.", "│ ROW-1", "notes.txt",
-                 "Blank in this row: note", "decision: include | exclude", "id = 7"):
+                 "Blank in this row: note", "decision: include | exclude", "Not sent  id"):
         assert text in human, text
 
 

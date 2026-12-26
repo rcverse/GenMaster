@@ -14,8 +14,8 @@ fail four of them.
 ## Find out what failed
 
 `genmaster run list review` names your runs and shows their state. Rows counted as `pending` were
-never sent, unless they are in a [Gemini batch](batch.md): those stay pending until its responses
-are saved, and Google may charge for them. If many are pending, the run may have stopped after [ten
+never sent, unless they are or were in a [Gemini batch](batch.md): those stay pending until its responses
+are saved, also when it ended without any, and Google may charge for them. If many are pending, the run may have stopped after [ten
 failures in a row](run.md#when-ten-rows-fail-in-a-row).
 
 ```console
@@ -49,6 +49,9 @@ its check:
 ```bash
 genmaster run inspect review screening --answers --job 0007
 ```
+
+The second command prints your row, and with `--output jsonl` so does the first. To show only some of your
+columns, name each with `--source-column`. An error or a response can still quote the others.
 
 ## Choose what to do
 

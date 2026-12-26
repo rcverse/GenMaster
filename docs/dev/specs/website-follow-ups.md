@@ -13,7 +13,12 @@ history (`git log --diff-filter=D --name-only -- docs/`).
 - **After a change to command output,** run `site/record.py` and `site/save_recipes.py`, then
   rebuild. The build stops if the page and the recordings disagree.
 - **Home page wording still to settle.** The page uses the label `screening` without showing
-  `run label`.
+  `run label`. Due with the home page's opening, below.
+- **Option tables on step pages.** `AGENTS.md` keeps them out, yet `how-to/provider.md` and `how-to/export.md`
+  hold some, and `provider.md` repeats step 4 before it links to step 5. Keep the format chooser in
+  `export.md` and the headings that other pages link to: `provider.md#pass-extra-settings`,
+  `#wait-longer-for-slow-responses`, `#settings-and-your-provider` and `export.md#save-your-choice`. Due when
+  either page is next changed.
 
 - **The home page's opening.** Whether the demo should wait for Send, whether the agent section should come
   before the recipe, and whether the tutorial and "No account, MIT" belong nearer the top. Two outside

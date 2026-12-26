@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -25,7 +25,6 @@ from genmaster.cli.present import (
     failure_context,
     format_list,
     format_optional,
-    printable,
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
 from genmaster.prompts import PromptRoles
@@ -242,11 +241,13 @@ def _plan_groups(value: object) -> list[KvGroup]:
                 )
             )
             rows.extend(
-                ("", f"{item.recipe_name}: {item.total_rows} rows ({item.named_rows} named)"
+                ("", f"{item.recipe_name}: {item.total_rows} "
+                 f"{'row' if item.total_rows == 1 else 'rows'} ({item.named_rows} named)"
                  + ("" if item.is_known else ", no such recipe"))
                 for item in value.recipe_breakdown
             )
         rows.extend(_unsendable_lines(value.unsendable_rows))
+        rows.extend(_missing_key_lines(value.missing_keys_outside_send))
         rows.append(("Run", f"{value.run_name} (new)"))
         return [
             KvGroup("Run", rows, "▶"),
@@ -318,6 +319,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
             elif value.batch_display_name:
                 resume_rows.append(("", "as separate requests, not as a batch"))
         resume_rows.extend(_unsendable_lines(value.unsendable_rows))
+        resume_rows.extend(_missing_key_lines(value.missing_keys_outside_send))
         if value.batch_action:
             resume_rows.extend(
                 [
@@ -434,11 +436,7 @@ def _render_shown_request(screen: HumanScreen, shown: ShownRequest) -> None:
         settings = json.dumps(shown.row_options, ensure_ascii=False)
         passages.append(Passage("Extra settings", settings))
     if shown.columns_not_sent:
-        kept = [
-            f"{column} = {_one_line(shown.source_row_data[column], 40)}"
-            for column in shown.columns_not_sent
-        ]
-        passages.append(Passage("Not sent", format_list(kept)))
+        passages.append(Passage("Not sent", format_list(shown.columns_not_sent)))
     title = f"Request · row {shown.row} of {shown.row_count}, as {shown.recipe_name} would send it"
     if shown.source_row != int(shown.row):
         title += f" (row {shown.source_row} of your data)"
@@ -469,11 +467,6 @@ def _flat(text: str) -> str:
     return " ".join(text.split()) or "(blank)"
 
 
-def _one_line(text: str, width: int) -> str:
-    flat = printable(_flat(text))
-    return flat if len(flat) <= width else flat[: width - 4].rstrip() + " ..."
-
-
 # Cards on one screen, and source columns on one card.
 _CARDS_SHOWN = 20
 _CARD_COLUMNS = 6
@@ -500,20 +493,57 @@ def _render_answers(screen: HumanScreen, value: answers.RunAnswersView) -> None:
                 SYMBOLS["jobs"],
             )
         )
-    # A pilot leaves most rows unsent, and those have nothing to judge yet.
+    # Rows still in a batch, or lost with one, have nothing to judge.
     handled = [row for row in value.rows if row.status != "pending" or row.answer is not None]
-    waiting = len(value.rows) - len(handled)
-    screen.cards([_answer_card(row) for row in handled[:_CARDS_SHOWN]])
+    screen.cards(
+        [_answer_card(row, value.columns_were_chosen) for row in handled[:_CARDS_SHOWN]]
+    )
     if (more := len(handled) - _CARDS_SHOWN) > 0:
-        rows = "1 more row" if more == 1 else f"{more} more rows"
-        screen.closing_note(f"{rows}. Export the run, or use --output jsonl, to see them all.")
-    if waiting:
-        rows = "1 row has" if waiting == 1 else f"{waiting} rows have"
-        screen.closing_note(f"{rows} not been sent yet.")
+        screen.closing_note(
+            f"{_row_count(more, 'more row')}. Export the run, or use --output jsonl, "
+            "to see them all."
+        )
+    for note in _unanswered_notes(value, in_batch=len(value.rows) - len(handled)):
+        screen.closing_note(note)
 
 
-def _answer_card(row: answers.AnsweredRow) -> Card:
-    sent = list(row.sent.values()) or list(row.source_row_data.values())[:1]
+def _row_count(count: int, noun: str = "row") -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+def _unanswered_notes(value: answers.RunAnswersView, *, in_batch: int) -> list[str]:
+    """Where the rows without a card are."""
+    notes = [_batch_note(in_batch, live=value.batch_is_live)] if in_batch else []
+    unsent = dict(value.unsent_statuses)
+    skipped, pending = unsent.pop("skipped", 0), unsent.pop("pending", 0)
+    if failed := sum(unsent.values()):
+        it = "it was" if failed == 1 else "they were"
+        notes.append(
+            f"{_row_count(failed)} failed before {it} sent. Run inspect without --answers says why."
+        )
+    if skipped:
+        verb = "was" if skipped == 1 else "were"
+        notes.append(f"{_row_count(skipped)} {verb} skipped without being sent.")
+    if pending:
+        verb = "has" if pending == 1 else "have"
+        notes.append(f"{_row_count(pending)} {verb} not been sent yet.")
+    return notes
+
+
+def _batch_note(count: int, *, live: bool) -> str:
+    if live:
+        verb = "is" if count == 1 else "are"
+        return f"{_row_count(count)} {verb} in a Gemini batch whose responses are not saved yet."
+    verb, them = ("was", "it") if count == 1 else ("were", "them")
+    return (
+        f"{_row_count(count)} {verb} in a Gemini batch that gave no response for {them}. "
+        f"Google may have charged for {them}."
+    )
+
+
+def _answer_card(row: answers.AnsweredRow, columns_were_chosen: bool) -> Card:
+    source = list(row.source_row_data.values())
+    sent = source if columns_were_chosen else list(row.sent.values()) or source[:1]
     lines = [_flat(text) for text in sent[:_CARD_COLUMNS]]
     if len(sent) > _CARD_COLUMNS:
         lines.append(f"and {len(sent) - _CARD_COLUMNS} more columns")
@@ -562,6 +592,8 @@ def _render_one_answer(screen: HumanScreen, value: answers.RunAnswersView) -> No
         if came_back
         else row.last_error or row.status,
     )
+    if row.status == "pending":
+        screen.closing_note(_batch_note(1, live=value.batch_is_live))
 
 
 def _answer_text(value: object) -> str:
@@ -576,11 +608,18 @@ def _applied_plan_groups(
 ) -> list[KvGroup]:
     """What an applied preview did, in place of what it would do."""
     if isinstance(value, samples.SampleRunPlan):
+        count = value.total_jobs
         names = list(value.planned_run_names.values())
         groups = [_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes]
     elif isinstance(value, runs.ResumeRunPlan):
+        count = len(value.target_job_ids)
         names, groups = [value.run_name], _resume_recipe_groups(value)
     else:
+        count = (
+            value.invocation_job_count
+            if isinstance(value, runs.ProductionRunPlan)
+            else value.row_count
+        )
         names = [value.run_name]
         items = value.recipes if isinstance(value, runs.ProductionRunPlan) else [value]
         groups = [
@@ -588,7 +627,11 @@ def _applied_plan_groups(
             for item in items
         ]
     status = "already applied; applying it again sends nothing"
-    return [KvGroup("Applied preview", [("Status", status), ("Run", format_list(names))], "▶"),
+    approved = _row_count(count)
+    if value.unsendable_rows:
+        approved += f", {len(value.unsendable_rows)} of which could not be sent"
+    rows = [("Status", status), ("Approved", approved), ("Run", format_list(names))]
+    return [KvGroup("Applied preview", rows, "▶"),
             *groups]
 
 
@@ -603,7 +646,7 @@ def _resume_recipe_groups(value: runs.ResumeRunPlan) -> list[KvGroup]:
                 prompt_roles=value.prompt_roles.get(name),
                 structured_output=value.structured_outputs.get(name, False),
                 attachment_path_fields=value.attachment_path_fields.get(name, []),
-                attachment_forecast=None,
+                attachment_forecast=value.attachment_forecasts.get(name),
                 provider_options_field=value.provider_options_field.get(name),
                 credential_source=value.credential_source.get(name),
                 credential_checked=value.credential_checked,
@@ -629,6 +672,14 @@ def _unsendable_lines(
     if len(rows) > 5:
         lines.append(("", f"and {len(rows) - 5} more"))
     return lines
+
+
+def _missing_key_lines(missing: Mapping[str, str]) -> list[tuple[str, object]]:
+    """Keys that stop this send although only the run's other rows use them."""
+    return [
+        ("Will not start", f"{variable} missing, which recipe {name} needs for other rows")
+        for name, variable in missing.items()
+    ]
 
 
 @dataclass(frozen=True)
@@ -1512,8 +1563,10 @@ def _generation_rows(
 def _attachment_summary(value: runs.AttachmentForecast | None) -> str:
     if value is None:
         return "none"
-    filenames = format_list(value.first_filenames)
-    return f"{value.total_count} files; first: {filenames}"
+    files = "1 file" if value.total_count == 1 else f"{value.total_count} files"
+    if not value.first_filenames:
+        return files
+    return f"{files}; first: {format_list(value.first_filenames)}"
 
 
 def _collection_title(value: object, index: int) -> str:

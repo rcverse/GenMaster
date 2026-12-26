@@ -75,7 +75,7 @@ genmaster run export review screening --format csv \
 Keep your ID column too if you will join the file to your data.
 
 `--column-order` sets the exact columns and their order, so a column you leave out of it is
-dropped. `--display-name OLD=NEW` changes a heading.
+dropped. `--display-name OLD=NEW` changes a heading. The column's own name can hold an equals sign.
 
 ## Save your choice
 

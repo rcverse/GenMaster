@@ -28,3 +28,11 @@ appearing twice gets a real fix. This file is public.
   about: three Ctrl-C tests timed out. Separate foreground commands split it safely.
 - 2026-12-25 · D-002 T13 was committed after a type check of the changed source file alone, and its test had a
   type error. T14 repaired it. Type-check the whole tree, which takes seconds.
+- 2026-12-26 · Again: a background watch of GitHub's checks ended in `; tail`, exited 0 for a failed run, and
+  the owner was told that it had passed. Corrected in the same thread; the quirk in `AGENTS.md` covers it.
+- 2026-12-26 · `tests/e2e/test_agent_eval.py::test_fixture_starts_in_its_claimed_state` failed once in CI with
+  "Address already in use". Cause: `agent_eval._free_port` releases the port it found and binds it later, and
+  a parallel test can take it. `operator_walk.py` and `headless_cli_smoke.py` do the same. A port outside the
+  system's own range would end it.
+- 2026-12-26 · `tests/e2e/test_request_timeout.py::test_the_waiting_time_is_never_sent` failed once in CI: it
+  looked for `345` in every header, and the stand-in's port was 43457. It leaves the address out.

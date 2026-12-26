@@ -126,7 +126,7 @@ def _route_args(workspace: Path, tmp_path: Path, route: str, api_format: ApiForm
     if route == "resume":
         first = preview(workspace, ["run", "start", "demo", "--recipe", "summary"])
         data, _ = _apply(workspace, first)
-        return ["run", "resume", "demo", data["run_name"], "--scope", "pending"]
+        return ["run", "resume", "demo", data["run_name"], "--rerun-resolved"]
     return ["run", "start", "demo", "--recipe", "summary"]
 
 

@@ -56,8 +56,10 @@ Add `--limit N` to send the next `N` waiting rows. The others stay pending in th
 genmaster run resume review screening --scope pending --limit 4 --dry-run
 ```
 
-`--scope pending` selects only rows that were never sent. Without it, a resume also selects failed
-rows, which can cost money again. See [Deal with failed rows](failures.md).
+`--scope pending` selects only rows whose status is `pending`. Those are the rows not sent yet and, after
+a [Gemini batch](batch.md) that ended without results, its rows, which Google may already have charged
+for. Without the option, a resume also selects failed rows, which can cost money again. See
+[Deal with failed rows](failures.md).
 
 A resume uses the recipe as it was copied into the run. To use an edited recipe, start a new run.
 
@@ -104,7 +106,7 @@ Press **Ctrl-C twice** to quit at once. GenMaster does not wait, and you lose th
 were on their way. The provider may still do the work and charge for it. Those rows become failed
 rows marked as possibly billed. If the run is already stopping, the next Ctrl-C quits at once.
 
-A sample run cannot be resumed, and `run stop` does not act on it. A [Gemini batch](batch.md) keeps
+`run stop` stops a sample run too, but a sample run cannot be resumed. A [Gemini batch](batch.md) keeps
 running at Google whatever you do locally.
 
 ## After a crash or a power cut

@@ -3,9 +3,7 @@
 Status: a first round of fixes shipped in 0.3.0; this file holds what is left.
 [Decisions](#decisions) lists what the owner has agreed; anything else here still needs a decision.
 Findings were checked against 0.2.0 on 23 December 2026 with a local stand-in and throwaway
-workspaces, so nothing was sent to a provider. The first part is about what a user needs to see.
-[Defects](#defects) lists faults found by running every command for the documentation.
-
+workspaces, so nothing was sent to a provider. 
 ## The question
 
 Explaining GenMaster to a stranger took four things: the recipe, the request it produces for
@@ -46,6 +44,8 @@ Two principles follow, both proposals:
 
 - Guided setup asked 27 questions in the recorded session, and several concern settings that
   most first runs leave alone.
+- Guided setup asks for the provider only under `Customize generation settings?`. Look at both together, when
+  guided setup is next worked on.
 - 12 of the 30 lines in the simplest `recipe.yaml` are empty or off. The page had to hide them
   before the file explained itself.
 
@@ -58,18 +58,11 @@ Two principles follow, both proposals:
 - `tests/test_skill_content.py` has 750 lines that mostly pin phrases. It protects consent
   rules well, but it cannot show whether users understand the cards.
 
-## Defects
-
-Found on 23 December 2026 by running every command against local stand-ins and reading the code.
-This is the one still open.
-
-- **D39.** A column whose name contains `=` cannot be given a new heading: `--display-name` splits
-  at the first `=`. Found on 24 December 2026.
-
 ## Candidates, in suggested order
 
 1. **Let the CLI produce the Send card's facts,** leaving the skill the question, the
-   recommendation and the consent rules.
+   recommendation and the consent rules. Due once the previews of D-003 are in use, and
+   only if the card is still hard to fill.
 2. **Give the Recipe card a table.** Drafted as `skill-recipe-card.patch`, in this folder. It
    passes the skill tests on a copy and has not been tried with an agent.
 3. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one

@@ -64,6 +64,37 @@ def test_resolve_workspace_defaults_beside_current_directory(tmp_path: Path) -> 
     assert resolve_workspace(start, None) == start / "genmaster"
 
 
+def test_resolve_workspace_takes_only_a_folder_named_genmaster(tmp_path: Path) -> None:
+    from genmaster.app.projects import resolve_workspace
+
+    checkout = tmp_path / "GenMaster"
+    inside = checkout / "docs"
+    inside.mkdir(parents=True)
+
+    assert resolve_workspace(inside, None) == inside / "genmaster"
+    assert resolve_workspace(checkout, None) == checkout / "genmaster"
+
+
+def test_no_project_is_made_in_a_folder_that_only_looks_like_the_workspace(
+    tmp_path: Path,
+) -> None:
+    from genmaster.app.projects import AppError, create_project
+
+    folder = tmp_path / "GenMaster"
+    folder.mkdir()
+    if not (tmp_path / "genmaster").exists():
+        pytest.skip("this disk tells the two names apart")
+    request = _project_request(tmp_path / "genmaster")
+
+    with pytest.raises(AppError, match="--workspace") as refused:
+        create_project(request)
+
+    assert "GenMaster" in refused.value.message
+    assert list(folder.iterdir()) == []
+    (folder / "projects").mkdir()
+    assert create_project(request).project_name == "demo"
+
+
 def test_create_project_from_csv_without_recipe_copies_source(tmp_path: Path) -> None:
     from genmaster.app.projects import create_project, show_project
 

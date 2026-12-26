@@ -8,7 +8,7 @@ for, and it stays out of the plan and its saved file.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -65,6 +65,7 @@ class ShownRequest:
     row_options: dict[str, Any] | None
     # Why the row would fail before it is sent; None when it can be sent.
     problem: str | None
+    # Only the columns the request uses; the others are named above, and their text stays out.
     source_row_data: dict[str, str] = field(default_factory=dict)
     # The columns each part of a customized prompt uses; None in default mode.
     part_columns: dict[str, list[str]] | None = field(
@@ -119,7 +120,11 @@ def shown_requests(plan: SpendPlan, row: str) -> list[ShownRequest]:
         number = _row_number(row, [int(job_id) for job_id in plan.target_job_ids])
         job = jobs[number]
         recipe = _frozen_recipe(plan.run_root, job_recipe_name(job, snapshot.run))
-        return [_show(recipe, number, job.source_row_index + 1, len(jobs), job.source_row_data)]
+        shown = _show(recipe, number, job.source_row_index + 1, len(jobs), job.source_row_data)
+        if plan.batch_action == "submit" and plan.expected_batch_state == "prepared":
+            # Its request is written and its files are uploaded, so a local file stops nothing.
+            shown = replace(shown, problem=None)
+        return [shown]
     except (OSError, ValueError) as error:
         raise AppError(INVALID_REQUEST, str(error)) from error
 
@@ -224,7 +229,7 @@ def _show(
         columns_not_sent=[column for column in row if column not in used],
         row_options=row_options,
         problem=problem,
-        source_row_data=dict(row),
+        source_row_data={column: text for column, text in row.items() if column in used},
         part_columns=(
             recipe.context.part_columns(config) if config.prompt.mode == "customized" else None
         ),

@@ -207,10 +207,12 @@ def update(
     """Patch project settings; omitted options stay unchanged and clear flags remove values."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.update")
-    try:
-        display_names = _display_names(display_name) if display_name is not None else None
-    except ValueError as error:
-        output.fail(projects.AppError("invalid_request", str(error)))
+    display_names = None
+    if display_name is not None:
+        display_names = app_call(
+            output,
+            lambda: projects.read_display_names(context.workspace_root, project, display_name),
+        )
 
     def patch(value: Any, clear: bool, label: str, cleared: Any = None) -> Any:
         if value is not None and clear:
@@ -295,13 +297,3 @@ def remove(
         return
     result = app_call(output, lambda: projects.remove_project(context.workspace_root, project))
     output.result(result, title="GenMaster · Project Removed")
-
-
-def _display_names(values: list[str]) -> dict[str, str]:
-    result: dict[str, str] = {}
-    for value in values:
-        column, separator, name = value.partition("=")
-        if not separator or not column.strip() or not name.strip():
-            raise ValueError("--display-name must use COLUMN=NAME.")
-        result[column.strip()] = name.strip()
-    return result

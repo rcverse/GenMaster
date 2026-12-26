@@ -11,9 +11,13 @@ for. Never let a retry decide that. Show the user the evidence and let them choo
 ## Start from the run's own evidence
 
 `run status PROJECT RUN` gives the run state, counts by job status and the next action;
-`run inspect PROJECT RUN --job JOB` gives one job's attempts, errors and possible charges.
-Neither contacts the provider. Report what they say, grouped by failure reason, before
-proposing anything.
+`run inspect PROJECT RUN --job JOB` gives one job's attempts, response, errors and possible charges; add
+`--source-column COLUMN` for each column the user agreed to. Neither contacts the provider. Report what
+they say, grouped by failure reason, before proposing anything.
+
+Every "read" and "inspect" below keeps to the reading permission in `SKILL.md`, where an error takes its
+own yes. Without it, work from the counts by status and the `failure_reason_counts` of a resume preview,
+and give the user the command that shows the errors, so they can tell you what kind of problem it is.
 
 Before offering a resume, read the gate's failure reasons. When the same rejection or validation
 error repeats across rows, it is a design problem: agree the correction and use a new recipe and
@@ -57,8 +61,8 @@ user's recovery decision; sending any retry follows that preview's separate appr
 ## Repeated failures stop the execution
 
 An `execution_stop` result names a failure-limit trigger, the consecutive failure count and
-the latest error. Ten consecutive finished failures stop further rows; in-flight rows finish
-and unstarted rows stay pending. Read the error before offering a resume. If the design caused
+the latest error, which can be any row's. Ten consecutive finished failures stop further rows; in-flight
+rows finish and unstarted rows stay pending. Learn the cause before offering a resume. If the design caused
 it, agree the correction and use a new recipe/run; repeating a frozen design repeats its cost.
 A resume starts a fresh counter and needs its own preview and approval.
 
@@ -121,8 +125,8 @@ never submits. Then follow the state:
 | `submitted`, and collecting reports 404 | the provider does not find the batch. Have the user check the key and their provider console before anything else |
 | `collection_failed` | collect again to recover the paid results; some may already be saved, so read the counts |
 | `collected` | results are local; check `run status` and continue with recovery or hand-back |
-| `submission_failed` | no batch was accepted; inspect the failure, then preview ordinary resume |
-| `failed`, `cancelled`, `expired` | the provider ended the batch; the rows are local again. Inspect the recorded error, then preview a resume and show the user how it would run before asking. Its possible charges do not count the batch, so say that the provider may have charged for it and have the user check their provider console |
+| `submission_failed` | no batch was accepted, so nothing was generated, but its data was already uploaded; GenMaster asks for its deletion. Inspect the failure, then preview ordinary resume |
+| `failed`, `cancelled`, `expired` | the provider ended the batch; the rows are local again. Inspect the recorded error, then preview a resume and show the user how it would run before asking. Its possible charges count the rows that got no response, because the provider received them and may have charged; have the user check their provider console |
 | `abandoned` | the user gave up this batch's results; its rows continue as ordinary jobs |
 
 Abandoning a batch gives up paid or possibly live work so it can be bought again. It is

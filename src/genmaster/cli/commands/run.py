@@ -118,7 +118,7 @@ def apply_saved_plan(
                 run_type=run_type,
                 run_name=run_name,
                 recipe_names=names,
-                total_jobs=count,
+                total_jobs=0 if consumed else count,
                 log_path=log_path,
             )
         )
@@ -491,7 +491,8 @@ def batch_collect(
 @run_app.command(
     epilog=(
         "\b\nExamples:\n  genmaster run inspect demo run-20260830 --job 0001\n"
-        "  genmaster run inspect demo run-20260830 --answers"
+        "  genmaster run inspect demo run-20260830 --answers\n"
+        "  genmaster run inspect demo run-20260830 --answers --source-column title"
     )
 )
 def inspect(
@@ -506,26 +507,30 @@ def inspect(
         "--answers",
         help=(
             "Show responses beside their rows instead: the first 20, or one in full with --job. "
-            "JSONL has every row. It prints your data."
+            "JSONL has every row that was sent. It prints your data."
+        ),
+    ),
+    source_column: list[str] | None = typer.Option(
+        None,
+        "--source-column",
+        metavar="COLUMN",
+        help=(
+            "Repeatable source column to show, with --answers or --job. Without it, every column "
+            "is shown. A response or an error can still quote the others."
         ),
     ),
 ) -> None:
     """Inspect one production or sample run, one of its jobs, or its responses."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.inspect")
+    request = runs.InspectRunRequest(
+        context.workspace_root, project, run, job, source_columns=source_column or None
+    )
     if show_answers:
-        view = app_call(
-            output,
-            lambda: answers.show_answers(
-                runs.InspectRunRequest(context.workspace_root, project, run, job)
-            ),
-        )
+        view = app_call(output, lambda: answers.show_answers(request))
         output.result(view, title="GenMaster · Responses")
         return
-    result = app_call(
-        output,
-        lambda: runs.inspect_run(runs.InspectRunRequest(context.workspace_root, project, run, job)),
-    )
+    result = app_call(output, lambda: runs.inspect_run(request))
     output.result(result, title="GenMaster · Run Inspection")
 
 
@@ -798,10 +803,14 @@ def export(
     """Export a production run's selected outputs, with explicit permission for partial data."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.export")
-    try:
-        display_names = _display_names(display_name) if display_name is not None else None
-    except ValueError as error:
-        output.fail(runs.AppError("invalid_request", str(error)))
+    display_names = None
+    if display_name is not None:
+        display_names = app_call(
+            output,
+            lambda: runs.read_display_names(
+                runs.RunRequest(context.workspace_root, project, run), display_name
+            ),
+        )
     request = runs.ExportRunRequest(
         context.workspace_root,
         project,
@@ -848,23 +857,13 @@ def label(
     output.result(result, title="GenMaster · Run Label")
 
 
-def _display_names(values: list[str]) -> dict[str, str]:
-    result: dict[str, str] = {}
-    for value in values:
-        column, separator, name = value.partition("=")
-        if not separator or not column.strip() or not name.strip():
-            raise ValueError("--display-name must use COLUMN=NAME.")
-        result[column.strip()] = name.strip()
-    return result
-
-
 @run_app.command(name="stop", epilog="\b\nExamples:\n  genmaster run stop demo run-20260830")
 def stop(
     ctx: typer.Context,
     project: str = typer.Argument(..., help="Project containing the run."),
     run: str = typer.Argument(..., help="Run name or unique label."),
 ) -> None:
-    """Drain a production run's local synchronous generation and wait for its lock to release."""
+    """Drain a run's local synchronous generation and wait for its lock to release."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.stop")
     result = app_call(

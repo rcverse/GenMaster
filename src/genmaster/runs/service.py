@@ -91,6 +91,9 @@ class RunCreateRequest:
     creation_invocation: dict[str, Any] | None = None
     approval: dict[str, Any] | None = None
     execution_mode: Literal["sync", "batch"] = "sync"
+    # Raises when the inputs differ from the approved ones. Called once they are copied, so a
+    # change that arrives during the copy leaves no run behind.
+    still_approved: Callable[[], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -403,6 +406,8 @@ def _create_run(request: RunCreateRequest) -> Path:
         store.initialize(values, [job.model_dump(mode="json") for job in job_manifests])
         if run_root.exists():
             raise ValueError(f"Run {request.run_name!r} already exists.")
+        if request.still_approved is not None:
+            request.still_approved()
         os.rename(staging_root, run_root)
         RunStorage._sync_directory(run_root.parent)
         RunStorage._sync_directory(project_paths.root)

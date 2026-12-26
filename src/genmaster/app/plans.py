@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -419,6 +420,85 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                     "belongs to the other. Preview again with --dry-run."
                 )
     return trace
+
+
+def inputs_digest(*paths: Path | None) -> str:
+    """One value for the content of these files, and of every file in these folders."""
+    digest = hashlib.sha256()
+    for path in paths:
+        if path is None:
+            continue
+        for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
+            if file.is_file():
+                digest.update(str(file).encode() + b"\0")
+                digest.update(hashlib.sha256(file.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def refuse_changed_inputs(before: str, *paths: Path | None) -> None:
+    """A preview and the identity saved with it must come from the same inputs."""
+    if inputs_digest(*paths) != before:
+        raise ValueError(
+            "The data or a recipe changed while this preview was being made; "
+            "preview again with --dry-run."
+        )
+
+
+def recheck(plan: SpendPlan, current: SpendPlan, *, changed: str) -> None:
+    """Refuse to send when the approved plan and the same plan made now would differ."""
+    assert plan.approval is not None and current.approval is not None
+    if current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]:
+        raise ValueError(changed)
+
+
+def still_approved(
+    approval: dict[str, Any] | None, intent: Callable[[dict[str, Any]], str]
+) -> Callable[[], None] | None:
+    """A check for the moment a run has copied its inputs: they are the ones approved."""
+    if approval is None:
+        return None
+
+    def check() -> None:
+        arguments = approval["arguments"]
+        current = fingerprint_intent({
+            "arguments": arguments, "command": approval["command"], "intent": intent(arguments)
+        })
+        if current != approval["intent_fingerprint"]:
+            raise ValueError(
+                "The data or a recipe changed while this was being applied, so nothing was sent; "
+                "preview again with --dry-run."
+            )
+
+    return check
+
+
+def held_back(plan: SpendPlan, recipe_name: str | None = None) -> set[str]:
+    """The jobs that must not be sent: what was shown for approval said they would stay."""
+    return {item.row for item in plan.unsendable_rows if recipe_name in {None, item.recipe_name}}
+
+
+def told_to_stay(request: Any) -> dict[tuple[str, str], str]:
+    """The rows, by job and recipe, that the saved preview being applied said would not be sent.
+
+    They stay behind even when what stopped them is gone, such as a missing file that arrived.
+    """
+    if not request.plan_id:
+        return {}
+    told = approved_forecast(request.workspace_root, request.plan_id).get("unsendable_rows")
+    if not isinstance(told, list):
+        raise ValueError(
+            "The saved preview does not say which rows would not be sent; "
+            "preview again with --dry-run."
+        )
+    return {
+        (item["row"], item["recipe_name"]): f"{item['reason']}, when this was previewed"
+        for item in told
+    }
+
+
+def approved_forecast(workspace: Path, plan_id: str) -> dict[str, Any]:
+    """What the preview said when it was approved; empty when no preview was recorded."""
+    return read_records(workspace, plan_id)[0].get("forecast", {}).get("data", {})
 
 
 def preview_fields(request: Any, command: str, intent: str) -> dict[str, Any]:

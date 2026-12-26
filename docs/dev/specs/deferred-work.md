@@ -4,13 +4,6 @@ Status: living backlog. Each entry names its source; retired sources are in the 
 archive repository (`fb83c16:<path>`). Nothing here is scheduled; each item needs its own
 approval before work starts.
 
-## Due now that D-002 has merged
-
-**The owner rules on the known faults.** They asked for this on 2026-12-25. Read every file in this folder
-and list only the faults: what GenMaster gets wrong today, not new features, open questions or checks that
-were never run. Confirm that each still happens. For each, say what goes wrong for a user and recommend to
-fix it or let it wait. Record each ruling with its entry, then remove this one.
-
 ## Deferred engineering
 
 **F11 — module decomposition of `app/runs.py`** (from the 2026-10-11 maintainability and
@@ -24,18 +17,11 @@ state and event-folded state equivalent. Moving functions alone is insufficient.
 
 ## Open product questions
 
-From the phase-10 skill review (`fb83c16:docs/specs/agent-surface-hardening-plan.md` in the private archive,
-recorded as out-of-scope findings, not fixed):
-
-1. **`stop_run`'s unreachable `genmaster sample run` entry.** `stop_run`
-   (`src/genmaster/app/runs.py`) accepts `sample run` as a lock owner, but the entry is
-   unreachable because it resolves production runs only.
-
 From the operator workflow closeout, 2026-11-06
 (`fb83c16:docs/specs/2026-10-12-phase-10-evaluation-plan.md` in the private archive; Q5 is detailed
 in `fb83c16:docs/reviews/2026-10-13-phase-10-agent-evaluation.md` in the private archive):
 
-2. **Q5 — wheel-only discovery.** The documented wheel entry asks the agent to read the
+1. **Q5 — wheel-only discovery.** The documented wheel entry asks the agent to read the
    skill first. Autonomous wheel-only discovery and controls before the skill loads remain
    untested.
 
@@ -50,8 +36,8 @@ history; each entry below stands on its own. Open items from the release itself 
 [release-follow-ups.md](release-follow-ups.md).
 
 - **C4 — remedies with placeholders.** Some remedies print `PROJECT RUN` where the names are
-  known (the partial-export refusal: `genmaster run export PROJECT RUN --allow-partial`), and
-  none carries the `--workspace` the user passed. Fill in known names and carry the option.
+  known, and do not carry the `--workspace` the user passed. The refused partial export does both
+  (`app/runs.py`) and shows the way. Due when a remedy with a placeholder is next edited.
 - **A7 — a partial export marks nothing.** A partial export writes only rows with an
   exportable answer (6 rows gave 4), with no marker for the rest. An optional status column
   would let a user who joins on their key see why a row is blank. The README's export and
@@ -60,6 +46,20 @@ history; each entry below stands on its own. Open items from the release itself 
   creation; `project update` and `project configure` have no source option, so corrected
   data needs a new project. A refresh command is a separate product decision; the release
   documentation states the copy and the new-project route.
+
+## Deferred from D-003
+
+The owner ruled on 2026-12-26 that both wait. Neither sends or charges for anything by mistake.
+
+- **Rows known to fail can set off the ten-failure stop.** Ten rows in a row that a preview listed under
+  `Will fail` stop the run (`runs/stopping.py`), so the good rows after them are not sent, although the
+  preview said that they would go. A resume sends them. The rule is documented in
+  `docs/reference/statuses.md`, and what counts towards it is a product decision. Due when the stop rule is
+  next changed.
+- **An applied preview does not always list a row that its approval held back.** When a file is missing only
+  at the moment a saved preview is applied at the prompt, its row stays behind as the screen said. Previewing
+  that ID again repeats the saved preview, which does not list the row; `run status` counts it as failed. The
+  repair adds what was shown to the record of the approval. Due when a user meets it.
 
 ## Evaluation limits to carry into the next evaluation
 

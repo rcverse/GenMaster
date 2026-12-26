@@ -145,7 +145,7 @@ def test_a_pilot_shows_only_the_rows_it_sent(operator: Operator) -> None:
     assert "2 of 9 rows have a usable response" in shown
     assert "0002  " in shown and "0003" not in shown
     assert "7 rows have not been sent yet" in shown
-    assert len(_answers(operator, pilot)["rows"]) == 9
+    assert len(_answers(operator, pilot)["rows"]) == 2
 
 
 def test_a_sample_run_and_an_earlier_answer(operator: Operator) -> None:

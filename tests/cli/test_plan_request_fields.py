@@ -317,7 +317,7 @@ def test_gemini_dry_run_fields_cover_a_fourth_filename_type(tmp_path, monkeypatc
                 concurrency=1,
             ),
         )
-        args = ("run", "start", "demo", "--recipe", "summary", "--limit", "1")
+        args = ("run", "start", "demo", "--recipe", "summary")
 
         plan = preview(workspace, args)
         fields = plan["recipes"][0]["request_fields"]
@@ -337,8 +337,8 @@ def test_gemini_dry_run_fields_cover_a_fourth_filename_type(tmp_path, monkeypatc
             "third.pdf",
         ]
         data = _apply(workspace, plan)
-        # The preview is a recipe-level forecast: the executed first row carries only
-        # its own parts, so its projection drops the audio line its rows don't use.
+        # The preview covers every row it sends: the first row carries only its own parts,
+        # so its projection drops the audio line that the fourth row adds.
         executed = _executed_projection(workspace, data["run_name"])
         assert executed == [line for line in fields if not line.startswith("audio (")]
         # The recorded wire request carries every listed field at its listed path.

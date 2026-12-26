@@ -27,22 +27,54 @@ class UnsendableRow:
     reason: str
 
 
-def find_unsendable_rows(
-    rows: Iterable[tuple[str, str, Mapping[str, str]]], configs: Mapping[str, RecipeConfig]
-) -> list[UnsendableRow]:
-    """Check each (job ID, recipe name, row) about to be sent; reads no file content."""
+@dataclass(frozen=True)
+class RowsToSend:
+    """The rows one approval covers, each with its job ID and the recipe it uses.
 
-    found = []
-    for job_id, recipe_name, row in rows:
+    Every fact of a preview that depends on rows is read from here, so that no two of them
+    can describe different rows.
+    """
+
+    rows: Sequence[tuple[str, str, Mapping[str, str]]]
+    # Those that will fail before anything is sent for them.
+    unsendable: list[UnsendableRow]
+
+    @property
+    def recipe_names(self) -> set[str]:
+        return {recipe_name for _, recipe_name, _ in self.rows}
+
+    def going_to(self, recipe_name: str) -> list[Mapping[str, str]]:
+        """The rows this recipe will send, without those that will fail first."""
+        staying = {(item.row, item.recipe_name) for item in self.unsendable}
+        return [
+            row for job_id, name, row in self.rows
+            if name == recipe_name and (job_id, name) not in staying
+        ]
+
+
+def rows_to_send(
+    rows: Iterable[tuple[str, str, Mapping[str, str]]],
+    configs: Mapping[str, RecipeConfig],
+    staying: Mapping[tuple[str, str], str],
+) -> RowsToSend:
+    """Check each (job ID, recipe name, row) about to be sent; reads no file content.
+
+    `staying` gives a reason for each row that an approval already said would not be sent.
+    """
+
+    covered = list(rows)
+    unsendable = []
+    for job_id, recipe_name, row in covered:
         config = configs.get(recipe_name)
         reason = (
             f"the project has no recipe named {recipe_name}"
             if config is None
             else unsendable_reason(config, row)
         )
+        reason = reason or staying.get((job_id, recipe_name))
         if reason is not None:
-            found.append(UnsendableRow(job_id, recipe_name, reason))
-    return found
+            unsendable.append(UnsendableRow(job_id, recipe_name, reason))
+    return RowsToSend(covered, unsendable)
 
 
 class RecipeRequestPreview(TypedDict):

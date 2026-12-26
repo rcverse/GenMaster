@@ -121,7 +121,9 @@ way:
 
 The rest are instructions that the agent is expected to follow:
 
-- Asking before it reads your data or installs anything.
+- Asking before it reads your data or installs anything, and asking GenMaster only for the rows and
+  columns you agreed to. Error messages and the names of attached files need your yes too, because they
+  can quote your data.
 - Showing you a preview and waiting. An agent can add `--yes` itself, even on a command that
   has no saved preview.
 - Leaving your key file alone. The project's `.env` is a plain text file.

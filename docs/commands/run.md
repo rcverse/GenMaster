@@ -126,7 +126,8 @@ genmaster run inspect review screening --answers
 | Option | What it does |
 | --- | --- |
 | `--job JOB` | Inspect one job id instead of the whole run. |
-| `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data. |
+| `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row that was sent. It prints your data. |
+| `--source-column COLUMN` | Repeatable source column to show, with `--answers` or `--job`. Without it, every column is shown. A response or an error can still quote the others. |
 
 <!-- /cli -->
 
@@ -134,8 +135,12 @@ genmaster run inspect review screening --answers
 of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
-sent, with the start of each column the recipe uses. Add `--job` for one row and its response in
-full. A row without a chosen response shows its status, and with `--job` the text that came back.
+sent, with the start of each column the recipe uses. Rows that GenMaster never began to send for a
+response are left out and counted below the cards. Add `--job` for one row and its response in full. A row without a chosen response shows
+its status, and with `--job` the text that came back.
+
+`--source-column` chooses which of your columns are shown, with `--answers` or `--job`. A response or an
+error is shown as it is, so it can quote a column you did not name.
 
 It reads production and sample runs.
 
@@ -320,8 +325,8 @@ genmaster run stop review screening
 <!-- /cli -->
 
 **Result.** It waits for the requests already sent, whose responses are saved. The other rows stay
-pending. It prints `Stopped no` if nothing holds the run. It acts on production runs only and does
-not cancel a Gemini batch at Google.
+pending. It prints `Stopped no` if nothing holds the run. When a sample run compares several recipes,
+stopping the run that is sending ends them all. It does not cancel a Gemini batch at Google.
 
 See also: [Stop safely](../how-to/run.md#stop-safely).
 

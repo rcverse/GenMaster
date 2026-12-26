@@ -27,14 +27,15 @@ source files, or overwriting anything of theirs, waits for their explicit approv
 ## Check the join on the user's key
 
 The results only help if they line up with the user's records. Compare the export with the
-stage's source CSV on the key column. Under counts-only permission, use a local check that
+stage's source CSV on the key column. When rows were left out of a prepared copy, compare with the user's
+own table, so those rows are counted too. Under counts-only permission, use a local check that
 prints only counts; key values are cells and require permission to read. If the user needs
 individual exceptions, offer a local exception file for them to inspect. Ask for permission
 to read its values before opening it yourself. Check that:
 
 - every key in the export is unique and belongs to the source;
-- every source key missing from the export is accounted for: skipped with a reason, failed,
-  or not run.
+- every source key missing from the export is accounted for: left out before the run with a reason,
+  skipped with a reason, failed, or not run.
 
 Report the numbers, not just "joined": for example, "1,204 of 1,210 rows have results; 4
 skipped, 2 failed validation and were left out at your request". Describe reasons within the
@@ -54,6 +55,7 @@ Your results are in <linked file in your folder>.
 <Key column> matches your source rows. <Each output column and its meaning>.
 <n> of <total> source rows have results. <Counts of missing, skipped or failed rows;
 reasons and individual details within the agreed reading scope>.
+<Each row left out before the run: its key and the reason; nothing was sent for it>.
 I checked <unique keys, source membership and any permitted content checks>.
 <Each flagged row holding text addressed to an AI: its key, the user's choice, and whether
 its response was checked; read the unchecked ones before relying on them>.
