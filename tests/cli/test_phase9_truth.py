@@ -153,8 +153,8 @@ def test_one_shot_does_not_touch_preexisting_unpublished_directory(prepared):
     plan.project_root.mkdir(parents=True)
     owned = plan.project_root / "user.txt"
     owned.write_text("keep")
-    with pytest.raises(runs.AppError):
-        runs.execute_one_shot(plan)
+    made = runs.execute_one_shot(plan)
+    assert made.project_name == f"{plan.project_name}-2"
     assert owned.read_text() == "keep"
     assert list(plan.project_root.iterdir()) == [owned]
 

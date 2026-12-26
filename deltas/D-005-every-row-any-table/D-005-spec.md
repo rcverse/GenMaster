@@ -73,7 +73,8 @@ show a warning. Each one costs trust before anyone looks at an answer.
 9. Hidden rows and columns are included and counted on the screen.
 10. A `.csv` is read by comma, semicolon or tab: the one that splits every row into the same number of columns, more
     than one. Comma wins when several do. A file that none of them splits is one column, as today. The separator, rows
-    and columns are shown by `project create`, the one-shot preview and setup, and are in their JSON.
+    and columns are shown by `project create`, the one-shot preview and setup, and are in the JSON of the first two;
+    setup needs a person.
 11. The project's copy is a comma CSV, and every later step reads it. A comma CSV is copied byte for byte, as today.
 12. `.xls`, `.ods` and other files are refused with what to do: save as `.xlsx` or CSV.
 13. The served model equals the one sent when it is the same name followed by a date or a three-digit version, or the

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -187,19 +188,46 @@ def provider_report_summary(snapshot: RunSnapshot) -> dict[str, Any]:
 
 # What a provider adds to a model's name for one release of it: a date, or a version of three
 # digits. A shorter number is left as a difference, since claude-opus-5-6 is not claude-opus-5.
-_MONTH, _DAY = "(0[1-9]|1[0-2])", "(0[1-9]|[12][0-9]|3[01])"
-_RELEASE = re.compile(
-    rf"[-@](20[0-9]{{2}}-{_MONTH}-{_DAY}|20[0-9]{{6}}|{_MONTH}-{_DAY}|{_MONTH}-20[0-9]{{2}}"
-    r"|[0-9]{4}|[0-9]{3})"
-)
-
-
 def _same_model(sent: str, served: str) -> bool:
     sent, served = sent.removeprefix("models/"), served.removeprefix("models/")
     if sent == served:
         return True
-    name = sent.removesuffix("-latest")
-    return served.startswith(name) and _RELEASE.fullmatch(served, len(name)) is not None
+    return any(
+        served.startswith(name) and _is_release(served[len(name) :])
+        for name in (sent, sent.removesuffix("-latest"))
+    )
+
+
+def _is_release(suffix: str) -> bool:
+    text = suffix[1:]
+    if suffix[:1] not in {"-", "@"} or not text.isascii():
+        return False
+    return re.fullmatch(r"\d{3}", text) is not None or _is_release_date(text)
+
+
+def _is_release_date(text: str) -> bool:
+    """A real date in one of the forms providers use: a full one, a month and day, or a month."""
+
+    digits = text.replace("-", "")
+    readings = {
+        r"\d{4}-\d\d-\d\d": [digits],
+        r"\d{8}": [digits],
+        r"\d\d-\d\d": [f"2024{digits}"],
+        r"\d\d-\d{4}": [f"{digits[2:]}{digits[:2]}01"],
+        # 0613 is a month and a day, 2411 a year and a month.
+        r"\d{4}": [f"2024{digits}", f"20{digits}01"],
+    }
+    for shape, days in readings.items():
+        if re.fullmatch(shape, text):
+            return any(_is_day(day) for day in days)
+    return False
+
+
+def _is_day(digits: str) -> bool:
+    try:
+        return 2020 <= datetime.strptime(digits, "%Y%m%d").year < 2040
+    except ValueError:
+        return False
 
 
 def provider_report_mismatches(evidence: AttemptEvidence) -> list[str]:

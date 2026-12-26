@@ -41,10 +41,10 @@
 - [x] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
   to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on
   a row swallowed by an open quotation mark
-- [ ] T11 The status, the counts and the suggested command of an export are right in the cases the review found (review 1
+- [x] T11 The status, the counts and the suggested command of an export are right in the cases the review found (review 1
   to 5) — serves 2, 3, 4, 5, 6, 15, 17 · boundary: export, its result, its page and the skill's hand-back · check: `pytest
   tests/e2e/test_export_every_row.py` — red on an accepted answer called `completed`
-- [ ] T12 Model names, suggested retries, the batch refusal, the pages and the demonstrations (review 6 to 10) — serves
+- [x] T12 Model names, suggested retries, the batch refusal, the pages and the demonstrations (review 6 to 10) — serves
   13, 15, 17 · boundary: provider report comparison, inspection steps, provider option refusals, pages · check: `pytest
   tests/runs/test_provider_reports.py tests/e2e/test_suggested_commands.py`, each command run through a shell — red on a
   retry that selects no row

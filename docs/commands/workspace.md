@@ -91,8 +91,7 @@ genmaster setup
 <!-- /cli -->
 
 **Result.** A project and, if you wish, a first recipe and the project's key. Setup ends by
-printing a preview command for 20 rows. That command leaves out `--workspace`, so add it if you
-gave it to `setup`. Setup does not make the recipe the project's default.
+printing a preview command for 20 rows, with the `--workspace` you gave. Setup does not make the recipe the project's default.
 
 Run it in the folder that holds your files. With `--no-input`, `--output jsonl` or no terminal it
 fails. Use [`project create`](project.md#genmaster-project-create) and

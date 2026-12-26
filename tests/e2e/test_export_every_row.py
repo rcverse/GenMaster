@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +66,7 @@ def test_every_row_is_there_in_order_with_its_status(
     assert [responses[index] for index in (1, 2, 3, 5)] == [blank] * 4
     assert (result["rows_written"], result["rows_without_response"]) == (6, 4)
     assert result["partial"] is True
+    assert result["rows_by_status"] == dict.fromkeys(STATUSES, 1)
 
 
 def test_the_screen_counts_the_rows_it_wrote(operator: Operator) -> None:
@@ -74,6 +76,18 @@ def test_the_screen_counts_the_rows_it_wrote(operator: Operator) -> None:
         "6 rows written: 2 with a response, "
         "1 failed_request, 1 failed_validation, 1 pending, 1 skipped" in shown
     )
+    assert "With a response" in shown and "accepted 1 · completed 1" in shown
+
+
+def result_of_the_suggestion_is_the_file_asked_for(operator: Operator, run: str) -> bool:
+    asked = ["--format", "csv", "--answered-only", "--column-order", "title",
+             "--display-name", "title=Paper name"]
+    [step] = operator.data("run", "export", "demo", run, *asked)["next_steps"]
+    words = shlex.split(step)
+    result = operator.data(*words[words.index("run"):])
+    return Path(result["export_path"]).read_text().splitlines() == [
+        "Paper name", "ROW-done", "ROW-kept",
+    ]
 
 
 def test_answered_only_is_the_file_without_the_others(operator: Operator) -> None:
@@ -82,6 +96,7 @@ def test_answered_only_is_the_file_without_the_others(operator: Operator) -> Non
     assert refused["code"] == "partial_export_required"
     # The command it suggests asks for the same kind of file.
     assert refused["next_steps"][0].endswith("--allow-partial --answered-only")
+    assert result_of_the_suggestion_is_the_file_asked_for(operator, run)
     result = operator.data(
         "run", "export", "demo", run, "--answered-only", "--allow-partial", "--format", "jsonl"
     )
@@ -153,4 +168,47 @@ def test_data_that_already_has_a_status_column_keeps_it(operator: Operator) -> N
     assert (row["genmaster_status"], row["genmaster_status_2"]) == ("skipped", "completed")
     assert result["status_column"] == "genmaster_status_2"
     shown = operator.ok("run", "export", "demo", run).output
-    assert "genmaster_status_2, because your data already has genmaster_status" in shown
+    assert "genmaster_status_2, because another column is called genmaster_status" in shown
+
+
+def test_an_earlier_answer_chosen_after_a_better_one_is_accepted_not_completed(
+    operator: Operator,
+) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "finish_reason": "length", "text": "cut"}
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo").name
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "text": "whole"}
+    plan_id = operator.preview("run", "resume", "demo", run)
+    operator.ok("run", "apply", "--id", plan_id, "--yes")
+    operator.ok("run", "accept", "demo", run, "0001", "attempt_001", "--reason", "clearer")
+    result = operator.data("run", "export", "demo", run, "--format", "csv")
+    assert _read(result["export_path"])[0]["response_text"] == "cut"
+    assert _read(result["export_path"])[0]["genmaster_status"] == "accepted"
+
+
+@pytest.mark.parametrize("format", ["xlsx", "csv", "jsonl"])
+def test_an_export_with_no_column_left_is_refused(operator: Operator, format: str) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo").name
+    operator.ok(
+        "run", "export", "demo", run, "--column-order", "genmaster_status", "--save-override"
+    )
+    refused = operator.data(
+        "run", "export", "demo", run, "--answered-only", "--format", format
+    )
+    assert "only genmaster_status, which --answered-only leaves out" in refused["message"]
+
+
+def test_a_heading_renamed_to_the_status_columns_name_keeps_it(operator: Operator) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo").name
+    result = operator.data(
+        "run", "export", "demo", run, "--format", "csv",
+        "--display-name", "title=genmaster_status",
+    )
+    assert list(_read(result["export_path"])[0]) == [
+        "genmaster_status", "response_text", "genmaster_status_2",
+    ]

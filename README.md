@@ -90,8 +90,7 @@ genmaster run export review v2-production-20261223-175940
 ```
 
 The workbook has your columns, followed by one for each property in the schema and one for the row's status.
-These are four of
-its twelve rows, without the abstracts:
+These are four of its twelve rows, without the abstracts and the status:
 
 | id | title | decision | reason |
 |---|---|---|---|

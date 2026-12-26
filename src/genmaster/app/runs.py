@@ -959,6 +959,8 @@ class ExportResult:
     rows_without_response: int
     # The rows written without a response, by status, and the column that says so in the file.
     without_response_by_status: dict[str, int]
+    # Every row written, by the status it shows in the file.
+    rows_by_status: dict[str, int]
     status_column: str | None
     # Rows whose latest attempt failed, exported with the answer from before it.
     earlier_answer_job_ids: list[str] = field(default_factory=list)
@@ -1205,7 +1207,7 @@ def _plan_existing_project_run(
             batch_config.generation,
             recipe_name=batch_recipe,
             provider_options_field=batch_config.input.provider_options_field,
-            sync_remedy=_start_command(project_config.project.name, batch_recipe),
+            sync_remedy=f"`{_start_command(project_config.project.name, batch_recipe)}`",
             used_recipes=recipe_breakdown,
         )
     run_name = run_service.free_run_name(
@@ -1438,7 +1440,7 @@ def execute_project_batch_run(
         recipe_config.generation,
         recipe_name=recipe_name,
         provider_options_field=recipe_config.input.provider_options_field,
-        sync_remedy=_start_command(plan.project_name, recipe_name),
+        sync_remedy=f"`{_start_command(plan.project_name, recipe_name)}`",
         used_recipes=plan.recipe_breakdown,
     )
     verify_generation_preflight(
@@ -1856,10 +1858,14 @@ def load_run_inspection_view(
             if latest is not None and latest.selectable
             else []
         )
+        resume = ("run", "resume", *target, "--job", job_id)
         inspection = replace(
             inspection,
-            next_steps=[
-                command("run", "resume", *target, "--job", job_id, "--dry-run"),
+            # A row with a response to use is settled: only a send that says so repeats it.
+            next_steps=[command(*resume, "--rerun-resolved", "--dry-run")]
+            if inspection.exportable
+            else [
+                command(*resume, "--dry-run"),
                 *accept,
                 command("run", "skip", *target, job_id, "--reason", "TEXT"),
             ],
@@ -2309,7 +2315,7 @@ def plan_resume_run_jobs(
     env_path = project_root / ".env"
     if batch_action == "submit":
         batch_config = frozen_configs[run_manifest.recipe_name]
-        sync_remedy = _start_command(project_root.name, run_manifest.recipe_name)
+        sync_remedy = f"`{_start_command(project_root.name, run_manifest.recipe_name)}`"
         ensure_batch_extras_supported(
             batch_config.generation.extra_body, remedy_command=sync_remedy
         )
@@ -2425,9 +2431,8 @@ def _execute_resume_jobs(
                 read_yaml_file(RunPaths.for_root(plan.run_root).config_file)
             )
             if plan.batch_action == "submit":
-                sync_remedy = _start_command(
-                    plan.run_root.parents[1].name, config.recipe.name
-                )
+                line = _start_command(plan.run_root.parents[1].name, config.recipe.name)
+                sync_remedy = f"`{line}`"
                 ensure_batch_extras_supported(
                     config.generation.extra_body, remedy_command=sync_remedy
                 )
@@ -3345,6 +3350,21 @@ def read_display_names(request: RunRequest, values: Iterable[str]) -> dict[str, 
     return split_display_names(values, columns)
 
 
+def _export_options(request: ExportRunRequest) -> list[str]:
+    """The options that asked for this file, so that a suggested export writes the same one."""
+
+    options = ["--format", request.format] if request.format != "xlsx" else []
+    options += ["--answered-only"] if request.answered_only else []
+    for option, values in (
+        ("--source-column", request.source_columns),
+        ("--generated-column", request.generated_columns),
+        ("--column-order", request.column_order),
+        ("--display-name", [f"{old}={new}" for old, new in (request.display_names or {}).items()]),
+    ):
+        options += [word for value in values or [] for word in (option, value)]
+    return [*options, "--save-override"] if request.save_override else options
+
+
 def export_run(request: ExportRunRequest) -> ExportResult:
     """Export local results and return readiness as successful data."""
 
@@ -3381,7 +3401,7 @@ def export_run(request: ExportRunRequest) -> ExportResult:
             next_steps=[
                 command(
                     "run", "export", request.project_name, run_root.name, "--allow-partial",
-                    *(["--answered-only"] if request.answered_only else []),
+                    *_export_options(request),
                 )
             ],
         ) from exc
@@ -3400,6 +3420,7 @@ def export_run(request: ExportRunRequest) -> ExportResult:
         rows_written=written.rows_written,
         rows_without_response=sum(written.without_response.values()),
         without_response_by_status=written.without_response,
+        rows_by_status=written.by_status,
         status_column=written.status_column,
         earlier_answer_job_ids=readiness.earlier_answer_job_ids,
         shortened_cells=written.shortened_cells,

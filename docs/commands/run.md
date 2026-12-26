@@ -470,7 +470,7 @@ genmaster run export review screening
 <!-- /cli -->
 
 **Result.** The path of the new file, in the run's `exports/` folder, and how many rows it has with and
-without a response. If rows are pending or failed, it asks at a terminal whether to export. A script has to
+without a response. If a row that is not skipped has no response to use, it asks at a terminal whether to export. A script has to
 add `--allow-partial`.
 
 See also: [Export the responses](../how-to/export.md) for formats and columns.

@@ -152,6 +152,7 @@ def test_every_state_word_the_skill_uses_is_a_real_state() -> None:
         "rejected", "rate_limited", "timed_out", "invalid_answer", "other",
         "earlier_answer_job_ids", "shortened_cells", "cleaned_cells", "formula_like_cells",
         "rows_written", "rows_without_response", "without_response_by_status", "status_column",
+        "rows_by_status",
         # The export's own column, and the word it adds to the job statuses.
         "genmaster_status", "accepted",
         # What project create says about a table, and its question about the sheet.

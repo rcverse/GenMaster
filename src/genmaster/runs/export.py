@@ -82,6 +82,8 @@ class WrittenExport:
     rows_written: int = 0
     # The rows written without a response, counted by status.
     without_response: dict[str, int] = field(default_factory=dict)
+    # Every row written, counted by the status it shows.
+    by_status: dict[str, int] = field(default_factory=dict)
     # None when the file has no status column.
     status_column: str | None = None
 
@@ -175,7 +177,7 @@ def _write_export(
         if format == "jsonl" and len(set(headers)) != len(headers):
             raise ValueError("JSONL export requires distinct output names; adjust --display-name.")
         answered = {manifest.job_id for manifest in exportable_manifests}
-        without_response = Counter[str]()
+        without_response, by_status = Counter[str](), Counter[str]()
         rows = []
         for manifest in exportable_manifests if answered_only else manifests:
             if manifest.job_id in answered:
@@ -189,7 +191,9 @@ def _write_export(
             else:
                 generated_values = dict.fromkeys(export_columns.generated_columns)
                 without_response[manifest.status] += 1
-            generated_values[export_columns.status_column] = _row_status(manifest)
+            status = _row_status(manifest)
+            by_status[status] += 1
+            generated_values[export_columns.status_column] = status
             rows.append(
                 [
                     manifest.source_row_data.get(column, "")
@@ -207,6 +211,7 @@ def _write_export(
         export_path,
         rows_written=len(rows),
         without_response=dict(without_response),
+        by_status=dict(by_status),
         status_column=export_columns.status_column
         if export_columns.status_column in export_columns.column_order
         else None,
@@ -254,15 +259,19 @@ def _write_export(
 def _row_status(manifest: JobManifest) -> str:
     """The row's status as ``run status`` counts it, or that the user accepted its response."""
 
-    if manifest.override_active and manifest.selected_attempt == manifest.latest_attempt:
-        return "accepted" if manifest.status != "skipped" else manifest.status
-    return manifest.status
+    # A later attempt that failed is what the row's status is about, as for any earlier response.
+    last_word = manifest.selected_attempt == manifest.latest_attempt or (
+        manifest.status == "completed"
+    )
+    accepted = manifest.override_active and last_word and manifest.status != "skipped"
+    return "accepted" if accepted else manifest.status
 
 
-def status_column_name(run_root: Path) -> str:
-    """The status column's name in this run's exports, clear of every column already there."""
+def status_column_name(run_root: Path, display_names: dict[str, str] | None = None) -> str:
+    """The status column's name in this run's exports, clear of every heading already there."""
 
     taken = {*run_source_headers(run_root), *list_available_generated_columns(run_root)}
+    taken |= {name for column, name in (display_names or {}).items() if column in taken}
     name, number = STATUS_COLUMN, 2
     while name in taken:
         name, number = f"{STATUS_COLUMN}_{number}", number + 1
@@ -399,7 +408,11 @@ def _resolve_export_settings(
         or project_defaults.generated_columns
         or list_available_generated_columns(run_root)
     )
-    status_column = status_column_name(run_root)
+    resolved_display_names = dict(project_defaults.display_names)
+    resolved_display_names.update(run_override.display_names)
+    if display_names is not None:
+        resolved_display_names.update(display_names)
+    status_column = status_column_name(run_root, resolved_display_names)
     if answered_only and status_column in (column_order or []):
         raise ValueError(
             f"--answered-only writes no {status_column} column. Take that name out of "
@@ -423,10 +436,11 @@ def _resolve_export_settings(
         saved_order = run_override.column_order or project_defaults.column_order
         ordered = [column for column in saved_order if column in chosen]
         resolved_column_order = ordered + [c for c in chosen if c not in ordered]
-    resolved_display_names = dict(project_defaults.display_names)
-    resolved_display_names.update(run_override.display_names)
-    if display_names is not None:
-        resolved_display_names.update(display_names)
+    if not resolved_column_order:
+        raise ValueError(
+            f"The columns saved for this run are only {status_column}, which --answered-only "
+            "leaves out. Name the columns to write with --column-order, or drop --answered-only."
+        )
 
     _validate_export_columns(
         run_root,

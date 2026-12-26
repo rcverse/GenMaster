@@ -76,8 +76,8 @@ genmaster run export review screening --format csv --source-column id \
 That file starts like this, recorded with a local stand-in that gives scripted responses:
 
 ```text
-id,screen_decision,reason
-1,maybe,Scripted stand-in answer.
+id,screen_decision,reason,genmaster_status
+1,maybe,Scripted stand-in answer.,completed
 ```
 
 Each of the two options narrows its own side only. When no [choice is saved](#save-your-choice):
@@ -130,8 +130,8 @@ A run's saved choice can be replaced but not removed.
 
 ## Export part of a run
 
-If rows are pending or failed, the command says how many and asks whether to export. Where it cannot ask,
-it refuses:
+If a row that is not skipped has no response to use, the command says how many rows are pending or failed and
+asks whether to export. Where it cannot ask, it refuses:
 
 ```console
 $ genmaster run export review v2-production-20261223-175940

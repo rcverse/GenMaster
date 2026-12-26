@@ -213,6 +213,7 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `rows_written` | `run export` | How many rows the file has. |
 | `rows_without_response` | `run export` | How many of them have no response. |
 | `without_response_by_status` | `run export` | Those rows, counted by status. |
+| `rows_by_status` | `run export` | Every row in the file, counted by the status it shows. |
 | `status_column` | `run export` | What the status column is called in the file, before any `--display-name`. Null when the file has none. |
 | `earlier_answer_job_ids` | `run export` | Rows exported with the response from before a failed attempt. |
 | `shortened_cells` | `run export`, `sample run`, `sample compare` | XLSX cells cut to Excel's length limit. |

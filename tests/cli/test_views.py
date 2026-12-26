@@ -924,7 +924,7 @@ def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatc
     render_result(
         runs.ExportResult(
             "demo", "run-1", Path("/runs/run-1/exports/x.xlsx"), False, {"completed": 12},
-            "complete", "export", 12, 0, {}, "genmaster_status",
+            "complete", "export", 12, 0, {}, {"completed": 12}, "genmaster_status",
         ),
         title="Export Result",
     )

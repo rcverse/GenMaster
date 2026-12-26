@@ -19,3 +19,7 @@ D-005-every-row-any-table · opened 2026-12-26
 - 2026-12-27 · settled: a CSV with a quotation mark that never closes is refused, also a comma CSV that 0.5.0 took — it would turn the rows after it into one cell, and one row's text would be sent with another's
 - 2026-12-27 · settled: from Excel, a time keeps its thousandths of a second when it has them, and a length of time below zero is `-00:30:00`
 - 2026-12-27 · settled: a preview of `run one-shot` saved by 0.5.0 is applied with the rows it showed, also where this version would read the file's separator differently; every other preview is refused when its table is read differently
+- 2026-12-27 · settled: `--column-order` on the command still sets the exact columns, so it is the one way to an export without `genmaster_status` besides `--answered-only` — it does what it says, and contract 5 has it so
+- 2026-12-27 · settled: when an export is refused because rows are missing a response, the suggested command keeps the format, the columns and the headings that were asked for — without them it could write columns that were left out on purpose
+- 2026-12-27 · settled: a heading renamed to `genmaster_status` keeps the name, and the status column becomes `genmaster_status_2`
+- 2026-12-27 · settled: for a failed row that kept an earlier response, `run inspect --job` offers only a resume with `--rerun-resolved` — an ordinary resume selects no row

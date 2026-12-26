@@ -157,6 +157,7 @@ def test_export_passes_partial_permission_and_returns_zero(tmp_path: Path, monke
             2,
             1,
             {"failed": 1},
+            {"failed": 1, "generated": 1},
             "genmaster_status",
         )
 

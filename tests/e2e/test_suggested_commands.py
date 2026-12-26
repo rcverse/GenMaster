@@ -37,7 +37,7 @@ def _screen(operator: Operator, *args: object) -> str:
     return done.stdout + done.stderr
 
 
-def _check(operator: Operator, shown: str, *, run: bool = True) -> list[str]:
+def _check(operator: Operator, shown: str) -> list[str]:
     """Each suggestion is whole, names what is known, and is a command that works."""
     lines = _suggested(shown)
     assert lines, shown
@@ -46,13 +46,16 @@ def _check(operator: Operator, shown: str, *, run: bool = True) -> list[str]:
         assert words[1:3] == ["--workspace", str(operator.workspace.resolve())], line
         capitals = {word for word in words if re.fullmatch(r"[A-Z]+", word)}
         assert capitals <= UNKNOWN, line
-        if run and capitals <= set(FILL_IN) and "resolve" not in words and "resume" not in words:
-            filled = [FILL_IN.get(word, word) for word in words]
+        # These two ask questions, so they need a person at a terminal.
+        guided = "resolve" in words or "configure" in words
+        if capitals <= set(FILL_IN) and not guided:
+            pasted = re.sub(r"\b[A-Z]+$|\b(?:N|NAME)\b", lambda word: FILL_IN[word[0]], line)
             done = subprocess.run(
-                filled, cwd=operator.root.parent, capture_output=True, text=True, timeout=60,
-                env={**ENVIRONMENT, "HOME": str(operator.root)},
+                pasted, shell=True, cwd=operator.root.parent, capture_output=True, text=True,
+                timeout=60, env={**ENVIRONMENT, "HOME": str(operator.root)},
             )
-            assert done.returncode == 0, (line, done.stdout, done.stderr)
+            assert done.returncode == 0, (pasted, done.stdout, done.stderr)
+            assert "No targets" not in done.stdout, pasted
     return [" ".join(shlex.split(line)[3:]) for line in lines]
 
 
@@ -71,7 +74,7 @@ def mixed(operator: Operator) -> str:
 
 def test_a_failed_row_names_its_own_run_and_job(operator: Operator, mixed: str) -> None:
     refused = _check(
-        operator, _screen(operator, "run", "inspect", "demo", mixed, "--job", "0002"), run=False
+        operator, _screen(operator, "run", "inspect", "demo", mixed, "--job", "0002")
     )
     assert f"run resume demo {mixed} --job 0002 --dry-run" in refused
     assert f"run skip demo {mixed} 0002 --reason TEXT" in refused
@@ -89,6 +92,39 @@ def test_a_row_that_failed_its_check_can_be_accepted_from_the_suggestion(
     assert _check(operator, undo) == [
         f"run accept demo {mixed} 0003 attempt_001 --reason TEXT"
     ]
+
+
+def test_a_row_that_kept_its_earlier_response_is_offered_a_send_that_selects_it(
+    operator: Operator,
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo").name
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "http_error", "status": 400, "message": "No."}
+    again = operator.preview("run", "resume", "demo", run, "--job", "0001", "--rerun-resolved")
+    operator.cli("run", "apply", "--id", again, "--yes")
+    shown = _screen(operator, "run", "inspect", "demo", run, "--job", "0001")
+    assert _check(operator, shown) == [
+        f"run resume demo {run} --job 0001 --rerun-resolved --dry-run"
+    ]
+
+
+@pytest.mark.parametrize(
+    "setting",
+    [
+        [],
+        ["--extra-body", '{"service_tier": "priority"}'],
+        ["--provider-options-field", "options"],
+    ],
+)
+def test_a_refused_batch_gives_the_command_without_it(
+    operator: Operator, setting: list[str]
+) -> None:
+    operator.project("demo", [["title", "options"], ["ROW-1", ""]])
+    gemini = ["--api-format", "gemini", *setting] if setting else []
+    assert operator.recipe("demo", "title", extra=gemini).exit_code == 0
+    shown = _screen(operator, "run", "start", "demo", "--batch", "--dry-run")
+    assert _check(operator, shown) == ["run start demo --recipe summary --dry-run"]
 
 
 def test_run_level_advice_names_the_run(operator: Operator, mixed: str) -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -1179,6 +1180,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Run", value.run_name),
                     ("Path", value.export_path),
                     ("Rows", _written_line(value)),
+                    *_answer_status_rows(value),
                     *_status_column_rows(value.status_column),
                     ("Partial", value.partial),
                     *_earlier_answer_rows(value.earlier_answer_job_ids),
@@ -1278,11 +1280,21 @@ def _written_line(value: runs.ExportResult) -> str:
     return f"{line}; {left_out} without one left out" if left_out else line
 
 
+def _answer_status_rows(value: runs.ExportResult) -> list[tuple[str, object]]:
+    """Said when a row with a response is not simply completed, which the count above hides."""
+    answered = Counter(value.rows_by_status)
+    answered.subtract(value.without_response_by_status)
+    answered = {status: count for status, count in answered.items() if count}
+    if set(answered) <= {"completed"}:
+        return []
+    return [("With a response", _count_line(answered))]
+
+
 def _status_column_rows(name: str | None) -> list[tuple[str, object]]:
     """Said only when the data already uses the usual name."""
     if name in {None, runs.STATUS_COLUMN}:
         return []
-    return [("Status column", f"{name}, because your data already has {runs.STATUS_COLUMN}")]
+    return [("Status column", f"{name}, because another column is called {runs.STATUS_COLUMN}")]
 
 
 def _earlier_answer_rows(job_ids: list[str]) -> list[tuple[str, object]]:

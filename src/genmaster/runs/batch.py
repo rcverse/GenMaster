@@ -884,9 +884,10 @@ def _prepare_and_submit_batch(
     # binding validation (_validate_persisted_batch_binding) and _submit_prepared_batch keep
     # their accepted-input semantics for recovery and collection. Both guards run before
     # freezing, upload preparation or any provider client work.
-    sync_remedy = command(
+    line = command(
         "run", "start", paths.root.parents[1].name, "--recipe", config.recipe.name, "--dry-run"
     )
+    sync_remedy = f"`{line}`"
     ensure_batch_extras_supported(
         config.generation.extra_body, remedy_command=sync_remedy
     )

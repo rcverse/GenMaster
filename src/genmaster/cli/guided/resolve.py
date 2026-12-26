@@ -302,7 +302,8 @@ def _export(
     allow_partial: bool,
 ) -> bool:
     if not interaction.confirm(
-        f"Export {view.export_ready_jobs} of {view.required_jobs} required jobs?",
+        f"Export every row? {view.export_ready_jobs} of "
+        f"{view.required_jobs + view.skipped_jobs} have a response.",
         default=False,
     ):
         return False
