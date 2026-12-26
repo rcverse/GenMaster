@@ -30,3 +30,6 @@ Seed: `docs/dev/specs/preview-and-reading-scope.md`.
 - 2026-12-26 · settled: when the data or a recipe is saved at the very moment a run copies it, nothing is sent and no run is left behind — the approval covered the earlier version → A13
 - 2026-12-26 · waits: ten rows in a row that a preview already listed under `Will fail` set off the stop after ten failures, so good rows after them are not sent; nothing is charged, and a resume sends them — the ten-failure rule is documented and older than this delta, and changing what counts is a product decision
 - 2026-12-26 · waits: when a file is missing at the moment a saved preview is applied at the prompt, its row stays behind as the screen said, but previewing that applied ID later repeats the saved preview and does not list the row — `run status` counts it as failed; the repair would add to what a saved preview records
+- 2026-12-26 · ruled: accept D-003, and each find as recommended — "accept" → merge pull request 5; the ten-failure stop and the replayed preview wait, in `docs/dev/specs/deferred-work.md`; the late review is not run again; the permission prompts are trimmed as a separate quick fix
+- 2026-12-26 · acceptance: approved at eed6ccd
+- 2026-12-26 · close: delta — ready to merge

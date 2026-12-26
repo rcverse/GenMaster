@@ -23,6 +23,6 @@ others after a crash, a late recovery that undid a skip, and an interrupted dele
 `before-and-after.md` beside it.
 
 **Left out.** Preview counts, what an agent reads, and the Send card's text:
-`docs/dev/specs/preview-and-reading-scope.md` (D-003). The home page's opening:
+`docs/dev/archive/D-003-trustworthy-previews.md`. The home page's opening:
 `docs/dev/specs/website-follow-ups.md`. Not tried: a live Google batch, a workbook in Excel itself, and the
 changed skill with a live agent (`docs/dev/specs/release-follow-ups.md`).

@@ -8,6 +8,16 @@ from PyPI into a fresh Python 3.12 environment: it printed `0.4.0`, its skill re
 the GitHub Release assets. Earlier plans and verification records are in git history
 (`git log --diff-filter=D --name-only -- docs/`).
 
+## Due with the next release
+
+- **Say these in the release notes, from D-003.** Some values in preview records are corrected: they cover
+  the rows of this send. `run inspect --answers` returns fewer rows, because it leaves out rows never sent and
+  counts them in `unsent_rows`, and its `tallies` is empty with `--job`. A batch's record in the JSON output
+  holds no request text, prompt or file name. A row that a preview said would not be sent stays behind when
+  the preview is applied, even if its missing file has arrived.
+- **Dependencies.** Newer Google Gen AI, OpenAI, Typer, Zensical and Ruff exist. Read
+  [the maintenance concerns](../maintenance-concerns.md) first.
+
 ## Due since 0.4.0
 
 - **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
@@ -32,12 +42,6 @@ the GitHub Release assets. Earlier plans and verification records are in git his
 
 ## Found during the 0.2.0 work
 
-- **Workspace search matches a differently cased folder.** Without `--workspace`, GenMaster
-  searches upward for a folder named `genmaster`. On a case-insensitive file system (the macOS
-  default) a folder named `GenMaster`, such as a checkout of this repository, matches: run from
-  inside the checkout, a command resolved `~/Dev/genmaster` as its workspace and reported
-  `Project 'review' does not exist`. Deciding whether the search should require the exact name
-  is a product choice.
 - **CI actions target Node 20.** Every CI and release run warns that `actions/checkout@v4`
   and `astral-sh/setup-uv@v6` target Node 20, which GitHub has deprecated and now runs on Node
   24. Move both to versions that target Node 24.
@@ -63,8 +67,9 @@ with environment proxies. Open:
 - The macOS system-proxy route was not observed after the fix, because the system proxy was
   off at the time. With a proxy app on, run the full suite once.
 - A remote endpoint behind a failing proxy reports `Provider message: Error code: 502` with
-  no remedy that mentions proxies. A remedy trigger would have to tell a proxy's 502 from a
-  provider's own 502 without firing on the latter.
+  no remedy that mentions proxies, or only `Connection error`. A remedy trigger would have to tell a
+  proxy's 502 from a provider's own 502 without firing on the latter. The owner ruled on 2026-12-26 that
+  this waits until a user meets it.
 
 ## Packaging
 
