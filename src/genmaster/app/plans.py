@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import re
 import shlex
 import time
+from collections.abc import Iterable
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -27,6 +29,7 @@ from genmaster.runs.storage import RunPaths, read_run_record, workspace_run_root
 
 if TYPE_CHECKING:
     from genmaster.app import runs, samples
+    from genmaster.app.request_preview import UnsendableRow
 
     SpendPlan = (
         runs.ProductionRunPlan | runs.WrapperRunPlan | runs.ResumeRunPlan | samples.SampleRunPlan
@@ -421,7 +424,60 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
     return trace
 
 
-def preview_fields(request: Any, command: str, intent: str) -> dict[str, Any]:
+def inputs_digest(*paths: Path | None) -> str:
+    """One value for the content of these files, and of every file in these folders."""
+    digest = hashlib.sha256()
+    for path in paths:
+        if path is None:
+            continue
+        for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
+            if file.is_file():
+                digest.update(str(file).encode() + b"\0")
+                digest.update(hashlib.sha256(file.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def refuse_changed_inputs(before: str, *paths: Path | None) -> None:
+    """A preview and the identity saved with it must come from the same inputs."""
+    if inputs_digest(*paths) != before:
+        raise ValueError(
+            "The data or a recipe changed while this preview was being made; "
+            "preview again with --dry-run."
+        )
+
+
+def refuse_newly_sendable(
+    approved: Iterable[tuple[str, str]], current: Iterable[UnsendableRow]
+) -> None:
+    """An approval covers a row that could not be sent only as a row that stays behind."""
+    ready = sorted(set(approved) - {(item.row, item.recipe_name) for item in current})
+    if ready:
+        rows = list(dict.fromkeys(row for row, _ in ready))
+        which = f"Row {rows[0]}" if len(rows) == 1 else f"Rows {', '.join(rows)}"
+        raise ValueError(
+            f"{which} could not be sent when this was previewed, and now a missing file is there; "
+            "preview again with --dry-run."
+        )
+
+
+def recheck(plan: SpendPlan, current: SpendPlan, *, changed: str) -> None:
+    """Refuse to send when the approved plan and the same plan made now would differ."""
+    assert plan.approval is not None and current.approval is not None
+    if current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]:
+        raise ValueError(changed)
+    refuse_newly_sendable(
+        ((item.row, item.recipe_name) for item in plan.unsendable_rows), current.unsendable_rows
+    )
+
+
+def approved_forecast(workspace: Path, plan_id: str) -> dict[str, Any]:
+    """What the preview said when it was approved; empty when no preview was recorded."""
+    return read_records(workspace, plan_id)[0].get("forecast", {}).get("data", {})
+
+
+def preview_fields(
+    request: Any, command: str, intent: str, unsendable: Iterable[UnsendableRow]
+) -> dict[str, Any]:
     arguments = normalized_arguments(request)
     fingerprint = fingerprint_intent({"arguments": arguments, "command": command, "intent": intent})
     if request.plan_id:
@@ -431,6 +487,11 @@ def preview_fields(request: Any, command: str, intent: str) -> dict[str, Any]:
             raise ValueError(
                 "Previewed intent changed; preview again with --dry-run before spending."
             )
+        told = approved_forecast(request.workspace_root, request.plan_id)
+        refuse_newly_sendable(
+            ((item["row"], item["recipe_name"]) for item in told.get("unsendable_rows", [])),
+            unsendable,
+        )
     return {
         "approval": {
             "plan_id": request.plan_id,

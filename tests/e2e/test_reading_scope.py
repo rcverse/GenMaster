@@ -94,6 +94,8 @@ def test_rows_of_an_ended_batch_were_sent_and_may_have_cost_money(
     waiting = operator.ok(*show).output
     assert "2 rows are in a Gemini batch whose responses are not saved yet." in waiting
     assert "not been sent" not in waiting
+    one = operator.ok(*show, "--job", "0001").output
+    assert "whose responses are not saved yet" in one and "charged" not in one
 
     fake_gemini.end_batches(f"JOB_STATE_{state}")
     operator.cli("run", "batch-collect", "demo", batch_run.name)
@@ -104,6 +106,9 @@ def test_rows_of_an_ended_batch_were_sent_and_may_have_cost_money(
     assert "2 rows were in a Gemini batch that gave no response for them." in shown
     assert "Google may have charged" in shown
     assert "not been sent" not in shown
+    one = " ".join(operator.ok(*show, "--job", "0001").output.split())
+    assert "1 row was in a Gemini batch that gave no response for it." in one
+    assert "Google may have charged for it." in one
 
     resume = ["run", "resume", "demo", batch_run.name]
     [plan] = [record["data"] for record in operator.records(*resume, "--dry-run")
@@ -160,6 +165,37 @@ def test_only_the_chosen_columns_are_shown(
     assert list(row["source_row_data"]) == ["id", "paper"]
     if "sent" in row:
         assert row["sent"] == {"paper": "PAPER.txt"}
+
+
+def test_a_file_belongs_to_its_column_and_not_to_text_that_matches_it(operator: Operator) -> None:
+    paper = operator.write("PAPER.txt", "PAPER")
+    operator.project("demo", [["title", "note", "paper"],
+                              ["TITLE-1", str(paper), f"{paper.parent}//PAPER.txt"]])
+    extra = ["--attachment-field", "paper"]
+    assert operator.recipe("demo", "title", extra=extra).exit_code == 0
+    run = operator.run("demo").name
+
+    def files(column: str) -> list[str]:
+        job = operator.data("run", "inspect", "demo", run, "--job", "0001",
+                            "--source-column", column)["inspection"]
+        return [item["display_name"] for item in job["attempts"][0]["attachments"]]
+
+    assert files("paper") == ["PAPER.txt"]
+    assert files("note") == []
+
+
+def test_one_row_says_nothing_of_what_other_rows_answered(operator: Operator) -> None:
+    for number in (1, 2, 3):
+        text = "MINE" if number == 1 else "OTHER"
+        fake_provider.SCRIPT[f"TITLE-{number}"] = {"kind": "ok", "text": text}
+    run = _pilot(operator, rows=3, limit=3)
+    command = ["run", "inspect", "demo", run, "--answers"]
+
+    assert operator.data(*command)["tallies"] == {"response_text": {"OTHER": 2, "MINE": 1}}
+    result = operator.data(*command, "--job", "0001")
+
+    assert (result["tallies"], result["row_count"], result["answered_rows"]) == ({}, 3, 3)
+    assert all("OTHER" not in output for output in _outputs(operator, *command, "--job", "0001"))
 
 
 def test_without_the_option_every_column_is_shown(operator: Operator, filed: str) -> None:

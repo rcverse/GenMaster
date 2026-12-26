@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from tests.e2e import fake_provider
+from genmaster.app import runs, samples
+from genmaster.runs import batch
+from tests.e2e import fake_gemini, fake_provider
 from tests.e2e.operator_cli import Operator
 
 
@@ -282,3 +285,229 @@ def test_an_applied_pilot_shows_only_the_recipes_it_used(operator: Operator) -> 
     shown = operator.ok("run", "apply", "--id", plan_id, "--dry-run").output
 
     assert "Recipe · basic" in shown and "Recipe · alt" not in shown
+
+
+def _file_commands(operator: Operator, rows: list[list[str]]) -> dict[str, list[object]]:
+    """Each kind of send over the same rows, whose `file` column names attachments."""
+    operator.project("demo", [["title", "file"], *rows])
+    _recipe(operator, "basic", "--attachment-field", "file")
+    operator.ok("sample-set", "create", "demo", "all", "--rows", str(len(rows)))
+    return {
+        "start": ["run", "start", "demo", "--recipe", "basic"],
+        "sample": ["sample", "run", "demo", "--sample-set", "all", "--recipe", "basic"],
+        "one-shot": ["run", "one-shot", "--data", operator.root / "demo.csv", "--recipe-name",
+                     "basic", *operator.recipe_options("title"), "--attachment-field", "file"],
+    }
+
+
+def _replay(operator: Operator, plan_id: str) -> dict[str, Any]:
+    [plan] = [record["data"] for record in operator.records(
+        "run", "apply", "--id", plan_id, "--dry-run") if record["event"] == "plan"]
+    assert plan["applied"] is True
+    return plan
+
+
+@pytest.mark.parametrize("kind", ["start", "one-shot", "sample", "resume"])
+def test_a_file_that_arrives_after_the_preview_is_not_sent_under_it(
+    operator: Operator, kind: str
+) -> None:
+    late = operator.root / "late.pdf"
+    commands = _file_commands(operator, [["ROW-1", ""], ["ROW-2", str(late)]])
+    if kind == "resume":
+        started = operator.data(*commands["start"], "--limit", "1", "--yes")
+        commands["resume"] = ["run", "resume", "demo", Path(started["run_path"]).name]
+    plan_id = operator.preview(*commands[kind])
+    fake_provider.CALLS.clear()
+    _pdf(operator, "late.pdf")
+
+    refused = operator.data("run", "apply", "--id", plan_id, "--yes")
+
+    assert "0002" in refused["message"] and "preview again" in refused["message"]
+    assert fake_provider.CALLS == []
+    late.unlink()
+    operator.cli("run", "apply", "--id", plan_id, "--yes")
+    assert len(fake_provider.CALLS) == (0 if kind == "resume" else 1)
+
+
+def test_a_file_that_goes_after_the_preview_holds_back_only_its_row(operator: Operator) -> None:
+    command = _file_commands(operator, [["ROW-1", ""], ["ROW-2", _pdf(operator)]])["start"]
+    plan_id = operator.preview(*command)
+    (operator.root / "note.pdf").unlink()
+
+    operator.cli("run", "apply", "--id", plan_id, "--yes")
+
+    assert (len(fake_provider.CALLS), _received_files()) == (1, 0)
+
+
+@pytest.mark.parametrize("change", ["file", "data"])
+def test_an_answer_typed_at_the_prompt_covers_only_what_was_shown(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    monkeypatch.setenv("TEST_KEY", "dummy")
+    command = _file_commands(operator, [["ROW-1", str(operator.root / "late.pdf")]])
+    assert command
+    plan = runs.approve_interactively(
+        runs.plan_run_start(runs.StartRunRequest(operator.workspace, "demo", "basic", None, False))
+    )
+    if change == "file":
+        _pdf(operator, "late.pdf")
+    else:
+        source = operator.workspace / "projects/demo/inputs/source.csv"
+        source.write_text(source.read_text().replace("ROW-1", "ROW-9"))
+
+    with pytest.raises(runs.AppError, match="preview again"):
+        runs.execute_run_start(plan)
+
+    assert fake_provider.CALLS == []
+
+
+@pytest.mark.parametrize("kind", ["start", "one-shot", "sample"])
+def test_a_change_while_the_preview_is_made_saves_no_preview(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    command = _file_commands(operator, [["ROW-1", ""], ["ROW-2", ""]])[kind]
+    edited = {
+        "one-shot": operator.root / "demo.csv",
+        "start": operator.workspace / "projects/demo/recipes/basic/recipe.yaml",
+        "sample": operator.workspace / "projects/demo/recipes/basic/recipe.yaml",
+    }[kind]
+    module = samples if kind == "sample" else runs
+    read = module.rows_to_send
+
+    def edit_after_reading(*args: Any, **kwargs: Any) -> Any:
+        found = read(*args, **kwargs)
+        edited.write_text(edited.read_text().replace("- title", "- file").replace("ROW-1", "X"))
+        return found
+
+    monkeypatch.setattr(module, "rows_to_send", edit_after_reading)
+
+    refused = operator.data(*command, "--dry-run")
+
+    assert "changed while this preview was being made" in refused["message"]
+    assert list((operator.workspace / "plans").glob("*")) == []
+
+
+@pytest.mark.parametrize("kind", ["start", "one-shot", "sample"])
+def test_an_applied_preview_repeats_what_was_approved(operator: Operator, kind: str) -> None:
+    gone = str(operator.root / "gone.pdf")
+    rows = [["ROW-1", _pdf(operator)], ["ROW-2", gone], ["ROW-3", ""]]
+    command = _file_commands(operator, rows)[kind]
+    if kind != "sample":
+        command += ["--limit", "2"]
+    plan_id = operator.preview(*command)
+    told = _saved_forecast(operator, plan_id)
+    operator.cli("run", "apply", "--id", plan_id, "--yes")
+    fake_provider.CALLS.clear()
+
+    again = _replay(operator, plan_id)
+
+    counts = {"start": "invocation_job_count", "one-shot": "row_count", "sample": "total_jobs"}
+    assert again[counts[kind]] == told[counts[kind]] == (3 if kind == "sample" else 2)
+    assert again["unsendable_rows"] == told["unsendable_rows"] != []
+    facts, before = (plan if kind == "one-shot" else plan["recipes"][0] for plan in (again, told))
+    assert facts["attachment_forecast"] == before["attachment_forecast"]
+    assert facts["attachment_forecast"]["total_count"] == 1
+    assert facts["request_fields"] == before["request_fields"]
+    operator.ok("run", "apply", "--id", plan_id, "--yes")
+    assert fake_provider.CALLS == []
+
+
+def _saved_forecast(operator: Operator, plan_id: str) -> dict[str, Any]:
+    from genmaster.app.plans import read_records
+
+    return read_records(operator.workspace, plan_id)[0]["forecast"]["data"]
+
+
+def test_an_applied_run_repeats_its_recipe_counts(operator: Operator) -> None:
+    _routed(operator, [["ROW-1", "", ""], ["ROW-2", "alt", ""], ["ROW-3", "alt", ""]])
+    plan_id = operator.preview("run", "start", "demo", "--limit", "2")
+    operator.ok("run", "apply", "--id", plan_id, "--yes")
+
+    assert _counts(_replay(operator, plan_id)) == {"basic": 1, "alt": 1}
+
+
+def test_an_applied_resume_repeats_rows_an_interruption_left_unsent(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _routed(operator, [["ROW-1", "", ""], ["ROW-2", "", ""], ["ROW-3", "alt", _pdf(operator)]],
+            "--attachment-field", "file")
+    started = operator.data("run", "start", "demo", "--limit", "1", "--yes")
+    run = Path(started["run_path"]).name
+    plan_id = operator.preview("run", "resume", "demo", run)
+
+    def stop_before_sending(*args: object, **kwargs: object) -> None:
+        raise ValueError("stopped")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(runs, "_execute_resume", stop_before_sending)
+        operator.cli("run", "apply", "--id", plan_id, "--yes")
+
+    again = _replay(operator, plan_id)
+
+    assert again["target_job_ids"] == ["0002", "0003"]
+    assert sorted(again["generations"]) == ["alt", "basic"]
+    assert again["attachment_forecasts"]["alt"]["total_count"] == 1
+    assert again["attachment_forecasts"]["basic"]["total_count"] == 0
+
+
+@pytest.mark.parametrize("cell", ["{bad", '{"model": "other"}', "[1]"])
+def test_a_row_whose_extra_settings_cannot_be_used_adds_no_file(
+    operator: Operator, cell: str
+) -> None:
+    operator.project("demo", [["title", "file", "opts"], ["ROW-1", "", '{"top_k": 1}'],
+                              ["ROW-2", _pdf(operator), cell]])
+    _recipe(operator, "basic", "--attachment-field", "file", "--provider-options-field", "opts")
+    command = ["run", "start", "demo", "--recipe", "basic"]
+
+    plan = _plan(operator, *command)
+    operator.cli(*command, "--yes")
+
+    assert len(fake_provider.CALLS) == 1
+    assert _files(plan) == {"basic": _received_files()} == {"basic": 0}
+    [staying] = plan["unsendable_rows"]
+    assert staying["row"] == "0002" and "column opts" in staying["reason"]
+    assert cell not in staying["reason"]
+
+
+@pytest.fixture
+def gemini(operator: Operator) -> Iterator[Callable[..., None]]:
+    """Save a recipe that sends to the Gemini stand-in."""
+    fake_gemini.reset()
+    fake_gemini.BATCH_STATES[:] = ["JOB_STATE_RUNNING"] * 50
+    server = fake_gemini.serve(0)
+    address = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        yield lambda name, *extra: _recipe(
+            operator, name, "--api-format", "gemini", "--base-url", address, *extra
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()
+
+
+def test_a_batch_already_uploaded_is_described_by_what_was_uploaded(
+    operator: Operator, gemini: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    note = operator.write("note.txt", "NOTE")
+    operator.project("demo", [["title", "file"], ["ROW-1", str(note)]])
+    gemini("basic", "--attachment-field", "file")
+    plan_id = operator.preview("run", "start", "demo", "--recipe", "basic", "--batch")
+
+    def stop(*args: object, **kwargs: object) -> None:
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patched:
+        patched.setattr(batch, "_submit_prepared_batch", stop)
+        operator.cli("run", "apply", "--id", plan_id, "--yes")
+    [run] = (operator.workspace / "projects/demo/runs").iterdir()
+    note.unlink()
+
+    plan = _plan(operator, "run", "resume", "demo", run.name)
+    done = operator.data("run", "resume", "demo", run.name, "--yes")
+
+    assert plan["batch_action"] == "submit"
+    assert plan["unsendable_rows"] == []
+    assert plan["attachment_forecasts"]["basic"]["total_count"] == 1
+    assert plan["attachment_forecasts"]["basic"]["first_filenames"] == ["note.txt"]
+    assert done["executed"] is True

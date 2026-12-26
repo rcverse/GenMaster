@@ -32,13 +32,14 @@ from genmaster.app.runs import (
     _EXPECTED_OPERATION_ERRORS,
     AttachmentForecast,
     ExecutionProgressCallback,
+    _approved_rows,
     _attachment_forecast,
-    _covered_rows,
     _execution_progress_callback,
     _expected_app_error,
     _frozen_prompt_roles,
     _prepare_run_execution,
     _source_rows_for_plan,
+    project_inputs,
     verify_generation_preflight,
 )
 from genmaster.csv_input import read_csv_headers
@@ -322,6 +323,8 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
     project_root = _existing_workspace_project_root(request.workspace_root, request.project_name)
+    inputs = project_inputs(project_root)
+    before = plans.inputs_digest(*inputs)
     try:
         sample_set_name, sample_set_message = resolve_sample_set_selection(
             project_root,
@@ -470,7 +473,10 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
     )
     try:
         intent = _sample_intent(plan)
-        return replace(plan, **plans.preview_fields(request, "sample.run", intent))
+        plans.refuse_changed_inputs(before, *inputs)
+        return replace(
+            plan, **plans.preview_fields(request, "sample.run", intent, plan.unsendable_rows)
+        )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
 
@@ -699,13 +705,12 @@ def _execute_sample_approved(plan: SampleRunPlan, *, progress_callback=None) -> 
             receipt = plans.lookup(request, "sample.run")
             if receipt:
                 return cast(SampleRunResult, plans.recovered_result("sample.run", receipt))
-            current = plan_sample_run(request) if request.plan_id else None
-            if (
-                current
-                and current.approval
-                and current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]
-            ):
-                raise ValueError("Previewed sample intent changed; preview again with --dry-run.")
+            if request.plan_id or plan.approval["route"] == "interactive":
+                plans.recheck(
+                    plan,
+                    plan_sample_run(request),
+                    changed="Previewed sample intent changed; preview again with --dry-run.",
+                )
             result = _execute_sample_run_public(plan, progress_callback=progress_callback)
             if request.plan_id and result.comparison_path:
                 plans.append_record(
@@ -748,8 +753,10 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
     # Replay creates no new comparison or generation. Its identities and selection
     # are recorded on the member runs, independent of authoring recipes/sample sets.
     project = roots[0].parents[1]
+    forecast = plans.approved_forecast(request.workspace_root, receipt["plan_id"])
     recipes = []
     for root, manifest in zip(roots, manifests, strict=True):
+        going = _approved_rows(root, receipt, forecast).going_to(manifest.recipe_name)
         config = load_run_recipe_configs(
             RunPaths.for_root(root), allow_retired_api_formats=True
         )[manifest.recipe_name]
@@ -759,13 +766,14 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
             structured_output=config.schema_config.structured_output,
             schema_mode=config.schema_config.schema_mode,
             attachment_path_fields=list(config.input.attachment_path_fields),
-            attachment_forecast=None, provider_options_field=config.input.provider_options_field,
+            attachment_forecast=_attachment_forecast(
+                going, config.input.attachment_path_fields
+            ),
+            provider_options_field=config.input.provider_options_field,
             prompt_mode=config.prompt.mode, selected_fields=roles.sent_fields, prompt_roles=roles,
             credential_checked=False,
             **frozen_recipe_request_preview(
-                root, config,
-                rows=_covered_rows(root, receipt).get(manifest.recipe_name, []),
-                batch=manifest.execution_mode == "batch",
+                root, config, rows=going, batch=manifest.execution_mode == "batch",
             ),
         ))
     return SampleRunPlan(
@@ -777,7 +785,8 @@ def _replayed_sample_plan(request: SampleRunRequest, receipt: dict) -> SampleRun
         recipes=recipes,
         planned_run_names={manifest.recipe_name: manifest.run_name for manifest in manifests},
         selected_row_count=manifests[0].selected_row_count,
-        total_jobs=0,
+        total_jobs=sum(manifest.selected_row_count for manifest in manifests),
+        unsendable_rows=[UnsendableRow(**item) for item in forecast.get("unsendable_rows", [])],
         structured_outputs={},
         compare_destination=project / "compare" if len(roots) >= 2 else None,
         run_artifacts_destination=roots[0].parent,

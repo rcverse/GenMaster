@@ -47,6 +47,7 @@ from genmaster.app.recipes import (
     definition_prompt_roles,
 )
 from genmaster.app.request_preview import (
+    RowsToSend,
     UnsendableRow,
     frozen_recipe_request_preview,
     live_recipe_request_preview,
@@ -148,9 +149,7 @@ from genmaster.runs.locking import (
 from genmaster.runs.models import (
     BatchManifest,
     JobManifest,
-    RunEvent,
     RunManifest,
-    RunSnapshot,
     batch_can_be_given_up,
     batch_is_missing,
     batch_owns_jobs,
@@ -951,6 +950,13 @@ def _attachment_forecast(
     return AttachmentForecast(total_count=len(names), first_filenames=names[:3])
 
 
+def project_inputs(project_root: Path) -> list[Path]:
+    """The files a new run's preview is made from."""
+
+    paths = ProjectPaths.for_root(project_root)
+    return [paths.project_file, paths.source_csv, paths.sample_sets_dir, paths.recipes_dir]
+
+
 def _source_rows_for_plan(project_root: Path, sample_set_name: str | None) -> list[dict[str, str]]:
     """Rows a plan's recipes draw on: the whole source, or a sample set's selection."""
 
@@ -962,56 +968,33 @@ def _source_rows_for_plan(project_root: Path, sample_set_name: str | None) -> li
     return rows
 
 
-def _covered_rows(
-    run_root: Path, receipt: Mapping[str, Any]
-) -> dict[str, list[dict[str, str]]]:
-    """The frozen rows an applied approval covered, by the recipe they used."""
+def _approved_rows(
+    run_root: Path, receipt: Mapping[str, Any], forecast: Mapping[str, Any]
+) -> RowsToSend:
+    """The frozen rows an applied approval covered, as its preview described them."""
 
     snapshot = RunStorage(run_root).snapshot()
     jobs = snapshot.jobs
     if receipt["command"] == "run.resume":
-        began = _jobs_begun_under(snapshot, receipt)
-        jobs = [job for job in jobs if job.job_id in began]
+        targets = set(forecast.get("target_job_ids", [job.job_id for job in jobs]))
+        jobs = [job for job in jobs if job.job_id in targets]
     elif limit := receipt["arguments"].get("limit"):
         jobs = jobs[:limit]
-    rows: dict[str, list[dict[str, str]]] = {}
-    for job in jobs:
-        rows.setdefault(job_recipe_name(job, snapshot.run), []).append(job.source_row_data)
-    return rows
-
-
-def _events_under(snapshot: RunSnapshot, receipt: Mapping[str, Any]) -> list[RunEvent]:
-    """What the run recorded from this approval until the next one."""
-
-    start = receipt["approved_at"]
-    later = [
-        approval["approved_at"] for approval in snapshot.run.approval_history
-        if approval.get("approved_at", "") > start
-    ]
-    end = min(later, default=None)
-    return [
-        event for event in snapshot.events
-        if event.recorded_at >= start and (end is None or event.recorded_at < end)
-    ]
-
-
-def _submitted_under(snapshot: RunSnapshot, receipt: Mapping[str, Any]) -> bool:
-    """Whether this approval is the one that submitted the run's batch."""
-
-    return any(
-        event.event == "batch_state_changed" and event.data.get("state") == "submitting"
-        for event in _events_under(snapshot, receipt)
+    return RowsToSend(
+        [(job.job_id, job_recipe_name(job, snapshot.run), job.source_row_data) for job in jobs],
+        [UnsendableRow(**item) for item in forecast.get("unsendable_rows", [])],
     )
 
 
-def _jobs_begun_under(snapshot: RunSnapshot, receipt: Mapping[str, Any]) -> set[str]:
-    began = {
-        event.job_id for event in _events_under(snapshot, receipt)
-        if event.event == "attempt_allocated" and event.job_id is not None
+def _forecast_for(
+    sending: RowsToSend, configs: Mapping[str, RecipeConfig]
+) -> dict[str, AttachmentForecast | None]:
+    return {
+        name: _attachment_forecast(
+            sending.going_to(name), config.input.attachment_path_fields
+        )
+        for name, config in configs.items()
     }
-    if snapshot.batch is not None and _submitted_under(snapshot, receipt):
-        began |= {request.job_id for request in snapshot.batch.requests}
-    return began
 
 
 def verify_generation_preflight(
@@ -1171,12 +1154,9 @@ def _plan_existing_project_run(
         if resolution.recipe_field is not None
         else [resolved_recipe]
     )
-    attachment_forecasts = {
-        name: _attachment_forecast(
-            sending.going_to(name), recipe_configs[name].input.attachment_path_fields
-        )
-        for name in shown_names
-    }
+    attachment_forecasts = _forecast_for(
+        sending, {name: recipe_configs[name] for name in shown_names}
+    )
     batch_eligible = (
         len(resolution.known) <= 1
         and not resolution.unknown
@@ -2032,11 +2012,21 @@ def chosen_cells(row: Mapping[str, str], columns: Iterable[str]) -> dict[str, st
     return {column: row[column] for column in chosen}
 
 
-def _with_source_columns(view: JobInspectionView, columns: Iterable[str]) -> JobInspectionView:
+def _with_source_columns(
+    view: JobInspectionView, columns: Iterable[str], *, run_root: Path
+) -> JobInspectionView:
     """The same job without what the other columns hold, the files they name included."""
 
     cells = chosen_cells(view.source_row_data, columns)
-    paths = {cell.strip() for cell in cells.values()}
+    config = load_run_recipe_configs(
+        RunPaths.for_root(run_root), allow_retired_api_formats=True
+    )[view.recipe_name]
+    # An attempt records a file's path as the request read it, not as the cell spells it.
+    paths = {
+        str(Path(cells[column].strip()).expanduser())
+        for column in config.input.attachment_path_fields
+        if column in cells
+    }
     return replace(
         view,
         source_row_data=cells,
@@ -2243,13 +2233,16 @@ def plan_resume_run_jobs(
             load_run_output_schema(paths, config, recipe_name=name)
             if batch_action != "abandon":
                 check_endpoint(config.generation)
-    sending = rows_to_send(
-        (
-            (job_id, job_recipe_name(job, run_manifest), job.source_row_data)
-            for job_id in target_job_ids
-            for job in [projected_job(job_id)]
-        ),
-        frozen_configs,
+    selected_rows = [
+        (job_id, job_recipe_name(job, run_manifest), job.source_row_data)
+        for job_id in target_job_ids
+        for job in [projected_job(job_id)]
+    ]
+    sending = (
+        # Its files are uploaded and its requests are written, so local files change nothing.
+        RowsToSend(selected_rows, [])
+        if batch_action == "submit" and batch is not None and batch.state == "prepared"
+        else rows_to_send(selected_rows, frozen_configs)
     )
     shown_configs = {
         name: config for name, config in frozen_configs.items() if name in sending.recipe_names
@@ -2311,12 +2304,7 @@ def plan_resume_run_jobs(
         request_fields={name: preview["request_fields"] for name, preview in previews.items()},
         schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
         unsendable_rows=sending.unsendable,
-        attachment_forecasts={
-            name: _attachment_forecast(
-                sending.going_to(name), config.input.attachment_path_fields
-            )
-            for name, config in shown_configs.items()
-        },
+        attachment_forecasts=_forecast_for(sending, shown_configs),
         checked_generations={name: config.generation for name, config in frozen_configs.items()},
         missing_keys_outside_send=(
             _missing_keys(
@@ -2547,6 +2535,8 @@ def plan_run_start(request: StartRunRequest) -> ProductionRunPlan:
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
     project_root = _existing_workspace_project_root(request.workspace_root, request.project_name)
+    inputs = project_inputs(project_root)
+    before = plans.inputs_digest(*inputs)
     try:
         plan = _plan_existing_project_run(
             project_root,
@@ -2581,7 +2571,10 @@ def plan_run_start(request: StartRunRequest) -> ProductionRunPlan:
             recipe_name=plan.recipe_name,
             invocation=plans.normalized_arguments(request),
         )
-        return replace(plan, **plans.preview_fields(request, "run.start", intent))
+        plans.refuse_changed_inputs(before, *inputs)
+        return replace(
+            plan, **plans.preview_fields(request, "run.start", intent, plan.unsendable_rows)
+        )
     except (ValueError, FileNotFoundError) as exc:
         raise _expected_app_error(exc) from exc
 
@@ -2663,6 +2656,8 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         if request.batch and request.limit is not None:
             raise ValueError("Batch runs do not support --limit; run synchronously for a pilot.")
         definition = request.definition
+        inputs = [request.data_path, *definition.prompt_paths, definition.schema_path]
+        before = plans.inputs_digest(*inputs)
         config = admit_recipe(
             definition,
             request.recipe_name,
@@ -2769,9 +2764,11 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
             )
     try:
         intent_plan = replace(plan, creation_invocation=plans.normalized_arguments(request))
+        intent = _one_shot_intent(intent_plan)
+        plans.refuse_changed_inputs(before, *inputs)
         return replace(
             plan,
-            **plans.preview_fields(request, "run.one-shot", _one_shot_intent(intent_plan)),
+            **plans.preview_fields(request, "run.one-shot", intent, plan.unsendable_rows),
         )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
@@ -3007,7 +3004,9 @@ def inspect_run(request: InspectRunRequest) -> RunInspectionResult:
         if request.source_columns is not None:
             if not isinstance(inspection, JobInspectionView):
                 raise ValueError("--source-column needs --answers or --job, which show your data.")
-            inspection = _with_source_columns(inspection, request.source_columns)
+            inspection = _with_source_columns(
+                inspection, request.source_columns, run_root=run_root
+            )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
     return RunInspectionResult(
@@ -3039,7 +3038,10 @@ def plan_resume(request: ResumeRunRequest) -> ResumeRunPlan:
             timeout_seconds=request.timeout_seconds,
         )
         return replace(
-            plan, **plans.preview_fields(request, "run.resume", _resume_intent(plan))
+            plan,
+            **plans.preview_fields(
+                request, "run.resume", _resume_intent(plan), plan.unsendable_rows
+            ),
         )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
@@ -3534,19 +3536,18 @@ def _execute_creation_approval(plan, command, execute, callback):
     request = plans.request_from_evidence(
         command, plan.approval["arguments"], plan.approval["plan_id"]
     )
+    changed = "Creation intent changed after planning; preview again with --dry-run."
+    _, planner = plans.command_handlers(command)
     if request.plan_id is None:
+        if plan.approval["route"] == "interactive":
+            # The question stayed on screen for as long as the answer took.
+            plans.recheck(plan, planner(request), changed=changed)
         return execute(replace(plan, approval=plans.trace(plan.approval, [])), callback)
     with plans.application_lock(request.workspace_root, request.plan_id):
         receipt = plans.lookup(request, command)
         if receipt:
             return plans.recovered_result(command, receipt)
-        _, planner = plans.command_handlers(command)
-        current = planner(request)
-        assert current.approval is not None
-        if current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]:
-            raise ValueError(
-                "Creation intent changed after planning; preview again with --dry-run."
-            )
+        plans.recheck(plan, planner(request), changed=changed)
         trace = plans.trace(plan.approval, [])
 
         def before_publish(root):
@@ -3610,14 +3611,11 @@ def execute_resume(plan: ResumeRunPlan, progress_callback=None) -> ResumeRunResu
                 current = (
                     plan_resume(request) if request.plan_id or plan.batch_action is None else None
                 )
-                if (
-                    current
-                    and current.approval
-                    and current.approval["intent_fingerprint"]
-                    != plan.approval["intent_fingerprint"]
-                ):
-                    raise ValueError(
-                        "Previewed resume intent changed; preview again with --dry-run."
+                if current:
+                    plans.recheck(
+                        plan,
+                        current,
+                        changed="Previewed resume intent changed; preview again with --dry-run.",
                     )
                 if plan.batch_action != "abandon":
                     _preflight_previewed_keys(
@@ -3723,14 +3721,15 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
         load_run_recipe_configs(RunPaths.for_root(run_root), allow_retired_api_formats=True),
         timeout_seconds,
     )
-    covered = _covered_rows(run_root, receipt)
-    configs = {name: config for name, config in configs.items() if name in covered}
-    snapshot = RunStorage(run_root).snapshot()
+    forecast = plans.approved_forecast(request.workspace_root, receipt["plan_id"])
+    approved = _approved_rows(run_root, receipt, forecast)
+    configs = {name: config for name, config in configs.items() if name in approved.recipe_names}
+    batch = load_batch_manifest(RunPaths.for_root(run_root))
     # Only the resume that submitted the batch sent its rows as one.
-    submitted = _submitted_under(snapshot, receipt)
+    submitted = forecast.get("batch_requested", False)
     previews = {
         name: frozen_recipe_request_preview(
-            run_root, config, rows=covered[name], batch=submitted
+            run_root, config, rows=approved.going_to(name), batch=submitted
         )
         for name, config in configs.items()
     }
@@ -3741,7 +3740,7 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
         "Using applied plan history.",
         request.scope,
         request.limit,
-        [],
+        [job_id for job_id, _, _ in approved.rows],
         generations={name: config.generation for name, config in configs.items()},
         prompt_mode={name: config.prompt.mode for name, config in configs.items()},
         prompt_roles={name: _frozen_prompt_roles(run_root, config)
@@ -3756,7 +3755,9 @@ def _replayed_resume_plan(request, receipt: dict[str, Any]) -> ResumeRunPlan:
                                 for name, config in configs.items()},
         request_fields={name: preview["request_fields"] for name, preview in previews.items()},
         schema_warnings={name: preview["schema_warnings"] for name, preview in previews.items()},
-        batch_display_name=snapshot.batch.display_name if snapshot.batch else None,
+        unsendable_rows=approved.unsendable,
+        attachment_forecasts=_forecast_for(approved, configs),
+        batch_display_name=batch.display_name if batch else None,
         batch_requested=submitted,
         empty_target_reason=("This plan was already applied; no requests dispatched."),
         applied=True,
@@ -3777,8 +3778,10 @@ def _replayed_start_plan(request: StartRunRequest, receipt: dict[str, Any]) -> P
         RunPaths.for_root(root), allow_retired_api_formats=True
     )
     default = configs[manifest.recipe_name]
-    covered = _covered_rows(root, receipt)
-    configs = {name: config for name, config in configs.items() if name in covered}
+    forecast = plans.approved_forecast(request.workspace_root, receipt["plan_id"])
+    approved = _approved_rows(root, receipt, forecast)
+    configs = {name: config for name, config in configs.items() if name in approved.recipe_names}
+    attachment_forecasts = _forecast_for(approved, configs)
     return ProductionRunPlan(
         project_root=root.parents[1],
         project_name=root.parents[1].name,
@@ -3793,10 +3796,14 @@ def _replayed_start_plan(request: StartRunRequest, receipt: dict[str, Any]) -> P
         resolution_message=(
             "Confirmation already consumed; recovering the recorded run without dispatch."
         ),
-        recipe_field=None,
+        recipe_field=forecast.get("recipe_field"),
         job_limit=request.limit,
-        invocation_job_count=0,
-        recipe_breakdown=[],
+        invocation_job_count=len(approved.rows),
+        recipe_breakdown=[
+            RecipeRowBreakdown(**item) for item in forecast.get("recipe_breakdown", [])
+        ],
+        unsendable_rows=approved.unsendable,
+        attachment_forecasts=attachment_forecasts,
         recipes=[
             ProductionRecipePlan(
                 recipe_name=name,
@@ -3804,14 +3811,14 @@ def _replayed_start_plan(request: StartRunRequest, receipt: dict[str, Any]) -> P
                 structured_output=config.schema_config.structured_output,
                 schema_mode=config.schema_config.schema_mode,
                 attachment_path_fields=list(config.input.attachment_path_fields),
-                attachment_forecast=None,
+                attachment_forecast=attachment_forecasts[name],
                 provider_options_field=config.input.provider_options_field,
                 credential_checked=False,
                 prompt_mode=config.prompt.mode,
                 selected_fields=_frozen_prompt_fields(root, config),
                 prompt_roles=_frozen_prompt_roles(root, config),
                 **frozen_recipe_request_preview(
-                    root, config, rows=covered[name],
+                    root, config, rows=approved.going_to(name),
                     batch=manifest.execution_mode == "batch",
                 ),
             )
@@ -3835,7 +3842,10 @@ def _replayed_one_shot_plan(request: OneShotRunRequest, receipt: dict[str, Any])
     config = load_run_recipe_configs(
         RunPaths.for_root(root), allow_retired_api_formats=True
     )[manifest.recipe_name]
-    covered = _covered_rows(root, receipt)
+    approved = _approved_rows(
+        root, receipt, plans.approved_forecast(request.workspace_root, receipt["plan_id"])
+    )
+    going = approved.going_to(manifest.recipe_name)
     prompt = config.prompt
     prompt_names = (
         [prompt.system_prompt_file, prompt.user_suffix_file]
@@ -3872,9 +3882,10 @@ def _replayed_one_shot_plan(request: OneShotRunRequest, receipt: dict[str, Any])
         attachment_path_fields=list(config.input.attachment_path_fields),
         provider_options_field=config.input.provider_options_field,
         **frozen_recipe_request_preview(
-            root, config, rows=covered.get(manifest.recipe_name, []),
-            batch=manifest.execution_mode == "batch",
+            root, config, rows=going, batch=manifest.execution_mode == "batch",
         ),
+        unsendable_rows=approved.unsendable,
+        attachment_forecast=_attachment_forecast(going, config.input.attachment_path_fields),
         credential_checked=False,
         log_path=resolve_run_log_path(root),
         batch_requested=request.batch,

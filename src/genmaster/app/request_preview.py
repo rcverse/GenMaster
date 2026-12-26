@@ -35,7 +35,7 @@ class RowsToSend:
     can describe different rows.
     """
 
-    rows: list[tuple[str, str, Mapping[str, str]]]
+    rows: Sequence[tuple[str, str, Mapping[str, str]]]
     # Those that will fail before anything is sent for them.
     unsendable: list[UnsendableRow]
 

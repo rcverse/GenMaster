@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Mapping, Optional
 
+from genmaster.errors import RowOptionsError
 from genmaster.file_input import guess_mime_type, resolve_attachment_path, sha256_bytes
 from genmaster.project.models import RecipeConfig
 from genmaster.project.paths import resolve_safe_workspace_relative_path
@@ -131,13 +132,7 @@ def build_provider_request(
         # The one place effective extras are resolved: frozen recipe defaults plus this
         # job's own row cell, merged and validated. A fresh dictionary per job, so parallel
         # workers never share one mutable dictionary with the frozen recipe.
-        extra_body=merge_row_provider_options(
-            generation=config.generation,
-            structured_output=config.schema_config.structured_output,
-            schema_mode=config.schema_config.schema_mode,
-            source_row_data=manifest.source_row_data,
-            provider_options_field=config.input.provider_options_field,
-        ),
+        extra_body=_row_options(config, manifest.source_row_data),
     )
 
 
@@ -246,7 +241,21 @@ def unsendable_reason(config: RecipeConfig, row: Mapping[str, str]) -> str | Non
             return f"file not found: {path.name} (column {field})"
     if _sends_only_files(config) and not any(cells.values()):
         return "nothing to send, because every file column is blank"
+    try:
+        _row_options(config, row)
+    except RowOptionsError:
+        return f"its extra settings cannot be used (column {config.input.provider_options_field})"
     return None
+
+
+def _row_options(config: RecipeConfig, row: Mapping[str, str]) -> dict[str, Any]:
+    return merge_row_provider_options(
+        generation=config.generation,
+        structured_output=config.schema_config.structured_output,
+        schema_mode=config.schema_config.schema_mode,
+        source_row_data=row,
+        provider_options_field=config.input.provider_options_field,
+    )
 
 
 def _sends_only_files(config: RecipeConfig) -> bool:

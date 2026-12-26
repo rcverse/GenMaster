@@ -10,3 +10,8 @@ Seed: `docs/dev/specs/preview-and-reading-scope.md`.
 - 2026-12-26 · ruled: limit what an agent reads through skill text only — "no, fix it in the CLI": `run inspect --answers` leaves out rows never sent and counts them; a new option, approved, chooses the columns shown, its name to match the existing ones; the skill asks only for agreed rows and columns; the release notes say that fewer rows come back → brief, call 3; contract 7, 8, 11
 - 2026-12-26 · ruled: leave an excluded row out of a prepared copy of the table, and name it at hand-back — yes → brief, call 4
 - 2026-12-26 · brief approved · next: harness-build — delegated; calls 5 and 6 were decided for the owner, to be shown at acceptance
+- 2026-12-26 · review: T1 to T5 — Codex gpt-6.2-sol, high — 7 must-fix, 1 noted → T11 repairs the seven, and the count of other rows' answers; the noted one, a refused batch whose data was already uploaded, goes to the docs in T10. The first try, at night, met the Codex usage limit and reviewed nothing
+- 2026-12-26 · settled: a saved preview is refused if a file that was missing when it was made has appeared since — the preview said that row would stay behind → A13
+- 2026-12-26 · settled: a preview is refused if the data or a recipe changes while it is being made, or while the question waits on the screen — the answer covers only what was shown → A13
+- 2026-12-26 · settled: `run inspect --answers --job` no longer counts the other rows' answers in JSONL (`tallies` is empty) — reading one row must show one row → A7
+- 2026-12-26 · settled: an applied preview, previewed again, repeats the rows, counts and files that were approved, where it showed 0 — `applied: true` says that nothing more is sent → A4

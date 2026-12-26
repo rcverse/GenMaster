@@ -513,18 +513,7 @@ def _row_count(count: int, noun: str = "row") -> str:
 
 def _unanswered_notes(value: answers.RunAnswersView, *, in_batch: int) -> list[str]:
     """Where the rows without a card are."""
-    notes = []
-    if in_batch and value.batch_is_live:
-        verb = "is" if in_batch == 1 else "are"
-        notes.append(
-            f"{_row_count(in_batch)} {verb} in a Gemini batch whose responses are not saved yet."
-        )
-    elif in_batch:
-        verb, them = ("was", "it") if in_batch == 1 else ("were", "them")
-        notes.append(
-            f"{_row_count(in_batch)} {verb} in a Gemini batch that gave no response for {them}. "
-            f"Google may have charged for {them}."
-        )
+    notes = [_batch_note(in_batch, live=value.batch_is_live)] if in_batch else []
     unsent = dict(value.unsent_statuses)
     skipped, pending = unsent.pop("skipped", 0), unsent.pop("pending", 0)
     if failed := sum(unsent.values()):
@@ -539,6 +528,17 @@ def _unanswered_notes(value: answers.RunAnswersView, *, in_batch: int) -> list[s
         verb = "has" if pending == 1 else "have"
         notes.append(f"{_row_count(pending)} {verb} not been sent yet.")
     return notes
+
+
+def _batch_note(count: int, *, live: bool) -> str:
+    if live:
+        verb = "is" if count == 1 else "are"
+        return f"{_row_count(count)} {verb} in a Gemini batch whose responses are not saved yet."
+    verb, them = ("was", "it") if count == 1 else ("were", "them")
+    return (
+        f"{_row_count(count)} {verb} in a Gemini batch that gave no response for {them}. "
+        f"Google may have charged for {them}."
+    )
 
 
 def _answer_card(row: answers.AnsweredRow, columns_were_chosen: bool) -> Card:
@@ -592,6 +592,8 @@ def _render_one_answer(screen: HumanScreen, value: answers.RunAnswersView) -> No
         if came_back
         else row.last_error or row.status,
     )
+    if row.status == "pending":
+        screen.closing_note(_batch_note(1, live=value.batch_is_live))
 
 
 def _answer_text(value: object) -> str:

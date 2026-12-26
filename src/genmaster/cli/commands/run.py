@@ -118,7 +118,7 @@ def apply_saved_plan(
                 run_type=run_type,
                 run_name=run_name,
                 recipe_names=names,
-                total_jobs=count,
+                total_jobs=0 if consumed else count,
                 log_path=log_path,
             )
         )

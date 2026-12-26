@@ -54,10 +54,11 @@ class RunAnswersView:
     # Rows that GenMaster never began to send. `rows` leaves them out.
     unsent_rows: int
     unsent_statuses: dict[str, int]
-    # For each answer column that takes few values: how many answers have each one.
+    # For each answer column that takes few values: how many answers have each one. Empty with
+    # --job, because it would repeat what the other rows answered.
     tallies: dict[str, dict[str, int]]
     rows: list[AnsweredRow]
-    # The one row asked for with --job; the counts above still describe the whole run.
+    # The one row asked for with --job; the row counts above still describe the whole run.
     job_id: str | None = None
     # A live batch still owes responses; any other has none left to give.
     batch_is_live: bool = field(default=False, metadata={"screen_only": True})
@@ -106,7 +107,7 @@ def show_answers(request: InspectRunRequest) -> RunAnswersView:
         answered_rows=len(answered),
         unsent_rows=len(unsent),
         unsent_statuses=dict(Counter(unsent.values())),
-        tallies=_tallies(answered),
+        tallies=_tallies(answered) if request.job_id is None else {},
         rows=wanted,
         job_id=request.job_id,
         batch_is_live=batch_owns_jobs(snapshot.batch),

@@ -71,7 +71,8 @@ reading command returns rows that were never sent, with every column.
    `invocation_job_count`. `row_count` stays the whole table's.
 2. `attachment_forecast` and `request_fields` cover the rows that will go: rows of this send, of that recipe,
    without those listed in `unsendable_rows`. The same holds in `run one-shot`, `sample run` and `run resume`;
-   a resume preview counts files as the others do.
+   a resume preview counts files as the others do. A row whose extra settings cannot be used is unsendable.
+   A batch that is already uploaded is described by its written requests, whatever local files say.
 3. A resume preview shows only the recipes its selected rows use.
 4. A preview replayed after it was applied describes the rows that approval covered.
 5. A whole-table batch is accepted or refused by the recipe its rows use, in preview and at execution, and a
@@ -80,19 +81,24 @@ reading command returns rows that were never sent, with every column.
    preview says so when a recipe outside this send has no key, because applying it would be refused.
 7. `run inspect --answers` returns the rows GenMaster began to send, and `unsent_rows` counts the rest.
    Began to send: a dispatch was recorded, a batch that may have reached Google held the row, or it has a
-   chosen response. `row_count`, `answered_rows` and `tallies` still describe the whole run. `--job` on a
-   never-sent row is refused, without printing the row.
+   chosen response. `row_count`, `answered_rows` and `tallies` still describe the whole run, except that
+   `tallies` is empty with `--job`, because it would repeat what other rows answered. `--job` on a never-sent
+   row is refused, without printing the row.
 8. `--source-column` on `run inspect` limits `source_row_data` and `sent` with `--answers`, and
    `source_row_data` and attachment names and paths with `--job` alone. An unknown name is refused with the
    run's columns. Without `--answers` or `--job` the option is refused, because nothing would use it.
 9. `--show-row` gives values only for columns the request uses, on screen and in `source_row_data`;
    `columns_not_sent` keeps the names.
 10. Rows of an ended batch without responses: not called unsent, and counted in `possibly_billed_count`.
-    A batch that was never submitted, or was refused, stays "not sent" and 0.
+    A batch that was never submitted, or was refused, stays "not sent" and 0. One row's screen says the same
+    as the screen of all rows.
 11. The skill maps each permission to its commands, keeps every consent rule, stays provider-neutral, and
     covers exclusion before the first run, batches included.
 12. The five small faults behave as the brief says, each with a test through the real CLI path.
-13. Every page, table, recorded output and generated list that shows a changed preview or command matches it.
+13. An approval sends nothing that its preview left out. It is refused when a row that could not be sent can
+    be sent now, and when the data or a recipe changed while the preview was made or while the question was on
+    the screen. A file that has gone holds back only its own row.
+14. Every page, table, recorded output and generated list that shows a changed preview or command matches it.
 
 ### Decisions
 1. One value holds the rows one approval sends, each with its recipe and whether it can go. Every preview fact
