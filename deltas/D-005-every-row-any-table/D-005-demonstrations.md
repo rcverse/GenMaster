@@ -4,9 +4,11 @@ The published 0.5.0 beside this branch, on the same made-up data, against a loca
 sent to a real provider.
 
 - **Every row in the file:** part 1. **The same requests from every form of a table:** part 2. **A dated model name:** part 3.
-- **Work started in 0.5.0 goes on here:** part 4. Four previews saved by 0.5.0 are applied by this branch.
-- **The run list and the commands to paste:** part 5. `tests/e2e/test_suggested_commands.py` pastes each suggested command
-  into a shell in another folder.
+- **Work started in 0.5.0 goes on here:** part 4. Five previews saved by 0.5.0 are applied by this branch, one of them of a file that this
+  version would read by another separator.
+- **The run list and the commands to paste:** part 5. `tests/e2e/test_suggested_commands.py` pastes suggested commands
+  into a shell in another folder. It does not paste those that ask a person questions (`run resolve` and
+  `project configure`) or that need a value only the reader has.
 - **The home page's terminal** was photographed at 1280 and 390 pixels after recording it again; no line runs over the edge.
 
 ```text
@@ -44,7 +46,7 @@ now
    {'id': '2', 'title': 'Lichen', 'response_text': None, 'genmaster_status': 'skipped'}
    {'id': '3', 'title': 'Moss', 'response_text': None, 'genmaster_status': 'failed_request'}
    {'id': '4', 'title': 'Rain', 'response_text': None, 'genmaster_status': 'pending'}
---answered-only is byte for byte the 0.5.0 file: True
+with --answered-only, the CSV is byte for byte the one 0.5.0 writes: True
   Rows     4 rows written: 1 with a response, 1 failed_request, 1 pending, 1 skipped
   Partial  yes
 
@@ -71,14 +73,15 @@ run start: sent 3, again 0; name as previewed: True
 resume: sent 2, again 0; name as previewed: True
 sample: sent 2, again 0; name as previewed: True
 one-shot: sent 3, again 0; name as previewed: True
+a file 0.5.0 read as 3 comma rows, previewed there and applied here: sent 3
 0.5.0 reads the run this version made: True
 
 === 5. The run list, and commands to paste
 0.5.0 None found.
 now No full runs yet. 2 sample runs.
 0.5.0  Next steps
-  genmaster run resume demo s-production-20261226-171650 --job 0002 --dry-run
-  genmaster run skip demo s-production-20261226-171650 0002 --reason TEXT
+  genmaster run resume demo s-production-20261226-173911 --job 0002 --dry-run
+  genmaster run skip demo s-production-20261226-173911 0002 --reason TEXT
 
 ◇ Provider refused the key
   Why it matters  The key is wrong or expired, or it may not use this model or address. A key saved
@@ -88,8 +91,8 @@ now No full runs yet. 2 sample runs.
   Set the key with `genmaster project configure demo --section api-key`.
 
 now  Next steps
-  genmaster --workspace ~/genmaster run resume demo s-production-20261226-171650 --job 0002 --dry-run
-  genmaster --workspace ~/genmaster run skip demo s-production-20261226-171650 0002 --reason TEXT
+  genmaster --workspace ~/genmaster run resume demo s-production-20261226-173911 --job 0002 --dry-run
+  genmaster --workspace ~/genmaster run skip demo s-production-20261226-173911 0002 --reason TEXT
 
 ◇ Provider refused the key
   Why it matters  The key is wrong or expired, or it may not use this model or address. A key saved
