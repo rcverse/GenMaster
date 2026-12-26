@@ -13,6 +13,11 @@ in any domain: screening research papers, coding survey responses, classifying s
 extracting information from documents. No domain leads; the caffeine screening story used in
 the documentation and site is an example, not a target market.
 
+**General-purpose, with functions that come from research needs.** Researchers have to defend every
+answer, so their needs decide what GenMaster learns to do next; anyone with a table can use the result. A
+new function passes two tests: research needs it, and someone sorting support tickets could use it without
+learning a research term.
+
 They arrive by one of two routes, and both are first-class:
 
 - **Script writers** who could build a processing pipeline but do not want to rebuild one for
