@@ -1031,9 +1031,16 @@ def _preflight_previewed_keys(
         )
 
 
+def _batch_recipe(default_recipe: str, used_recipes: Sequence[RecipeRowBreakdown]) -> str:
+    """The recipe a one-recipe batch sends: rows can all name another one than the default."""
+
+    return used_recipes[0].recipe_name if len(used_recipes) == 1 else default_recipe
+
+
 def ensure_batch_possible(
     generation: RecipeGenerationConfig,
     *,
+    recipe_name: str,
     provider_options_field: str | None,
     sync_remedy: str,
     used_recipes: Sequence[RecipeRowBreakdown] = (),
@@ -1054,12 +1061,12 @@ def ensure_batch_possible(
         )
     if generation.api_format != "gemini":
         raise ValueError(
-            "Batch runs require the gemini API format, but this recipe uses "
+            f"Batch runs require the gemini API format, but recipe {recipe_name} uses "
             f"{generation.api_format!r}. Run synchronously instead: {sync_remedy}."
         )
     if generation.media_resolution is not None:
         raise ValueError(
-            f"Batch runs cannot carry media_resolution, and this recipe sets it to "
+            f"Batch runs cannot carry media_resolution, and recipe {recipe_name} sets it to "
             f"{generation.media_resolution!r}. Clear it, or run synchronously instead: "
             f"{sync_remedy}."
         )
@@ -1157,18 +1164,21 @@ def _plan_existing_project_run(
     attachment_forecasts = _forecast_for(
         sending, {name: recipe_configs[name] for name in shown_names}
     )
+    batch_recipe = _batch_recipe(resolved_recipe, recipe_breakdown)
+    batch_config = recipe_configs.get(batch_recipe, recipe_config)
     batch_eligible = (
         len(resolution.known) <= 1
         and not resolution.unknown
-        and recipe_config.generation.api_format == "gemini"
-        and recipe_config.generation.media_resolution is None
+        and batch_config.generation.api_format == "gemini"
+        and batch_config.generation.media_resolution is None
     )
     if batch_requested:
         ensure_batch_possible(
-            recipe_config.generation,
-            provider_options_field=recipe_config.input.provider_options_field,
+            batch_config.generation,
+            recipe_name=batch_recipe,
+            provider_options_field=batch_config.input.provider_options_field,
             sync_remedy=(
-                f"genmaster run start {project_config.project.name} --recipe {resolved_recipe} "
+                f"genmaster run start {project_config.project.name} --recipe {batch_recipe} "
                 "--dry-run"
             ),
             used_recipes=recipe_breakdown,
@@ -1390,12 +1400,14 @@ def execute_project_batch_run(
 ) -> BatchRunSubmission:
     """Create a production run and submit it as one provider batch."""
 
-    recipe_config = load_recipe_config(plan.project_root, plan.recipe_name)
+    recipe_name = _batch_recipe(plan.recipe_name, plan.recipe_breakdown)
+    recipe_config = load_recipe_config(plan.project_root, recipe_name)
     ensure_batch_possible(
         recipe_config.generation,
+        recipe_name=recipe_name,
         provider_options_field=recipe_config.input.provider_options_field,
         sync_remedy=(
-            f"genmaster run start {plan.project_name} --recipe {plan.recipe_name} --dry-run"
+            f"genmaster run start {plan.project_name} --recipe {recipe_name} --dry-run"
         ),
         used_recipes=plan.recipe_breakdown,
     )
@@ -2692,6 +2704,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         try:
             ensure_batch_possible(
                 generation,
+                recipe_name=request.recipe_name,
                 provider_options_field=definition.provider_options_field,
                 sync_remedy="omit --batch and preview this one-shot again",
             )
@@ -2845,6 +2858,7 @@ def _execute_one_shot(
     if plan.batch_requested:
         ensure_batch_possible(
             plan.generation,
+            recipe_name=plan.recipe_name,
             provider_options_field=plan.provider_options_field,
             sync_remedy="omit --batch and preview this one-shot again",
         )

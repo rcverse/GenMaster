@@ -511,3 +511,72 @@ def test_a_batch_already_uploaded_is_described_by_what_was_uploaded(
     assert plan["attachment_forecasts"]["basic"]["total_count"] == 1
     assert plan["attachment_forecasts"]["basic"]["first_filenames"] == ["note.txt"]
     assert done["executed"] is True
+
+
+def _batch_of(operator: Operator, cells: list[str]) -> list[object]:
+    """Project `demo`, whose column `use` gives each row's recipe, and its batch command."""
+    operator.project("demo", [["title", "use"],
+                              *([f"ROW-{n}", cell] for n, cell in enumerate(cells, 1))])
+    return ["run", "start", "demo", "--batch"]
+
+
+def _choose_by_column(operator: Operator) -> None:
+    operator.ok("project", "update", "demo", "--default-recipe", "basic",
+                "--recipe-field", "use")
+
+
+def test_a_default_recipe_no_row_uses_does_not_stop_a_batch(
+    operator: Operator, gemini: Callable[..., None]
+) -> None:
+    command = _batch_of(operator, ["alt", "alt"])
+    _recipe(operator, "basic")
+    gemini("alt")
+    _choose_by_column(operator)
+
+    plan = _plan(operator, *command)
+    done = operator.data(*command, "--yes")
+
+    assert _counts(plan) == {"alt": 2}
+    assert plan["batch_eligible"] is True
+    assert done["batch"]["state"] == "submitted"
+    assert done["batch"]["model"] == "model-alt"
+    assert fake_provider.CALLS == []
+
+
+@pytest.mark.parametrize("limit", ["", "media_resolution", "extra_body", "options"])
+def test_a_refused_batch_names_the_recipe_its_rows_use(
+    operator: Operator, gemini: Callable[..., None], limit: str
+) -> None:
+    command = _batch_of(operator, ["alt", "alt"])
+    gemini("basic")
+    if limit:
+        gemini("alt", *{
+            "media_resolution": ["--media-resolution", "low"],
+            "extra_body": ["--extra-body", '{"cachedContent": "x"}'],
+            "options": ["--provider-options-field", "title"],
+        }[limit])
+    else:
+        _recipe(operator, "alt")
+    _choose_by_column(operator)
+
+    previewed = operator.data(*command, "--dry-run")
+    refused = operator.data(*command, "--yes")
+
+    assert previewed["message"] == refused["message"]
+    assert "--recipe alt --dry-run" in refused["message"] and "basic" not in refused["message"]
+    if limit in ("", "media_resolution"):
+        assert "recipe alt " in refused["message"]
+        assert _plan(operator, *command[:-1])["batch_eligible"] is False
+
+
+def test_a_batch_whose_blank_rows_use_the_default_still_needs_one_recipe(
+    operator: Operator, gemini: Callable[..., None]
+) -> None:
+    command = _batch_of(operator, ["alt", ""])
+    gemini("basic")
+    gemini("alt")
+    _choose_by_column(operator)
+
+    refused = operator.data(*command, "--dry-run")
+
+    assert "these rows use 2 (alt, basic)" in refused["message"]
