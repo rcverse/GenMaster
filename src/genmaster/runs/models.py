@@ -95,6 +95,16 @@ class BatchManifest(BaseModel):
     created_at: str
     updated_at: str
 
+    def without_request_content(self) -> dict[str, Any]:
+        """This record for a reader who asked about the batch, not about the rows in it."""
+
+        values = self.model_dump(mode="json")
+        for request in values["requests"]:
+            request.update(request_text=None, system_instruction=None, file_parts=[])
+        for upload in values["uploads"]:
+            upload["source_path"] = None
+        return values
+
 
 PROVIDER_OWNED_BATCH_STATES = frozenset(
     {

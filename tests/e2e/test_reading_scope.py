@@ -184,6 +184,34 @@ def test_a_file_belongs_to_its_column_and_not_to_text_that_matches_it(operator: 
     assert files("note") == []
 
 
+def test_columns_can_be_chosen_for_a_row_whose_recipe_does_not_exist(operator: Operator) -> None:
+    operator.project("demo", [["title", "use"], ["TITLE-1", "missing"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("project", "update", "demo", "--default-recipe", "summary", "--recipe-field", "use")
+    run = operator.data("run", "start", "demo", "--yes")["run_name"]
+
+    job = operator.data("run", "inspect", "demo", run, "--job", "0001",
+                        "--source-column", "title")["inspection"]
+
+    assert job["source_row_data"] == {"title": "TITLE-1"}
+
+
+def test_a_batch_record_holds_no_text_of_its_requests(
+    operator: Operator, batch_run: Path
+) -> None:
+    run = batch_run.name
+    for command in (["run", "status", "demo", run], ["run", "batch-collect", "demo", run],
+                    ["run", "inspect", "demo", run],
+                    ["run", "inspect", "demo", run, "--answers", "--job", "0001"],
+                    ["run", "inspect", "demo", run, "--job", "0001", "--source-column", "title"]):
+        printed = operator.cli("--output", "jsonl", *command).output
+        assert "ROW-2" not in printed, command
+        assert "ROW-1" not in printed or "--job" in command
+    manifest = operator.data("run", "status", "demo", run)["reconciliation"]["manifest"]
+    assert [item["job_id"] for item in manifest["requests"]] == ["0001", "0002"]
+    assert manifest["requests"][0]["request_text"] is None
+
+
 def test_one_row_says_nothing_of_what_other_rows_answered(operator: Operator) -> None:
     for number in (1, 2, 3):
         text = "MINE" if number == 1 else "OTHER"

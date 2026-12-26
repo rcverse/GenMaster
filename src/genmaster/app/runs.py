@@ -963,7 +963,7 @@ def project_inputs(project_root: Path) -> list[Path]:
     """The files a new run's preview is made from."""
 
     paths = ProjectPaths.for_root(project_root)
-    return [paths.project_file, paths.source_csv, paths.sample_sets_dir, paths.recipes_dir]
+    return [paths.project_file, paths.source_csv, paths.recipes_dir]
 
 
 def _source_rows_for_plan(project_root: Path, sample_set_name: str | None) -> list[dict[str, str]]:
@@ -984,11 +984,11 @@ def _approved_rows(
 
     snapshot = RunStorage(run_root).snapshot()
     jobs = snapshot.jobs
-    if receipt["command"] == "run.resume":
-        targets = set(forecast.get("target_job_ids", [job.job_id for job in jobs]))
-        jobs = [job for job in jobs if job.job_id in targets]
-    elif limit := receipt["arguments"].get("limit"):
-        jobs = jobs[:limit]
+    if "target_job_ids" in forecast:
+        by_id = {job.job_id: job for job in jobs}
+        jobs = [by_id[job_id] for job_id in forecast["target_job_ids"]]
+    elif receipt["command"] != "run.resume":
+        jobs = jobs[: receipt["arguments"].get("limit")]
     return RowsToSend(
         [(job.job_id, job_recipe_name(job, snapshot.run), job.source_row_data) for job in jobs],
         [UnsendableRow(**item) for item in forecast.get("unsendable_rows", [])],
@@ -1343,21 +1343,13 @@ def execute_project_run(
         ]
     else:
         job_ids = None
-    if progress_callback is None:
-        if job_ids is None:
-            execute_run(run_root, connector)
-        else:
-            execute_run(run_root, connector, job_ids=job_ids)
-    else:
-        if job_ids is None:
-            execute_run(run_root, connector, progress_callback=progress_callback)
-        else:
-            execute_run(
-                run_root,
-                connector,
-                job_ids=job_ids,
-                progress_callback=progress_callback,
-            )
+    execute_run(
+        run_root,
+        connector,
+        job_ids=job_ids,
+        held_back=plans.held_back(plan),
+        progress_callback=progress_callback,
+    )
     return run_root
 
 
@@ -1445,7 +1437,9 @@ def execute_project_batch_run(
     run_manifest = RunManifest.model_validate(read_run_record(run_root))
     with _explaining_interrupted_submission(run_root):
         result = submit_batch_run(
-            run_root, _as_batch_connector(connector_factory(run_manifest.recipe_name))
+            run_root,
+            _as_batch_connector(connector_factory(run_manifest.recipe_name)),
+            held_back=plans.held_back(plan),
         )
     return BatchRunSubmission(
         run_root=run_root,
@@ -2039,11 +2033,14 @@ def _with_source_columns(
     """The same job without what the other columns hold, the files they name included."""
 
     cells = chosen_cells(view.source_row_data, columns)
-    config = load_run_recipe_configs(
-        RunPaths.for_root(run_root), allow_retired_api_formats=True
-    )[view.recipe_name]
+    paths = RunPaths.for_root(run_root)
+    run = RunManifest.model_validate(read_run_record(run_root))
+    job = load_job_manifest(paths, view.job_id)
+    config = job_output_config(
+        load_run_recipe_configs(paths, allow_retired_api_formats=True), run, job
+    )
     # An attempt records a file's path as the request read it, not as the cell spells it.
-    paths = {
+    named = {
         str(Path(cells[column].strip()).expanduser())
         for column in config.input.attachment_path_fields
         if column in cells
@@ -2054,7 +2051,7 @@ def _with_source_columns(
         attempts=[
             replace(
                 attempt,
-                attachments=[item for item in attempt.attachments if item.source_path in paths],
+                attachments=[item for item in attempt.attachments if item.source_path in named],
             )
             for attempt in view.attempts
         ],
@@ -2408,7 +2405,9 @@ def _execute_resume_jobs(
             )
             if plan.batch_action == "submit":
                 with _explaining_interrupted_submission(plan.run_root):
-                    _submit_batch_run(plan.run_root, connector)
+                    _submit_batch_run(
+                        plan.run_root, connector, held_back=plans.held_back(plan)
+                    )
             else:
                 assert plan.expected_batch_state is not None
                 _abandon_batch_run(
@@ -2427,6 +2426,7 @@ def _execute_resume_jobs(
                     limit=plan.limit,
 
                     rerun_resolved=plan.rerun_resolved,
+                    held_back=plans.held_back(plan),
                     progress_callback=progress_callback,
                 )
         return ResumeExecution([])
@@ -2442,6 +2442,7 @@ def _execute_resume_jobs(
         limit=plan.limit,
 
         rerun_resolved=plan.rerun_resolved,
+        held_back=plans.held_back(plan),
         progress_callback=progress_callback,
     )
 
@@ -2594,7 +2595,7 @@ def plan_run_start(request: StartRunRequest) -> ProductionRunPlan:
         )
         plans.refuse_changed_inputs(before, *inputs)
         return replace(
-            plan, **plans.preview_fields(request, "run.start", intent, plan.unsendable_rows)
+            plan, **plans.preview_fields(request, "run.start", intent)
         )
     except (ValueError, FileNotFoundError) as exc:
         raise _expected_app_error(exc) from exc
@@ -2791,7 +2792,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         plans.refuse_changed_inputs(before, *inputs)
         return replace(
             plan,
-            **plans.preview_fields(request, "run.one-shot", intent, plan.unsendable_rows),
+            **plans.preview_fields(request, "run.one-shot", intent),
         )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
@@ -2907,7 +2908,9 @@ def _execute_one_shot(
             manifest = RunManifest.model_validate(read_run_record(run_root))
             with _explaining_interrupted_submission(run_root):
                 submission = submit_batch_run(
-                    run_root, _as_batch_connector(connector(manifest.recipe_name))
+                    run_root,
+                    _as_batch_connector(connector(manifest.recipe_name)),
+                    held_back=plans.held_back(plan),
                 )
             processed = [request.job_id for request in submission.manifest.requests]
             processed.extend(
@@ -2918,7 +2921,13 @@ def _execute_one_shot(
             job_ids = [job.job_id for job in load_job_manifests(RunPaths.for_root(run_root))][
                 : plan.limit
             ]
-            execute_run(run_root, connector, job_ids=job_ids, progress_callback=callback)
+            execute_run(
+                run_root,
+                connector,
+                job_ids=job_ids,
+                held_back=plans.held_back(plan),
+                progress_callback=callback,
+            )
             processed = [
                 job.job_id
                 for job in load_job_manifests(RunPaths.for_root(run_root))
@@ -3062,10 +3071,7 @@ def plan_resume(request: ResumeRunRequest) -> ResumeRunPlan:
             timeout_seconds=request.timeout_seconds,
         )
         return replace(
-            plan,
-            **plans.preview_fields(
-                request, "run.resume", _resume_intent(plan), plan.unsendable_rows
-            ),
+            plan, **plans.preview_fields(request, "run.resume", _resume_intent(plan))
         )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc

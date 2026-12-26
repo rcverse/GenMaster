@@ -10,7 +10,6 @@ import os
 import re
 import shlex
 import time
-from collections.abc import Iterable
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -29,7 +28,6 @@ from genmaster.runs.storage import RunPaths, read_run_record, workspace_run_root
 
 if TYPE_CHECKING:
     from genmaster.app import runs, samples
-    from genmaster.app.request_preview import UnsendableRow
 
     SpendPlan = (
         runs.ProductionRunPlan | runs.WrapperRunPlan | runs.ResumeRunPlan | samples.SampleRunPlan
@@ -446,28 +444,25 @@ def refuse_changed_inputs(before: str, *paths: Path | None) -> None:
         )
 
 
-def refuse_newly_sendable(
-    approved: Iterable[tuple[str, str]], current: Iterable[UnsendableRow]
-) -> None:
-    """An approval covers a row that could not be sent only as a row that stays behind."""
-    ready = sorted(set(approved) - {(item.row, item.recipe_name) for item in current})
-    if ready:
-        rows = list(dict.fromkeys(row for row, _ in ready))
-        which = f"Row {rows[0]}" if len(rows) == 1 else f"Rows {', '.join(rows)}"
-        raise ValueError(
-            f"{which} could not be sent when this was previewed, and now a missing file is there; "
-            "preview again with --dry-run."
-        )
-
-
 def recheck(plan: SpendPlan, current: SpendPlan, *, changed: str) -> None:
     """Refuse to send when the approved plan and the same plan made now would differ."""
     assert plan.approval is not None and current.approval is not None
     if current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]:
         raise ValueError(changed)
-    refuse_newly_sendable(
-        ((item.row, item.recipe_name) for item in plan.unsendable_rows), current.unsendable_rows
-    )
+
+
+def held_back(plan: SpendPlan, recipe_name: str | None = None) -> set[str]:
+    """The jobs that must not be sent: what was shown for approval said they would stay.
+
+    A saved preview and the plan shown when it is applied can differ, because a file can go
+    or come back between them. A row stays behind when either said so.
+    """
+    rows = {(item.row, item.recipe_name) for item in plan.unsendable_rows}
+    if plan.approval and plan.approval["plan_id"]:
+        workspace = Path(plan.approval["arguments"]["workspace_root"])
+        told = approved_forecast(workspace, plan.approval["plan_id"])
+        rows |= {(item["row"], item["recipe_name"]) for item in told["unsendable_rows"]}
+    return {row for row, name in rows if recipe_name in {None, name}}
 
 
 def approved_forecast(workspace: Path, plan_id: str) -> dict[str, Any]:
@@ -475,9 +470,7 @@ def approved_forecast(workspace: Path, plan_id: str) -> dict[str, Any]:
     return read_records(workspace, plan_id)[0].get("forecast", {}).get("data", {})
 
 
-def preview_fields(
-    request: Any, command: str, intent: str, unsendable: Iterable[UnsendableRow]
-) -> dict[str, Any]:
+def preview_fields(request: Any, command: str, intent: str) -> dict[str, Any]:
     arguments = normalized_arguments(request)
     fingerprint = fingerprint_intent({"arguments": arguments, "command": command, "intent": intent})
     if request.plan_id:
@@ -487,11 +480,11 @@ def preview_fields(
             raise ValueError(
                 "Previewed intent changed; preview again with --dry-run before spending."
             )
-        told = approved_forecast(request.workspace_root, request.plan_id)
-        refuse_newly_sendable(
-            ((item["row"], item["recipe_name"]) for item in told.get("unsendable_rows", [])),
-            unsendable,
-        )
+        if "unsendable_rows" not in approved_forecast(request.workspace_root, request.plan_id):
+            raise ValueError(
+                "The saved preview does not say which rows would not be sent; "
+                "preview again with --dry-run."
+            )
     return {
         "approval": {
             "plan_id": request.plan_id,

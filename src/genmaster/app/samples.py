@@ -323,8 +323,6 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
     project_root = _existing_workspace_project_root(request.workspace_root, request.project_name)
-    inputs = project_inputs(project_root)
-    before = plans.inputs_digest(*inputs)
     try:
         sample_set_name, sample_set_message = resolve_sample_set_selection(
             project_root,
@@ -344,6 +342,8 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                     "candidate_count": len(candidates),
                 },
             )
+        inputs = [*project_inputs(project_root), sample_set_file]
+        before = plans.inputs_digest(*inputs)
         sample_set = load_sample_set(project_root, sample_set_name)
         recipe_names, recipe_message = _resolve_recipe_names(project_root, request.recipe_names)
     except AppError:
@@ -475,7 +475,7 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         intent = _sample_intent(plan)
         plans.refuse_changed_inputs(before, *inputs)
         return replace(
-            plan, **plans.preview_fields(request, "sample.run", intent, plan.unsendable_rows)
+            plan, **plans.preview_fields(request, "sample.run", intent)
         )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
@@ -562,14 +562,16 @@ def _execute_sample_run(
                 )
             )
             created_runs.append(run_root)
-    for run_root in created_runs:
+    for recipe, run_root in zip(plan.recipes, created_runs, strict=True):
         if (stop := current_stop()) is not None and stop.draining:
             break
         connector = _prepare_run_execution(run_root, env_path=plan.project_root / ".env")
-        if callback is None:
-            execute_run(run_root, connector)
-        else:
-            execute_run(run_root, connector, progress_callback=callback)
+        execute_run(
+            run_root,
+            connector,
+            held_back=plans.held_back(plan, recipe.recipe_name),
+            progress_callback=callback,
+        )
 
     written = write_sample_comparison(created_runs) if len(created_runs) >= 2 else None
     return SampleRunResult(

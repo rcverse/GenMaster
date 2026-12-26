@@ -608,11 +608,18 @@ def _applied_plan_groups(
 ) -> list[KvGroup]:
     """What an applied preview did, in place of what it would do."""
     if isinstance(value, samples.SampleRunPlan):
+        count = value.total_jobs
         names = list(value.planned_run_names.values())
         groups = [_recipe_group(item.recipe_name, _recipe_facts(item)) for item in value.recipes]
     elif isinstance(value, runs.ResumeRunPlan):
+        count = len(value.target_job_ids)
         names, groups = [value.run_name], _resume_recipe_groups(value)
     else:
+        count = (
+            value.invocation_job_count
+            if isinstance(value, runs.ProductionRunPlan)
+            else value.row_count
+        )
         names = [value.run_name]
         items = value.recipes if isinstance(value, runs.ProductionRunPlan) else [value]
         groups = [
@@ -620,7 +627,11 @@ def _applied_plan_groups(
             for item in items
         ]
     status = "already applied; applying it again sends nothing"
-    return [KvGroup("Applied preview", [("Status", status), ("Run", format_list(names))], "▶"),
+    approved = _row_count(count)
+    if value.unsendable_rows:
+        approved += f", {len(value.unsendable_rows)} of which could not be sent"
+    rows = [("Status", status), ("Approved", approved), ("Run", format_list(names))]
+    return [KvGroup("Applied preview", rows, "▶"),
             *groups]
 
 

@@ -8,6 +8,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from genmaster.runs.models import BatchManifest
+
 
 def to_json_value(value: object) -> Any:
     """Convert app dataclasses and their values to native JSON-compatible values."""
@@ -18,6 +20,8 @@ def to_json_value(value: object) -> Any:
         return str(value)
     if isinstance(value, Enum):
         return to_json_value(value.value)
+    if isinstance(value, BatchManifest):
+        value = value.without_request_content()
     model_dump = getattr(value, "model_dump", None)
     if callable(model_dump):
         return to_json_value(model_dump(mode="json"))
