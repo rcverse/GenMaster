@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
-from shutil import copy2, rmtree
+from shutil import rmtree
 from typing import cast
 
 from genmaster.app.errors import (
@@ -282,7 +282,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
 
     scanned_file_count: int | None = None
     hidden_file_count: int | None = None
-    copy_source: Path | None = None
+    comma_csv: bytes | None = None
     table: SourceTable | None = None
     if request.data_path is not None:
         source = request.data_path.expanduser()
@@ -294,7 +294,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
         elif source.is_file():
             content = request.content or open_table(source, request.sheet)
             table, fieldnames, rows = content.found, content.headers, content.rows
-            copy_source = source if content.is_comma_csv else None
+            comma_csv = content.comma_csv
         else:
             raise AppError(
                 INVALID_REQUEST,
@@ -336,8 +336,8 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
                 rows=rows,
             )
         )
-        if copy_source is not None:
-            copy2(copy_source, ProjectPaths.for_root(project_root).source_csv)
+        if comma_csv is not None:
+            ProjectPaths.for_root(project_root).source_csv.write_bytes(comma_csv)
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
     except Exception:

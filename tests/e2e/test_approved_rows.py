@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +15,7 @@ from openpyxl import Workbook
 
 from genmaster.app import plans, runs, samples
 from genmaster.runs import service
-from genmaster.runs.storage import RunStorage, read_run_record
+from genmaster.runs.storage import read_run_record
 from genmaster.table_input import read_comma_table
 from tests.e2e import fake_provider
 from tests.e2e.operator_cli import Operator
@@ -44,114 +46,104 @@ def _edit_forecast(operator: Operator, plan: dict[str, Any], table: object) -> N
     path.write_text(json.dumps(record) + "\n")
 
 
-@pytest.mark.parametrize("applied", [True, False])
+def test_a_one_shot_is_out_of_reach_once_its_approval_was_checked(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = operator.write("data.csv", "title\nROW-approved\n")
+    plan = _plan(operator, *_one_shot(operator, data))
+    freeze = service._freeze_run
+
+    def files_change(*args: Any) -> Path:
+        data.write_text("title\nROW-other\nROW-extra\n")
+        operator.write("instructions.txt", "UNAPPROVED")
+        projects = operator.workspace / "projects"
+        assert [list(item.iterdir()) for item in projects.iterdir()] == [[]]
+        assert operator.data("project", "list") == []
+        return freeze(*args)
+
+    monkeypatch.setattr(service, "_freeze_run", files_change)
+    assert _apply(operator, plan)["run"]["job_counts"] == {"completed": 1}
+    [call] = fake_provider.CALLS
+    assert "Summarise the row." in json.dumps(call) and "ROW-approved" in json.dumps(call)
+    left = [item.name for item in operator.workspace.iterdir() if "one-shot" in item.name]
+    assert left == []
+
+
+@pytest.mark.parametrize("command", ["start", "sample"])
 @pytest.mark.parametrize(
     ("file", "content"),
     [
-        ("inputs/source.csv", "title\nROW-other\nROW-extra\n"),
-        ("recipes/x/system_prompt.txt", "Say something else."),
-        ("recipes/x/recipe.yaml", None),
-        ("recipes/x/recipe.yaml", "true is not 1"),
+        ("inputs/source.csv", "title\nROW-other\n"),
+        ("recipes/summary/system_prompt.txt", "UNAPPROVED"),
     ],
 )
-def test_a_one_shot_refuses_when_its_new_project_was_edited_before_the_run_was_made(
-    operator: Operator, monkeypatch: pytest.MonkeyPatch, file: str, content: str | None,
-    applied: bool,
+def test_an_edit_that_is_undone_during_the_copy_is_refused(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, command: str, file: str, content: str
 ) -> None:
-    data = operator.write("data.csv", "title\nROW-approved\n")
-    command = [*_one_shot(operator, data), "--extra-body", '{"flag": 1}']
-    plan = _plan(operator, *command)
-    make_run = runs.run_service.create_run
-    edits = {None: ("model: stub", "model: dearer"), "true is not 1": ("flag: 1", "flag: true")}
+    root = operator.project("demo", [["title"], ["ROW-approved"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("sample-set", "create", "demo", "s", "--rows", "1")
+    start = ["run", "start", "demo"]
+    sample = ["sample", "run", "demo", "--sample-set", "s", "--recipe", "summary"]
+    plan = _plan(operator, *(start if command == "start" else sample))
+    copied = service._private_inputs
 
-    def edited_first(request: service.RunCreateRequest) -> Path:
-        path = request.project_root / file
-        text = path.read_text()
-        path.write_text(text.replace(*edits[content]) if content in edits else str(content))
-        assert path.read_text() != text
-        return make_run(request)
+    @contextmanager
+    def edited_while_copying(project_root: Path) -> Iterator[Any]:
+        path = root / file
+        before = path.read_bytes()
+        path.write_text(content)
+        with copied(project_root) as inputs:
+            path.write_bytes(before)
+            yield inputs
 
-    monkeypatch.setattr(runs.run_service, "create_run", edited_first)
-    refused = _apply(operator, plan) if applied else operator.data(*command, "--yes")
-    assert "changed while the run was being made" in refused["message"]
-    assert fake_provider.CALLS == []
-    assert list((operator.workspace / "projects").iterdir()) == []
-
-
-def test_an_edit_that_is_undone_before_the_check_still_refuses(
-    operator: Operator, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    data = operator.write("data.csv", "title\nROW-approved\n")
-    plan = _plan(operator, *_one_shot(operator, data))
-    prepare = RunStorage.initialize
-
-    def restored_after_freezing(self: RunStorage, run: Any, jobs: Any) -> None:
-        source = self.root.parent / "inputs/source.csv"
-        prepare(self, run, jobs)
-        source.write_text("title\nROW-approved\n")
-
-    make_run = runs.run_service.create_run
-
-    def edited_first(request: service.RunCreateRequest) -> Path:
-        source = request.project_root / "inputs/source.csv"
-        source.write_text("title\nROW-other\nROW-extra\n")
-        return make_run(request)
-
-    monkeypatch.setattr(RunStorage, "initialize", restored_after_freezing)
-    monkeypatch.setattr(runs.run_service, "create_run", edited_first)
-    assert "changed while the run was being made" in _apply(operator, plan)["message"]
+    monkeypatch.setattr(service, "_private_inputs", edited_while_copying)
+    refused = _apply(operator, plan)
+    assert "changed while this was being applied" in refused["message"]
     assert fake_provider.CALLS == []
 
 
-def test_a_recipe_column_switched_on_meanwhile_is_refused(
-    operator: Operator, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("command", ["start", "sample"])
+def test_an_edit_after_the_copy_does_not_reach_the_run(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
-    data = operator.write("data.csv", "title,recipe\nROW-1,dearer\n")
-    plan = _plan(operator, *_one_shot(operator, data))
-    make_run = runs.run_service.create_run
+    root = operator.project("demo", [["title"], ["ROW-approved"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("sample-set", "create", "demo", "s", "--rows", "1")
+    start = ["run", "start", "demo"]
+    sample = ["sample", "run", "demo", "--sample-set", "s", "--recipe", "summary"]
+    plan = _plan(operator, *(start if command == "start" else sample))
+    freeze = service._freeze_run
 
-    def switched_first(request: service.RunCreateRequest) -> Path:
-        name = request.project_root.name
-        operator.ok("recipe", "duplicate", name, "x", "dearer")
-        operator.ok("recipe", "update", name, "dearer", "--model", "dearer")
-        operator.ok("project", "update", name, "--recipe-field", "recipe")
-        return make_run(request)
+    def edited_first(*args: Any) -> Path:
+        (root / "inputs/source.csv").write_text("title\nROW-other\n")
+        (root / "recipes/summary/system_prompt.txt").write_text("UNAPPROVED")
+        return freeze(*args)
 
-    monkeypatch.setattr(runs.run_service, "create_run", switched_first)
-    assert "changed while the run was being made" in _apply(operator, plan)["message"]
-    assert fake_provider.CALLS == []
+    monkeypatch.setattr(service, "_freeze_run", edited_first)
+    assert "code" not in _apply(operator, plan)
+    [call] = fake_provider.CALLS
+    assert "Summarise the row." in json.dumps(call) and "ROW-approved" in json.dumps(call)
 
 
-@pytest.mark.parametrize("when", ["before it was filled", "after it was filled"])
-def test_a_failed_one_shot_leaves_what_another_command_paid_for(
-    operator: Operator, monkeypatch: pytest.MonkeyPatch, when: str
+@pytest.mark.parametrize("moment", ["create_source_project", "create_recipe"])
+def test_a_reserved_folder_that_somebody_uses_is_left_to_them(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, moment: str
 ) -> None:
     data = operator.write("data.csv", "title\nROW-1\n")
     plan = _plan(operator, *_one_shot(operator, data))
     name = plan["project_name"]
+    step = getattr(runs, moment)
 
-    def somebody_else() -> None:
+    def beaten(request: Any) -> Any:
         monkeypatch.undo()
-        if when.startswith("before"):
-            operator.ok("project", "create", name, "--data", data)
-            assert operator.recipe(name, "title").exit_code == 0
+        operator.ok("project", "create", name, "--data", data)
+        assert operator.recipe(name, "title").exit_code == 0
         operator.run(name)
+        return step(request)
 
-    if when.startswith("before"):
-        create = runs.create_source_project
-
-        def beaten(request: Any) -> Any:
-            somebody_else()
-            return create(request)
-
-        monkeypatch.setattr(runs, "create_source_project", beaten)
-    else:
-        def interrupted(request: service.RunCreateRequest) -> Path:
-            somebody_else()
-            raise ValueError("interrupted")
-
-        monkeypatch.setattr(runs.run_service, "create_run", interrupted)
-    assert "code" in _apply(operator, plan)
+    monkeypatch.setattr(runs, moment, beaten)
+    assert "Another command put something in" in _apply(operator, plan)["message"]
     assert len(operator.data("run", "list", name)) == 1
     assert len(fake_provider.CALLS) == 1
 
@@ -270,13 +262,32 @@ def test_a_recipe_name_typed_with_spaces_keeps_its_record(operator: Operator) ->
     assert len(fake_provider.CALLS) == 1
 
 
-def test_two_spellings_of_one_recipe_do_not_use_up_a_sample_preview(operator: Operator) -> None:
+def test_a_record_050_wrote_with_a_leading_space_is_found(operator: Operator) -> None:
+    data = operator.write("data.csv", "title\nROW-1\n")
+    preview = _plan(operator, *_one_shot(operator, data))
+    applied = _apply(operator, preview)
+    path = operator.workspace / "plans" / f"{preview['plan_id']}.jsonl"
+    path.write_text(path.read_text().replace(
+        f"/runs/{preview['run_name']}\"]", f"/runs/ {preview['run_name']}\"]"
+    ))
+    assert f"/runs/ {preview['run_name']}" in path.read_text()
+    again = _apply(operator, preview)
+    assert again["run"]["run_name"] == applied["run"]["run_name"]
+    assert len(fake_provider.CALLS) == 1
+
+
+@pytest.mark.parametrize("other", [" summary", "SUMMARY"])
+def test_two_spellings_of_one_recipe_do_not_use_up_a_sample_preview(
+    operator: Operator, other: str
+) -> None:
     operator.project("demo", [["title"], ["ROW-1"]])
     assert operator.recipe("demo", "title").exit_code == 0
+    if not (operator.workspace / "projects/demo/recipes" / other.strip()).exists():
+        pytest.skip("this disk tells letter cases apart, so this is no recipe")
     operator.ok("sample-set", "create", "demo", "s", "--rows", "1")
     command = ["sample", "run", "demo", "--sample-set", "s", "--recipe", "summary"]
-    applied = _apply(operator, _plan(operator, *command, "--recipe", " summary"))
-    names = [item["run_name"] for item in applied["runs"]]
+    applied = _apply(operator, _plan(operator, *command, "--recipe", other))
+    names = [item["run_name"].casefold() for item in applied["runs"]]
     assert len(set(names)) == 2 and names[1] == f"{names[0]}-2"
     assert len(fake_provider.CALLS) == 2
 
@@ -295,7 +306,7 @@ def test_a_resume_is_not_replayed_on_another_run_of_the_same_name(
     operator.ok("project", "reset", "demo", "--force")
     assert operator.run("demo").name == run
     calls = len(fake_provider.CALLS)
-    assert "another has its name" in _apply(operator, resume)["message"]
+    assert "that run has no record of it" in _apply(operator, resume)["message"]
     assert len(fake_provider.CALLS) == calls
 
 

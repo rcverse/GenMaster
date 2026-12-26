@@ -568,7 +568,8 @@ def _execute_sample_run(
                     sample_set_name=plan.sample_set_name,
                     approval=plan.approval,
                     still_approved=plans.still_approved(
-                        plan.approval, lambda _: _sample_intent(plan)
+                        plan.approval,
+                        lambda root, _: _sample_intent(replace(plan, project_root=root)),
                     ),
                 )
             )

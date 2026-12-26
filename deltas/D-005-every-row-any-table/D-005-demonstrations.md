@@ -69,7 +69,7 @@ now rows with mismatches: 1 | Can be sent      yes
    [[], ['served_model: sent gpt-4o; provider reported gpt-4o-mini']]
 
 === 4. Previews saved by 0.5.0, applied now
-run start: sent 3, again 0; name as previewed: True
+run start: sent 3, again 0; name as previewed: False
 resume: sent 2, again 0; name as previewed: True
 sample: sent 2, again 0; name as previewed: True
 one-shot: sent 3, again 0; name as previewed: True
@@ -80,8 +80,8 @@ a file 0.5.0 read as 3 comma rows, previewed there and applied here: sent 3
 0.5.0 None found.
 now No full runs yet. 2 sample runs.
 0.5.0  Next steps
-  genmaster run resume demo s-production-20261226-173911 --job 0002 --dry-run
-  genmaster run skip demo s-production-20261226-173911 0002 --reason TEXT
+  genmaster run resume demo s-production-20261226-210123 --job 0002 --dry-run
+  genmaster run skip demo s-production-20261226-210123 0002 --reason TEXT
 
 ◇ Provider refused the key
   Why it matters  The key is wrong or expired, or it may not use this model or address. A key saved
@@ -91,8 +91,8 @@ now No full runs yet. 2 sample runs.
   Set the key with `genmaster project configure demo --section api-key`.
 
 now  Next steps
-  genmaster --workspace ~/genmaster run resume demo s-production-20261226-173911 --job 0002 --dry-run
-  genmaster --workspace ~/genmaster run skip demo s-production-20261226-173911 0002 --reason TEXT
+  genmaster --workspace ~/genmaster run resume demo s-production-20261226-210123 --job 0002 --dry-run
+  genmaster --workspace ~/genmaster run skip demo s-production-20261226-210123 0002 --reason TEXT
 
 ◇ Provider refused the key
   Why it matters  The key is wrong or expired, or it may not use this model or address. A key saved

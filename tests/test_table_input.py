@@ -139,8 +139,9 @@ def test_the_first_day_of_a_workbook_that_counts_from_1904_is_a_date(tmp_path: P
     assert rows[1]["day"] == "1904-01-02"
 
 
-WRITTEN = ["literal _x005F_x000D_ text", "one_x000D_\ntwo", "_x005F_x000D_ then _x000D_, _xZZZZ_"]
-MEANT = ["literal _x000D_ text", "one\r\ntwo", "_x000D_ then \r, _xZZZZ_"]
+# The first two differ only in what was typed, and the library reads one text for both.
+WRITTEN = ["a_x005F_x000D_b", "a_x000D_b", "_x005F_x000D_ then _x000D_, _xZZZZ_"]
+MEANT = ["a_x000D_b", "a\rb", "_x000D_ then \r, _xZZZZ_"]
 
 
 @pytest.mark.parametrize("shared", [True, False])
@@ -281,6 +282,8 @@ def test_a_file_that_is_no_workbook_inside_is_refused(tmp_path: Path) -> None:
         ('id;text\r\n\r\n1;"a\r\nb;c"\r\n', "semicolon", ["id", "text"], ["1", "a\r\nb;c"]),
         ("\ufeffid;text\n1;é\n", "semicolon", ["id", "text"], ["1", "é"]),
         ("text\nplain\n", None, ["text"], ["plain"]),
+        # A byte order mark inside the quotation marks is as unseen as one before them.
+        ('"\ufefftitle";"other"\n"1";"2"\n', "semicolon", ["title", "other"], ["1", "2"]),
         # Only one separator fits the quotation marks.
         ('"id";"last, first"\n"1";"Doe, Jane"\n', "semicolon", ["id", "last, first"],
          ["1", "Doe, Jane"]),
@@ -300,7 +303,7 @@ def test_the_separator_is_the_one_that_splits_every_row_alike(
     assert content.found.separator == separator
     assert content.headers == headers
     assert list(content.rows[0].values()) == first
-    assert content.is_comma_csv is (separator in {"comma", None})
+    assert (content.comma_csv is not None) is (separator in {"comma", None})
 
 
 @pytest.mark.parametrize(

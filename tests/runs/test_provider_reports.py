@@ -283,6 +283,7 @@ def test_collection_reentry_cannot_replace_an_immutable_provider_report(tmp_path
         ("models/gemini-3.8-flash", "gemini-3.8-flash", True),
         ("mistral-large-latest", "mistral-large-2411", True),
         ("m-latest", "m-latest-001", True),
+        ("m", "m-2019-12-31", True),
         # Another model, however close its name, or a number that is no date.
         ("m", "m-4096", False),
         ("m", "m-20260230", False),

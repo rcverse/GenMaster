@@ -13,7 +13,7 @@ import json
 import re
 import warnings
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -65,8 +65,8 @@ class TableContent:
     found: SourceTable
     headers: list[str]
     rows: list[dict[str, str]] = field(repr=False)
-    # The file is already what a project keeps, so it is copied byte for byte.
-    is_comma_csv: bool = False
+    # The bytes of a file that is already what a project keeps, which are kept as they are.
+    comma_csv: bytes | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         digest = rows_digest(self.headers, self.rows)
@@ -113,7 +113,8 @@ def _read_delimited(path: Path) -> TableContent:
             continue
         if name == "comma":
             return read_comma_table(path)
-        headers = lines[0]
+        # As in a workbook: a byte order mark inside the first heading's quotation marks.
+        headers = [lines[0][0].lstrip("\ufeff"), *lines[0][1:]]
         _refuse_duplicates(headers, path.name)
         rows = [dict(zip(headers, line)) for line in lines[1:]]
         return TableContent(SourceTable(len(rows), len(headers), name), headers, rows)
@@ -133,7 +134,7 @@ def read_comma_table(path: Path) -> TableContent:
     rows = load_source_rows(path)
     separator: Separator | None = "comma" if len(headers) > 1 else None
     return TableContent(
-        SourceTable(len(rows), len(headers), separator), headers, rows, is_comma_csv=True
+        SourceTable(len(rows), len(headers), separator), headers, rows, comma_csv=path.read_bytes()
     )
 
 
@@ -191,7 +192,7 @@ def _read_workbook(path: Path, sheet: str | None) -> TableContent:
     escaped = any(
         isinstance(cell.value, str) and "_x" in cell.value for cell in _cells(chosen).values()
     )
-    unescaped = _unescaped_texts(path) if escaped else {}
+    unescaped = _unescaped_texts(path, chosen.title) if escaped else {}
     cells = {
         position: text
         for position, cell in _cells(chosen).items()
@@ -293,8 +294,8 @@ def _cells(sheet: Worksheet) -> Mapping[tuple[int, int], Cell | MergedCell]:
     return sheet._cells
 
 
-def _workbook_parts(path: Path, sheet: str | None = None) -> tuple[ZipFile, str | None]:
-    """The open file, and where in it a sheet is kept, or its shared texts without a sheet.
+def _workbook_parts(path: Path, sheet: str) -> tuple[ZipFile, str, str | None]:
+    """The open file, and where in it this sheet and the texts its cells share are kept.
 
     The library's cells leave out how a value was written, which two checks here depend on.
     """
@@ -304,22 +305,27 @@ def _workbook_parts(path: Path, sheet: str | None = None) -> tuple[ZipFile, str 
     reader = ExcelReader(path)
     reader.read_manifest()
     reader.read_workbook()
-    if sheet is None:
-        texts = reader.package.find(SHARED_STRINGS)
-        return reader.archive, texts.PartName.lstrip("/") if texts is not None else None
     parts = {item.name: relation.target for item, relation in reader.parser.find_sheets()}
-    return reader.archive, parts[sheet]
+    texts = reader.package.find(SHARED_STRINGS)
+    return reader.archive, parts[sheet], texts.PartName.lstrip("/") if texts is not None else None
+
+
+def _elements(archive: ZipFile, part: str, name: str) -> Iterator[Any]:
+    """Every element of this name in one part of a workbook, each let go once it was used."""
+
+    with archive.open(part) as stream:
+        for _, element in iterparse(stream):
+            if element.tag.rpartition("}")[2] == name:
+                yield element
+                element.clear()
 
 
 def _refuse_unsaved_formulas(path: Path, sheet: str, where: str) -> None:
     """A formula nobody calculated reads as an empty cell, so its value would be lost unseen."""
 
-    archive, part = _workbook_parts(path, sheet)
-    assert part is not None
-    with archive, archive.open(part) as stream:
-        for _, element in iterparse(stream):
-            if element.tag.rpartition("}")[2] != "c":
-                continue
+    archive, part, _ = _workbook_parts(path, sheet)
+    with archive:
+        for element in _elements(archive, part, "c"):
             children = {child.tag.rpartition("}")[2]: child for child in element}
             saved = children.get("v")
             # A result that is empty text is saved as such: a text cell with an empty value.
@@ -331,31 +337,31 @@ def _refuse_unsaved_formulas(path: Path, sheet: str, where: str) -> None:
                     "no saved result for it. Open the file in your spreadsheet program, save it, "
                     "and try again."
                 )
-            element.clear()
 
 
-def _unescaped_texts(path: Path) -> dict[str, str]:
-    """Each escaped text as the library gives it, with what the person typed.
+def _unescaped_texts(path: Path, sheet: str) -> dict[str, str]:
+    """What the person typed in each cell whose text the workbook had to escape, by address.
 
     A workbook writes a carriage return as _x000D_, and a typed "_x000D_" as _x005F_x000D_. The
-    library makes the same text of both.
+    library makes the same text of both, so its text cannot say which one a cell holds.
     """
     from openpyxl.cell.text import Text
 
-    archive, part = _workbook_parts(path)
-    texts: dict[str, str] = {}
+    archive, part, shared = _workbook_parts(path, sheet)
     with archive:
-        if part is None:
-            return texts
-        with archive.open(part) as stream:
-            for _, element in iterparse(stream):
-                if element.tag.rpartition("}")[2] != "si":
-                    continue
-                written = cast(Any, Text).from_tree(element).content
-                if "_x" in written:
-                    texts[written.replace("x005F_", "")] = _unescape(written)
-                element.clear()
-    return texts
+        if shared is None:
+            return {}
+        written = [
+            cast(Any, Text).from_tree(element).content
+            for element in _elements(archive, shared, "si")
+        ]
+        typed = {number: _unescape(text) for number, text in enumerate(written) if "_x" in text}
+        found: dict[str, str] = {}
+        for element in _elements(archive, part, "c"):
+            number = element.findtext("{*}v")
+            if element.get("t") == "s" and number and int(number) in typed:
+                found[element.get("r", "")] = typed[int(number)]
+        return found
 
 
 def _unescape(text: str) -> str:
@@ -378,7 +384,7 @@ def _cell_text(cell: Cell | MergedCell, epoch: datetime, unescaped: Mapping[str,
         return ""
     if isinstance(value, str):
         # A text kept in the cell itself is not among the shared ones.
-        return unescaped[value] if value in unescaped else _unescape(value)
+        return unescaped.get(cell.coordinate) or _unescape(value)
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
     if (

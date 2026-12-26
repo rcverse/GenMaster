@@ -23,3 +23,6 @@ D-005-every-row-any-table · opened 2026-12-26
 - 2026-12-27 · settled: when an export is refused because rows are missing a response, the suggested command keeps the format, the columns and the headings that were asked for — without them it could write columns that were left out on purpose
 - 2026-12-27 · settled: a heading renamed to `genmaster_status` keeps the name, and the status column becomes `genmaster_status_2`
 - 2026-12-27 · settled: for a failed row that kept an earlier response, `run inspect --job` offers only a resume with `--rerun-resolved` — an ordinary resume selects no row
+- 2026-12-27 · review: T7-2 — Codex, gpt-6.3-astra, high; a first attempt stopped at the owner's ChatGPT limit, and what its notes showed became T13 and T14 — 9 must-fix, taken in as T15; 1 noted (5): a preview that 0.5.0 made of a file with an open quotation mark still sends the rows it showed, because the brief promises that those previews keep working
+- 2026-12-27 · settled: a preview saved by 0.5.0 keeps its rows also when its file has a quotation mark that never closes — it sends exactly the rows that were shown and approved, and a fresh preview of that file is refused
+- 2026-12-27 · waits: the repairs of the late review (T15) have not been read by a second reviewer — the owner allowed one full review and one more, and both are used

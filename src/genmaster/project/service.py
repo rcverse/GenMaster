@@ -110,7 +110,7 @@ def scaffold_project(request: ProjectScaffoldRequest) -> None:
             "Choose a different name or remove the existing project first."
         )
     _create_project_directories(project_paths)
-    _ensure_workspace_gitignore(project_paths.root)
+    ensure_workspace_gitignore(project_paths.root)
     try:
         write_source_rows(
             project_paths.source_csv,
@@ -731,7 +731,7 @@ plans/
 """
 
 
-def _ensure_workspace_gitignore(project_root: Path) -> None:
+def ensure_workspace_gitignore(project_root: Path) -> None:
     """Write the workspace's .gitignore once; never replace one that exists."""
 
     if project_root.parent.name != "projects":

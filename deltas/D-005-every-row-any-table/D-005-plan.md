@@ -45,6 +45,10 @@
   unseen mark in a heading, `1` against `true`, one more open quotation mark, a resume replayed on another run — serves
   11, 14 · boundary: names, `table_input.py`, plan evidence · check: `pytest tests/e2e/test_approved_rows.py
   tests/test_table_input.py` — red on a valid apply that is refused, or a preview used up without a send
+- [x] T15 A run is made from a private copy that is checked against the approval, and a one-shot's project appears only when
+  it is complete (late review 1 to 4, 6 to 10) — serves 8, 10, 11, 13, 14 · boundary: run creation, one-shot creation,
+  names, plan evidence, `table_input.py` · check: `pytest tests/e2e/test_approved_rows.py tests/test_table_input.py` —
+  red on an edit that is undone during the copy
 - [x] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
   to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on
   a row swallowed by an open quotation mark

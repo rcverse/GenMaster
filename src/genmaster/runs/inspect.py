@@ -215,7 +215,7 @@ def _is_release_date(text: str) -> bool:
         r"\d\d-\d\d": [f"2024{digits}"],
         r"\d\d-\d{4}": [f"{digits[2:]}{digits[:2]}01"],
         # 0613 is a month and a day, 2411 a year and a month.
-        r"\d{4}": [f"2024{digits}", f"20{digits}01"],
+        r"\d{4}": [f"2024{digits}", *([f"20{digits}01"] if digits[0] in "23" else [])],
     }
     for shape, days in readings.items():
         if re.fullmatch(shape, text):
@@ -225,9 +225,10 @@ def _is_release_date(text: str) -> bool:
 
 def _is_day(digits: str) -> bool:
     try:
-        return 2020 <= datetime.strptime(digits, "%Y%m%d").year < 2040
+        datetime.strptime(digits, "%Y%m%d")
     except ValueError:
         return False
+    return digits.startswith("20")
 
 
 def provider_report_mismatches(evidence: AttemptEvidence) -> list[str]:

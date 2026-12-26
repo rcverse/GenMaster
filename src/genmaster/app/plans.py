@@ -368,6 +368,13 @@ def _run_is_on_disk(workspace: Path, root: Path, command: str) -> bool:
     return manifest.is_file()
 
 
+def _recorded_root(root: Path) -> Path:
+    """The folder a record means. 0.5.0 wrote a run's name with the spaces it was typed with."""
+
+    stripped = root.with_name(root.name.strip())
+    return stripped if not root.exists() and stripped.exists() else root
+
+
 def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict) -> dict | None:
     """Locate receipts or surviving approval traces using original saved identity."""
     saved = read_records(workspace, plan_id)
@@ -404,6 +411,7 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                 break
         if trace is None:
             return None
+    trace["run_roots"] = [str(_recorded_root(Path(root))) for root in trace["run_roots"]]
     if trace["command"] != command or trace["arguments"] != arguments:
         raise ValueError("Applied plan arguments changed; preview again with --dry-run.")
     for root in trace["run_roots"]:
@@ -413,10 +421,13 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                 "Inspect remaining artifacts, then preview new work separately."
             )
         if command == "run.resume":
-            if read_run_record(Path(root)).get("created_at", "") > trace["approved_at"]:
+            history = read_run_record(Path(root)).get("approval_history", [])
+            if plan_id not in {item.get("plan_id") for item in history}:
+                # The run keeps the approval before anything is sent under it.
                 raise ValueError(
-                    f"The run {Path(root).name} that this preview resumed is gone, and another has "
-                    "its name. Preview again with --dry-run."
+                    f"Preview {plan_id!r} is recorded as applied to run {Path(root).name}, and "
+                    "that run has no record of it, so nothing was sent there for it. "
+                    "Preview again with --dry-run."
                 )
         else:
             record = read_run_record(Path(root))
@@ -460,16 +471,18 @@ def recheck(plan: SpendPlan, current: SpendPlan, *, changed: str) -> None:
 
 
 def still_approved(
-    approval: dict[str, Any] | None, intent: Callable[[dict[str, Any]], str]
-) -> Callable[[], None] | None:
-    """A check for the moment a run has copied its inputs: they are the ones approved."""
+    approval: dict[str, Any] | None, intent: Callable[[Path, dict[str, Any]], str]
+) -> Callable[[Path], None] | None:
+    """A check of the project folder a run is made from: it holds what was approved."""
     if approval is None:
         return None
 
-    def check() -> None:
+    def check(project_root: Path) -> None:
         arguments = approval["arguments"]
         current = fingerprint_intent({
-            "arguments": arguments, "command": approval["command"], "intent": intent(arguments)
+            "arguments": arguments,
+            "command": approval["command"],
+            "intent": intent(project_root, arguments),
         })
         if current != approval["intent_fingerprint"]:
             raise ValueError(

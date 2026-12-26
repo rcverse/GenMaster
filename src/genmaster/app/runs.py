@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import math
-import shutil
+import os
+import tempfile
 import time
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
@@ -23,7 +24,6 @@ from genmaster.app.errors import (
     INVALID_REQUEST,
     MISSING_KEY,
     PARTIAL_EXPORT_REQUIRED,
-    PROJECT_ALREADY_EXISTS,
     PROVIDER_FAILURE,
     RUN_NOT_FOUND,
     AppError,
@@ -90,6 +90,7 @@ from genmaster.project.paths import (
 from genmaster.project.sample_sets import load_sample_set
 from genmaster.project.service import (
     check_answer_columns,
+    ensure_workspace_gitignore,
     load_project_config,
     load_recipe_config,
     recipe_prompt_fields,
@@ -184,7 +185,6 @@ from genmaster.runs.storage import (
     RunPaths,
     RunStorage,
     default_log_path,
-    published_run_roots,
     read_run_record,
     run_source_headers,
     snapshot_read_operation,
@@ -192,7 +192,7 @@ from genmaster.runs.storage import (
 )
 from genmaster.schema import answer_columns, load_and_validate_schema
 from genmaster.suggest import command
-from genmaster.table_input import SourceTable, TableContent, read_comma_table, rows_digest
+from genmaster.table_input import SourceTable, TableContent, read_comma_table
 from genmaster.types import (
     PromptMode,
     ResumeScope,
@@ -323,6 +323,10 @@ class WrapperRunPlan:
     # The table itself, which is what the run is made from. A record keeps only its digest.
     content: TableContent | None = field(
         default=None, repr=False, compare=False, metadata={"screen_only": True}
+    )
+    # The prompt and schema files as they were read for this preview.
+    approved_files: dict[Path, bytes] = field(
+        default_factory=dict, repr=False, compare=False, metadata={"screen_only": True}
     )
     definition: RecipeDefinition | None = None
     limit: int | None = None
@@ -1376,11 +1380,11 @@ def execute_project_run(
     return run_root
 
 
-def _project_still_approved(plan: ProductionRunPlan) -> Callable[[], None] | None:
+def _project_still_approved(plan: ProductionRunPlan) -> Callable[[Path], None] | None:
     return plans.still_approved(
         plan.approval,
-        lambda arguments: run_service.canonical_creation_intent(
-            plan.project_root, recipe_name=plan.recipe_name, invocation=arguments
+        lambda root, arguments: run_service.canonical_creation_intent(
+            root, recipe_name=plan.recipe_name, invocation=arguments
         ),
     )
 
@@ -2808,6 +2812,11 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         source_row_count=len(rows),
         table=table.found,
         content=table,
+        approved_files={
+            path: path.read_bytes()
+            for path in [*definition.prompt_paths, definition.schema_path]
+            if path is not None
+        },
         unsendable_rows=sending.unsendable,
         definition=definition,
         limit=request.limit,
@@ -2918,101 +2927,84 @@ def _reserve_project(plan: WrapperRunPlan) -> WrapperRunPlan:
         )
 
 
-def _refuse_other_than_approved(plan: WrapperRunPlan, store: RunStorage) -> None:
-    """What the run froze is what it sends, so it is compared with what the preview showed."""
-
-    assert plan.definition is not None and plan.content is not None
-    changed = ValueError(
-        "The new project's files changed while the run was being made, so nothing was sent; "
-        "preview again with --dry-run."
-    )
-    snapshot = store.snapshot()
-    name = plan.recipe_name
-    # Another recipe is frozen only when the project's recipe column names one.
-    if (snapshot.run.recipe_name, snapshot.run.recipe_names) != (name, []):
-        raise changed
-    rows = [job.source_row_data for job in snapshot.jobs]
-    config = load_run_recipe_configs(RunPaths.for_root(store.root))[name]
-    approved = admit_recipe(plan.definition, name, plan.content.headers)
-    approved.generation = resolve_generation_endpoint(approved.generation)
-    prompt = config.prompt
-    prompts = (
-        [prompt.system_prompt_file, prompt.user_suffix_file]
-        if prompt.mode == "default"
-        else [prompt.prompt_file, prompt.system_prompt_file]
-    )
-    folder = store.recipe_asset_dir(name, "prompts")
-    files = {folder / file: path for file, path in zip(filter(None, prompts), plan.prompt_paths)}
-    if config.schema_config.schema_file and plan.schema_path:
-        schema = store.recipe_asset_dir(name, "schema") / config.schema_config.schema_file
-        files[schema] = plan.schema_path
-    if (
-        snapshot.source_headers != plan.content.headers
-        or rows_digest(plan.content.headers, rows) != plan.content.found.digest
-        # As JSON, which tells true from 1 as a request does.
-        or config.model_dump_json(exclude={"recipe"}) != approved.model_dump_json(
-            exclude={"recipe"}
-        )
-        or any(frozen.read_bytes() != path.read_bytes() for frozen, path in files.items())
-    ):
-        raise changed
-
-
 def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
-    """Fill the reserved project and make its run; what this made goes again when that fails."""
+    """Make the project and its run out of sight, from the approved bytes, and publish both at once.
 
+    Until then no other command can find the project, so nobody can change it, and a failure
+    deletes nothing but this.
+    """
+
+    assert plan.definition is not None
+    workspace_root = plan.project_root.parent.parent
     try:
-        create_source_project(
-            CreateSourceProjectRequest(
-                workspace_root=plan.project_root.parent.parent,
-                project_name=plan.project_name,
-                data_path=plan.source_csv,
-                content=plan.content,
+        with tempfile.TemporaryDirectory(prefix=".genmaster-one-shot-", dir=workspace_root) as made:
+            private = Path(made)
+            files = {}
+            for number, (path, content) in enumerate(plan.approved_files.items()):
+                files[path] = private / str(number) / path.name
+                files[path].parent.mkdir()
+                files[path].write_bytes(content)
+            definition = replace(
+                plan.definition,
+                prompt_paths=[files[path] for path in plan.definition.prompt_paths],
+                schema_path=files.get(plan.definition.schema_path)
+                if plan.definition.schema_path
+                else None,
             )
-        )
-        assert plan.definition is not None
-        create_recipe(CreateRecipeRequest(
-            workspace_root=plan.project_root.parent.parent,
-            project_name=plan.project_name, recipe_name=plan.recipe_name,
-            definition=plan.definition,
-        ))
-        update_source_project(
-            UpdateSourceProjectRequest(
-                workspace_root=plan.project_root.parent.parent,
-                project_name=plan.project_name,
-                default_recipe=plan.recipe_name,
+            create_source_project(
+                CreateSourceProjectRequest(
+                    workspace_root=private,
+                    project_name=plan.project_name,
+                    data_path=plan.source_csv,
+                    content=plan.content,
+                )
             )
-        )
-        run_root = run_service.create_run(
-            run_service.RunCreateRequest(
-                project_root=plan.project_root,
-                recipe_name=plan.recipe_name,
-                run_type="production",
-                run_name=plan.run_name,
-                sample_set_name=None,
-                approval=plan.approval,
-                execution_mode="batch" if plan.batch_requested else "sync",
-                plan_id=plan.plan_id,
-                creation_intent_fingerprint=plan.creation_intent_fingerprint,
-                still_approved=plans.still_approved(
-                    plan.approval,
-                    lambda arguments: _one_shot_intent(
-                        replace(plan, creation_invocation=arguments)
+            create_recipe(CreateRecipeRequest(
+                workspace_root=private, project_name=plan.project_name,
+                recipe_name=plan.recipe_name, definition=definition,
+            ))
+            update_source_project(
+                UpdateSourceProjectRequest(
+                    workspace_root=private,
+                    project_name=plan.project_name,
+                    default_recipe=plan.recipe_name,
+                )
+            )
+            run_service.create_run(
+                run_service.RunCreateRequest(
+                    project_root=private / "projects" / plan.project_name,
+                    recipe_name=plan.recipe_name,
+                    run_type="production",
+                    run_name=plan.run_name,
+                    sample_set_name=None,
+                    approval=plan.approval,
+                    execution_mode="batch" if plan.batch_requested else "sync",
+                    plan_id=plan.plan_id,
+                    creation_intent_fingerprint=plan.creation_intent_fingerprint,
+                    # The run is made from what was approved; a change to the user's own files
+                    # still stops it, as it does for every other run.
+                    still_approved=plans.still_approved(
+                        plan.approval,
+                        lambda _, arguments: _one_shot_intent(
+                            replace(plan, creation_invocation=arguments)
+                        ),
                     ),
-                ),
-                check_frozen=lambda store: _refuse_other_than_approved(plan, store),
+                )
             )
-        )
-        return run_root
-    except BaseException as error:
-        # Publication is the on-disk rename, not the return from create_run. A run that is there,
-        # this one or one that another command made meanwhile, is evidence of what was paid for.
-        # So is a project that another command made in the folder before this could.
-        theirs = isinstance(error, AppError) and error.code == PROJECT_ALREADY_EXISTS
-        abandoned = plan.project_root.exists() and not published_run_roots(plan.project_root)
-        if abandoned and not theirs:
-            shutil.rmtree(plan.project_root)
+            ensure_workspace_gitignore(plan.project_root)
+            try:
+                # Takes the place of the reserved folder, which has to be empty still.
+                os.rename(private / "projects" / plan.project_name, plan.project_root)
+            except OSError as exc:
+                raise ValueError(
+                    f"Another command put something in {plan.project_root} while this project was "
+                    "being made, so nothing was sent. Preview again with --dry-run."
+                ) from exc
+    except BaseException:
+        with suppress(OSError):
+            plan.project_root.rmdir()  # Only while it is empty.
         raise
+    return plan.project_root / "runs" / plan.run_name
 
 
 def _execute_one_shot(
