@@ -497,6 +497,14 @@ def told_to_stay(request: Any) -> dict[tuple[str, str], str]:
     }
 
 
+def previewed(request: Any, field: str) -> Any:
+    """What the saved preview being applied showed for one field; None without a preview."""
+
+    if not request.plan_id:
+        return None
+    return approved_forecast(request.workspace_root, request.plan_id).get(field)
+
+
 def approved_forecast(workspace: Path, plan_id: str) -> dict[str, Any]:
     """What the preview said when it was approved; empty when no preview was recorded."""
     return read_records(workspace, plan_id)[0].get("forecast", {}).get("data", {})

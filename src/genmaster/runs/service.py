@@ -277,17 +277,21 @@ def create_run_once(
             )
         # Names come from a clock with one-second steps, so settle on a free one here, under
         # the lock, before anything records where this run will be.
-        request = replace(request, run_name=_free_run_name(request))
+        request = replace(
+            request, run_name=free_run_name(request.project_root, request.run_name)
+        )
         if before_publish:
             before_publish(request.project_root / "runs" / request.run_name)
         return RunCreation(_create_run(request), True)
 
 
-def _free_run_name(request: RunCreateRequest) -> str:
-    paths = ProjectPaths.for_root(request.project_root)
-    name, counter = request.run_name, 2
+def free_run_name(project_root: Path, wanted: str) -> str:
+    """The wanted name, with a number after it when a run already has it."""
+
+    paths = ProjectPaths.for_root(project_root)
+    name, counter = wanted, 2
     while paths.run_root(name).exists():
-        name, counter = f"{request.run_name}-{counter}", counter + 1
+        name, counter = f"{wanted}-{counter}", counter + 1
     return name
 
 

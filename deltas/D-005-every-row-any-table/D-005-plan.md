@@ -23,7 +23,7 @@
   pasted — serves 15 · boundary: remedies and next steps in `app`, `runs`, `cli` · check: `pytest
   tests/e2e/test_suggested_commands.py`, which runs each one — red on a capital-letter placeholder, or a command that
   looks in another workspace
-- [ ] T7 A run gets the name its preview showed, with a number added when the name is taken — serves 14 · boundary: plans
+- [x] T7 A run gets the name its preview showed, with a number added when the name is taken — serves 14 · boundary: plans
   and run creation · check: `pytest tests/e2e/test_previewed_names.py` — red on two previews made in the same second
   whose applied records name the same run
   - review: an auditor of paid requests — can applying a preview send twice, or lose the record that it was sent, because

@@ -202,7 +202,7 @@ gives both numbers.
 | `Sending` | How many rows will be sent, out of how many. |
 | `Will fail` | Rows that cannot be sent, and why, such as a missing file. Shown only when there are any. They cost nothing. |
 | `Will not start` | A key that is missing for a recipe that only later rows use. Every recipe the table needs must have its key before anything is sent. |
-| `Run` | The name the run will get. The final time stamp is set when you apply. |
+| `Run` | The name the run will get. If another run has taken it by the time you apply, a number is added. |
 | `To` | The API format, model and address that receive your data. |
 | `Key` | Whether a key was found, and where. A missing key stops the apply. |
 | `Sends` | The columns and attachment columns that leave your computer, and how many files the rows of this send have. |

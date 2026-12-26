@@ -450,8 +450,10 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         )
 
     name_suffix = _name_timestamp()
+    previewed_names = plans.previewed(request, "planned_run_names") or {}
     planned_names = {
-        recipe_name: f"{recipe_name}-sample-{name_suffix}" for recipe_name in recipe_names
+        recipe_name: previewed_names.get(recipe_name) or f"{recipe_name}-sample-{name_suffix}"
+        for recipe_name in recipe_names
     }
     plan = SampleRunPlan(
         project_root=project_root,
@@ -542,6 +544,14 @@ def _execute_sample_run(
                 raise ValueError(
                     "Sample intent changed after planning; preview again with --dry-run."
                 )
+        # Settled under the lock, before anything records where these runs will be.
+        plan = replace(
+            plan,
+            planned_run_names={
+                recipe_name: run_service.free_run_name(plan.project_root, name)
+                for recipe_name, name in plan.planned_run_names.items()
+            },
+        )
         if plan.approval:
             roots = [
                 plan.project_root / "runs" / plan.planned_run_names[name]

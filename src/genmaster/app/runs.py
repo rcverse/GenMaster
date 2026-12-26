@@ -35,6 +35,7 @@ from genmaster.app.projects import (
 from genmaster.app.projects import UpdateProjectRequest as UpdateSourceProjectRequest
 from genmaster.app.projects import (
     _existing_workspace_project_root,
+    _project_root,
     credential_source,
     is_credential_configured,
     open_table,
@@ -1122,6 +1123,7 @@ def _plan_existing_project_run(
     job_limit: int | None,
     batch_requested: bool,
     staying: Mapping[tuple[str, str], str],
+    previewed_name: str | None = None,
 ) -> ProductionRunPlan:
     """Build a complete production plan from a resolved project root."""
 
@@ -1203,7 +1205,9 @@ def _plan_existing_project_run(
             sync_remedy=_start_command(project_config.project.name, batch_recipe),
             used_recipes=recipe_breakdown,
         )
-    run_name = f"{resolved_recipe}-production-{utc_timestamp()}"
+    run_name = run_service.free_run_name(
+        project_root, previewed_name or f"{resolved_recipe}-production-{utc_timestamp()}"
+    )
     return ProductionRunPlan(
         project_root=project_root,
         project_name=project_config.project.name,
@@ -2597,6 +2601,7 @@ def plan_run_start(request: StartRunRequest) -> ProductionRunPlan:
             job_limit=request.limit,
             batch_requested=request.batch,
             staying=plans.told_to_stay(request),
+            previewed_name=plans.previewed(request, "run_name"),
         )
         if request.plan_id is not None:
             if request.plan_id is not None and not request.plan_id.strip():
@@ -2743,8 +2748,18 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
     except (ValueError, FileNotFoundError) as exc:
         raise _expected_app_error(exc) from exc
     name_suffix = _name_timestamp()
-    project_root = request.workspace_root / "projects" / f"project-{name_suffix}"
-    run_name = f"{request.recipe_name}-production-{name_suffix}"
+    try:
+        project_root = _free_project_root(
+            request.workspace_root,
+            plans.previewed(request, "project_name") or f"project-{name_suffix}",
+        )
+        run_name = run_service.free_run_name(
+            project_root,
+            plans.previewed(request, "run_name")
+            or f"{request.recipe_name}-production-{name_suffix}",
+        )
+    except ValueError as exc:
+        raise _expected_app_error(exc) from exc
     batch_eligible = generation.api_format == "gemini" and generation.media_resolution is None
     if request.batch:
         try:
@@ -2833,6 +2848,15 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         )
     except ValueError as exc:
         raise _expected_app_error(exc) from exc
+
+
+def _free_project_root(workspace_root: Path, wanted: str) -> Path:
+    """A folder for a new project of this name, with a number after it when it is taken."""
+
+    root, counter = _project_root(workspace_root, wanted), 2
+    while root.exists():
+        root, counter = _project_root(workspace_root, f"{wanted}-{counter}"), counter + 1
+    return root
 
 
 def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
