@@ -39,15 +39,16 @@ If the user wants to check the provider before any real data leaves, first send 
 of each attached type, containing a short code the prompt doesn't mention, and check that the
 response repeats it. This check still needs its own saved preview and approval.
 
-Under the user's reading permission, `run inspect PROJECT RUN --answers` gives every row with its
-response, `--job JOB` one of them in full; show actual outputs next to their inputs. When the user
-will review a local file instead, export the pilot's results:
+Show actual outputs next to their inputs, with the commands `SKILL.md` gives for the user's reading
+permission. `run inspect PROJECT RUN --answers` gives every row that was sent with its response, and
+`unsent_rows` counts the others; `--job JOB` gives one row, and `--source-column COLUMN` only the columns
+you name. When the user will review a local file instead, export the pilot's results:
 `run export PROJECT RUN --format csv --allow-partial`. The unfinished run needs their choice
 to receive that partial export. Reading generated outputs is part of consent to look; a
 names-only or counts-only route gives the file to the user to inspect themselves.
-Show the pilot rows that failed too, with their errors from `run status` and
-`run inspect PROJECT RUN --job JOB`: a failure in the pilot often points at the prompt or
-schema. For structured output, read the extraction attempts to distinguish malformed or
+Show the pilot rows that failed too, with their counts from `run status` and, for a row you may read,
+the error from `run inspect PROJECT RUN --job JOB`, which takes `--source-column` as well: a failure in
+the pilot often points at the prompt or schema. For structured output, read the extraction attempts to distinguish malformed or
 ambiguous JSON from an object that failed schema validation. Read the provider evidence too:
 `run status` totals reported token counters with their coverage, and `run inspect --job` shows
 the served model, reported settings and any exact mismatch with the sent request. Treat a
@@ -82,7 +83,7 @@ instead: one recipe per variant (`recipe duplicate`, then `recipe update`),
 result names a comparison workbook with every variant's responses. A sample run with a single
 recipe produces no workbook; read its responses with `run inspect PROJECT RUN --answers`. Use
 samples only to compare: `run status` and `run inspect` read
-a sample run, but no other `run` command acts on it, and its `next_action` is null once it
+a sample run and `run stop` stops one that is sending, but no other `run` command acts on it, and its `next_action` is null once it
 finishes. To retry a sample's failed rows, preview a new sample, which sends every row again
 and needs the user's approval.
 
@@ -175,7 +176,7 @@ Estimate duration from the pilot's elapsed time scaled to the row count, and say
 While the run is executing it shows `run_state: running` and `next_action: wait`, and a row
 waiting for its response counts as `sending`. If the process that sent it dies, the row reads as
 `failed_request` with `possibly_billed: true`.
-`run inspect PROJECT RUN --job JOB` shows the attempt's dispatch evidence. To stop a synchronous
+`run inspect PROJECT RUN --job JOB` shows the attempt's dispatch evidence, for a row you may read. To stop a synchronous
 run, `run stop PROJECT RUN` drains in-flight requests and waits for the run to release its lock;
 finished rows are kept.
 

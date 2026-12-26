@@ -16,3 +16,4 @@ Seed: `docs/dev/specs/preview-and-reading-scope.md`.
 - 2026-12-26 · settled: `run inspect --answers --job` no longer counts the other rows' answers in JSONL (`tallies` is empty) — reading one row must show one row → A7
 - 2026-12-26 · settled: an applied preview, previewed again, repeats the rows, counts and files that were approved, where it showed 0 — `applied: true` says that nothing more is sent → A4
 - 2026-12-26 · settled: no project is started inside a folder whose name differs from `genmaster` only in case, unless it already holds projects — without this, a command run beside the `GenMaster` folder would still write into it → A12
+- 2026-12-26 · settled: under a permission for names, counts or some rows, the skill keeps an agent off plain `run inspect` and tells it to read only the last line of a send's output — an error there can quote a response → A11
