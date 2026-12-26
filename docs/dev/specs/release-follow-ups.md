@@ -1,37 +1,34 @@
 # Release follow-ups
 
-Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, 0.3.0 on 2026-12-24 and
-0.4.0 on 2026-12-25. Each item needs its own approval. Releases go through the `/release` project skill
-and `.github/workflows/release.yml`, which publishes through PyPI trusted publishing. 0.4.0 was installed
-from PyPI into a fresh Python 3.12 environment: it printed `0.4.0`, its skill reported
-`genmaster-version: "0.4.0"`, a preview ran without sending anything, and both files' SHA-256 matched
-the GitHub Release assets. Earlier plans and verification records are in git history
+Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, 0.3.0 on 2026-12-24,
+0.4.0 on 2026-12-25 and 0.5.0 on 2026-12-26. Each item needs its own approval. Releases go through the
+`/release` project skill and `.github/workflows/release.yml`, which publishes through PyPI trusted
+publishing. 0.5.0 was installed from PyPI into a fresh Python 3.12 environment: it printed `0.5.0`, its
+skill reported `genmaster-version: "0.5.0"`, and both files' SHA-256 matched the GitHub Release assets and
+the files checked before the owner approved. It applied previews that 0.4.0 had saved, for all four commands
+that send, against a local stand-in. Earlier plans and verification records are in git history
 (`git log --diff-filter=D --name-only -- docs/`).
 
-## Due with the next release
+## Due since 0.5.0
 
-- **Say these in the release notes, from D-003.** Some values in preview records are corrected: they cover
-  the rows of this send. `run inspect --answers` returns fewer rows, because it leaves out rows never sent and
-  counts them in `unsent_rows`, and its `tallies` is empty with `--job`. A batch's record in the JSON output
-  holds no request text, prompt or file name. A row that a preview said would not be sent stays behind when
-  the preview is applied, even if its missing file has arrived.
-- **Dependencies.** Newer Google Gen AI, OpenAI, Typer, Zensical and Ruff exist. Read
+- **Newer libraries.** Google Gen AI, OpenAI, Typer, Zensical and Ruff have newer versions. 0.5.0 left them
+  out: they get a change of their own, with a check against a real provider. Read
   [the maintenance concerns](../maintenance-concerns.md) first.
 
 ## Due since 0.4.0
 
 - **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
-  0.4.0 is the first with the present words. `demo/tapes/` waits for its questions but has not been run
+  0.5.0 is the first with the present previews. `demo/tapes/` waits for its questions but has not been run
   with them. `docs/guide.md` says that the present clips show 0.2.0.
 - **No comparison workbook has been opened in Excel itself** since sheet names were made to follow Excel's
   rules. They were read back with openpyxl. Open one made from a recipe called `review?draft` and one from
   two long names that start alike.
-- **The agent's cards have not been tried with a live agent** in their 0.4.0 wording. It uses quota, so
+- **The agent's cards have not been tried with a live agent** in their 0.5.0 wording. It uses quota, so
   ask first; [operator-experience-backlog.md](operator-experience-backlog.md) says how to compare.
 
 ## Found during the 0.3.0 work
 
-- **No live provider call.** Everything new in 0.3.0 and 0.4.0 was checked against local stand-ins. A changed
+- **No live provider call.** Everything new in 0.3.0, 0.4.0 and 0.5.0 was checked against local stand-ins. A changed
   waiting time, a batch that Google refuses and a batch that Google no longer has were not tried live.
 - **The default model is a generation old.** On 2026-12-24 Google's model page listed
   `gemini-3.8-flash` as stable and called it the previous generation. Choosing another default is a

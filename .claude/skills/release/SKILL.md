@@ -53,10 +53,22 @@ Done when: the owner has approved the bump and the notes.
 
 ## 5. Run the workflow
 
-A dry run first is cheap and builds exactly what would ship:
+When `.github/workflows/release.yml` changed since the last release, rehearse it first:
 `gh workflow run release.yml -f bump=BUMP -f dry_run=true`, then `gh run watch RUN --exit-status`.
-Then the release: `gh workflow run release.yml -f bump=BUMP`. When the run reaches `publish`,
-tell the owner it is waiting for their approval in the Actions tab.
+Otherwise start with the release: `gh workflow run release.yml -f bump=BUMP`. It runs the checks and
+builds before it pushes anything.
+
+When the run waits at `publish`, check the files that will go out:
+
+1. Download them: `gh run download RUN -n dist -D DIR`.
+2. Install the wheel into a fresh Python 3.12 virtual environment. `genmaster --version` and
+   `genmaster skill --print` give the new version.
+3. The wheel's `genmaster/` folder equals `src/genmaster` at the new tag.
+4. Against a local stand-in, it applies a preview saved by the last published version, and applying it
+   again sends nothing.
+
+Then give the owner the run's link and the results. Their approval in the Actions tab publishes to PyPI,
+which never accepts the same version twice.
 
 Done when: every job of the release run succeeded.
 
@@ -65,7 +77,7 @@ If a job fails:
 - `prepare` before its push step: nothing left GitHub's runner. Fix on `main`, then rerun.
 - `publish` or `github-release`: `gh run rerun RUN --failed`. PyPI ignores files it already
   holds.
-- The owner declines publishing: `main` already carries the release commit and tag. With the
+- A check of the waiting files fails, or the owner declines publishing: `main` already carries the release commit and tag. With the
   owner's consent, delete the tag on both sides and revert the release commit, or approve later.
 
 ## 6. Verify and finish
@@ -73,7 +85,7 @@ If a job fails:
 Replace the generated notes with the approved ones: `gh release edit vX.Y.Z --notes-file FILE`.
 Install from PyPI into a fresh Python 3.12 virtual environment with `--no-cache`, run
 `genmaster --version` and `genmaster skill --print`, and compare the files' SHA-256 on PyPI
-with the GitHub Release assets. `git pull --ff-only` to bring the release commit home. Update
+with the GitHub Release assets and the files checked before approval. `git pull --ff-only` to bring the release commit home. Update
 `release-follow-ups.md`: close what this release did, add what it left open.
 
 Done when: the PyPI install prints the released version, the skill reports it, the hashes
