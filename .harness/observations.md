@@ -34,3 +34,5 @@ appearing twice gets a real fix. This file is public.
   "Address already in use". Cause: `agent_eval._free_port` releases the port it found and binds it later, and
   a parallel test can take it. `operator_walk.py` and `headless_cli_smoke.py` do the same. A port outside the
   system's own range would end it.
+- 2026-12-26 · `tests/e2e/test_request_timeout.py::test_the_waiting_time_is_never_sent` failed once in CI: it
+  looked for `345` in every header, and the stand-in's port was 43457. It leaves the address out.
