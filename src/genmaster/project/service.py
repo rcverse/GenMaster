@@ -129,10 +129,9 @@ def scaffold_project(request: ProjectScaffoldRequest) -> None:
         raise
 
 
-def validate_attachment_columns(source_csv: Path, *, attachment_fields: list[str]) -> None:
-    """Fail at configuration time when a recipe names a column the CSV does not have."""
+def validate_attachment_columns(headers: list[str], *, attachment_fields: list[str]) -> None:
+    """Fail at configuration time when a recipe names a column the source does not have."""
 
-    headers = read_csv_headers(source_csv)
     for attachment_field in attachment_fields:
         if attachment_field not in headers:
             available = ", ".join(headers) if headers else "-"
@@ -397,7 +396,7 @@ def create_or_update_recipe(project_root: Path, request: RecipeUpsertRequest) ->
     generation_config = _resolve_generation_config(project_root, recipe_name, request)
     provider_options_field = _resolve_provider_options_field(project_root, recipe_name, request)
     recipe_config = admit_recipe_configuration(
-        source_csv=source_csv_path, request=request, generation=generation_config,
+        headers=read_csv_headers(source_csv_path), request=request, generation=generation_config,
         attachment_path_fields=attachment_path_fields,
         provider_options_field=provider_options_field, created_at=existing_created_at,
     )
@@ -424,14 +423,14 @@ def create_or_update_recipe(project_root: Path, request: RecipeUpsertRequest) ->
 
 
 def admit_recipe_configuration(
-    *, source_csv: Path, request: RecipeUpsertRequest, generation: RecipeGenerationConfig,
+    *, headers: list[str], request: RecipeUpsertRequest, generation: RecipeGenerationConfig,
     attachment_path_fields: list[str], provider_options_field: str | None,
     created_at: str | None = None, provider_options_remedy: str = "",
 ) -> RecipeConfig:
     """Credential-free authoring admission shared by save and one-shot preview."""
     ensure_authoring_api_format(generation.api_format)
     if attachment_path_fields:
-        validate_attachment_columns(source_csv, attachment_fields=attachment_path_fields)
+        validate_attachment_columns(headers, attachment_fields=attachment_path_fields)
     # The one authoring validator: every curated control is handled or refused for the
     # selected format, demoted keys carry their moved-to-extra_body remedy, and
     # meaningless combinations (strict_schema without structured output) fail here —
@@ -447,11 +446,11 @@ def admit_recipe_configuration(
         structured_output=request.structured_output,
         schema_mode=request.schema_mode,
         provider_options_field=provider_options_field,
-        headers=read_csv_headers(source_csv),
+        headers=headers,
         remedy=provider_options_remedy,
     )
     return _build_recipe_config(
-        source_csv=source_csv,
+        headers=headers,
         recipe_name=normalize_workspace_name(request.recipe_name, label="Recipe"),
         prompt_mode=request.prompt_mode,
         prompt_paths=request.prompt_paths,
@@ -819,7 +818,7 @@ def _prune_recipe_assets(
 
 def _build_recipe_config(
     *,
-    source_csv: Path,
+    headers: list[str],
     recipe_name: str,
     prompt_mode: PromptMode,
     prompt_paths: list[Path],
@@ -832,7 +831,6 @@ def _build_recipe_config(
     attachment_path_fields: list[str] | None = None,
     provider_options_field: str | None = None,
 ) -> RecipeConfig:
-    headers = read_csv_headers(source_csv)
     validated_fields = validate_selected_fields(headers, selected_fields)
     validated_prompt_paths = list(validate_prompt_assets(prompt_mode, prompt_paths))
 

@@ -477,7 +477,7 @@ See also: [Export the responses](../how-to/export.md) for formats and columns.
 
 ## `genmaster run one-shot`
 
-Takes a CSV and recipe settings in one command, and makes a project, a recipe and a run from them.
+Takes an Excel or CSV file and recipe settings in one command, and makes a project, a recipe and a run from them.
 
 <!-- cli: genmaster run one-shot -->
 
@@ -509,7 +509,8 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 | Data | What it does |
 | --- | --- |
-| `--data CSV` | CSV source to run; normal project/run artifacts are still created. **Required.** |
+| `--data FILE` | Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created. **Required.** |
+| `--sheet NAME` | Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused. |
 | `--field COLUMN` | Repeatable CSV column to send with each row; omit to send none. |
 | `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
 | `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
@@ -554,7 +555,7 @@ none of them.
 exists. `--recipe-name` names the recipe this command creates. The key named by `--api-key-env`
 must be in your shell, because the project does not exist yet.
 
-See also: [Start from a CSV in one command](../how-to/try.md#start-from-a-csv-in-one-command).
+See also: [Start from a table in one command](../how-to/try.md#start-from-a-table-in-one-command).
 
 ## `genmaster run batch-collect`
 

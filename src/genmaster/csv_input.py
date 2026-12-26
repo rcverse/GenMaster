@@ -12,6 +12,9 @@ from typing import Dict, Iterable, List
 from genmaster.errors import PromptValidationError
 from genmaster.io import atomic_write_text
 
+# The module's own limit is 131,072 characters, and one cell can hold a whole paper.
+csv.field_size_limit(2**31 - 1)
+
 
 def _read_csv_header_row(path: Path) -> List[str]:
     try:

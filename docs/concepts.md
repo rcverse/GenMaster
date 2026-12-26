@@ -42,7 +42,7 @@ The workspace is a folder called `genmaster`. GenMaster looks for one in the cur
 and then in each folder above it, and creates one when you make your first project. The command
 `genmaster workspace` tells you which one it found.
 
-A project keeps its own copy of your CSV. If you change your original afterwards, the project does
+A project keeps its own copy of your data, as a CSV. If you change your original afterwards, the project does
 not notice, so a run can always show which rows it used. Files named in attachment columns,
 including the files of a project made from a folder, are not copied. Keep them where they are and
 unchanged. GenMaster records a fingerprint of each one while it prepares the request, and reads the

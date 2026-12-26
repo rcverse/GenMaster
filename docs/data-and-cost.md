@@ -39,7 +39,7 @@ files. `run batch-collect` contacts Google to fetch results.
 
 ## What stays on your disk
 
-The workspace holds a copy of your CSV, the exact text of every request, every response, and any key
+The workspace holds a copy of your data as a CSV, the exact text of every request, every response, and any key
 you saved. Attached files stay where they are and are not copied. None of it is encrypted. Treat
 the folder as you would treat the data itself.
 

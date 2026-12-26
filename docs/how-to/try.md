@@ -179,9 +179,9 @@ $ genmaster run start review --recipe v2 --dry-run --show-row 2
 a column the prompt uses is blank in that row. It prints your data on screen, and nothing of it is saved
 with the preview.
 
-## Start from a CSV in one command
+## Start from a table in one command
 
-`run one-shot` takes the recipe settings and the CSV together. It creates a project, a recipe and a
+`run one-shot` takes the recipe settings and an Excel or CSV file together. It creates a project, a recipe and a
 run, so you can resume and export as usual.
 
 ```bash

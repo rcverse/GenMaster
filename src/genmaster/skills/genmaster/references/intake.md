@@ -74,7 +74,7 @@ Open questions: <what remains proposed, or none>
 ## Files and runs
 CLI: <absolute executable path>; version <version>; matching protocol: genmaster skill --print
 Workspace: <absolute path>
-Source: <CSV and key>; agreed prompt/schema: <paths>
+Source: <file, sheet and key>; agreed prompt/schema: <paths>
 <Stage>: <project, recipe, sample set if used, previews and their scopes, runs and exports>
 Other work: <superseded or unfinished runs, unused previews, and what remains owed>
 Long run: <launch line and log path, when applicable>
@@ -217,7 +217,12 @@ would look like (its columns, one example row in words). Typical repairs:
 - files → one column of absolute paths, one file per cell (several attachment columns are
   allowed).
 
-Source tables are UTF-8 CSV (Excel's "CSV UTF-8" works). `project create` copies the table
+A source table is an `.xlsx` file or a UTF-8 CSV separated by commas, semicolons or tabs; use the user's
+file as it is. When a workbook has data in several sheets, ask the user which one before you read any, and
+pass its name with `--sheet`; without it the command is refused with `sheet_required` and the names. After
+`project create`, compare `table` in the result with what the user expects: rows, columns, the separator
+or sheet, and the hidden rows and columns, which are included. A formula arrives as its saved result and a date as
+`2026-12-26`. `project create` copies the table
 into the project, and no command replaces that copy: tell the user that later edits to their
 file are not seen, and that corrected data needs a new project. Before `project create`, check
 that the key is unique and present on every row. Under counts-only permission, use a local script

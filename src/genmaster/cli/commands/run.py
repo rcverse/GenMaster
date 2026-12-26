@@ -13,11 +13,13 @@ from genmaster.app.recipes import RecipeDefinition
 from genmaster.cli import interaction
 from genmaster.cli.commands import _recipe_options as recipe_options
 from genmaster.cli.commands._shared import (
+    SHEET,
     SHOW_ROW,
     CommandOutput,
     app_call,
     invocation_context,
     require_permission,
+    with_sheet,
 )
 from genmaster.cli.progress import ProgressDisplayContext, RunProgressRenderer
 from genmaster.cli.results import DryRunResult, ExecutionCancelledResult, TerminalResult
@@ -253,9 +255,10 @@ def one_shot(
     data: Path = typer.Option(
         ...,
         "--data",
-        metavar="CSV",
-        help="CSV source to run; normal project/run artifacts are still created.",
+        metavar="FILE",
+        help="Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created.",
     ),
+    sheet: str | None = SHEET,
     recipe_name: str = typer.Option(
         ..., "--recipe-name", metavar="NAME", help="Name for the generated recipe."
     ),
@@ -305,7 +308,7 @@ def one_shot(
     ),
     show_row: str | None = SHOW_ROW,
 ) -> None:
-    """Run one CSV while creating normal project, recipe, run, job, and attempt artifacts."""
+    """Run one table while creating normal project, recipe, run, job, and attempt artifacts."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.one-shot")
     request = runs.OneShotRunRequest(
@@ -345,7 +348,9 @@ def one_shot(
             or {},
         ),
     )
-    plan = app_call(output, lambda: runs.plan_one_shot(request))
+    plan = with_sheet(
+        output, sheet, lambda sheet: runs.plan_one_shot(replace(request, sheet=sheet))
+    )
     shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)

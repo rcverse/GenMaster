@@ -101,9 +101,10 @@ fails. Use [`project create`](project.md#genmaster-project-create) and
 It asks about the project first:
 
 1. `Project name`
-2. `Source type`: CSV file, Folder, Named columns or Empty source
+2. `Source type`: Table, Folder, Named columns or Empty source
 3. One of these, by source type:
-   - `Source CSV`, from the `.csv` files in the current folder or another path
+   - `Source file`, from the Excel and CSV files in the current folder or another path, then `Sheet` when
+     several sheets hold data
    - `Source folder`, then `Include subfolders?`, which defaults to no
    - `Column names`, separated by commas
    - nothing, for an empty source

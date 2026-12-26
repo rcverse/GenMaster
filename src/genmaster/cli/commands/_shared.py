@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, NoReturn, TypeVar, cast
 
 import typer
 
-from genmaster.app.errors import INVALID_REQUEST, AppError
+from genmaster.app.errors import INVALID_REQUEST, SHEET_REQUIRED, AppError
 from genmaster.app.serialization import to_json_value
 from genmaster.cli import interaction, present
 from genmaster.cli.context import InvocationContext, OutputFormat
@@ -23,6 +23,15 @@ if TYPE_CHECKING:
 
 T = TypeVar("T")
 
+SHEET = typer.Option(
+    None,
+    "--sheet",
+    metavar="NAME",
+    help=(
+        "Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and "
+        "a script is refused."
+    ),
+)
 SHOW_ROW = typer.Option(
     None,
     "--show-row",
@@ -185,6 +194,22 @@ def app_call(output: CommandOutput, operation: Callable[[], T]) -> T:
     except ValueError as error:
         # Every layer below reports what the operator can put right as a ValueError.
         output.fail(AppError(INVALID_REQUEST, str(error)))
+
+
+def with_sheet(
+    output: CommandOutput, sheet: str | None, operation: Callable[[str | None], T]
+) -> T:
+    """Run ``operation`` with the sheet given; a terminal is asked when several hold data."""
+
+    def run() -> T:
+        try:
+            return operation(sheet)
+        except AppError as error:
+            if error.code != SHEET_REQUIRED or output.headless:
+                raise
+            return operation(interaction.choose_sheet(error))
+
+    return app_call(output, run)
 
 
 def render_unexpected_error(error: Exception) -> None:

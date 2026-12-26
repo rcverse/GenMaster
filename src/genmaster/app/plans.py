@@ -308,8 +308,9 @@ def normalized_arguments(request: Any) -> dict[str, Any]:
     definition = data.get("definition")
     if definition and definition["timeout_seconds"] == DEFAULT_TIMEOUT_SECONDS:
         del definition["timeout_seconds"]
-    if data.get("timeout_seconds", 0) is None:
-        del data["timeout_seconds"]
+    for name in ("timeout_seconds", "sheet"):
+        if data.get(name, 0) is None:
+            del data[name]
 
     def normalize(value):
         if isinstance(value, Path):

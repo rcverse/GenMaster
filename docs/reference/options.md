@@ -166,9 +166,9 @@ In [`project update`](../commands/project.md#genmaster-project-update): Level of
 
 Form: `--data PATH`.
 
-In [`project create`](../commands/project.md#genmaster-project-create): Existing CSV file or directory source; choose exactly one source mode.
+In [`project create`](../commands/project.md#genmaster-project-create): Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one source mode.
 
-In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): CSV source to run; normal project/run artifacts are still created. **Required.**
+In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created. **Required.**
 
 ## `--default-recipe`
 
@@ -475,6 +475,12 @@ In [`project configure`](../commands/project.md#genmaster-project-configure): Op
 Form: `--seed N`.
 
 In [`sample-set create`](../commands/sample.md#genmaster-sample-set-create): Seed row selection for reproducible samples.
+
+## `--sheet`
+
+Form: `--sheet NAME`.
+
+In [`project create`](../commands/project.md#genmaster-project-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused.
 
 ## `--show-completion`
 

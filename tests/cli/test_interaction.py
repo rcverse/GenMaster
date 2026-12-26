@@ -376,7 +376,7 @@ def test_manual_path_choice_does_not_make_ten_candidates_fuzzy(
         lambda **kwargs: (_ for _ in ()).throw(AssertionError("fuzzy selector used")),
     )
 
-    assert interaction.select_csv_file("Source CSV") == tmp_path / "0.csv"
+    assert interaction.select_table_file("Source file") == tmp_path / "0.csv"
 
 
 def test_native_picker_code_is_removed() -> None:

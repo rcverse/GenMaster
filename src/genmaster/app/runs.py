@@ -37,6 +37,7 @@ from genmaster.app.projects import (
     _existing_workspace_project_root,
     credential_source,
     is_credential_configured,
+    open_table,
     refuse_lookalike_workspace,
     split_display_names,
 )
@@ -188,6 +189,7 @@ from genmaster.runs.storage import (
     write_run_record,
 )
 from genmaster.schema import answer_columns, load_and_validate_schema
+from genmaster.table_input import SourceTable
 from genmaster.types import (
     PromptMode,
     ResumeScope,
@@ -313,6 +315,8 @@ class WrapperRunPlan:
     artifact_destination: Path
     # Every row of the file; row_count is how many of them this run sends.
     source_row_count: int = field(kw_only=True)
+    # What was found in the file; None on applied-plan recovery, which does not read it again.
+    table: SourceTable | None = None
     definition: RecipeDefinition | None = None
     limit: int | None = None
     prompt_roles: PromptRoles | None = None
@@ -705,6 +709,8 @@ class OneShotRunRequest:
     definition: RecipeDefinition
     limit: int | None = None
     batch: bool = False
+    # Which sheet of an .xlsx file; needed only when several hold data.
+    sheet: str | None = None
     plan_id: str | None = field(default=None, kw_only=True)
 
 
@@ -2709,10 +2715,11 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         inputs = [request.data_path, *definition.prompt_paths, definition.schema_path]
         before = plans.inputs_digest(*inputs)
         staying = plans.told_to_stay(request)
+        table = open_table(request.data_path, request.sheet)
         config = admit_recipe(
             definition,
             request.recipe_name,
-            request.data_path,
+            table.headers,
             provider_options_remedy=(
                 "This one-shot command builds its recipe from these flags, so drop "
                 "--provider-options-field to run without per-row extra settings."
@@ -2720,7 +2727,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         )
         generation = resolve_generation_endpoint(config.generation)
         roles = definition_prompt_roles(definition)
-        rows = load_source_rows(request.data_path)
+        rows = table.rows
         run_service.ensure_source_has_rows(request.data_path, len(rows))
         selected_rows = rows[: request.limit]
         schema = (
@@ -2731,7 +2738,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         check_answer_columns(
             answer_columns(schema),
             ProjectExportConfig(),
-            headers=read_csv_headers(request.data_path),
+            headers=table.headers,
         )
     except (ValueError, FileNotFoundError) as exc:
         raise _expected_app_error(exc) from exc
@@ -2774,6 +2781,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         generation=generation,
         row_count=len(selected_rows),
         source_row_count=len(rows),
+        table=table.found,
         unsendable_rows=sending.unsendable,
         definition=definition,
         limit=request.limit,
@@ -2849,6 +2857,7 @@ def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
                 workspace_root=plan.project_root.parent.parent,
                 project_name=plan.project_name,
                 data_path=plan.source_csv,
+                sheet=plan.table.sheet if plan.table else None,
             )
         )
         assert plan.definition is not None

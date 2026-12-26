@@ -23,6 +23,7 @@ RECIPE_NOT_FOUND = "recipe_not_found"
 RUN_NOT_FOUND = "run_not_found"
 SAMPLE_SET_ALREADY_EXISTS = "sample_set_already_exists"
 SAMPLE_SET_NOT_FOUND = "sample_set_not_found"
+SHEET_REQUIRED = "sheet_required"
 
 
 class AppError(ValueError):

@@ -21,7 +21,7 @@ genmaster run apply --id ID --yes
 
 Between the two commands, show the preview as the Send card and get approval (below).
 
-When starting directly from a CSV, `run one-shot` also supports a limited pilot. Discover its
+When starting directly from the user's file, `run one-shot` also supports a limited pilot. Discover its
 recipe and extra settings inputs through installed help. Apply its saved preview after approval, then
 use the returned project and run identities for inspection, export and pending-row continuation.
 

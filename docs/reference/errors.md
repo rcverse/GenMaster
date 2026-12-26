@@ -26,8 +26,17 @@ still exits 0, and the message is in
 | `This prompt needs an interactive terminal.` | Input is not a terminal. | Use a terminal, or the command's options. |
 | `Storing a key needs the user's own terminal` | The key prompt cannot run here. | Run the command it prints yourself, or set the variable. See [Connect a model](../how-to/provider.md). |
 | `Project 'NAME' does not exist in workspace PATH.` | Wrong name or wrong workspace. | `genmaster workspace`, then `genmaster project list`. |
-| `Source CSV PATH has duplicate headers` | Two columns share a name. | Rename one. |
+| `has duplicate headers` | Two columns share a name. | Rename one. |
 | `Failed to read CSV file PATH: invalid UTF-8 encoding.` | The file is not UTF-8. | Save it as UTF-8. |
+| `GenMaster cannot read NAME.` | The file is not `.xlsx`, `.csv` or `.tsv`. | Save it as `.xlsx` or CSV. |
+| `There is no file or folder at PATH.` | A wrong name, or another folder. | Check the path. |
+| `has data in several sheets` | GenMaster does not choose between them. | Add `--sheet` with one of the names. |
+| `has no data in a sheet named 'NAME'` | A wrong name, or an empty sheet. | Use a name from the list in the message. |
+| `has values in column X but no heading for it` | Row 1 of the sheet is empty there. | Give the column a heading, or clear it. |
+| `has nothing in row 1` | The table starts lower down. | Move the headings to row 1. |
+| `has a formula in cell X and no saved result for it` | The program that made the file did not calculate it. | Open the file in your spreadsheet program and save it. |
+| `is formatted as a date, and its number is not one Excel can show as a date` | A number too large or below zero. | Correct the cell or its format. |
+| `could not open NAME as an Excel file` | A password, a damaged file, or another kind of file with this ending. | Take off the password, or save it again as `.xlsx`. |
 | `Source CSV PATH row N is missing a value` | A row has too few cells. | Fix the row. |
 | `has extra values` | A row has too many cells. The message starts with `Source CSV`. | Fix the row. |
 | `Source CSV PATH has no rows yet.` | The project was made without rows. | Add rows to its `inputs/source.csv`. |

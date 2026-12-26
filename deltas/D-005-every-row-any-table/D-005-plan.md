@@ -6,11 +6,11 @@
   `--answered-only` for the file without them — serves 1, 2, 3, 4, 5, 6 · respects Decision 2 · boundary: export in
   `runs`, `app` and the CLI, its pages and the skill's hand-back · check: `pytest tests/runs/test_export.py
   tests/e2e/test_export_every_row.py` — red on a file that drops the skipped row, or that puts a row out of order
-- [ ] T2 A CSV separated by semicolons or tabs is read by its separator, kept as a comma CSV, and the screen and JSON
+- [x] T2 A CSV separated by semicolons or tabs is read by its separator, kept as a comma CSV, and the screen and JSON
   say what was found — serves 10, 11 · respects Decision 1 · boundary: source reading, project creation, one-shot,
   setup, their pages · check: `pytest tests/test_table_input.py tests/e2e/test_bring_in_tables.py` — red on a semicolon
   file kept as one column, or a comma file whose bytes change
-- [ ] T3 `.xlsx` is accepted wherever `--data` takes a CSV and in setup, one sheet at a time — serves 7, 8, 9, 12 ·
+- [x] T3 `.xlsx` is accepted wherever `--data` takes a CSV and in setup, one sheet at a time — serves 7, 8, 9, 12 ·
   respects Decisions 1, 3 · boundary: as T2 · check: the same two files — red on `007` sent as `7`, a date sent as a
   number, or a hidden row dropped without a word
 - [ ] T4 A dated or three-digit version of the model that was asked for is no mismatch — serves 13 · boundary: provider

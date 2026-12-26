@@ -64,7 +64,7 @@ writes = "The run or attempts in the preview, and a record that it was applied. 
 example = "genmaster run apply --id ID --yes"
 
 [commands."run one-shot"]
-does = "Make a project, a recipe and a run from one CSV in one command."
+does = "Make a project, a recipe and a run from one table in one command."
 sends = "Yes, the rows it selects, after approval. With `--dry-run`, no."
 cost = "Yes."
 writes = "A project, a recipe and a run. With `--dry-run`, only a saved preview."
@@ -331,7 +331,7 @@ options = ["--prompt-mode", "--prompt-instructions", "--prompt-user", "--clear-p
 
 [[groups]]
 name = "Data"
-options = ["--data", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
+options = ["--data", "--sheet", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
 
 [[groups]]
 name = "Response"

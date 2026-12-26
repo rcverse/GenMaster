@@ -63,7 +63,7 @@ Preview, approve, then read the responses. See [Try a few rows](../how-to/try.md
 | [`genmaster run label`](../commands/run.md#genmaster-run-label) | Give a run a short name to use in other commands. | No | Yes | Yes |
 | [`genmaster run status`](../commands/run.md#genmaster-run-status) | Show a run's state and its rows by status. | No | No | Yes |
 | [`genmaster run list`](../commands/run.md#genmaster-run-list) | List a project's runs, with their state and next action. | No | No | Yes |
-| [`genmaster run one-shot`](../commands/run.md#genmaster-run-one-shot) | Make a project, a recipe and a run from one CSV in one command. | Yes | Yes | Yes |
+| [`genmaster run one-shot`](../commands/run.md#genmaster-run-one-shot) | Make a project, a recipe and a run from one table in one command. | Yes | Yes | Yes |
 
 ## 5. Run the rest
 

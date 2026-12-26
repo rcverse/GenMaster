@@ -12,7 +12,7 @@ The words these pages use, with one meaning each. The step numbers are those of 
 | Attempt | One try at a job, with its request, response and checks. It is never changed afterwards. Sending a row again in step 5 adds one. |
 | Automatic retry | A repeat that GenMaster makes by itself inside one attempt, during a send. See [Statuses and retries](statuses.md). |
 | Chosen response | The response GenMaster exports for a row: the one from its latest successful attempt, or the one you accepted. The export keeps a row without one, with its [status](../how-to/export.md#read-the-status-of-each-row). See [Attempts and retries](statuses.md#attempts-and-retries). |
-| Column | One of the named values in your CSV. A recipe, written in step 2, lists the ones to send. |
+| Column | One of the named values in your table. A recipe, written in step 2, lists the ones to send. |
 | Endpoint | The web address requests go to. A recipe's base URL changes it. Steps 2 and 3. |
 | Extra settings | Provider settings that GenMaster passes on as you wrote them, for the whole recipe or from a column. Step 2. See [Connect a model](../how-to/provider.md#pass-extra-settings). |
 | Freeze | To copy the recipe and rows into a run, so that later edits do not affect it. Happens when a run starts, step 4. |
@@ -31,7 +31,7 @@ The words these pages use, with one meaning each. The step numbers are those of 
 | Request | Everything sent for one row: the prompt, the row's columns and any files. Read one with [`--show-row`](../how-to/try.md#see-one-finished-request). |
 | Response | What the model sends back for one row. You read a few in step 4, with [`run inspect --answers`](../commands/run.md#genmaster-run-inspect). |
 | Resume | To send more of the rows of an existing run. Step 5, with [`run resume`](../commands/run.md#genmaster-run-resume). |
-| Row | One line of your CSV. Each thing you want processed is one row. Step 1. |
+| Row | One line of your table. Each thing you want processed is one row. Step 1. |
 | Run | One execution of a recipe over the rows, with frozen copies of both. Starts in step 4. |
 | Sample run | A trial of one or more recipes over a sample set, made by [`sample run`](../commands/sample.md#genmaster-sample-run) to compare them. It cannot be resumed or exported. |
 | Sample set | A fixed selection of rows to try recipes on, made by [`sample-set create`](../commands/sample.md#genmaster-sample-set-create). |

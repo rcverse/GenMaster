@@ -28,6 +28,7 @@ from genmaster.cli.present import (
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
 from genmaster.prompts import PromptRoles
+from genmaster.table_input import SourceTable
 
 
 def _execution_stop_rows(stop: dict | None) -> list[tuple]:
@@ -260,7 +261,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         sending = f"{value.row_count} of {value.source_row_count} rows from {value.source_csv.name}"
         if value.limit:
             sending += f" (the first {value.row_count})"
-        rows = [("Sending", sending)]
+        rows = [("Sending", sending), *_table_rows(value.table)]
         if value.batch_requested:
             rows.append(("", "as one Gemini batch"))
         rows.extend(_unsendable_lines(value.unsendable_rows))
@@ -845,6 +846,25 @@ def _job_ranges(job_ids: Sequence[str]) -> str:
     return ", ".join(group[0] if len(group) == 1 else f"{group[0]}–{group[-1]}" for group in ranges)
 
 
+def _table_rows(table: SourceTable | None) -> list[tuple[str, object]]:
+    if table is None:
+        return []
+    found = f"{_row_count(table.rows, 'row')}, {_row_count(table.columns, 'column')}"
+    if table.separator is not None:
+        found += f", separated by {table.separator}s"
+    if table.sheet is not None:
+        found += f", from sheet {table.sheet}"
+    rows: list[tuple[str, object]] = [("Found", found)]
+    if table.hidden_rows or table.hidden_columns:
+        hidden = [
+            _row_count(count, noun)
+            for count, noun in ((table.hidden_rows, "row"), (table.hidden_columns, "column"))
+            if count
+        ]
+        rows.append(("Hidden in Excel", f"{' and '.join(hidden)}, included"))
+    return rows
+
+
 def _count_line(counts: dict[str, int]) -> str:
     return " · ".join(f"{status} {count}" for status, count in sorted(counts.items())) or "–"
 
@@ -865,6 +885,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Workspace", value.project_root),
                     ("Source", value.source_file),
+                    *_table_rows(value.table),
                     ("Scanned files", value.scanned_file_count),
                     *(
                         [("Hidden files left out", value.hidden_file_count)]
@@ -1232,11 +1253,10 @@ def _result_groups(value: object) -> list[KvGroup]:
 
 
 def _written_line(value: runs.ExportResult) -> str:
-    noun = "row" if value.rows_written == 1 else "rows"
     missing = value.without_response_by_status
     parts = [f"{value.rows_written - value.rows_without_response} with a response"]
     parts += [f"{count} {status}" for status, count in sorted(missing.items())]
-    line = f"{value.rows_written} {noun} written: {', '.join(parts)}"
+    line = f"{_row_count(value.rows_written, 'row')} written: {', '.join(parts)}"
     left_out = sum(value.job_counts.values()) - value.rows_written
     return f"{line}; {left_out} without one left out" if left_out else line
 

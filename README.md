@@ -5,7 +5,7 @@
 
 # GenMaster
 
-A Python command-line tool that runs one LLM task over every row of a CSV or every file in a folder,
+A Python command-line tool that runs one LLM task over every row of an Excel or CSV file, or every file in a folder,
 with a preview before you pay, validated responses, and a record of each request on your own disk.
 
 [![PyPI version](https://img.shields.io/pypi/v/genmaster)](https://pypi.org/project/genmaster/)
@@ -131,7 +131,7 @@ have paid for them.
 | Feature | Options |
 |---|---|
 | API formats | `gemini`, `openai-responses` and `openai-chat`, at Google, OpenAI or any service that documents one of these formats |
-| Input | CSV, or a folder with one row for each file. Rows can attach PDFs, images, audio and other files your provider accepts |
+| Input | Excel (`.xlsx`), CSV, or a folder with one row for each file. Rows can attach PDFs, images, audio and other files your provider accepts |
 | Responses | Free text, or JSON checked against your JSON Schema |
 | Execution | Concurrent requests, or Google's asynchronous batch service |
 | Export | Excel, CSV and JSON Lines |

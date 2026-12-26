@@ -1,8 +1,8 @@
 # Bring your data
 
 Step 1 of 6. At the end you have a project: a folder that holds its own copy of your data.
-GenMaster works from a CSV with a header row, and each item you want processed is one row. You
-need GenMaster [installed](../install.md).
+GenMaster works from an Excel or CSV file with a header row, and each item you want processed is one
+row. You need GenMaster [installed](../install.md).
 
 ## Create a project from a CSV
 
@@ -19,8 +19,11 @@ genmaster project create review --data abstracts.csv
   Project        review
   Workspace      ~/caffeine-review/genmaster/projects/review
   Source         ~/caffeine-review/genmaster/projects/review/inputs/source.csv
+  Found          12 rows, 3 columns, separated by commas
   Scanned files  –
 ```
+
+Check that `Found` gives the rows and columns you expect.
 
 The project is inside your [workspace](../concepts.md#where-everything-lives), a folder called
 `genmaster`. Check the first line of the copy, which holds your column names:
@@ -33,19 +36,45 @@ You should see each column name, separated by commas. These are the names your
 [recipe](recipe.md) will use. [`genmaster setup`](../commands/workspace.md#genmaster-setup) does
 this step and the next two by asking questions.
 
+## Create a project from an Excel file
+
+Name the `.xlsx` file in the same way:
+
+```bash
+genmaster project create review --data abstracts.xlsx --sheet Papers
+```
+
+`--sheet` is needed only when several sheets hold data. Without it, a terminal asks which one, and a script is
+refused with their names. The first row of the sheet must hold the column names.
+
+GenMaster takes the value of each cell, whatever the sheet shows:
+
+| In the cell | In your project |
+| --- | --- |
+| Text | The same text. |
+| A number | Its digits, without currency or percent signs: `0.5` for 50%. |
+| A number with a format of zeros, such as `000` | With its leading zeros: `007`. |
+| A date | `2026-12-26`, with the time when it has one: `2026-12-26 14:30:00`. |
+| True or false | `TRUE` or `FALSE`. |
+| A formula | Its result, as last saved. |
+| Merged cells | The value in the first of them. The others are empty. |
+
+Rows and columns that Excel hides or filters out are included, and the result counts them under `Hidden in
+Excel`. To leave rows out, delete them from a copy of the file. Empty rows and columns at the end are dropped.
+
 ## What your CSV must be
 
 The file must be:
 
-- named `.csv`;
+- named `.csv` or `.tsv`;
 - saved as UTF-8. A byte order mark, as some spreadsheet programs add, is fine;
-- separated by commas;
+- separated by commas, semicolons or tabs;
 - headed by a first row of column names, each different;
 - even, with as many cells in every row as there are column names.
 
-A cell may span several lines if it is quoted, and blank lines are skipped. GenMaster refuses a
-file that breaks the header or cell-count rules. It does not notice the wrong separator: a file
-separated by semicolons is read as one long column.
+A cell may span several lines if it is quoted, and blank lines are skipped. GenMaster uses the separator that
+splits every row into the same number of columns, and a comma when several do. If none does, it reads the file
+as comma separated: it either refuses an uneven row or finds one column.
 
 ## Start from a folder of files
 
@@ -130,8 +159,8 @@ out.
 
 ## Work with corrected data
 
-A project keeps its own copy of your CSV in `inputs/source.csv`. Later edits to your original
-file are not seen, and no command replaces the copy. To work on corrected data, create a new
+A project keeps its own copy of your data in `inputs/source.csv`, which is always a comma separated CSV. Later
+edits to your original file are not seen, and no command replaces the copy. To work on corrected data, create a new
 project from it. That keeps each project's runs together with the data they used.
 
 If you edit the project's copy by hand, keep every column a recipe uses. A preview is refused when
@@ -141,8 +170,11 @@ one is missing.
 
 - **The command names a duplicate header, bad encoding or a row with too few or too many cells.**
   Fix your file and run the command again.
-- **All your column names appear as one name.** The file is separated by something other than
-  commas. Save it with commas and create a project under another name.
+- **`Found` says one column, and your file has more.** A row has more or fewer cells than the others, or the
+  separator is something else. Correct the file and create a project under another name.
+- **A formula has no saved result.** The file was made by a program that does not calculate. Open it in your
+  spreadsheet program, save it, and run the command again.
+- **The file ends in `.xls`, `.ods` or something else.** Save it as `.xlsx` or CSV.
 - **The project already exists.** Choose another name.
 - **A preview says the source has no rows yet.** Add rows to the project's `inputs/source.csv`.
 
