@@ -31,15 +31,17 @@ genmaster project create review --data abstracts.csv
 
 | Option | What it does |
 | --- | --- |
-| `--data PATH` | Existing CSV file or directory source; choose exactly one source mode. |
+| `--data PATH` | Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one source mode. |
 | `--column COLUMN` | Repeatable named source column. GenMaster adds id first and attachment last, so `--column` id or `--column` attachment is refused; choose exactly one source mode. |
 | `--empty-source` | Create an empty source with only the generated id and attachment columns; choose one source mode. |
 | `--recursive` | Include nested files; valid only when `--data` names a directory. |
+| `--sheet NAME` | Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused. |
 
 <!-- /cli -->
 
 **Result.** A folder `projects/NAME/` in the workspace, holding `project.yaml` and
-`inputs/source.csv`. The command asks no questions and makes no recipe.
+`inputs/source.csv`. It says how many rows and columns it found, and by which separator or in which sheet.
+The command makes no recipe, and asks a question only when an `.xlsx` file has data in several sheets.
 
 Give exactly one of `--data`, `--column` and `--empty-source`. A name is one folder name, without
 `/` or `\`, and a project of that name must not exist already.

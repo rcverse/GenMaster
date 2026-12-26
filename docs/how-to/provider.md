@@ -195,7 +195,8 @@ genmaster run inspect review RUN --job 0001
 
 It shows the last error, if any, in the provider's words. Where the provider
 reports them, it also shows the model that responded and the tokens used. A mismatch line means the
-response disagrees with what was sent. When the responses look right, [run the rest](run.md).
+response disagrees with what was sent. A dated or numbered release of the model you named, such as
+`gpt-4o-2024-08-06` for `gpt-4o` or a name that ends in `-001`, is not a mismatch. When the responses look right, [run the rest](run.md).
 
 ## When it goes wrong
 

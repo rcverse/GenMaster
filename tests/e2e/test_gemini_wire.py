@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shlex
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
@@ -1437,16 +1438,18 @@ def test_outcome_remedy_matches_exportable_acceptance(
     root = _production_run_root(project)
     job = _job_manifests(root)["0001"]
     assert job["status"] == "failed_validation"
+    # The stored message says what can be done; the inspection gives the commands for it.
+    shown = _invoke(["--output", "jsonl", "run", "inspect", "demo", root.name, "--job", "0001"])
+    steps = json.loads(shown.stdout.splitlines()[-1])["data"]["inspection"]["next_steps"]
+    routes = [step.split()[2] for step in steps]
     if structured:
-        assert "run accept" not in job["last_error"]
-        assert "run resume" in job["last_error"]
-        assert "run skip" in job["last_error"]
+        assert routes == ["resume", "skip"]
+        assert "Accept it" not in job["last_error"]
         assert "new run" in job["last_error"]
     else:
-        assert "run accept" in job["last_error"]
-        accepted = _invoke(
-            ["run", "accept", "demo", root.name, "0001", "attempt_001", "--reason", "reviewed"]
-        )
+        assert routes == ["resume", "accept", "skip"]
+        assert "Accept it" in job["last_error"]
+        accepted = _invoke(shlex.split(steps[1].replace("TEXT", "reviewed"))[1:])
         assert accepted.exit_code == 0, accepted.stdout
         exported = _invoke(["run", "export", "demo", root.name])
         assert exported.exit_code == 0, exported.stdout

@@ -7,7 +7,9 @@ import json
 import os
 import shutil
 import tempfile
-from collections.abc import Callable
+import unicodedata
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from shutil import copy2
@@ -45,6 +47,7 @@ from genmaster.runs.storage import (
     read_run_record,
     write_run_record,
 )
+from genmaster.suggest import command
 
 RunType = Literal["production", "sample"]
 
@@ -63,13 +66,13 @@ def ensure_current_contract_version(manifest: RunManifest, *, project_name: str)
 
     if manifest.parameter_contract_version == CURRENT_PARAMETER_CONTRACT_VERSION:
         return
+    new_run = command("run", "start", project_name, "--recipe", manifest.recipe_name, "--dry-run")
     raise ContractVersionError(
         f"Run {manifest.run_name!r} was frozen under parameter contract "
         f"v{manifest.parameter_contract_version}; this GenMaster dispatches "
         f"v{CURRENT_PARAMETER_CONTRACT_VERSION}. Its jobs and artifacts stay readable "
         "and exportable, but the frozen configuration is never reinterpreted under "
-        "newer rules: create a new run from the recipe with "
-        f"`genmaster run start {project_name} --recipe {manifest.recipe_name} --dry-run`, "
+        f"newer rules: create a new run from the recipe with `{new_run}`, "
         "then apply the saved preview after approval.",
         project_name=project_name,
         run_name=manifest.run_name,
@@ -91,9 +94,9 @@ class RunCreateRequest:
     creation_invocation: dict[str, Any] | None = None
     approval: dict[str, Any] | None = None
     execution_mode: Literal["sync", "batch"] = "sync"
-    # Raises when the inputs differ from the approved ones. Called once they are copied, so a
-    # change that arrives during the copy leaves no run behind.
-    still_approved: Callable[[], None] | None = None
+    # Raises when the project in this folder differs from the approved one. It is given the
+    # private copy that the run is made from, before anything is made.
+    still_approved: Callable[[Path], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -276,17 +279,31 @@ def create_run_once(
             )
         # Names come from a clock with one-second steps, so settle on a free one here, under
         # the lock, before anything records where this run will be.
-        request = replace(request, run_name=_free_run_name(request))
+        request = replace(
+            request, run_name=free_run_name(request.project_root, request.run_name)
+        )
         if before_publish:
             before_publish(request.project_root / "runs" / request.run_name)
         return RunCreation(_create_run(request), True)
 
 
-def _free_run_name(request: RunCreateRequest) -> str:
-    paths = ProjectPaths.for_root(request.project_root)
-    name, counter = request.run_name, 2
-    while paths.run_root(name).exists():
-        name, counter = f"{request.run_name}-{counter}", counter + 1
+def _on_disk(name: str) -> str:
+    """One key for the names a disk may take for the same: letter cases and ways to write é."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", name).casefold())
+
+
+def free_run_name(project_root: Path, wanted: str, *, beside: Iterable[str] = ()) -> str:
+    """The wanted name, with a number after it when a run already has it, or one of ``beside``.
+
+    It is the name of the run's folder, as ``ProjectPaths`` writes it.
+    """
+
+    paths = ProjectPaths.for_root(project_root)
+    promised = {_on_disk(name) for name in beside}
+    wanted = paths.run_root(wanted).name
+    name, counter = wanted, 2
+    while _on_disk(name) in promised or paths.run_root(name).exists():
+        name, counter = f"{wanted}-{counter}", counter + 1
     return name
 
 
@@ -306,22 +323,53 @@ def ensure_source_has_rows(source_csv: Path, row_count: int) -> None:
         )
 
 
+@contextmanager
+def _private_inputs(project_root: Path) -> Iterator[ProjectPaths]:
+    """A copy of everything a run is made from, which no edit to the project can reach.
+
+    What is checked against the approval and what is frozen are then the same files.
+    """
+    project = ProjectPaths.for_root(project_root)
+    # Beside the data, where a workspace's .gitignore covers what a crash would leave.
+    with tempfile.TemporaryDirectory(prefix=".genmaster-", dir=project.inputs_dir) as folder:
+        # Errors name the project after its folder.
+        copy = ProjectPaths.for_root(Path(folder) / project_root.name)
+        copy.inputs_dir.mkdir(parents=True)
+        shutil.copy2(project.project_file, copy.project_file)
+        shutil.copy2(project.source_csv, copy.source_csv)
+        if project.sample_sets_dir.is_dir():
+            shutil.copytree(project.sample_sets_dir, copy.sample_sets_dir)
+        # A link stays a link, so that one leading out of the project is still refused.
+        shutil.copytree(project.recipes_dir, copy.recipes_dir, symlinks=True)
+        yield copy
+
+
 def _create_run(request: RunCreateRequest) -> Path:
     """Create a run workspace with frozen assets and selected source rows.
 
     Attachments are deliberately not part of it -- they stay where the operator put them.
     """
 
-    project_paths = ProjectPaths.for_root(request.project_root)
-    run_root = project_paths.run_root(request.run_name)
+    run_root = ProjectPaths.for_root(request.project_root).run_root(request.run_name)
     if run_root.exists():
         raise ValueError(f"Run {request.run_name!r} already exists.")
-    recipe_config = load_recipe_config(request.project_root, request.recipe_name)
+    with _private_inputs(request.project_root) as inputs:
+        if request.still_approved is not None:
+            request.still_approved(inputs.root)
+        return _freeze_run(request, inputs, run_root)
+
+
+def _freeze_run(request: RunCreateRequest, project_paths: ProjectPaths, run_root: Path) -> Path:
+    """Build the run beside its final place, from these inputs, and publish it by renaming."""
+
+    recipe_config = load_recipe_config(project_paths.root, request.recipe_name)
     source_rows = load_source_rows(project_paths.source_csv)
     ensure_source_has_rows(project_paths.source_csv, len(source_rows))
-    selected_row_indices = _resolve_selected_row_indices(request, total_rows=len(source_rows))
+    selected_row_indices = _resolve_selected_row_indices(
+        request, project_paths.root, total_rows=len(source_rows)
+    )
     resolution = resolve_row_recipes(
-        request.project_root,
+        project_paths.root,
         default_recipe=request.recipe_name,
         selected_row_indices=selected_row_indices,
         run_type=request.run_type,
@@ -341,7 +389,7 @@ def _create_run(request: RunCreateRequest) -> Path:
         if len(resolution.known) == 1 and not resolution.unknown:
             freeze_recipe_name = resolution.known[0]
             if freeze_recipe_name != request.recipe_name:
-                recipe_config = load_recipe_config(request.project_root, freeze_recipe_name)
+                recipe_config = load_recipe_config(project_paths.root, freeze_recipe_name)
         else:
             # The default recipe is always frozen into a multi-recipe run: blank cells
             # resolve to it at execution time.
@@ -350,7 +398,7 @@ def _create_run(request: RunCreateRequest) -> Path:
 
     run_root.parent.mkdir(parents=True, exist_ok=True)
     staging_root = Path(
-        tempfile.mkdtemp(prefix=f".genmaster-run-{run_root.name}.tmp-", dir=project_paths.root)
+        tempfile.mkdtemp(prefix=f".genmaster-run-{run_root.name}.tmp-", dir=request.project_root)
     )
     try:
         store = RunStorage(staging_root)
@@ -359,7 +407,7 @@ def _create_run(request: RunCreateRequest) -> Path:
             config = (
                 recipe_config
                 if name == freeze_recipe_name
-                else load_recipe_config(request.project_root, name)
+                else load_recipe_config(project_paths.root, name)
             )
             frozen_config = config.model_copy(
                 deep=True,
@@ -406,11 +454,9 @@ def _create_run(request: RunCreateRequest) -> Path:
         store.initialize(values, [job.model_dump(mode="json") for job in job_manifests])
         if run_root.exists():
             raise ValueError(f"Run {request.run_name!r} already exists.")
-        if request.still_approved is not None:
-            request.still_approved()
         os.rename(staging_root, run_root)
         RunStorage._sync_directory(run_root.parent)
-        RunStorage._sync_directory(project_paths.root)
+        RunStorage._sync_directory(request.project_root)
     except BaseException:
         if staging_root.exists():
             shutil.rmtree(staging_root)
@@ -454,7 +500,11 @@ def resolve_production_run_root(
             raise UnknownRunError(project_name=project_root.name, run_name=requested_run_name)
         manifest = RunManifest.model_validate(read_run_record(run_root))
         if manifest.run_type != "production":
-            raise RunTypeMismatchError(run_name=requested_run_name, run_type=manifest.run_type)
+            raise RunTypeMismatchError(
+                project_name=project_root.name,
+                run_name=requested_run_name,
+                run_type=manifest.run_type,
+            )
         return run_root, f"Using requested production run '{requested_run_name}'."
 
     production_runs = list_production_run_roots(project_root)
@@ -492,14 +542,20 @@ def validate_run_fingerprint(run_root: Path) -> None:
         raise ExecutionFingerprintMismatchError("Run assets changed after freeze.")
 
 
-def _resolve_selected_row_indices(request: RunCreateRequest, *, total_rows: int) -> list[int]:
+def _resolve_selected_row_indices(
+    request: RunCreateRequest, project_root: Path, *, total_rows: int
+) -> list[int]:
     if request.run_type == "production":
         return list(range(total_rows))
     if request.sample_set_name is None:
         raise ValueError("Sample runs require a sample set name.")
-    sample_set = load_sample_set(request.project_root, request.sample_set_name)
-    check_sample_set_is_current(request.project_root, sample_set)
+    sample_set = load_sample_set(project_root, request.sample_set_name)
+    check_sample_set_is_current(project_root, sample_set)
     return sample_set.selected_row_indices
+
+
+def _sample_set_command(project: str, rows: int) -> str:
+    return command("sample-set", "create", project, "NAME", "--rows", rows)
 
 
 def check_sample_set_is_current(project_root: Path, sample_set: SampleSetManifest) -> None:
@@ -509,8 +565,9 @@ def check_sample_set_is_current(project_root: Path, sample_set: SampleSetManifes
     if sample_set.source_file_hash != compute_csv_hash(source_csv):
         raise ValueError(
             f"Sample set {sample_set.name!r} no longer matches the project's data, which has "
-            "changed since. Make a new one with genmaster sample-set create "
-            f"{project_root.name} NAME --rows {sample_set.selected_row_count}, then preview again."
+            "changed since. Make a new one with "
+            f"`{_sample_set_command(project_root.name, sample_set.selected_row_count)}`, then "
+            "preview again."
         )
 
 

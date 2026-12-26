@@ -406,4 +406,4 @@ def test_human_preview_warns_before_the_approval_line_when_a_key_is_missing(
     text = " ".join(result.stdout.split())
     warning = text.index("No key found for GEMINI_API_KEY")
     assert warning < text.index("Spending requires the user's approval")
-    assert "genmaster project configure demo --section api-key" in text
+    assert "project configure demo --section api-key" in text

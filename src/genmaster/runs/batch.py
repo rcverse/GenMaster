@@ -67,6 +67,7 @@ from genmaster.schema import (
     load_json_schema,
     validate_schema_compatibility,
 )
+from genmaster.suggest import command, fill_commands
 
 
 @dataclass(frozen=True)
@@ -162,14 +163,16 @@ MISSING_ABANDON_ATTESTATION = (
 CANNOT_ABANDON_MESSAGE = (
     "--abandon-batch requires a batch that failed to collect, that the provider no longer has, "
     "or whose uncertain submission matched none (zero-match submission_unknown). "
-    "Run genmaster run batch-collect first."
+    "Collect it first with `genmaster run batch-collect PROJECT RUN`."
 )
 
 
-def abandonment_attestation(manifest: BatchManifest) -> str:
+def abandonment_attestation(manifest: BatchManifest, *, project: str) -> str:
     """The statement a user agrees to when giving up this batch; refuses a batch in any doubt."""
     if not batch_can_be_given_up(manifest):
-        raise ValueError(CANNOT_ABANDON_MESSAGE)
+        raise ValueError(
+            fill_commands(CANNOT_ABANDON_MESSAGE, {"PROJECT": project, "RUN": manifest.run_name})
+        )
     if manifest.state == "submission_unknown":
         return SUBMISSION_ABANDON_ATTESTATION
     if manifest.state == "submitted":
@@ -197,7 +200,7 @@ def _abandon_batch_run(
     if manifest is None or manifest.state != expected_state:
         raise ValueError("Batch state changed after planning; preview resume again.")
     _validate_persisted_batch_binding(run_root, connector, manifest)
-    attestation = abandonment_attestation(manifest)
+    attestation = abandonment_attestation(manifest, project=run_root.parents[1].name)
     # Ask the provider once more: a batch that has turned up must be collected instead.
     if manifest.state == "submission_unknown":
         if tuple(connector.list_batches_by_display_name(manifest.display_name)):
@@ -881,10 +884,10 @@ def _prepare_and_submit_batch(
     # binding validation (_validate_persisted_batch_binding) and _submit_prepared_batch keep
     # their accepted-input semantics for recovery and collection. Both guards run before
     # freezing, upload preparation or any provider client work.
-    sync_remedy = (
-        f"genmaster run start {paths.root.parents[1].name} --recipe {config.recipe.name} "
-        "--dry-run"
+    line = command(
+        "run", "start", paths.root.parents[1].name, "--recipe", config.recipe.name, "--dry-run"
     )
+    sync_remedy = f"`{line}`"
     ensure_batch_extras_supported(
         config.generation.extra_body, remedy_command=sync_remedy
     )

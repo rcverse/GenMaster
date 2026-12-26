@@ -333,10 +333,14 @@ def test_incomplete_text_is_not_exported_until_explicitly_accepted(tmp_path: Pat
     sheet = load_workbook(export_path).active
     assert sheet is not None
     rows = {
-        sheet.cell(row, 1).value: sheet.cell(row, sheet.max_column).value
-        for row in range(2, sheet.max_row + 1)
+        title: (response, status)
+        for title, *_, response, status in sheet.iter_rows(min_row=2, values_only=True)
     }
-    assert rows == {"Alpha": "partial alpha", "Beta": "full beta", "Gamma": "full gamma"}
+    assert rows == {
+        "Alpha": ("partial alpha", "accepted"),
+        "Beta": ("full beta", "completed"),
+        "Gamma": ("full gamma", "completed"),
+    }
 
 
 def test_chat_length_keeps_partial_text_as_failed_validation(tmp_path: Path) -> None:

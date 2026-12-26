@@ -6,18 +6,14 @@ from __future__ import annotations
 import json
 import select
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
-
-def _port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fake_provider import free_port  # noqa: E402
 
 
 def _invoke(
@@ -63,7 +59,7 @@ def main() -> int:
         prompt.write_text("Summarize the row.", encoding="utf-8")
         script = cwd / "provider.json"
         script.write_text("{}", encoding="utf-8")
-        port = _port()
+        port = free_port()
         provider = subprocess.Popen(
             [
                 sys.executable,

@@ -188,7 +188,7 @@ def prepare(root: Path, *, wheel: Path | None = None) -> Path:
                    for n, (answer, colour) in enumerate(zip(ANSWERS, COLOURS), 1)
                    if n != REFUSED_ROW})
     (root / "stub-script.json").write_text(json.dumps(script, indent=2) + "\n")
-    port = agent_eval._free_port()
+    port = fake_provider.free_port()
     base_url = f"http://127.0.0.1:{port}/v1"
     spec = {
         "port": port, "base_url": base_url, "key_env": KEY_ENV, "wheel": str(wheel),

@@ -62,7 +62,7 @@ def test_the_remedy_for_a_refused_control_can_be_run_as_written(operator: Operat
         operator.cli("recipe", "update", "demo", "summary", "--media-resolution", "high").output
     )
 
-    assert "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL" in refused
+    assert "recipe update demo summary --api-format FORMAT --model MODEL" in refused
     assert "--api-key-env VARIABLE" in refused
     assert "--clear-base-url" in refused
 

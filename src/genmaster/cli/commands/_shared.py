@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, NoReturn, TypeVar, cast
 
 import typer
 
-from genmaster.app.errors import INVALID_REQUEST, AppError
+from genmaster.app.errors import INVALID_REQUEST, SHEET_REQUIRED, AppError
 from genmaster.app.serialization import to_json_value
 from genmaster.cli import interaction, present
 from genmaster.cli.context import InvocationContext, OutputFormat
@@ -16,6 +16,7 @@ from genmaster.cli.jsonl import JsonlWriter
 from genmaster.cli.present import app_error_context, error_next_steps, render_app_error
 from genmaster.cli.results import TerminalResult
 from genmaster.cli.views import render_collection, render_plan, render_result
+from genmaster.suggest import GivenNames, command, set_given_names, set_given_workspace
 
 if TYPE_CHECKING:
     from genmaster.app.plans import SpendPlan
@@ -23,6 +24,15 @@ if TYPE_CHECKING:
 
 T = TypeVar("T")
 
+SHEET = typer.Option(
+    None,
+    "--sheet",
+    metavar="NAME",
+    help=(
+        "Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and "
+        "a script is refused."
+    ),
+)
 SHOW_ROW = typer.Option(
     None,
     "--show-row",
@@ -35,12 +45,31 @@ SHOW_ROW = typer.Option(
 _active_output: CommandOutput | None = None
 
 
-def invocation_context(ctx: typer.Context) -> InvocationContext:
-    if isinstance(ctx.obj, InvocationContext):
-        return ctx.obj
-    return InvocationContext.build(
-        cwd=Path.cwd(), workspace=None, output=OutputFormat.HUMAN, no_input=False
+def _given_names(ctx: typer.Context) -> GivenNames:
+    def text(name: str) -> str | None:
+        value = ctx.params.get(name)
+        return value if isinstance(value, str) else None
+
+    words = ctx.command_path.split()[-2:]
+    return GivenNames(
+        project=text("project"),
+        run=text("run"),
+        recipe=text("name") if words[0] == "recipe" else text("recipe"),
+        unsaved_recipe=words in (["recipe", "create"], ["run", "one-shot"]),
     )
+
+
+def invocation_context(ctx: typer.Context) -> InvocationContext:
+    context = (
+        ctx.obj
+        if isinstance(ctx.obj, InvocationContext)
+        else InvocationContext.build(
+            cwd=Path.cwd(), workspace=None, output=OutputFormat.HUMAN, no_input=False
+        )
+    )
+    set_given_workspace(context.given_workspace)
+    set_given_names(_given_names(ctx))
+    return context
 
 
 class CommandOutput:
@@ -107,12 +136,12 @@ class CommandOutput:
 
             if isinstance(value, DryRunResult) and self._execution_line:
                 if self._missing_keys:
-                    remedy = (
-                        f"genmaster project configure {self._project_name} --section api-key, "
-                        "or set it in your shell"
-                        if self._project_name and not self._one_shot
-                        else "set it in your shell"
-                    )
+                    remedy = "set it in your shell"
+                    if self._project_name and not self._one_shot:
+                        configure = command(
+                            "project", "configure", self._project_name, "--section", "api-key"
+                        )
+                        remedy = f"`{configure}`, or {remedy}"
                     present.emit_inline_warning(
                         f"No key found for {' or '.join(self._missing_keys)}: applying this "
                         f"preview is refused until the key is set. Set it with {remedy}."
@@ -122,11 +151,13 @@ class CommandOutput:
                 )
                 typer.echo(self._execution_line)
 
-    def collection(self, values: list[TerminalResult], *, title: str) -> None:
+    def collection(
+        self, values: list[TerminalResult], *, title: str, empty: str = "None found."
+    ) -> None:
         if self.writer is not None:
             self.writer.result(values)
         else:
-            render_collection(values, title=title)
+            render_collection(values, title=title, empty=empty)
 
     def fail(self, error: AppError) -> NoReturn:
         steps = error_next_steps(error)
@@ -185,6 +216,22 @@ def app_call(output: CommandOutput, operation: Callable[[], T]) -> T:
     except ValueError as error:
         # Every layer below reports what the operator can put right as a ValueError.
         output.fail(AppError(INVALID_REQUEST, str(error)))
+
+
+def with_sheet(
+    output: CommandOutput, sheet: str | None, operation: Callable[[str | None], T]
+) -> T:
+    """Run ``operation`` with the sheet given; a terminal is asked when several hold data."""
+
+    def run() -> T:
+        try:
+            return operation(sheet)
+        except AppError as error:
+            if error.code != SHEET_REQUIRED or output.headless:
+                raise
+            return operation(interaction.choose_sheet(error))
+
+    return app_call(output, run)
 
 
 def render_unexpected_error(error: Exception) -> None:

@@ -73,6 +73,7 @@ from genmaster.runs.models import RunManifest
 from genmaster.runs.state import load_run_recipe_configs
 from genmaster.runs.stopping import current_stop, stopping_scope
 from genmaster.runs.storage import RunPaths, read_run_record, snapshot_read_operation
+from genmaster.suggest import command
 from genmaster.types import SchemaMode
 
 
@@ -406,10 +407,8 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
                 project_root,
                 config,
                 headers=headers,
-                remedy=(
-                    "Fix the recipe or the source CSV, then start a new sample run: "
-                    f"genmaster sample run {project_config.project.name} "
-                    f"--sample-set {sample_set.name} --recipe {recipe_name} --dry-run."
+                remedy=_new_sample_remedy(
+                    project_config.project.name, sample_set.name, recipe_name
                 ),
             )
         except _EXPECTED_OPERATION_ERRORS as exc:
@@ -451,8 +450,10 @@ def plan_sample_run(request: SampleRunRequest) -> SampleRunPlan:
         )
 
     name_suffix = _name_timestamp()
+    previewed_names = plans.previewed(request, "planned_run_names") or {}
     planned_names = {
-        recipe_name: f"{recipe_name}-sample-{name_suffix}" for recipe_name in recipe_names
+        recipe_name: previewed_names.get(recipe_name) or f"{recipe_name}-sample-{name_suffix}"
+        for recipe_name in recipe_names
     }
     plan = SampleRunPlan(
         project_root=project_root,
@@ -517,10 +518,8 @@ def _execute_sample_run(
             schema_mode=recipe.schema_mode,
             provider_options_field=recipe.provider_options_field,
             headers=headers,
-            remedy=(
-                f"Fix the recipe or the source CSV, then start a new sample run: "
-                f"genmaster sample run {plan.project_name} --sample-set "
-                f"{plan.sample_set_name} --recipe {recipe.recipe_name} --dry-run."
+            remedy=_new_sample_remedy(
+                plan.project_name, plan.sample_set_name, recipe.recipe_name
             ),
         )
         verify_generation_preflight(
@@ -545,6 +544,13 @@ def _execute_sample_run(
                 raise ValueError(
                     "Sample intent changed after planning; preview again with --dry-run."
                 )
+        # Settled under the lock, before anything records where these runs will be.
+        settled: dict[str, str] = {}
+        for recipe_name, name in plan.planned_run_names.items():
+            settled[recipe_name] = run_service.free_run_name(
+                plan.project_root, name, beside=settled.values()
+            )
+        plan = replace(plan, planned_run_names=settled)
         if plan.approval:
             roots = [
                 plan.project_root / "runs" / plan.planned_run_names[name]
@@ -562,7 +568,8 @@ def _execute_sample_run(
                     sample_set_name=plan.sample_set_name,
                     approval=plan.approval,
                     still_approved=plans.still_approved(
-                        plan.approval, lambda _: _sample_intent(plan)
+                        plan.approval,
+                        lambda root, _: _sample_intent(replace(plan, project_root=root)),
                     ),
                 )
             )
@@ -638,6 +645,13 @@ def _resolve_recipe_names(
         return list(requested), None
     recipe_name, message = resolve_recipe_selection(project_root, requested_recipe_name=None)
     return [recipe_name], message
+
+
+def _new_sample_remedy(project: str, sample_set: str, recipe_name: str) -> str:
+    line = command(
+        "sample", "run", project, "--sample-set", sample_set, "--recipe", recipe_name, "--dry-run"
+    )
+    return f"Fix the recipe or the source CSV, then start a new sample run: `{line}`."
 
 
 def _name_timestamp() -> str:

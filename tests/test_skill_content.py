@@ -151,6 +151,12 @@ def test_every_state_word_the_skill_uses_is_a_real_state() -> None:
         "possibly_billed", "possibly_billed_count", "failure_reason_counts", "dispatch_unknown",
         "rejected", "rate_limited", "timed_out", "invalid_answer", "other",
         "earlier_answer_job_ids", "shortened_cells", "cleaned_cells", "formula_like_cells",
+        "rows_written", "rows_without_response", "without_response_by_status", "status_column",
+        "rows_by_status",
+        # The export's own column, and the word it adds to the job statuses.
+        "genmaster_status", "accepted",
+        # What project create says about a table, and its question about the sheet.
+        "table", "sheet_required",
         "unsendable_rows", "unsent_rows", "missing_keys_outside_send",
         "skill_differences", "check_command", "first_filenames", "request_fields",
         "recipe_breakdown", "event", "job_counts", "batch_state", "outcome",

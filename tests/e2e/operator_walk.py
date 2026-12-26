@@ -29,13 +29,15 @@ import re
 import shlex
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fake_provider  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 KEY_ENV = "WALK_STUB_KEY"
@@ -62,12 +64,6 @@ def _walk(root: Path) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- prepare
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
 
 
 def _write_data(user: Path) -> None:
@@ -160,7 +156,7 @@ def prepare(root: Path, args: argparse.Namespace) -> None:
         (root / "stubs" / f"script.{name}.json").write_text(text)
         if name == "default":
             (root / "stubs" / "script.json").write_text(text)
-    ports = {"openai": _free_port(), "gemini": _free_port()}
+    ports = {"openai": fake_provider.free_port(), "gemini": fake_provider.free_port()}
     repo = HERE.parents[1]
     git = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True,  # noqa: E731
                                     text=True).stdout.strip()

@@ -71,6 +71,7 @@ from genmaster.runs.storage import (
     snapshot_read_operation,
     write_run_record,
 )
+from genmaster.suggest import command
 from genmaster.types import ResumeScope
 
 
@@ -427,9 +428,11 @@ def _select_run_attempt(
             else evidence.raw_response is not None
         )
         if not has_payload:
+            target = (run_root.parents[1].name, run_root.name)
             raise ValueError(
                 "Cannot select a failed-validation attempt without an export payload. "
-                "Resume the job with `genmaster run resume`, skip it with `genmaster run skip`, "
+                f"Resume the job with `{command('run', 'resume', *target, '--job', job_id)}`, "
+                f"skip it with `{command('run', 'skip', *target, job_id, '--reason', 'TEXT')}`, "
                 "or correct the recipe and create a new run."
             )
 

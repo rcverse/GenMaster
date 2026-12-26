@@ -36,3 +36,12 @@ def skip_retry_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
     from genmaster.runs import execute
 
     monkeypatch.setattr(execute, "_wait_before_call", lambda stop, delay=0: not stop.draining)
+
+
+@pytest.fixture(autouse=True)
+def nothing_given_on_the_command_line() -> None:
+    """One process runs one command; here many share it, and each sets what it was given."""
+    from genmaster.suggest import GivenNames, set_given_names, set_given_workspace
+
+    set_given_workspace(None)
+    set_given_names(GivenNames())

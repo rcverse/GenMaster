@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -22,24 +23,31 @@ from genmaster.cli.present import (
     NextStep,
     Passage,
     _infer_error_context,
+    complete_context,
     failure_context,
     format_list,
     format_optional,
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
 from genmaster.prompts import PromptRoles
+from genmaster.suggest import command
+from genmaster.table_input import SourceTable
 
 
-def _execution_stop_rows(stop: dict | None) -> list[tuple]:
+def _execution_stop_rows(
+    stop: dict | None, project: str, run: str, *, sample: bool = False
+) -> list[tuple]:
     if not stop:
         return []
     context = _infer_error_context("consecutive row failure limit reached")
     assert context is not None
+    context = complete_context(context, project=project, run=run)
     return [
         ("Kill switch fired", stop["kill_switch_fired"]),
         ("Consecutive failures", stop["consecutive_failures"]),
         ("Latest error", stop["latest_error"]),
-        ("Next steps", " ".join(context.next_steps)),
+        # A sample run is read like any other, and cannot be resumed.
+        ("Next steps", " ".join(context.next_steps[:1] if sample else context.next_steps)),
     ]
 
 
@@ -125,25 +133,29 @@ def _next_run_step(
     unsent = "not yet sent" if run_state == "incomplete" else "still pending"
     steps = {
         "resume": (f"Preview the rows {unsent}",
-                   f"genmaster run resume {project} {run} --dry-run"),
-        "resolve": ("Review the failed rows", f"genmaster run resolve {project} {run}"),
-        "export": ("Export the responses", f"genmaster run export {project} {run}"),
+                   command("run", "resume", project, run, "--dry-run")),
+        "resolve": ("Review the failed rows", command("run", "resolve", project, run)),
+        "export": ("Export the responses", command("run", "export", project, run)),
         "batch-collect": (
-            "Collect the batch", f"genmaster run batch-collect {project} {run} --wait"
+            "Collect the batch", command("run", "batch-collect", project, run, "--wait")
         ),
     }
     if next_action not in steps:
         return []
-    description, command = steps[next_action]
-    return [NextStep(description, command)]
+    description, line = steps[next_action]
+    return [NextStep(description, line)]
 
 
 def render_collection(
-    values: Sequence[object], *, title: str, screen: HumanScreen | None = None
+    values: Sequence[object],
+    *,
+    title: str,
+    empty: str = "None found.",
+    screen: HumanScreen | None = None,
 ) -> None:
     target = screen or HumanScreen(title)
     if not values:
-        target.note("None found.").render()
+        target.note(empty).render()
         return
     for index, value in enumerate(values, start=1):
         groups = _result_groups(value)
@@ -260,7 +272,7 @@ def _plan_groups(value: object) -> list[KvGroup]:
         sending = f"{value.row_count} of {value.source_row_count} rows from {value.source_csv.name}"
         if value.limit:
             sending += f" (the first {value.row_count})"
-        rows = [("Sending", sending)]
+        rows = [("Sending", sending), *_table_rows(value.table)]
         if value.batch_requested:
             rows.append(("", "as one Gemini batch"))
         rows.extend(_unsendable_lines(value.unsendable_rows))
@@ -845,6 +857,26 @@ def _job_ranges(job_ids: Sequence[str]) -> str:
     return ", ".join(group[0] if len(group) == 1 else f"{group[0]}–{group[-1]}" for group in ranges)
 
 
+def _table_rows(table: SourceTable | None) -> list[tuple[str, object]]:
+    if table is None:
+        return []
+    found = f"{_row_count(table.rows, 'row')}, {_row_count(table.columns, 'column')}"
+    if table.separator is not None:
+        found += f", separated by {table.separator}s"
+    if table.sheet is not None:
+        hidden = ", which Excel hides" if table.sheet_is_hidden else ""
+        found += f", from sheet {table.sheet}{hidden}"
+    rows: list[tuple[str, object]] = [("Found", found)]
+    if table.hidden_rows or table.hidden_columns:
+        hidden = [
+            _row_count(count, noun)
+            for count, noun in ((table.hidden_rows, "row"), (table.hidden_columns, "column"))
+            if count
+        ]
+        rows.append(("Hidden in Excel", f"{' and '.join(hidden)}, included"))
+    return rows
+
+
 def _count_line(counts: dict[str, int]) -> str:
     return " · ".join(f"{status} {count}" for status, count in sorted(counts.items())) or "–"
 
@@ -865,6 +897,7 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Workspace", value.project_root),
                     ("Source", value.source_file),
+                    *_table_rows(value.table),
                     ("Scanned files", value.scanned_file_count),
                     *(
                         [("Hidden files left out", value.hidden_file_count)]
@@ -989,7 +1022,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                 [
                     ("Rows", _count_line(value.job_counts)),
                     ("State", value.run_state),
-                    *_execution_stop_rows(value.execution_stop),
+                    *_execution_stop_rows(
+                        value.execution_stop, value.project_name, value.run_name
+                    ),
                     ("Run", value.run_name),
                     *([("Request reused", True)] if value.request_reused else []),
                 ],
@@ -1082,7 +1117,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                 [
                     ("Rows", _count_line(value.job_counts)),
                     ("State", value.run_state),
-                    *_execution_stop_rows(value.execution_stop),
+                    *_execution_stop_rows(
+                        value.execution_stop, value.project_name, value.run_name
+                    ),
                     ("Run", value.run_name),
                     *(
                         [("No targets", value.empty_target_reason)]
@@ -1142,8 +1179,10 @@ def _result_groups(value: object) -> list[KvGroup]:
                     ("Project", value.project_name),
                     ("Run", value.run_name),
                     ("Path", value.export_path),
+                    ("Rows", _written_line(value)),
+                    *_answer_status_rows(value),
+                    *_status_column_rows(value.status_column),
                     ("Partial", value.partial),
-                    ("Rows", _count_line(value.job_counts)),
                     *_earlier_answer_rows(value.earlier_answer_job_ids),
                     *_excel_limit_rows(value, "export with --format csv"),
                     *_formula_rows(value.formula_like_cells),
@@ -1174,7 +1213,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                 item.recipe_name,
                 [
                     ("Rows", _count_line(item.job_counts)),
-                    *_execution_stop_rows(item.execution_stop),
+                    *_execution_stop_rows(
+                        item.execution_stop, value.project_name, item.run_name, sample=True
+                    ),
                     ("Run", item.run_name),
                 ],
                 "◉",
@@ -1228,6 +1269,32 @@ def _result_groups(value: object) -> list[KvGroup]:
         done = [(target.outcome, target.path) for target in value.targets]
         return [KvGroup("Removed", done or [("nothing", "no skill was installed")])]
     raise TypeError(f"No human result renderer for {type(value).__name__}.")
+
+
+def _written_line(value: runs.ExportResult) -> str:
+    missing = value.without_response_by_status
+    parts = [f"{value.rows_written - value.rows_without_response} with a response"]
+    parts += [f"{count} {status}" for status, count in sorted(missing.items())]
+    line = f"{_row_count(value.rows_written, 'row')} written: {', '.join(parts)}"
+    left_out = sum(value.job_counts.values()) - value.rows_written
+    return f"{line}; {left_out} without one left out" if left_out else line
+
+
+def _answer_status_rows(value: runs.ExportResult) -> list[tuple[str, object]]:
+    """Said when a row with a response is not simply completed, which the count above hides."""
+    answered = Counter(value.rows_by_status)
+    answered.subtract(value.without_response_by_status)
+    answered = {status: count for status, count in answered.items() if count}
+    if set(answered) <= {"completed"}:
+        return []
+    return [("With a response", _count_line(answered))]
+
+
+def _status_column_rows(name: str | None) -> list[tuple[str, object]]:
+    """Said only when the data already uses the usual name."""
+    if name in {None, runs.STATUS_COLUMN}:
+        return []
+    return [("Status column", f"{name}, because another column is called {runs.STATUS_COLUMN}")]
 
 
 def _earlier_answer_rows(job_ids: list[str]) -> list[tuple[str, object]]:
@@ -1344,7 +1411,7 @@ def _render_inspection(
     screen.group(KvGroup("Dispatch contract", [
         ("Frozen version", inspection.parameter_contract_version),
         ("Current version", inspection.current_parameter_contract_version),
-        ("Contract permits dispatch", inspection.dispatch_contract_current),
+        ("Can be sent", inspection.dispatch_contract_current),
     ]))
     if inspection.dispatch_contract_reason:
         screen.bullets("Dispatch blocked", [inspection.dispatch_contract_reason])
@@ -1384,7 +1451,9 @@ def _render_inspection(
         )
         screen.next_steps(inspection.next_steps)
         if inspection.last_error:
-            context = failure_context(inspection.operational_error, inspection.last_error)
+            context = failure_context(
+                inspection.operational_error, inspection.last_error, recipe=inspection.recipe_name
+            )
             if context is not None:
                 _render_error_context(screen, _for_run_type(context, inspection.run_type))
         return
@@ -1432,7 +1501,12 @@ def _render_inspection(
         )
         rendered_categories: set[str] = set()
         for job in inspection.notable_jobs:
-            context = failure_context(job.operational_error, job.last_error)
+            context = failure_context(
+                job.operational_error,
+                job.last_error,
+                run=inspection.run_name,
+                recipe=inspection.recipe_name,
+            )
             if context is None or context.category in rendered_categories:
                 continue
             rendered_categories.add(context.category)
@@ -1516,7 +1590,9 @@ def _render_resolution_job(screen: HumanScreen, value: resolution.ResolutionJobV
         ]
     )
     if value.last_error:
-        context = failure_context(value.operational_error, value.last_error)
+        context = failure_context(
+            value.operational_error, value.last_error, recipe=value.recipe_name
+        )
         if context is not None:
             _render_error_context(screen, context)
 

@@ -15,6 +15,7 @@ from prompt_toolkit.validation import ValidationError, Validator
 
 from genmaster.app.errors import NEEDS_TERMINAL, AppError
 from genmaster.cli import present
+from genmaster.table_input import TABLE_SUFFIXES
 
 inquirer = cast(Any, _inquirer)
 FUZZY_THRESHOLD = 11
@@ -156,16 +157,27 @@ def select_existing_file(
     )
 
 
-def select_csv_file(message: str) -> Path:
-    """Choose an existing CSV source file."""
+def select_table_file(message: str) -> Path:
+    """Choose an existing CSV or Excel source file."""
 
     return _select_existing_path(
         message,
         candidates=_shallow_candidates(
-            lambda path: path.is_file() and path.suffix.lower() == ".csv"
+            lambda path: path.is_file() and path.suffix.lower() in TABLE_SUFFIXES
         ),
-        validate=lambda path: path.is_file() and path.suffix.lower() == ".csv",
-        error="Choose an existing .csv file.",
+        validate=lambda path: path.is_file() and path.suffix.lower() in TABLE_SUFFIXES,
+        error="Choose an existing .xlsx or .csv file.",
+    )
+
+
+def choose_sheet(error: AppError) -> str:
+    """Settle which sheet to use, from the refusal that lists them."""
+
+    sheets = cast("list[str]", error.details["sheets"])
+    hidden = cast("list[str]", error.details["hidden_sheets"])
+    return select_one(
+        "Sheet",
+        [ChoiceItem(name, name, "hidden in Excel" if name in hidden else "") for name in sheets],
     )
 
 

@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import typer
 
 from genmaster.app import projects, recipes
+from genmaster.app.errors import SHEET_REQUIRED, AppError
 from genmaster.cli import interaction
 from genmaster.cli.context import InvocationContext
 from genmaster.cli.guided.recipe import collect_recipe_request
 from genmaster.cli.present import HumanScreen, KvGroup, NextStep
 from genmaster.cli.views import render_recipe_form_context, render_result
+from genmaster.suggest import command
 
 
 def run_setup(context: InvocationContext) -> None:
@@ -22,7 +25,7 @@ def run_setup(context: InvocationContext) -> None:
     try:
         _phase(
             "1/3 Project",
-            "A project owns one source CSV and the runs created from it.",
+            "A project owns one source table and the runs created from it.",
             "Choose the source; GenMaster stores an inspectable copy in the workspace.",
         )
         project_name = interaction.input_text(
@@ -32,7 +35,7 @@ def run_setup(context: InvocationContext) -> None:
             "Source type",
             [
                 interaction.ChoiceItem(
-                    "csv", "CSV file", "Use an existing table, one job per row"
+                    "table", "Table", "Use an Excel or CSV file, one job per row"
                 ),
                 interaction.ChoiceItem(
                     "folder", "Folder", "Create one row per discovered file"
@@ -48,8 +51,8 @@ def run_setup(context: InvocationContext) -> None:
         data_path: Path | None = None
         columns: list[str] | None = None
         recursive = False
-        if source_kind == "csv":
-            data_path = interaction.select_csv_file("Source CSV")
+        if source_kind == "table":
+            data_path = interaction.select_table_file("Source file")
         elif source_kind == "folder":
             data_path = interaction.select_existing_folder("Source folder")
             recursive = interaction.confirm("Include subfolders?", default=False)
@@ -59,23 +62,30 @@ def run_setup(context: InvocationContext) -> None:
                 for value in interaction.input_text("Column names").split(",")
                 if value.strip()
             ]
-        project_result = projects.create_project(
-            projects.CreateProjectRequest(
-                workspace_root=context.workspace_root,
-                project_name=project_name,
-                data_path=data_path,
-                columns=columns,
-                empty_source=source_kind == "empty",
-                recursive=recursive,
-            )
+        project_request = projects.CreateProjectRequest(
+            workspace_root=context.workspace_root,
+            project_name=project_name,
+            data_path=data_path,
+            columns=columns,
+            empty_source=source_kind == "empty",
+            recursive=recursive,
         )
+        try:
+            project_result = projects.create_project(project_request)
+        except AppError as error:
+            if error.code != SHEET_REQUIRED:
+                raise
+            project_result = projects.create_project(
+                replace(project_request, sheet=interaction.choose_sheet(error))
+            )
         project = project_name
         render_result(project_result, title="Project created", screen=HumanScreen.inline())
 
         _phase(
             "2/3 Recipe",
             "A recipe controls what each row sends and how responses are checked.",
-            "You can edit one section later with genmaster recipe configure PROJECT RECIPE.",
+            "You can edit one section later with "
+            f"`{command('recipe', 'configure', project, 'RECIPE')}`.",
         )
         form = recipes.load_recipe_form_context(context.workspace_root, project, None)
         render_recipe_form_context(form, screen=HumanScreen.inline())
@@ -143,14 +153,16 @@ def _setup_outcome(
         [
             NextStep(
                 "Create the first recipe",
-                f"genmaster recipe configure {project} default",
+                command("recipe", "configure", project, "default"),
             )
         ]
         if recipe is None
         else [
             NextStep(
                 "Preview a pilot on the first 20 rows",
-                f"genmaster run start {project} --recipe {recipe} --limit 20 --dry-run",
+                command(
+                    "run", "start", project, "--recipe", recipe, "--limit", 20, "--dry-run"
+                ),
             )
         ]
     )

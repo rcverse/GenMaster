@@ -30,7 +30,7 @@ There are two ways to begin.
 **To learn how a job goes**, follow [Your first run](tutorial.md). It gives you twelve short
 abstracts and takes you through all six steps.
 
-**To begin with your own data**, open a terminal in a folder that holds your CSV file and a text
+**To begin with your own data**, open a terminal in a folder that holds your Excel or CSV file and a text
 file with your prompt, and answer some questions:
 
 ```bash

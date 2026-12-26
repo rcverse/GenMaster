@@ -66,17 +66,25 @@ def test_export_formats_share_selected_rows_and_readiness(prepared, format_name)
     assert path.suffix == "." + format_name
     if format_name == "csv":
         with path.open(newline="") as stream:
-            assert list(csv.DictReader(stream)) == [{"Title": "Alpha", "response_text": "done"}]
+            assert list(csv.DictReader(stream)) == [
+                {"Title": "Alpha", "response_text": "done", "genmaster_status": "completed"},
+                {"Title": "Beta", "response_text": "", "genmaster_status": "pending"},
+            ]
     elif format_name == "jsonl":
         assert [json.loads(line) for line in path.read_text().splitlines()] == [
-            {"Title": "Alpha", "response_text": "done"}
+            {"Title": "Alpha", "response_text": "done", "genmaster_status": "completed"},
+            {"Title": "Beta", "response_text": None, "genmaster_status": "pending"},
         ]
     else:
         from openpyxl import load_workbook
 
         sheet = load_workbook(path).active
         assert sheet is not None
-        assert list(sheet.values) == [("Title", "response_text"), ("Alpha", "done")]
+        assert list(sheet.values) == [
+            ("Title", "response_text", "genmaster_status"),
+            ("Alpha", "done", "completed"),
+            ("Beta", None, "pending"),
+        ]
 
 
 def test_api_key_section_skips_section_picker_and_preserves_cancellation(

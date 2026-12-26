@@ -119,9 +119,9 @@ def test_setup_shared_form_admits_two_templates_only_after_review(tmp_path, monk
     monkeypatch.setattr(guided.interaction, 'input_text',
         lambda label, **kw: 'onboard' if label == 'Project name' else 'guided')
     monkeypatch.setattr(guided.interaction, 'select_one',
-        lambda label, choices, **kw: 'csv' if label == 'Source type' else (
+        lambda label, choices, **kw: 'table' if label == 'Source type' else (
             'customized' if label == 'Prompt mode' else kw.get('default', '')))
-    monkeypatch.setattr(guided.interaction, 'select_csv_file', lambda *a, **kw: source)
+    monkeypatch.setattr(guided.interaction, 'select_table_file', lambda *a, **kw: source)
     monkeypatch.setattr(guided.interaction, 'select_prompt_file', lambda label, **kw: (
         instructions if label == 'System prompt file' else user))
     monkeypatch.setattr(guided.interaction, 'choose_csv_fields',

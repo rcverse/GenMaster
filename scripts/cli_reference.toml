@@ -64,7 +64,7 @@ writes = "The run or attempts in the preview, and a record that it was applied. 
 example = "genmaster run apply --id ID --yes"
 
 [commands."run one-shot"]
-does = "Make a project, a recipe and a run from one CSV in one command."
+does = "Make a project, a recipe and a run from one table in one command."
 sends = "Yes, the rows it selects, after approval. With `--dry-run`, no."
 cost = "Yes."
 writes = "A project, a recipe and a run. With `--dry-run`, only a saved preview."
@@ -115,7 +115,7 @@ writes = "Your choice and reason, into the run."
 example = "genmaster run accept review screening 0004 attempt_001 --reason \"First response matches\""
 
 [commands."run skip"]
-does = "Leave a row out of the run and its export."
+does = "Leave a row out of the run; the export keeps it without a response."
 sends = "No."
 cost = "No."
 writes = "Your choice and reason, into the run."
@@ -331,7 +331,7 @@ options = ["--prompt-mode", "--prompt-instructions", "--prompt-user", "--clear-p
 
 [[groups]]
 name = "Data"
-options = ["--data", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
+options = ["--data", "--sheet", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
 
 [[groups]]
 name = "Response"
@@ -351,7 +351,7 @@ options = ["--default-recipe", "--clear-default-recipe", "--default-sample-set",
 
 [[groups]]
 name = "Export"
-options = ["--format", "--allow-partial", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override", "--clear-source-columns", "--clear-generated-columns", "--clear-column-order", "--clear-display-names"]
+options = ["--format", "--allow-partial", "--answered-only", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override", "--clear-source-columns", "--clear-generated-columns", "--clear-column-order", "--clear-display-names"]
 
 [[groups]]
 name = "Logs"

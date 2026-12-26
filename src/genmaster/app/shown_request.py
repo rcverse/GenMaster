@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from genmaster.app.errors import INVALID_REQUEST, AppError
+from genmaster.app.projects import open_table
 from genmaster.csv_input import load_source_rows
 from genmaster.file_input import guess_mime_type
 from genmaster.project.models import RecipeConfig
@@ -102,9 +103,10 @@ def shown_requests(plan: SpendPlan, row: str) -> list[ShownRequest]:
             recipes = [_saved_recipe(plan.project_root, name)]
             return [_show(r, number, number, len(rows), rows[number - 1]) for r in recipes]
         if isinstance(plan, runs.WrapperRunPlan):
-            rows = load_source_rows(plan.source_csv)
+            table = plan.content or open_table(plan.source_csv, None)
             number = _row_number(row, range(1, plan.row_count + 1))
-            return [_show(_unsaved_recipe(plan), number, number, len(rows), rows[number - 1])]
+            recipe = _unsaved_recipe(plan, table.headers)
+            return [_show(recipe, number, number, len(table.rows), table.rows[number - 1])]
         if isinstance(plan, samples.SampleRunPlan):
             rows = load_source_rows(ProjectPaths.for_root(plan.project_root).source_csv)
             chosen = load_sample_set(plan.project_root, plan.sample_set_name).selected_row_indices
@@ -152,11 +154,11 @@ def _saved_recipe(project_root: Path, name: str) -> _Recipe:
     return _Recipe(config, context, load_recipe_schema(project_root, config))
 
 
-def _unsaved_recipe(plan: Any) -> _Recipe:
+def _unsaved_recipe(plan: Any, headers: list[str]) -> _Recipe:
     """A one-shot's recipe, whose files are still where the user keeps them."""
     from genmaster.app.recipes import admit_recipe
 
-    config = admit_recipe(plan.definition, plan.recipe_name, plan.source_csv)
+    config = admit_recipe(plan.definition, plan.recipe_name, headers)
     prompt = config.prompt
     names = (
         [prompt.system_prompt_file, prompt.user_suffix_file]

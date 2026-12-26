@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
-from shutil import copy2, rmtree
+from shutil import rmtree
 from typing import cast
 
 from genmaster.app.errors import (
@@ -16,10 +16,11 @@ from genmaster.app.errors import (
     PROJECT_ALREADY_EXISTS,
     PROJECT_NOT_FOUND,
     RECIPE_NOT_FOUND,
+    SHEET_REQUIRED,
     AppError,
 )
 from genmaster.app.skills import SkillDifference, installed_differences
-from genmaster.csv_input import load_source_rows, read_csv_headers
+from genmaster.csv_input import read_csv_headers
 from genmaster.file_input import (
     ATTACHMENT_COLUMN,
     FOLDER_SOURCE_FIELDS,
@@ -48,6 +49,8 @@ from genmaster.runs.locking import run_liveness
 from genmaster.runs.models import RunManifest, batch_can_be_given_up, batch_owns_jobs
 from genmaster.runs.storage import RunPaths, read_run_record
 from genmaster.schema import answer_columns
+from genmaster.suggest import command
+from genmaster.table_input import SheetChoiceError, SourceTable, TableContent, read_table
 
 
 class _Unset(Enum):
@@ -67,6 +70,10 @@ class CreateProjectRequest:
     columns: list[str] | None = None
     empty_source: bool = False
     recursive: bool = False
+    # Which sheet of an .xlsx file; needed only when several hold data.
+    sheet: str | None = None
+    # The table at data_path when it was read before, as a preview does.
+    content: TableContent | None = None
 
 
 @dataclass(frozen=True)
@@ -108,6 +115,8 @@ class ProjectResult:
     source_file: Path | None = None
     scanned_file_count: int | None = None
     hidden_file_count: int | None = None
+    # What was found in the user's file; None when the source is not a table.
+    table: SourceTable | None = None
 
 
 @dataclass(frozen=True)
@@ -228,6 +237,19 @@ def read_display_names(
     return split_display_names(values, columns)
 
 
+def open_table(path: Path, sheet: str | None) -> TableContent:
+    """Read a user's table, with the open question about its sheet as an error of its own."""
+
+    try:
+        return read_table(path, sheet=sheet)
+    except SheetChoiceError as exc:
+        raise AppError(
+            SHEET_REQUIRED,
+            str(exc),
+            details={"path": str(path), "sheets": exc.sheets, "hidden_sheets": exc.hidden},
+        ) from exc
+
+
 def create_project(request: CreateProjectRequest) -> ProjectResult:
     """Create one project source without creating a recipe."""
 
@@ -253,9 +275,15 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
     ):
         raise AppError(INVALID_REQUEST, "--recursive is valid only with a directory source.")
 
+    if request.sheet is not None and (
+        request.data_path is None or request.data_path.expanduser().is_dir()
+    ):
+        raise AppError(INVALID_REQUEST, "--sheet is valid only when --data names an .xlsx file.")
+
     scanned_file_count: int | None = None
     hidden_file_count: int | None = None
-    copy_source: Path | None = None
+    comma_csv: bytes | None = None
+    table: SourceTable | None = None
     if request.data_path is not None:
         source = request.data_path.expanduser()
         if source.is_dir():
@@ -263,14 +291,14 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
             fieldnames = FOLDER_SOURCE_FIELDS
             scanned_file_count = len(rows)
             hidden_file_count = count_hidden_files(source, recursive=request.recursive)
-        elif source.is_file() and source.suffix.lower() == ".csv":
-            fieldnames = read_csv_headers(source)
-            rows = load_source_rows(source)
-            copy_source = source
+        elif source.is_file():
+            content = request.content or open_table(source, request.sheet)
+            table, fieldnames, rows = content.found, content.headers, content.rows
+            comma_csv = content.comma_csv
         else:
             raise AppError(
                 INVALID_REQUEST,
-                f"Project data must be an existing CSV file or directory: {source}.",
+                f"There is no file or folder at {source}.",
                 details={"path": str(source)},
             )
     else:
@@ -308,8 +336,8 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
                 rows=rows,
             )
         )
-        if copy_source is not None:
-            copy2(copy_source, ProjectPaths.for_root(project_root).source_csv)
+        if comma_csv is not None:
+            ProjectPaths.for_root(project_root).source_csv.write_bytes(comma_csv)
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
     except Exception:
@@ -323,6 +351,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
         source_file=ProjectPaths.for_root(project_root).source_csv,
         scanned_file_count=scanned_file_count,
         hidden_file_count=hidden_file_count,
+        table=table,
     )
 
 
@@ -413,7 +442,8 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 INVALID_REQUEST,
                 f"Nothing was deleted: run {name} is still working, and its responses would be "
-                f"lost. If it is sending, stop it with genmaster run stop {project} {name}. Then "
+                f"lost. If it is sending, stop it with "
+                f"`{command('run', 'stop', project, name)}`. Then "
                 "repeat this command.",
                 details={"project": project, "run": name},
             )
@@ -428,8 +458,8 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 ACTIVE_OR_UNCERTAIN_BATCH,
                 f"Nothing was deleted: the provider may still hold the batch of run {name}, "
-                "and its responses would be lost. Collect it first with genmaster run "
-                f"batch-collect {project} {name}, then repeat this command.",
+                "and its responses would be lost. Collect it first with "
+                f"`{command('run', 'batch-collect', project, name)}`, then repeat this command.",
                 details={"project": project, "run": name, "batch_state": batch.state},
             )
 
