@@ -220,5 +220,5 @@ collecting the evidence:
 
 ```bash
 kill "$CHAT_STUB" "$RESPONSES_STUB" 2>/dev/null || true
-rm -rf /tmp/genmaster-walk
+trash /tmp/genmaster-walk
 ```
