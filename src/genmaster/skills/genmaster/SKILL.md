@@ -73,6 +73,8 @@ Ask GenMaster only for the rows and columns the user agreed to. Each permission 
   column that names no recipe. These are cells of rows nobody chose, and a file's name can identify
   someone. When the recipe sends files, or a column chooses the recipe or extra settings, ask before the
   first preview, unless the user allowed those columns for every row.
+- `run inspect` names the recipe a row used. When a column chooses the recipe, that is the row's value in
+  that column, so ask for it with the others.
 - `--show-row N` prints every sent column of that row, so it needs permission for all of them.
 
 Where the user has not said yes, send the command's JSON Lines to a file, leave that file unread, and
@@ -83,9 +85,11 @@ have a local script print only what this table allows:
 | **File names and recipe values** | every preview | the `plan` event without `first_filenames`, `request_fields`, `unsendable_rows` and `recipe_breakdown`, and how many `unsendable_rows` there are |
 | **Errors** | `run apply`, `run status`, `run batch-collect` | of the last line, only `event`, `code`, `run_name`, `run_state`, `next_action`, `job_counts`, `batch_state`, `outcome` and `consecutive_failures`, wherever they sit |
 | **Errors** | `run inspect PROJECT RUN --answers` | the last line without `last_error` |
+| **Errors** | `run inspect PROJECT RUN --job JOB`, for a row whose own error is agreed | of the last line, only `inspection`; the rest can hold the error of a whole batch |
 
-The two rows for errors apply until the user allows every row's errors. With `--job JOB`, an agreed row
-whose error is agreed too needs no script. `run inspect PROJECT RUN` without `--answers` or `--job`, and
+For a command that ends in an `error` event, the script prints its `code`, and the user reads the message.
+The rows for errors apply until the user allows every row's errors. With `--answers --job JOB`, an agreed
+row whose error is agreed too needs no script. `run inspect PROJECT RUN` without `--answers` or `--job`, and
 an export, cover every row: without permission for all of them, leave both to the user. They can read what
 you left out in their own terminal, with `genmaster --workspace PATH run apply --id ID --dry-run` for a
 preview and `genmaster --workspace PATH run inspect PROJECT RUN` for errors. The `failure_reason_counts`

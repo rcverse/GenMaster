@@ -154,7 +154,7 @@ def test_every_state_word_the_skill_uses_is_a_real_state() -> None:
         "unsendable_rows", "unsent_rows", "missing_keys_outside_send",
         "skill_differences", "check_command", "first_filenames", "request_fields",
         "recipe_breakdown", "event", "job_counts", "batch_state", "outcome",
-        "consecutive_failures", "last_error",
+        "consecutive_failures", "last_error", "inspection", "error",
         # The welcome tells the user to answer with the word shown in `code`.
         "code",
     }

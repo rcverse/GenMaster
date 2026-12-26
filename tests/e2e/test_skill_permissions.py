@@ -175,6 +175,36 @@ def test_a_batch_that_was_refused_can_be_followed_without_reading_the_error(
         assert MARKER.findall(json.dumps(shown)) == [], command
 
 
+def test_one_agreed_row_of_a_batch_does_not_bring_the_error_of_the_batch(
+    operator: Operator, batch_run: Path
+) -> None:
+    fake_gemini.BATCH_CREATE_ERROR = {
+        "status": 400, "message": "ERROR-2", "code": "INVALID_ARGUMENT"}
+    plan_id = operator.preview("run", "start", "demo", "--batch")
+    run = operator.data("run", "apply", "--id", plan_id, "--yes")["run_name"]
+
+    record = operator.records("run", "inspect", "demo", run, "--job", "0001",
+                              "--source-column", "title")[-1]
+
+    assert "ERROR-2" in json.dumps(record)
+    shown = _only(record, _fields("Errors", "run inspect PROJECT RUN --job JOB"))
+    assert shown["inspection"]["job_id"] == "0001"
+    assert "ERROR-2" not in json.dumps(shown)
+
+
+def test_a_refused_preview_is_shown_by_its_code(operator: Operator) -> None:
+    operator.project("demo", [["title", "use"], ["one", "ROUTE-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("project", "update", "demo", "--default-recipe", "summary", "--recipe-field", "use")
+
+    refused = operator.records("run", "start", "demo", "--batch", "--dry-run")[-1]
+
+    assert refused["event"] == "error" and "ROUTE-1" in refused["data"]["message"]
+    text = " ".join(SKILL.read_text().split())
+    assert "a command that ends in an `error` event, the script prints its `code`" in text
+    assert _only(refused, ["code"]) == {"code": refused["data"]["code"]}
+
+
 @pytest.mark.parametrize("later", ["new run", "batch"])
 def test_a_row_left_out_of_a_prepared_copy_is_in_no_later_send(
     operator: Operator, batch_run: Path, later: str
