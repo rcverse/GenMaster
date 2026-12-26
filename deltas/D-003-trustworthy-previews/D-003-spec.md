@@ -67,8 +67,8 @@ reading command returns rows that were never sent, with every column.
 
 ### Acceptance
 1. For `run start` with a limit, a recipe column, or both: `recipe_breakdown`, `recipes`, `generations`,
-   `attachment_forecasts` and the screen cover the rows of this send. Breakdown totals add up to
-   `invocation_job_count`. `row_count` stays the whole table's.
+   `attachment_forecasts` and the screen cover the rows of this send. When a column chooses the recipe, the breakdown's totals add up to
+   `invocation_job_count`; without one there is no breakdown. `row_count` stays the whole table's.
 2. `attachment_forecast` and `request_fields` cover the rows that will go: rows of this send, of that recipe,
    without those listed in `unsendable_rows`. The same holds in `run one-shot`, `sample run` and `run resume`;
    a resume preview counts files as the others do. A row whose extra settings cannot be used is unsendable.
@@ -93,11 +93,13 @@ reading command returns rows that were never sent, with every column.
     A batch that was never submitted, or was refused, stays "not sent" and 0. One row's screen says the same
     as the screen of all rows.
 11. The skill maps each permission to its commands, keeps every consent rule, stays provider-neutral, and
-    covers exclusion before the first run, batches included.
+    carries an exclusion into every later run, batches included. Errors, and file names and recipe
+    values, each need a yes of their own; without it the skill names the fields an agent may print.
 12. The five small faults behave as the brief says, each with a test through the real CLI path.
-13. An approval sends nothing that its preview left out. It is refused when a row that could not be sent can
-    be sent now, and when the data or a recipe changed while the preview was made or while the question was on
-    the screen. A file that has gone holds back only its own row.
+13. An approval sends nothing that its preview left out. A row that could not be sent stays behind and fails
+    unsent, even when it could be sent by then; the others go. The approval is refused when the data or a recipe
+    changed while the preview was made or while the question was on the screen, and when the saved preview does
+    not say which rows stay. A file that has gone holds back only its own row.
 14. Every page, table, recorded output and generated list that shows a changed preview or command matches it.
 
 ### Decisions

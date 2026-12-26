@@ -114,7 +114,7 @@ Records from a run have these fields.
 
 | Field | Meaning |
 | --- | --- |
-| `manifest` | The batch as GenMaster has it saved, with its `state`. |
+| `manifest` | The batch as GenMaster has it saved, with its `state`. What was sent is left out: each request's `request_text` and `system_instruction` are null, its `file_parts` is empty, and so is each upload's `source_path`. |
 | `note` | What the latest check found, in words. |
 | `operational_error` | What is known about a failed check. |
 | `observed_at` | When the check was made. |
@@ -194,7 +194,7 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `provider_mismatches` | `run inspect --job`, each attempt | Where the provider's report differs from what was asked, such as another model. |
 | `row_count` | `run inspect --answers` | Rows in the run. |
 | `answered_rows` | `run inspect --answers` | Rows with a chosen response, accepted ones included. |
-| `unsent_rows` | `run inspect --answers` | Rows that were never sent, which `rows` leaves out. `unsent_statuses` counts them by status. |
+| `unsent_rows` | `run inspect --answers` | Rows that GenMaster never began to send for a response, which `rows` leaves out. `unsent_statuses` counts them by status. Rows of a refused batch count here, although their data [was uploaded](../how-to/batch.md#submission-failed). |
 | `tallies` | `run inspect --answers` | For a response column with few values, how often each occurs in the whole run. Empty with `--job`. |
 | `rows` | `run inspect --answers` | The rows that were sent. Each has `job_id`, `recipe_name`, `status`, `source_row_data`, `sent`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
 | `job_id` | `run inspect --answers` (each row), `run accept`, `run skip` | The row's job number. |

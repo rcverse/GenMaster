@@ -74,10 +74,10 @@ A panel counts the rows while they are sent. Then you get the result:
 `incomplete` is what you want here.
 
 An ID works once, and applying it again sends nothing. If the data, the recipe or its files
-changed after the preview, GenMaster refuses the ID and you preview again. It also refuses when a file
-that was missing has appeared, because the preview said that row would not be sent. Attached files are
-otherwise the exception. They are read when they are sent, so a file you change after the preview is
-sent as changed.
+changed after the preview, GenMaster refuses the ID and you preview again. Attached files are the
+exception. They are read when they are sent, so a file you change after the preview is sent as changed.
+A row listed under `Will fail` stays behind even if its missing file has appeared since. It fails at no
+cost, and [a resume](failures.md) offers it again.
 
 ## Give the run a label
 

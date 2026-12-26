@@ -135,8 +135,8 @@ genmaster run inspect review screening --answers
 of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
-sent, with the start of each column the recipe uses. Rows that were never sent are left out and counted
-below the cards. Add `--job` for one row and its response in full. A row without a chosen response shows
+sent, with the start of each column the recipe uses. Rows that GenMaster never began to send for a
+response are left out and counted below the cards. Add `--job` for one row and its response in full. A row without a chosen response shows
 its status, and with `--job` the text that came back.
 
 `--source-column` chooses which of your columns are shown, with `--answers` or `--job`. A response or an

@@ -56,8 +56,10 @@ Add `--limit N` to send the next `N` waiting rows. The others stay pending in th
 genmaster run resume review screening --scope pending --limit 4 --dry-run
 ```
 
-`--scope pending` selects only rows that were never sent. Without it, a resume also selects failed
-rows, which can cost money again. See [Deal with failed rows](failures.md).
+`--scope pending` selects only rows whose status is `pending`. Those are the rows not sent yet and, after
+a [Gemini batch](batch.md) that ended without results, its rows, which Google may already have charged
+for. Without the option, a resume also selects failed rows, which can cost money again. See
+[Deal with failed rows](failures.md).
 
 A resume uses the recipe as it was copied into the run. To use an edited recipe, start a new run.
 

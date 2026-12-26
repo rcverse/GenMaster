@@ -91,7 +91,7 @@ Nothing has been sent when you see these.
 | `Previewed intent changed; preview again with --dry-run before spending.` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `intent changed` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `changed after planning` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
-| `could not be sent when this was previewed` | A file that was missing has appeared, so a row that would have stayed behind could now go. | Make a new preview and read it. |
+| `does not say which rows would not be sent` | The saved preview is damaged. | Make a new preview and read it. |
 | `changed while this preview was being made` | Another program or person saved the data or a recipe at that moment. | Preview again. |
 | `Saved preview uses` a retired format name, shape or arguments | The preview is from an older version. | Preview again. |
 | `Applied plan has missing run artifacts` | The preview was applied and its run folder has since gone. | Find out what happened to the run before you send again. |
@@ -118,6 +118,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Provider returned an unsupported result mode` | The response was not a text response, for example a tool call. | Check the model and any extra settings. |
 | `no usable text` | The response had no text. | Check the model and any extra settings. |
 | `Attached source file is missing` | The file in the cell is not there. | Put the file back, then resume. |
+| `The approved preview said that this row would not be sent` | What stopped the row is gone, such as a missing file that has appeared, but you approved a preview that left it out. Nothing was sent for it. | Preview a resume to send it. |
 | `This row has nothing to send` | The recipe sends only files, and the row has none. | Skip the row, or add its file to the data of a new project. |
 | `Attachment path must be absolute` | A relative path in a cell. | A run keeps its cells. Fix the CSV in a new project, or skip the row. |
 | `named in this row does not exist in the project` | The recipe column names an unknown recipe. | Fix the CSV and start a new run, or skip the row. |

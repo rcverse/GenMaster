@@ -19,3 +19,10 @@ Seed: `docs/dev/specs/preview-and-reading-scope.md`.
 - 2026-12-26 · settled: under a permission for names, counts or some rows, the skill keeps an agent off plain `run inspect` and tells it to read only the last line of a send's output — an error there can quote a response → A11
 - 2026-12-26 · review: delta — Codex gpt-6.2-sol, high — 17 findings: 16 must-fix, 1 noted (the release notes, for the next release) → T12, T13, T14. Pull request 5 is open; GitHub's checks passed on `e088414`, before these repairs
 - 2026-12-26 · paused by the owner with T12 written and not yet verified by the whole suite; the plan's notes say what is left
+- 2026-12-26 · resumed; T12 verified by the whole suite, its new tests red on the code before it
+- 2026-12-26 · settled: a row that a preview said would not be sent stays behind even when its missing file has arrived; the other rows go, and a resume preview offers it again. This replaces the refusal of the whole preview settled above — one late file should not stop the rows that were approved → A13
+- 2026-12-26 · settled: a file that exists but cannot be opened is listed under `Will fail` before the send — it would have failed anyway → A2
+- 2026-12-26 · settled: the JSON output's batch record leaves out what was sent: request text, prompt, file names — a question about the batch is not a question about its rows → A7
+- 2026-12-26 · settled: an applied preview shows how many rows were approved, and a damaged saved preview that does not say which rows stay is refused → A4, A13
+- 2026-12-26 · settled: the skill asks for a yes of its own before an agent reads error text, or the file names and recipe values in a preview; without it, a script prints only the fields the skill names → A11
+- 2026-12-26 · settled: a row excluded after a pilot goes into a prepared copy, in a new project, before any later run — a skip holds only for its own run → A11

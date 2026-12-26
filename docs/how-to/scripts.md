@@ -169,7 +169,7 @@ genmaster run apply --id ID --dry-run
 ```
 
 This rechecks the preview and sends nothing. If it was applied, the output says `already applied;
-applying it again sends nothing` and names the run. With `--output jsonl`, read `applied` in the
+applying it again sends nothing`, says how many rows were approved, and names the run. With `--output jsonl`, read `applied` in the
 `plan` record: it is `true` or `false`.
 
 To get the recorded result of an applied preview, run `run apply --id ID` without `--yes`. From a
