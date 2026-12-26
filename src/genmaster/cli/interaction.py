@@ -174,7 +174,11 @@ def choose_sheet(error: AppError) -> str:
     """Settle which sheet to use, from the refusal that lists them."""
 
     sheets = cast("list[str]", error.details["sheets"])
-    return select_one("Sheet", [ChoiceItem(name, name) for name in sheets])
+    hidden = cast("list[str]", error.details["hidden_sheets"])
+    return select_one(
+        "Sheet",
+        [ChoiceItem(name, name, "hidden in Excel" if name in hidden else "") for name in sheets],
+    )
 
 
 def select_existing_folder(message: str) -> Path:

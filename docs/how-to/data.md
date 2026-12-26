@@ -59,6 +59,8 @@ GenMaster takes the value of each cell, whatever the sheet shows:
 | A formula | Its result, as last saved. |
 | Merged cells | The value in the first of them. The others are empty. |
 
+A sheet that Excel hides can be used like any other, and the result says that it is hidden.
+
 Rows and columns that Excel hides or filters out are included, and the result counts them under `Hidden in
 Excel`. To leave rows out, delete them from a copy of the file. Empty rows and columns at the end are dropped.
 
@@ -72,7 +74,8 @@ The file must be:
 - headed by a first row of column names, each different;
 - even, with as many cells in every row as there are column names.
 
-A cell may span several lines if it is quoted, and blank lines are skipped. GenMaster uses the separator that
+A cell may span several lines if it is quoted, and blank lines are skipped. A quotation mark that opens and
+never closes is refused, because it would turn the rows after it into one cell. GenMaster uses the separator that
 splits every row into the same number of columns, and a comma when several do. If none does, it reads the file
 as comma separated: it either refuses an uneven row or finds one column.
 

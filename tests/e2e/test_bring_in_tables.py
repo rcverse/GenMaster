@@ -101,6 +101,7 @@ def test_the_screen_and_the_json_say_what_was_found(operator: Operator) -> None:
     assert len(created["table"].pop("digest")) == 64
     assert created["table"] == {
         "rows": 2, "columns": 3, "separator": "tab", "sheet": None,
+        "sheet_is_hidden": False,
         "hidden_rows": 0, "hidden_columns": 0,
     }
     preview = ["run", "one-shot", "--data", files["semicolon"], "--recipe-name", "x"]

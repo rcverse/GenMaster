@@ -244,7 +244,9 @@ def open_table(path: Path, sheet: str | None) -> TableContent:
         return read_table(path, sheet=sheet)
     except SheetChoiceError as exc:
         raise AppError(
-            SHEET_REQUIRED, str(exc), details={"path": str(path), "sheets": exc.sheets}
+            SHEET_REQUIRED,
+            str(exc),
+            details={"path": str(path), "sheets": exc.sheets, "hidden_sheets": exc.hidden},
         ) from exc
 
 

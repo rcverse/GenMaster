@@ -218,7 +218,7 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `shortened_cells` | `run export`, `sample run`, `sample compare` | XLSX cells cut to Excel's length limit. |
 | `cleaned_cells` | `run export`, `sample run`, `sample compare` | XLSX cells with control characters removed. |
 | `formula_like_cells` | `run export` | CSV cells that begin like a formula, which a spreadsheet may run. They are written unchanged. |
-| `table` | `project create`, the `run one-shot` preview | What was found in the file: `rows`, `columns`, `separator` (`comma`, `semicolon`, `tab` or null), `sheet`, the `hidden_rows` and `hidden_columns` it includes, and `digest`, one value for the headings and rows as they were read. Null for another kind of source. |
+| `table` | `project create`, the `run one-shot` preview | What was found in the file: `rows`, `columns`, `separator` (`comma`, `semicolon`, `tab` or null), `sheet`, `sheet_is_hidden`, the `hidden_rows` and `hidden_columns` it includes, and `digest`, one value for the headings and rows as they were read. Null for another kind of source. |
 | `skill_differences` | `workspace` | Installed copies of the skill that differ from this version. Each has `path`, `installed_version`, `version` and `check_command`. |
 | `problem` | `project list`, each entry | Why that project could not be read. |
 
@@ -253,7 +253,7 @@ value.
 | `missing_key` | No key is set for a recipe. |
 | `needs_terminal` | A guided command was run without a terminal. `run resolve` gives `invalid_request` instead. |
 | `partial_export_required` | Rows are pending or failed and `--allow-partial` was not given. |
-| `sheet_required` | Several sheets of the `.xlsx` file hold data and `--sheet` was not given. `details.sheets` has their names. |
+| `sheet_required` | Several sheets of the `.xlsx` file hold data and `--sheet` was not given. `details.sheets` has their names, and `details.hidden_sheets` those that Excel hides. |
 | `active_or_uncertain_batch` | A Gemini batch holds the rows. |
 | `ambiguous_run` | A label matches several runs. |
 | `provider_failure` | A call to the provider failed the whole command. |

@@ -38,7 +38,7 @@
   the stand-in, or a replay that shows another preview's run
   - review T7-2: an auditor of paid requests — do the repairs hold, and did they open another way to send something
     other than what was approved?
-- [ ] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
+- [x] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
   to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on
   a row swallowed by an open quotation mark
 - [ ] T11 The status, the counts and the suggested command of an export are right in the cases the review found (review 1

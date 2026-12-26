@@ -18,7 +18,9 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
+from xml.etree.ElementTree import iterparse
+from zipfile import ZipFile
 
 from genmaster.csv_input import load_source_rows, read_csv_headers
 
@@ -35,9 +37,10 @@ _SEPARATORS: dict[Separator, str] = {"comma": ",", "semicolon": ";", "tab": "\t"
 class SheetChoiceError(ValueError):
     """The workbook does not settle which sheet to use."""
 
-    def __init__(self, message: str, sheets: list[str]) -> None:
+    def __init__(self, message: str, sheets: list[str], hidden: list[str]) -> None:
         super().__init__(message)
         self.sheets = sheets
+        self.hidden = hidden
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,7 @@ class SourceTable:
     # None for a workbook, and for a CSV with one column.
     separator: Separator | None = None
     sheet: str | None = None
+    sheet_is_hidden: bool = False
     # Rows and columns the workbook hides or filters out. They are included.
     hidden_rows: int = 0
     hidden_columns: int = 0
@@ -95,17 +99,28 @@ def _read_delimited(path: Path) -> TableContent:
     try:
         text = path.read_bytes().decode("utf-8-sig")
     except UnicodeDecodeError:
-        text = ""  # The comma reader below refuses the file, and says why.
+        return read_comma_table(path)  # Which refuses the file, and says why.
+    faults: list[tuple[Separator, _QuoteError]] = []
     for name, character in _SEPARATORS.items():
-        lines = _even_lines(text, character)
-        if lines is None:
+        try:
+            lines = _split(text, character)
+        except _QuoteError as fault:
+            # One that never closes swallows rows, whatever the separator is.
+            if fault.columns > 1 or (name == "comma" and fault.never_closed):
+                faults.append((name, fault))
+            continue
+        if len({len(line) for line in lines}) != 1 or len(lines[0]) == 1:
             continue
         if name == "comma":
-            break
+            return read_comma_table(path)
         headers = lines[0]
         _refuse_duplicates(headers, path.name)
         rows = [dict(zip(headers, line)) for line in lines[1:]]
         return TableContent(SourceTable(len(rows), len(headers), name), headers, rows)
+    for name, fault in faults:
+        # Text after a closing quote moves no cell of a comma file, which is read as it always was.
+        if name != "comma" or fault.never_closed:
+            raise ValueError(f"{path.name}: {fault}")
     return read_comma_table(path)
 
 
@@ -120,16 +135,33 @@ def read_comma_table(path: Path) -> TableContent:
     )
 
 
-def _even_lines(text: str, separator: str) -> list[list[str]] | None:
-    """The file's lines, when this separator splits every one into the same two or more cells."""
+class _QuoteError(ValueError):
+    """Quotation marks that do not fit this separator."""
 
+    def __init__(self, row: int, columns: int, *, never_closed: bool) -> None:
+        self.columns = columns
+        self.never_closed = never_closed
+        super().__init__(
+            f"a quotation mark opens in row {row} and is never closed, so the rows after it would "
+            "be read as one cell. Close it, or write it twice if it is part of the text."
+            if never_closed
+            else f"row {row} has text after a closing quotation mark. Put quotation marks around "
+            "the whole cell, and write one that is part of the text twice."
+        )
+
+
+def _split(text: str, separator: str) -> list[list[str]]:
+    """The file's lines by this separator; blank lines are skipped."""
+
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=separator, strict=True)
+    lines: list[list[str]] = []
     try:
-        reader = csv.reader(io.StringIO(text, newline=""), delimiter=separator)
-        lines = [line for line in reader if line]
-    except csv.Error:
-        return None
-    widths = {len(line) for line in lines}
-    return lines if len(widths) == 1 and widths != {1} else None
+        lines.extend(line for line in reader if line)
+    except csv.Error as error:
+        columns = len(lines[0]) if lines else text.split("\n", 1)[0].count(separator) + 1
+        never_closed = "unexpected end of data" in str(error)
+        raise _QuoteError(len(lines) + 1, columns, never_closed=never_closed) from error
+    return lines
 
 
 def _refuse_duplicates(headers: list[str], where: str) -> None:
@@ -141,13 +173,19 @@ def _refuse_duplicates(headers: list[str], where: str) -> None:
 def _read_workbook(path: Path, sheet: str | None) -> TableContent:
     from openpyxl.utils import get_column_letter
 
-    chosen = _choose_sheet(path, _load_workbook(path), sheet)
+    workbook = _load_workbook(path)
+    chosen = _choose_sheet(path, workbook, sheet)
     where = f"Sheet {chosen.title!r} of {path.name}"
-    _refuse_unsaved_formulas(path, chosen, where)
+    if any(cell.value is None for cell in _cells(chosen).values()):
+        _refuse_unsaved_formulas(path, chosen.title, where)
+    escaped = any(
+        isinstance(cell.value, str) and "_x" in cell.value for cell in _cells(chosen).values()
+    )
+    unescaped = _unescaped_texts(path) if escaped else {}
     cells = {
         position: text
         for position, cell in _cells(chosen).items()
-        if (text := _cell_text(cell)) != ""
+        if (text := _cell_text(cell, workbook.epoch, unescaped)) != ""
     }
     last_row = max(row for row, _ in cells)
     last_column = max(column for _, column in cells)
@@ -179,6 +217,7 @@ def _read_workbook(path: Path, sheet: str | None) -> TableContent:
         rows=len(rows),
         columns=len(headers),
         sheet=chosen.title,
+        sheet_is_hidden=chosen.sheet_state != "visible",
         hidden_rows=sum(
             dimension.hidden and 2 <= row <= last_row
             for row, dimension in chosen.row_dimensions.items()
@@ -225,11 +264,13 @@ def _choose_sheet(path: Path, workbook: Any, name: str | None) -> Worksheet:
         return next(iter(filled.values()))
     if name in filled:
         return filled[name]
-    listed = ", ".join(filled)
+    hidden = [title for title, item in filled.items() if item.sheet_state != "visible"]
+    listed = ", ".join(f"{title} (hidden)" if title in hidden else title for title in filled)
     if name is None:
         raise SheetChoiceError(
             f"{path.name} has data in several sheets: {listed}. Name one with --sheet.",
             list(filled),
+            hidden,
         )
     raise ValueError(f"{path.name} has no data in a sheet named {name!r}. It has: {listed}.")
 
@@ -240,56 +281,121 @@ def _cells(sheet: Worksheet) -> Mapping[tuple[int, int], Cell | MergedCell]:
     return sheet._cells
 
 
-def _refuse_unsaved_formulas(path: Path, sheet: Worksheet, where: str) -> None:
+def _workbook_parts(path: Path, sheet: str | None = None) -> tuple[ZipFile, str | None]:
+    """The open file, and where in it a sheet is kept, or its shared texts without a sheet.
+
+    The library's cells leave out how a value was written, which two checks here depend on.
+    """
+    from openpyxl.reader.excel import ExcelReader
+    from openpyxl.xml.constants import SHARED_STRINGS
+
+    reader = ExcelReader(path)
+    reader.read_manifest()
+    reader.read_workbook()
+    if sheet is None:
+        texts = reader.package.find(SHARED_STRINGS)
+        return reader.archive, texts.PartName.lstrip("/") if texts is not None else None
+    parts = {item.name: relation.target for item, relation in reader.parser.find_sheets()}
+    return reader.archive, parts[sheet]
+
+
+def _refuse_unsaved_formulas(path: Path, sheet: str, where: str) -> None:
     """A formula nobody calculated reads as an empty cell, so its value would be lost unseen."""
-    from openpyxl import load_workbook
 
-    # A result that is empty text has a type of its own. Without one it is a blank cell with a
-    # format, or a formula without a saved result, and only the formulas themselves can tell.
-    unsure = {
-        position
-        for position, cell in _cells(sheet).items()
-        if cell.value is None and cell.data_type == "n"
-    }
-    if not unsure:
-        return
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        formulas = _cells(load_workbook(path)[sheet.title])
-    for position in sorted(unsure):
-        if formulas[position].data_type == "f":
-            raise ValueError(
-                f"{where} has a formula in cell {formulas[position].coordinate} and no saved "
-                "result for it. Open the file in your spreadsheet program, save it, and try again."
-            )
+    archive, part = _workbook_parts(path, sheet)
+    assert part is not None
+    with archive, archive.open(part) as stream:
+        for _, element in iterparse(stream):
+            if element.tag.rpartition("}")[2] != "c":
+                continue
+            children = {child.tag.rpartition("}")[2]: child for child in element}
+            saved = children.get("v")
+            # A result that is empty text is saved as such: a text cell with an empty value.
+            if "f" in children and (
+                saved is None or (saved.text is None and element.get("t") != "str")
+            ):
+                raise ValueError(
+                    f"{where} has a formula in cell {element.get('r', 'without an address')} and "
+                    "no saved result for it. Open the file in your spreadsheet program, save it, "
+                    "and try again."
+                )
+            element.clear()
 
 
-def _cell_text(cell: Cell | MergedCell) -> str:
+def _unescaped_texts(path: Path) -> dict[str, str]:
+    """Each escaped text as the library gives it, with what the person typed.
+
+    A workbook writes a carriage return as _x000D_, and a typed "_x000D_" as _x005F_x000D_. The
+    library makes the same text of both.
+    """
+    from openpyxl.cell.text import Text
+
+    archive, part = _workbook_parts(path)
+    texts: dict[str, str] = {}
+    with archive:
+        if part is None:
+            return texts
+        with archive.open(part) as stream:
+            for _, element in iterparse(stream):
+                if element.tag.rpartition("}")[2] != "si":
+                    continue
+                written = cast(Any, Text).from_tree(element).content
+                if "_x" in written:
+                    texts[written.replace("x005F_", "")] = _unescape(written)
+                element.clear()
+    return texts
+
+
+def _unescape(text: str) -> str:
+    """Undo the workbook's escapes, once: control characters, and the underscore of a typed one."""
+
+    def character(escape: re.Match[str]) -> str:
+        code = int(escape[1], 16)
+        return chr(code) if 0 < code < 0x20 or code == 0x5F else escape[0]
+
+    return re.sub("_x([0-9A-Fa-f]{4})_", character, text)
+
+
+def _cell_text(cell: Cell | MergedCell, epoch: datetime, unescaped: Mapping[str, str]) -> str:
     """The cell as text: its value, not how the sheet shows it."""
+    from openpyxl.styles.numbers import is_datetime
+    from openpyxl.utils.datetime import MAC_EPOCH
 
     value: Any = cell.value
     if value is None:
         return ""
     if isinstance(value, str):
-        return value.replace("_x000D_", "\r")  # How a workbook writes a carriage return.
+        # A text kept in the cell itself is not among the shared ones.
+        return unescaped[value] if value in unescaped else _unescape(value)
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
+    if (
+        isinstance(value, time)
+        and epoch == MAC_EPOCH
+        and is_datetime(cell.number_format) in {"date", "datetime"}
+    ):
+        # The first day of a workbook that counts from 1904, which the library takes for a time.
+        value = datetime.combine(epoch.date(), value)
     if isinstance(value, datetime):
-        value = _whole_second(value)
-        return value.strftime("%Y-%m-%d" if value.time() == time() else "%Y-%m-%d %H:%M:%S")
+        if value.time() == time():
+            return value.date().isoformat()
+        return value.isoformat(" ", "milliseconds" if value.microsecond else "seconds")
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, time):
-        return _whole_second(datetime.combine(date(2000, 1, 1), value)).strftime("%H:%M:%S")
+        return value.isoformat("milliseconds" if value.microsecond else "seconds")
     if isinstance(value, timedelta):
-        minutes, seconds = divmod(round(value.total_seconds()), 60)
-        return f"{minutes // 60:02d}:{minutes % 60:02d}:{seconds:02d}"
+        return _duration_text(value)
     return _number_text(value, cell.number_format)
 
 
-def _whole_second(value: datetime) -> datetime:
-    """Excel keeps times as fractions of a day, which land a little beside the second."""
-    return (value + timedelta(microseconds=500_000)).replace(microsecond=0)
+def _duration_text(value: timedelta) -> str:
+    thousandths = round(abs(value) / timedelta(milliseconds=1))
+    seconds, thousandths = divmod(thousandths, 1000)
+    text = f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
+    if thousandths:
+        text += f".{thousandths:03d}"
+    return f"-{text}" if value < timedelta() else text
 
 
 def _number_text(value: int | float, number_format: str) -> str:

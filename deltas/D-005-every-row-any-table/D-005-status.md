@@ -16,3 +16,6 @@ D-005-every-row-any-table · opened 2026-12-26
 - 2026-12-27 · settled: on the screen, a suggested command stands on a line of its own that GenMaster never breaks — at 80 columns a command with `--workspace` was split in two and failed when pasted
 - 2026-12-27 · settled: `run inspect --job` also suggests what to do for a row whose response failed its check: send it again, accept it where that is allowed, or skip it. The error stored with the row says the same without commands, because it is written before the names are known and is kept for good
 - 2026-12-27 · review: delta — Codex, gpt-6.3-astra, high — contract: 9 must-fix, 1 noted; critic: 11 must-fix, none noted; every finding is taken in, as T9 to T12
+- 2026-12-27 · settled: a CSV with a quotation mark that never closes is refused, also a comma CSV that 0.5.0 took — it would turn the rows after it into one cell, and one row's text would be sent with another's
+- 2026-12-27 · settled: from Excel, a time keeps its thousandths of a second when it has them, and a length of time below zero is `-00:30:00`
+- 2026-12-27 · settled: a preview of `run one-shot` saved by 0.5.0 is applied with the rows it showed, also where this version would read the file's separator differently; every other preview is refused when its table is read differently

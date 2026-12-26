@@ -221,7 +221,7 @@ A source table is an `.xlsx` file or a UTF-8 CSV separated by commas, semicolons
 file as it is. When a workbook has data in several sheets, ask the user which one before you read any, and
 pass its name with `--sheet`; without it the command is refused with `sheet_required` and the names. After
 `project create`, compare `table` in the result with what the user expects: rows, columns, the separator
-or sheet, and the hidden rows and columns, which are included. A formula arrives as its saved result and a date as
+or sheet, and what Excel hides, which is included. A formula arrives as its saved result and a date as
 `2026-12-26`. `project create` copies the table
 into the project, and no command replaces that copy: tell the user that later edits to their
 file are not seen, and that corrected data needs a new project. Before `project create`, check

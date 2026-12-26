@@ -863,7 +863,8 @@ def _table_rows(table: SourceTable | None) -> list[tuple[str, object]]:
     if table.separator is not None:
         found += f", separated by {table.separator}s"
     if table.sheet is not None:
-        found += f", from sheet {table.sheet}"
+        hidden = ", which Excel hides" if table.sheet_is_hidden else ""
+        found += f", from sheet {table.sheet}{hidden}"
     rows: list[tuple[str, object]] = [("Found", found)]
     if table.hidden_rows or table.hidden_columns:
         hidden = [

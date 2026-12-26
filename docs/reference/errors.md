@@ -28,6 +28,8 @@ still exits 0, and the message is in
 | `Project 'NAME' does not exist in workspace PATH.` | Wrong name or wrong workspace. | `genmaster workspace`, then `genmaster project list`. |
 | `has duplicate headers` | Two columns share a name. | Rename one. |
 | `Failed to read CSV file PATH: invalid UTF-8 encoding.` | The file is not UTF-8. | Save it as UTF-8. |
+| `a quotation mark opens in row N and is never closed` | The rows after it would become one cell. | Close it, or write it twice if it is part of the text. |
+| `has text after a closing quotation mark` | The cell is only partly quoted. | Quote the whole cell, and write a quotation mark inside it twice. |
 | `GenMaster cannot read NAME.` | The file is not `.xlsx`, `.csv` or `.tsv`. | Save it as `.xlsx` or CSV. |
 | `There is no file or folder at PATH.` | A wrong name, or another folder. | Check the path. |
 | `has data in several sheets` | GenMaster does not choose between them. | Add `--sheet` with one of the names. |
