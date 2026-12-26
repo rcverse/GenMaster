@@ -31,3 +31,20 @@
 - [x] T8 The pages, the skill, the recorded output and the home page show the product as it is — serves 17 · boundary:
   `docs/`, `README.md`, `PRODUCT.md`, the skill, `site/` · check: `pytest tests/docs tests/test_skill_content.py`, the
   website build, and the recordings made again from GenMaster — the pages read against what each command prints
+- [x] T9 An applied one-shot sends exactly the rows its preview read, under a project it reserved first, and a record of
+  an application is believed only when the run is its own (review 11 to 15) — serves 14 and the brief's "previews made by
+  0.5.0 keep working" · boundary: one-shot planning and creation, sample recovery, plan evidence · check: `pytest
+  tests/e2e/test_previewed_names.py tests/e2e/test_approved_rows.py` — red on a row that was not in the preview reaching
+  the stand-in, or a replay that shows another preview's run
+  - review T7-2: an auditor of paid requests — do the repairs hold, and did they open another way to send something
+    other than what was approved?
+- [ ] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
+  to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on
+  a row swallowed by an open quotation mark
+- [ ] T11 The status, the counts and the suggested command of an export are right in the cases the review found (review 1
+  to 5) — serves 2, 3, 4, 5, 6, 15, 17 · boundary: export, its result, its page and the skill's hand-back · check: `pytest
+  tests/e2e/test_export_every_row.py` — red on an accepted answer called `completed`
+- [ ] T12 Model names, suggested retries, the batch refusal, the pages and the demonstrations (review 6 to 10) — serves
+  13, 15, 17 · boundary: provider report comparison, inspection steps, provider option refusals, pages · check: `pytest
+  tests/runs/test_provider_reports.py tests/e2e/test_suggested_commands.py`, each command run through a shell — red on a
+  retry that selects no row

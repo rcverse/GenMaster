@@ -7,12 +7,14 @@ with ``csv_input``.
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
+import json
 import re
 import warnings
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -50,6 +52,8 @@ class SourceTable:
     # Rows and columns the workbook hides or filters out. They are included.
     hidden_rows: int = 0
     hidden_columns: int = 0
+    # One value for the headings and rows as they were read.
+    digest: str = ""
 
 
 @dataclass(frozen=True)
@@ -59,6 +63,15 @@ class TableContent:
     rows: list[dict[str, str]] = field(repr=False)
     # The file is already what a project keeps, so it is copied byte for byte.
     is_comma_csv: bool = False
+
+    def __post_init__(self) -> None:
+        digest = rows_digest(self.headers, self.rows)
+        object.__setattr__(self, "found", replace(self.found, digest=digest))
+
+
+def rows_digest(headers: list[str], rows: list[dict[str, str]]) -> str:
+    content = [headers, *([row[header] for header in headers] for row in rows)]
+    return hashlib.sha256(json.dumps(content).encode()).hexdigest()
 
 
 def read_table(path: Path, *, sheet: str | None = None) -> TableContent:
@@ -93,6 +106,12 @@ def _read_delimited(path: Path) -> TableContent:
         _refuse_duplicates(headers, path.name)
         rows = [dict(zip(headers, line)) for line in lines[1:]]
         return TableContent(SourceTable(len(rows), len(headers), name), headers, rows)
+    return read_comma_table(path)
+
+
+def read_comma_table(path: Path) -> TableContent:
+    """Read a CSV as comma separated, whatever it looks like: how 0.5.0 read every file."""
+
     headers = read_csv_headers(path)
     rows = load_source_rows(path)
     separator: Separator | None = "comma" if len(headers) > 1 else None

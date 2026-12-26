@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from openpyxl import Workbook
 
-from genmaster.table_input import SheetChoiceError, SourceTable, read_table
+from genmaster.table_input import SheetChoiceError, read_table
 
 
 def _book(path: Path, **sheets: list[list[Any]]) -> Path:
@@ -127,7 +127,8 @@ def test_empty_edges_are_dropped_and_an_empty_row_between_stays(tmp_path: Path) 
     content = read_table(tmp_path / "edges.xlsx")
     assert content.headers == ["id", "text"]
     assert [row["id"] for row in content.rows] == ["1", "", "3"]
-    assert content.found == SourceTable(rows=3, columns=2, sheet="Sheet")
+    found = content.found
+    assert (found.rows, found.columns, found.sheet, found.separator) == (3, 2, "Sheet", None)
 
 
 @pytest.mark.parametrize(
@@ -220,7 +221,8 @@ def test_the_separator_is_the_one_that_splits_every_row_alike(
 
 def test_a_tsv_file_is_read_like_a_csv(tmp_path: Path) -> None:
     (tmp_path / "t.tsv").write_text("id\ttext\n1\ta\n")
-    assert read_table(tmp_path / "t.tsv").found == SourceTable(1, 2, "tab")
+    found = read_table(tmp_path / "t.tsv").found
+    assert (found.rows, found.columns, found.separator) == (1, 2, "tab")
 
 
 def test_one_cell_can_hold_a_whole_paper(tmp_path: Path) -> None:

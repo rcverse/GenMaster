@@ -593,7 +593,7 @@ def test_an_id_recorded_against_another_previews_run_is_not_reported_as_applied(
 
     for command in (["run", "apply", "--id", lost], ["run", "apply", "--id", lost, "--yes"]):
         refused = operator.data(*command)
-        assert "never sent anything" in refused["message"]
+        assert "belongs to another preview" in refused["message"]
         assert run.name in refused["message"]
     assert len(fake_provider.CALLS) == 1
 

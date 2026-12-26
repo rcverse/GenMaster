@@ -98,6 +98,7 @@ def test_the_screen_and_the_json_say_what_was_found(operator: Operator) -> None:
     shown = operator.ok("project", "create", "two", "--data", files["excel"]).output
     assert "2 rows, 3 columns, from sheet Sheet" in shown
     created = operator.data("project", "create", "three", "--data", files["tab"])
+    assert len(created["table"].pop("digest")) == 64
     assert created["table"] == {
         "rows": 2, "columns": 3, "separator": "tab", "sheet": None,
         "hidden_rows": 0, "hidden_columns": 0,

@@ -103,7 +103,7 @@ def shown_requests(plan: SpendPlan, row: str) -> list[ShownRequest]:
             recipes = [_saved_recipe(plan.project_root, name)]
             return [_show(r, number, number, len(rows), rows[number - 1]) for r in recipes]
         if isinstance(plan, runs.WrapperRunPlan):
-            table = open_table(plan.source_csv, plan.table.sheet if plan.table else None)
+            table = plan.content or open_table(plan.source_csv, None)
             number = _row_number(row, range(1, plan.row_count + 1))
             recipe = _unsaved_recipe(plan, table.headers)
             return [_show(recipe, number, number, len(table.rows), table.rows[number - 1])]

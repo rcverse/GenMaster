@@ -190,7 +190,7 @@ from genmaster.runs.storage import (
 )
 from genmaster.schema import answer_columns, load_and_validate_schema
 from genmaster.suggest import command
-from genmaster.table_input import SourceTable
+from genmaster.table_input import SourceTable, TableContent, read_comma_table, rows_digest
 from genmaster.types import (
     PromptMode,
     ResumeScope,
@@ -318,6 +318,10 @@ class WrapperRunPlan:
     source_row_count: int = field(kw_only=True)
     # What was found in the file; None on applied-plan recovery, which does not read it again.
     table: SourceTable | None = None
+    # The table itself, which is what the run is made from. A record keeps only its digest.
+    content: TableContent | None = field(
+        default=None, repr=False, compare=False, metadata={"screen_only": True}
+    )
     definition: RecipeDefinition | None = None
     limit: int | None = None
     prompt_roles: PromptRoles | None = None
@@ -2718,7 +2722,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         inputs = [request.data_path, *definition.prompt_paths, definition.schema_path]
         before = plans.inputs_digest(*inputs)
         staying = plans.told_to_stay(request)
-        table = open_table(request.data_path, request.sheet)
+        table = _previewed_table(request)
         config = admit_recipe(
             definition,
             request.recipe_name,
@@ -2796,6 +2800,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         row_count=len(selected_rows),
         source_row_count=len(rows),
         table=table.found,
+        content=table,
         unsendable_rows=sending.unsendable,
         definition=definition,
         limit=request.limit,
@@ -2849,6 +2854,23 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         raise _expected_app_error(exc) from exc
 
 
+def _previewed_table(request: OneShotRunRequest) -> TableContent:
+    """The one-shot's table, read as the preview being applied read it."""
+
+    if request.plan_id is None:
+        return open_table(request.data_path, request.sheet)
+    shown = plans.previewed(request, "table")
+    if shown is None:
+        # Saved by 0.5.0, which read every file as comma separated and showed its rows that way.
+        return read_comma_table(request.data_path)
+    table = open_table(request.data_path, request.sheet)
+    if table.found.digest != shown.get("digest"):
+        raise ValueError(
+            "The data is not read as it was when this was previewed; preview again with --dry-run."
+        )
+    return table
+
+
 def _free_project_root(workspace_root: Path, wanted: str) -> Path:
     """A folder for a new project of this name, with a number after it when it is taken."""
 
@@ -2858,29 +2880,81 @@ def _free_project_root(workspace_root: Path, wanted: str) -> Path:
     return root
 
 
-def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
+def _reserve_project(plan: WrapperRunPlan) -> WrapperRunPlan:
+    """Make the one-shot's project folder, which settles its name before anything records it.
+
+    A folder that is already there is somebody's, even when it is empty: this takes the next name.
+    """
+
     verify_generation_preflight(
         generation=plan.generation,
         env_path=plan.project_root / ".env",
         operation="start a run",
     )
-    # Reserve this invocation's generated root exclusively. Never take ownership
-    # of an existing user directory, even if it has no project.yaml yet.
+    workspace_root = plan.project_root.parent.parent
     plan.project_root.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        plan.project_root.mkdir()
-    except FileExistsError as exc:
+    while True:
+        root = _free_project_root(workspace_root, plan.project_name)
+        try:
+            root.mkdir()
+        except FileExistsError:
+            continue
+        return replace(
+            plan,
+            project_root=root,
+            project_name=root.name,
+            artifact_destination=root / "runs",
+            log_path=resolve_run_log_path(root / "runs" / plan.run_name),
+        )
+
+
+def _refuse_changed_copies(plan: WrapperRunPlan) -> None:
+    """The new project's own files are what the run froze; they must say what was approved."""
+
+    assert plan.definition is not None and plan.content is not None
+    paths = ProjectPaths.for_root(plan.project_root)
+    rows = load_source_rows(paths.source_csv)
+    config = load_recipe_config(plan.project_root, plan.recipe_name)
+    approved = admit_recipe(plan.definition, plan.recipe_name, plan.content.headers)
+    prompt = config.prompt
+    names = (
+        [prompt.system_prompt_file, prompt.user_suffix_file]
+        if prompt.mode == "default"
+        else [prompt.prompt_file, prompt.system_prompt_file]
+    )
+    files = dict(zip([name for name in names if name], plan.prompt_paths))
+    if config.schema_config.schema_file and plan.schema_path:
+        files[config.schema_config.schema_file] = plan.schema_path
+    folder = paths.recipe_root(plan.recipe_name)
+    if (
+        rows_digest(read_csv_headers(paths.source_csv), rows) != plan.content.found.digest
+        or config.model_dump(exclude={"recipe"}) != approved.model_dump(exclude={"recipe"})
+        or any((folder / name).read_bytes() != path.read_bytes() for name, path in files.items())
+    ):
         raise ValueError(
-            "The generated project directory already exists; preview again with --dry-run. "
-            "Existing artifacts were not changed."
-        ) from exc
+            "The new project's files changed while the run was being made, so nothing was sent; "
+            "preview again with --dry-run."
+        )
+
+
+def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
+    """Fill the reserved project and make its run; the folder goes again when that fails."""
+
+    def still_approved() -> None:
+        _refuse_changed_copies(plan)
+        if check := plans.still_approved(
+            plan.approval,
+            lambda arguments: _one_shot_intent(replace(plan, creation_invocation=arguments)),
+        ):
+            check()
+
     try:
         create_source_project(
             CreateSourceProjectRequest(
                 workspace_root=plan.project_root.parent.parent,
                 project_name=plan.project_name,
                 data_path=plan.source_csv,
-                sheet=plan.table.sheet if plan.table else None,
+                content=plan.content,
             )
         )
         assert plan.definition is not None
@@ -2907,12 +2981,7 @@ def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
                 execution_mode="batch" if plan.batch_requested else "sync",
                 plan_id=plan.plan_id,
                 creation_intent_fingerprint=plan.creation_intent_fingerprint,
-                still_approved=plans.still_approved(
-                    plan.approval,
-                    lambda arguments: _one_shot_intent(
-                        replace(plan, creation_invocation=arguments)
-                    ),
-                ),
+                still_approved=still_approved,
             )
         )
         return run_root
@@ -2965,10 +3034,16 @@ def _execute_one_shot(
                         "The previously matched keyed run no longer exists. "
                         "Preview a new creation with --dry-run and apply it after approval."
                     )
-                if before_publish:
-                    before_publish(plan.project_root / "runs" / plan.run_name)
+                plan = _reserve_project(plan)
+                try:
+                    if before_publish:
+                        before_publish(plan.project_root / "runs" / plan.run_name)
+                except BaseException:
+                    plan.project_root.rmdir()
+                    raise
                 run_root = _materialize_one_shot(plan)
         else:
+            plan = _reserve_project(plan)
             run_root = _materialize_one_shot(plan)
         connector = _prepare_run_execution(run_root, env_path=plan.project_root / ".env")
         if plan.batch_requested:

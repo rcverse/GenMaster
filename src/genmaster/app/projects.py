@@ -72,6 +72,8 @@ class CreateProjectRequest:
     recursive: bool = False
     # Which sheet of an .xlsx file; needed only when several hold data.
     sheet: str | None = None
+    # The table at data_path when it was read before, as a preview does.
+    content: TableContent | None = None
 
 
 @dataclass(frozen=True)
@@ -288,7 +290,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
             scanned_file_count = len(rows)
             hidden_file_count = count_hidden_files(source, recursive=request.recursive)
         elif source.is_file():
-            content = open_table(source, request.sheet)
+            content = request.content or open_table(source, request.sheet)
             table, fieldnames, rows = content.found, content.headers, content.rows
             copy_source = source if content.is_comma_csv else None
         else:
