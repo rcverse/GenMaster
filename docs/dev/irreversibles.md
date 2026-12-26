@@ -30,5 +30,6 @@
 ## The guard
 
 `.claude/settings.json` makes Claude Code ask before the usual commands for these, and blocks reading
-`.env`. It matches command text, so another spelling of the same command can pass. This list is the
-rule; the guard is a reminder. Other agents have only the list.
+`.env`. It lets a command on one file, one branch or one stash pass, and asks before the bulk and forced
+forms. It matches command text, so another spelling of the same command can pass. This list is the rule;
+the guard is a reminder. Other agents have only the list.
