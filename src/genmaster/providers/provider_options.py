@@ -61,7 +61,7 @@ def ensure_batch_provider_options_supported(
         "Batch runs cannot carry extra settings per row: input.provider_options_field "
         f"{provider_options_field!r} is configured, and the gemini batch wire shape has "
         "no place for them. Clear that setting, or run synchronously instead: "
-        f"{remedy_command}."
+        f"`{remedy_command}`."
     )
 
 

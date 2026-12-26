@@ -19,6 +19,8 @@ class InvocationContext:
     workspace_root: Path
     output: OutputFormat
     no_input: bool
+    # The same folder when --workspace named it, which a suggested command has to repeat.
+    given_workspace: Path | None = None
 
     @classmethod
     def build(
@@ -29,10 +31,12 @@ class InvocationContext:
         output: OutputFormat,
         no_input: bool,
     ) -> InvocationContext:
+        root = projects.resolve_workspace(cwd, workspace)
         return cls(
-            workspace_root=projects.resolve_workspace(cwd, workspace),
+            workspace_root=root,
             output=output,
             no_input=no_input or output is OutputFormat.JSONL,
+            given_workspace=root if workspace is not None else None,
         )
 
     @property

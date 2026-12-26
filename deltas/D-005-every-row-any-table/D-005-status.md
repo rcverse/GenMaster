@@ -13,3 +13,5 @@ D-005-every-row-any-table · opened 2026-12-26
 - 2026-12-27 · settled: from Excel, an empty column without a heading is left out wherever it stands, an empty row between others stays, and a merged cell gives its value to the first cell only — the page about data says so
 - 2026-12-27 · settled: a hidden sheet with data is offered like any other — nothing hidden is used or left out silently
 - 2026-12-27 · settled: one CSV cell can hold more than 131,072 characters; 0.5.0 stopped with an unexpected error — a fault found on the way, and one cell can hold a whole paper
+- 2026-12-27 · settled: on the screen, a suggested command stands on a line of its own that GenMaster never breaks — at 80 columns a command with `--workspace` was split in two and failed when pasted
+- 2026-12-27 · settled: `run inspect --job` also suggests what to do for a row whose response failed its check: send it again, accept it where that is allowed, or skip it. The error stored with the row says the same without commands, because it is written before the names are known and is kept for good

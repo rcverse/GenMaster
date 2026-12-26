@@ -19,7 +19,7 @@
 - [x] T5 The run list, the run inspection and the home page say what the brief promises — serves 16 · boundary: views,
   the home page · check: `pytest tests/cli/test_views.py tests/cli/test_human_presentation.py` and a search of the page —
   red on "None found" for a project that has sample runs
-- [ ] T6 Commands that GenMaster suggests hold the real names and the `--workspace` that was given, and work when
+- [x] T6 Commands that GenMaster suggests hold the real names and the `--workspace` that was given, and work when
   pasted — serves 15 · boundary: remedies and next steps in `app`, `runs`, `cli` · check: `pytest
   tests/e2e/test_suggested_commands.py`, which runs each one — red on a capital-letter placeholder, or a command that
   looks in another workspace

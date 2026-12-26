@@ -45,6 +45,7 @@ from genmaster.runs.storage import (
     read_run_record,
     write_run_record,
 )
+from genmaster.suggest import command
 
 RunType = Literal["production", "sample"]
 
@@ -63,13 +64,13 @@ def ensure_current_contract_version(manifest: RunManifest, *, project_name: str)
 
     if manifest.parameter_contract_version == CURRENT_PARAMETER_CONTRACT_VERSION:
         return
+    new_run = command("run", "start", project_name, "--recipe", manifest.recipe_name, "--dry-run")
     raise ContractVersionError(
         f"Run {manifest.run_name!r} was frozen under parameter contract "
         f"v{manifest.parameter_contract_version}; this GenMaster dispatches "
         f"v{CURRENT_PARAMETER_CONTRACT_VERSION}. Its jobs and artifacts stay readable "
         "and exportable, but the frozen configuration is never reinterpreted under "
-        "newer rules: create a new run from the recipe with "
-        f"`genmaster run start {project_name} --recipe {manifest.recipe_name} --dry-run`, "
+        f"newer rules: create a new run from the recipe with `{new_run}`, "
         "then apply the saved preview after approval.",
         project_name=project_name,
         run_name=manifest.run_name,
@@ -454,7 +455,11 @@ def resolve_production_run_root(
             raise UnknownRunError(project_name=project_root.name, run_name=requested_run_name)
         manifest = RunManifest.model_validate(read_run_record(run_root))
         if manifest.run_type != "production":
-            raise RunTypeMismatchError(run_name=requested_run_name, run_type=manifest.run_type)
+            raise RunTypeMismatchError(
+                project_name=project_root.name,
+                run_name=requested_run_name,
+                run_type=manifest.run_type,
+            )
         return run_root, f"Using requested production run '{requested_run_name}'."
 
     production_runs = list_production_run_roots(project_root)
@@ -502,6 +507,10 @@ def _resolve_selected_row_indices(request: RunCreateRequest, *, total_rows: int)
     return sample_set.selected_row_indices
 
 
+def _sample_set_command(project: str, rows: int) -> str:
+    return command("sample-set", "create", project, "NAME", "--rows", rows)
+
+
 def check_sample_set_is_current(project_root: Path, sample_set: SampleSetManifest) -> None:
     """A sample set locks rows by position, so it is only valid for the data it was made from."""
 
@@ -509,8 +518,9 @@ def check_sample_set_is_current(project_root: Path, sample_set: SampleSetManifes
     if sample_set.source_file_hash != compute_csv_hash(source_csv):
         raise ValueError(
             f"Sample set {sample_set.name!r} no longer matches the project's data, which has "
-            "changed since. Make a new one with genmaster sample-set create "
-            f"{project_root.name} NAME --rows {sample_set.selected_row_count}, then preview again."
+            "changed since. Make a new one with "
+            f"`{_sample_set_command(project_root.name, sample_set.selected_row_count)}`, then "
+            "preview again."
         )
 
 

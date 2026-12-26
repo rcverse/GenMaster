@@ -49,6 +49,7 @@ from genmaster.runs.locking import run_liveness
 from genmaster.runs.models import RunManifest, batch_can_be_given_up, batch_owns_jobs
 from genmaster.runs.storage import RunPaths, read_run_record
 from genmaster.schema import answer_columns
+from genmaster.suggest import command
 from genmaster.table_input import SheetChoiceError, SourceTable, TableContent, read_table
 
 
@@ -437,7 +438,8 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 INVALID_REQUEST,
                 f"Nothing was deleted: run {name} is still working, and its responses would be "
-                f"lost. If it is sending, stop it with genmaster run stop {project} {name}. Then "
+                f"lost. If it is sending, stop it with "
+                f"`{command('run', 'stop', project, name)}`. Then "
                 "repeat this command.",
                 details={"project": project, "run": name},
             )
@@ -452,8 +454,8 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 ACTIVE_OR_UNCERTAIN_BATCH,
                 f"Nothing was deleted: the provider may still hold the batch of run {name}, "
-                "and its responses would be lost. Collect it first with genmaster run "
-                f"batch-collect {project} {name}, then repeat this command.",
+                "and its responses would be lost. Collect it first with "
+                f"`{command('run', 'batch-collect', project, name)}`, then repeat this command.",
                 details={"project": project, "run": name, "batch_state": batch.state},
             )
 

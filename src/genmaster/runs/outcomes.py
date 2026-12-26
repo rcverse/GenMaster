@@ -97,8 +97,7 @@ def _provider_outcome_failure(
             False,
         )
     structured_remedy = (
-        " Resume the job with `genmaster run resume`, skip it with `genmaster run skip`, "
-        "or correct the recipe and create a new run. "
+        " Resume the job, skip it, or correct the recipe and create a new run. "
         "Structured output requires a validated export payload."
     )
     if provider_outcome.kind is OutcomeKind.INCOMPLETE:
@@ -109,7 +108,7 @@ def _provider_outcome_failure(
             + (
                 structured_remedy
                 if structured_output
-                else " Accept it with `genmaster run accept` and a reason, or resume the job."
+                else " Accept it with a reason, or resume the job."
             ),
             None,
         )
@@ -121,7 +120,7 @@ def _provider_outcome_failure(
             + (
                 structured_remedy
                 if structured_output
-                else " Accept it with `genmaster run accept` and a reason only if "
+                else " Accept it with a reason only if "
                 "the refusal is the response you want."
             ),
             None,

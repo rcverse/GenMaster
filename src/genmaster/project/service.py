@@ -47,6 +47,7 @@ from genmaster.providers.contract import DEMOTED_GENERATION_KEYS, demoted_genera
 from genmaster.providers.provider_options import validate_recipe_provider_options
 from genmaster.providers.registry import ensure_authoring_api_format, validate_configuration
 from genmaster.schema import answer_columns, load_and_validate_schema
+from genmaster.suggest import command
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
 
@@ -305,6 +306,7 @@ def validate_recipe_for_run(
         answer_columns(schema),
         load_project_config(project_root).export,
         headers=headers,
+        project=project_root.name,
     )
 
 
@@ -323,7 +325,7 @@ def _check_recipe_columns(
 
 
 def check_answer_columns(
-    answers: list[str], export: ProjectExportConfig, *, headers: list[str]
+    answers: list[str], export: ProjectExportConfig, *, headers: list[str], project: str | None
 ) -> None:
     """Refuse a run whose export could not hold both a source column and an answer."""
 
@@ -333,9 +335,14 @@ def check_answer_columns(
     if shared:
         raise ValueError(
             f"The response and your data both have {', '.join(map(repr, shared))}, so the export "
-            "could not hold both. Rename that property in the schema, or that column in your data. "
-            "To leave one side out of every export instead, save the columns to keep with "
-            "genmaster project update PROJECT --source-column COLUMN, repeated for each one."
+            "could not hold both. Rename that property in the schema, or that column in your data."
+            + (
+                " To leave one side out of every export instead, save the columns to keep with "
+                f"`{command('project', 'update', project, '--source-column', 'COLUMN')}`, with the "
+                "option repeated for each one."
+                if project is not None
+                else ""  # A one-shot has no project yet to save them in.
+            )
         )
 
 

@@ -241,7 +241,7 @@ value.
 | `code` | A fixed word for the kind of error. |
 | `message` | The error in words. See [Errors and fixes](errors.md). |
 | `details` | Facts about this error, such as row counts. |
-| `next_steps` | Commands or actions to try. They can hold the words `PROJECT` and `RUN` for you to fill in. |
+| `next_steps` | Commands or actions to try. A command repeats the `--workspace` you gave. A word in capitals, such as `TEXT`, is for you to fill in. |
 | `error_context` | `category`, `why` and `next_steps`, when GenMaster knows the message. |
 | `operational_error` | What is known about a provider or batch failure. |
 

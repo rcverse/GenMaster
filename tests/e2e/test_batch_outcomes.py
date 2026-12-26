@@ -200,7 +200,7 @@ def test_ctrl_c_while_a_batch_is_being_created_says_it_may_exist(
     assert "may exist" in shown
     [name] = {path.name for path in batch_run.parent.iterdir()
               if path.is_dir() and not path.name.startswith(".")} - {batch_run.name}
-    assert f"genmaster run batch-collect demo {name}" in shown
+    assert f"run batch-collect demo {name}" in shown
     if output == "jsonl":
         assert '"interrupted"' in shown.splitlines()[-1]
 

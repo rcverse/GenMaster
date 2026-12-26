@@ -16,6 +16,7 @@ from genmaster.cli.progress import (
     RunProgressRenderer,
 )
 from genmaster.cli.views import render_plan, render_result
+from genmaster.suggest import command
 
 _CATEGORY_ACTION_LABELS = {"export": "Export", "export_partial": "Export", "exit": "Exit"}
 _JOB_ACTION_LABELS = {
@@ -57,7 +58,7 @@ def resolve_run(context: InvocationContext, project: str, run_selector: str | No
                     next_steps=[
                         NextStep(
                             "Watch it until it finishes:",
-                            f"genmaster run status {project} {view.run_name} --watch",
+                            command("run", "status", project, view.run_name, "--watch"),
                         )
                     ],
                 ).render()

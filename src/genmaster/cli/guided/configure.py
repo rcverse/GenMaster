@@ -10,6 +10,7 @@ from genmaster.cli import interaction
 from genmaster.cli.context import InvocationContext
 from genmaster.cli.present import HumanScreen, KvGroup
 from genmaster.cli.views import render_result
+from genmaster.suggest import command
 
 
 def configure_project(
@@ -191,8 +192,9 @@ def api_key_terminal_refusal(context: InvocationContext, project: str) -> AppErr
     return AppError(
         NEEDS_TERMINAL,
         "Storing a key needs the user's own terminal: the key is typed there and never "
-        f"passed as a flag. In a terminal, run: genmaster project configure {project} "
-        f"--section api-key. Or set {variables} in your shell, or add it to "
+        "passed as a flag. In a terminal, run: "
+        f"`{command('project', 'configure', project, '--section', 'api-key')}`. "
+        f"Or set {variables} in your shell, or add it to "
         f"{statuses[0].env_path}.",
         details={"project": project},
     )

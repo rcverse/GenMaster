@@ -16,6 +16,7 @@ from genmaster.cli.jsonl import JsonlWriter
 from genmaster.cli.present import app_error_context, error_next_steps, render_app_error
 from genmaster.cli.results import TerminalResult
 from genmaster.cli.views import render_collection, render_plan, render_result
+from genmaster.suggest import GivenNames, command, set_given_names, set_given_workspace
 
 if TYPE_CHECKING:
     from genmaster.app.plans import SpendPlan
@@ -44,12 +45,31 @@ SHOW_ROW = typer.Option(
 _active_output: CommandOutput | None = None
 
 
-def invocation_context(ctx: typer.Context) -> InvocationContext:
-    if isinstance(ctx.obj, InvocationContext):
-        return ctx.obj
-    return InvocationContext.build(
-        cwd=Path.cwd(), workspace=None, output=OutputFormat.HUMAN, no_input=False
+def _given_names(ctx: typer.Context) -> GivenNames:
+    def text(name: str) -> str | None:
+        value = ctx.params.get(name)
+        return value if isinstance(value, str) else None
+
+    words = ctx.command_path.split()[-2:]
+    return GivenNames(
+        project=text("project"),
+        run=text("run"),
+        recipe=text("name") if words[0] == "recipe" else text("recipe"),
+        unsaved_recipe=words in (["recipe", "create"], ["run", "one-shot"]),
     )
+
+
+def invocation_context(ctx: typer.Context) -> InvocationContext:
+    context = (
+        ctx.obj
+        if isinstance(ctx.obj, InvocationContext)
+        else InvocationContext.build(
+            cwd=Path.cwd(), workspace=None, output=OutputFormat.HUMAN, no_input=False
+        )
+    )
+    set_given_workspace(context.given_workspace)
+    set_given_names(_given_names(ctx))
+    return context
 
 
 class CommandOutput:
@@ -116,12 +136,12 @@ class CommandOutput:
 
             if isinstance(value, DryRunResult) and self._execution_line:
                 if self._missing_keys:
-                    remedy = (
-                        f"genmaster project configure {self._project_name} --section api-key, "
-                        "or set it in your shell"
-                        if self._project_name and not self._one_shot
-                        else "set it in your shell"
-                    )
+                    remedy = "set it in your shell"
+                    if self._project_name and not self._one_shot:
+                        configure = command(
+                            "project", "configure", self._project_name, "--section", "api-key"
+                        )
+                        remedy = f"`{configure}`, or {remedy}"
                     present.emit_inline_warning(
                         f"No key found for {' or '.join(self._missing_keys)}: applying this "
                         f"preview is refused until the key is set. Set it with {remedy}."

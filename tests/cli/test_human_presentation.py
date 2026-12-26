@@ -223,7 +223,7 @@ def test_infer_error_context_format_refusal_remedy_names_the_model_flag() -> Non
 
     assert context is not None
     assert any(
-        "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL" in step
+        "genmaster recipe update PROJECT RECIPE --api-format FORMAT --model MODEL" in step
         for step in context.next_steps
     )
 

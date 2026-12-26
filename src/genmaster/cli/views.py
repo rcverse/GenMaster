@@ -22,25 +22,31 @@ from genmaster.cli.present import (
     NextStep,
     Passage,
     _infer_error_context,
+    complete_context,
     failure_context,
     format_list,
     format_optional,
 )
 from genmaster.cli.results import CancelledResult, DryRunResult, ExecutionCancelledResult
 from genmaster.prompts import PromptRoles
+from genmaster.suggest import command
 from genmaster.table_input import SourceTable
 
 
-def _execution_stop_rows(stop: dict | None) -> list[tuple]:
+def _execution_stop_rows(
+    stop: dict | None, project: str, run: str, *, sample: bool = False
+) -> list[tuple]:
     if not stop:
         return []
     context = _infer_error_context("consecutive row failure limit reached")
     assert context is not None
+    context = complete_context(context, project=project, run=run)
     return [
         ("Kill switch fired", stop["kill_switch_fired"]),
         ("Consecutive failures", stop["consecutive_failures"]),
         ("Latest error", stop["latest_error"]),
-        ("Next steps", " ".join(context.next_steps)),
+        # A sample run is read like any other, and cannot be resumed.
+        ("Next steps", " ".join(context.next_steps[:1] if sample else context.next_steps)),
     ]
 
 
@@ -126,17 +132,17 @@ def _next_run_step(
     unsent = "not yet sent" if run_state == "incomplete" else "still pending"
     steps = {
         "resume": (f"Preview the rows {unsent}",
-                   f"genmaster run resume {project} {run} --dry-run"),
-        "resolve": ("Review the failed rows", f"genmaster run resolve {project} {run}"),
-        "export": ("Export the responses", f"genmaster run export {project} {run}"),
+                   command("run", "resume", project, run, "--dry-run")),
+        "resolve": ("Review the failed rows", command("run", "resolve", project, run)),
+        "export": ("Export the responses", command("run", "export", project, run)),
         "batch-collect": (
-            "Collect the batch", f"genmaster run batch-collect {project} {run} --wait"
+            "Collect the batch", command("run", "batch-collect", project, run, "--wait")
         ),
     }
     if next_action not in steps:
         return []
-    description, command = steps[next_action]
-    return [NextStep(description, command)]
+    description, line = steps[next_action]
+    return [NextStep(description, line)]
 
 
 def render_collection(
@@ -1014,7 +1020,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                 [
                     ("Rows", _count_line(value.job_counts)),
                     ("State", value.run_state),
-                    *_execution_stop_rows(value.execution_stop),
+                    *_execution_stop_rows(
+                        value.execution_stop, value.project_name, value.run_name
+                    ),
                     ("Run", value.run_name),
                     *([("Request reused", True)] if value.request_reused else []),
                 ],
@@ -1107,7 +1115,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                 [
                     ("Rows", _count_line(value.job_counts)),
                     ("State", value.run_state),
-                    *_execution_stop_rows(value.execution_stop),
+                    *_execution_stop_rows(
+                        value.execution_stop, value.project_name, value.run_name
+                    ),
                     ("Run", value.run_name),
                     *(
                         [("No targets", value.empty_target_reason)]
@@ -1200,7 +1210,9 @@ def _result_groups(value: object) -> list[KvGroup]:
                 item.recipe_name,
                 [
                     ("Rows", _count_line(item.job_counts)),
-                    *_execution_stop_rows(item.execution_stop),
+                    *_execution_stop_rows(
+                        item.execution_stop, value.project_name, item.run_name, sample=True
+                    ),
                     ("Run", item.run_name),
                 ],
                 "◉",
@@ -1426,7 +1438,9 @@ def _render_inspection(
         )
         screen.next_steps(inspection.next_steps)
         if inspection.last_error:
-            context = failure_context(inspection.operational_error, inspection.last_error)
+            context = failure_context(
+                inspection.operational_error, inspection.last_error, recipe=inspection.recipe_name
+            )
             if context is not None:
                 _render_error_context(screen, _for_run_type(context, inspection.run_type))
         return
@@ -1474,7 +1488,12 @@ def _render_inspection(
         )
         rendered_categories: set[str] = set()
         for job in inspection.notable_jobs:
-            context = failure_context(job.operational_error, job.last_error)
+            context = failure_context(
+                job.operational_error,
+                job.last_error,
+                run=inspection.run_name,
+                recipe=inspection.recipe_name,
+            )
             if context is None or context.category in rendered_categories:
                 continue
             rendered_categories.add(context.category)
@@ -1558,7 +1577,9 @@ def _render_resolution_job(screen: HumanScreen, value: resolution.ResolutionJobV
         ]
     )
     if value.last_error:
-        context = failure_context(value.operational_error, value.last_error)
+        context = failure_context(
+            value.operational_error, value.last_error, recipe=value.recipe_name
+        )
         if context is not None:
             _render_error_context(screen, context)
 

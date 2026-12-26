@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from textwrap import dedent
 
 from rich.console import Console, ConsoleOptions, Group, RenderableType, RenderResult
@@ -22,6 +23,7 @@ from genmaster.app.errors import (
     AppError,
 )
 from genmaster.operational import OperationalError
+from genmaster.suggest import command, fill_commands, given_names
 
 SYMBOLS: dict[str, str] = {
     "heading": "◆",
@@ -135,6 +137,28 @@ _SYMBOL_STYLES = {
 def semantic_heading(symbol: str, title: str, *, title_style: str | None = None) -> Text:
     style = title_style or _SYMBOL_STYLES.get(symbol, "gm.section")
     return Text.assemble((symbol, style), " ", (title, style))
+
+
+def _command_line(line: str) -> Text:
+    """One command on a line that is never broken, so that it can be copied whole."""
+    return Text(line, style="gm.command", no_wrap=True, overflow="ignore")
+
+
+def with_whole_commands(message: Text, *, indent: str = "") -> Group:
+    """Give each `genmaster ...` command in a message a line of its own."""
+    blocks: list[Text] = []
+    start = 0
+    for quoted in re.finditer(r"`(genmaster [^`]+)`[.,]?", message.plain):
+        blocks.append(message[start : quoted.start()])
+        blocks.append(_command_line(f"{indent}  {quoted[1]}"))
+        start = quoted.end()
+    blocks.append(message[start:])
+    for index, block in enumerate(blocks):
+        if index % 2 == 0 and index:
+            text = block.plain
+            blocks[index] = Text(indent) + block[len(text) - len(text.lstrip()) :]
+        block.rstrip()
+    return Group(*(block for block in blocks if block.plain.strip()))
 
 
 @dataclass(frozen=True)
@@ -326,9 +350,8 @@ class HumanScreen:
         symbol: str | None = None,
         style: str = "gm.success",
     ) -> HumanScreen:
-        self._blocks.append(
-            semantic_heading(symbol or SYMBOLS["success"], title, title_style=style)
-        )
+        heading = semantic_heading(symbol or SYMBOLS["success"], title, title_style=style)
+        self._blocks.append(with_whole_commands(heading, indent="  "))
         self._blocks.extend(self._group(group) for group in groups)
         if next_steps:
             self._blocks.append(self._next_steps(next_steps))
@@ -403,12 +426,10 @@ class HumanScreen:
         if self._header is not None:
             context.append(self._header)
         if self._notes:
-            notes = Text()
-            for index, message in enumerate(self._notes):
-                if index:
-                    notes.append("\n")
-                notes.append(f"  {message}", style="gm.muted")
-            context.append(notes)
+            context.extend(
+                with_whole_commands(Text(f"  {message}", style="gm.muted"), indent="  ")
+                for message in self._notes
+            )
         blocks: list[RenderableType] = list(self._blocks)
         if context:
             blocks.insert(0, Group(*context))
@@ -417,7 +438,8 @@ class HumanScreen:
             if index:
                 spaced.append(Text())
             spaced.append(block)
-        _CONSOLE.print(Group(*spaced))
+        # Uncropped, for the command lines that are longer than the screen.
+        _CONSOLE.print(Group(*spaced), crop=False)
 
     @staticmethod
     def _group(group: KvGroup) -> Group:
@@ -432,16 +454,15 @@ class HumanScreen:
 
     @staticmethod
     def _next_steps(steps: Sequence[str | NextStep], title: str = "Next steps") -> Group:
-        body = Text()
-        for index, line in enumerate(steps):
-            if index:
-                body.append("\n")
+        body: list[RenderableType] = []
+        for line in steps:
             if isinstance(line, NextStep):
-                body.append(f"  {line.description}\n    ")
-                body.append(line.command, style="gm.command")
+                body += [Text(f"  {line.description}"), _command_line(f"    {line.command}")]
+            elif line.startswith("genmaster "):
+                body.append(_command_line(f"  {line}"))
             else:
-                body.append(f"  {line}")
-        return Group(semantic_heading(SYMBOLS["next"], title), body)
+                body.append(with_whole_commands(Text(f"  {line}"), indent="  "))
+        return Group(semantic_heading(SYMBOLS["next"], title), *body)
 
 
 def format_optional(value: object) -> str:
@@ -469,7 +490,8 @@ def help_examples(*commands: str) -> str:
 
 
 def emit_inline_warning(message: str) -> None:
-    _CONSOLE.print(Text.assemble((SYMBOLS["warning"], "gm.warning"), " ", message))
+    line = Text.assemble((SYMBOLS["warning"], "gm.warning"), " ", message)
+    _CONSOLE.print(with_whole_commands(line, indent="  "), crop=False)
 
 
 _GEMINI_2_5_LEGACY_404 = ErrorContext(
@@ -492,7 +514,7 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
             why=("Ten consecutive finished rows failed. In-flight rows finish; "
                  "unstarted rows stay pending."),
             next_steps=(
-                "Read the latest error with `genmaster run inspect PROJECT RUN --job JOB`.",
+                "Read the latest error with `genmaster run inspect PROJECT RUN`.",
                 "If the recipe caused it, correct the recipe and create a new run. Otherwise "
                 "preview a resume with `genmaster run resume PROJECT RUN --dry-run`.",
             ),
@@ -553,8 +575,7 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
                 "be silently dropped, so the saved recipe never matched the file."
             ),
             next_steps=(
-                "Fix or remove the named key; inspect the recipe with "
-                "genmaster recipe show PROJECT NAME.",
+                "Fix or remove the named key in the file.",
             ),
         ),
     ),
@@ -568,9 +589,10 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
                 "dropped from the request."
             ),
             next_steps=(
-                "Clear the named setting, or switch the recipe's api_format with "
-                "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL "
-                "--api-key-env VARIABLE. If the recipe has a base URL, add --base-url URL "
+                "Clear the named setting, or choose another API format.",
+                "To change the format of a saved recipe: "
+                "`genmaster recipe update PROJECT RECIPE --api-format FORMAT --model MODEL "
+                "--api-key-env VARIABLE`. If the recipe has a base URL, add --base-url URL "
                 "or --clear-base-url.",
             ),
         ),
@@ -584,8 +606,9 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
                 "cannot follow, the responses would be paid for and could not be checked."
             ),
             next_steps=(
-                "Saved recipe: correct the file, then save it with genmaster recipe update "
-                "PROJECT NAME --structured-output --schema FILE.",
+                "Correct the schema file.",
+                "Saved recipe: save the corrected file with `genmaster recipe update "
+                "PROJECT RECIPE --structured-output --schema FILE`.",
                 "Existing run: start a new run after that; a run keeps the schema it was "
                 "made with.",
             ),
@@ -626,8 +649,33 @@ def _infer_error_context(message: str) -> ErrorContext | None:
     return None
 
 
-def failure_context(evidence: OperationalError | None, message: str | None) -> ErrorContext | None:
+def failure_context(
+    evidence: OperationalError | None, message: str | None, **known: str | None
+) -> ErrorContext | None:
     """Advice on one failure: what its evidence settles, else its own message, else its kind."""
+    context = _advice(evidence, message)
+    if context is None:
+        return None
+    if evidence is not None:
+        known = {"project": evidence.project, "run": evidence.run, **known}
+    return complete_context(context, **known)
+
+
+def complete_context(context: ErrorContext, **known: str | None) -> ErrorContext:
+    """Fill in the commands of this advice; what ``known`` lacks comes from the command line."""
+    typed = given_names()
+    steps = context.next_steps
+    if typed.unsaved_recipe:
+        steps = tuple(step for step in steps if " RECIPE" not in step)
+    names = {
+        "PROJECT": known.get("project") or typed.project,
+        "RUN": known.get("run") or typed.run,
+        "RECIPE": known.get("recipe") or typed.recipe,
+    }
+    return replace(context, next_steps=tuple(fill_commands(step, names) for step in steps))
+
+
+def _advice(evidence: OperationalError | None, message: str | None) -> ErrorContext | None:
     specific = _infer_error_context(message or "")
     if evidence is None:
         return specific
@@ -637,14 +685,13 @@ def failure_context(evidence: OperationalError | None, message: str | None) -> E
         if evidence.provider_status_code in {401, 403} or "api key not valid" in (
             message or ""
         ).lower():
-            project = evidence.project or "PROJECT"
             return ErrorContext(
                 "Provider refused the key",
                 "The key is wrong or expired, or it may not use this model or address. A key "
                 "saved in the project's .env is used before one in your shell.",
                 (
                     "Set the key with "
-                    f"`genmaster project configure {project} --section api-key`.",
+                    "`genmaster project configure PROJECT --section api-key`.",
                 ),
             )
         if (
@@ -704,7 +751,9 @@ def _operational_error_context(evidence: OperationalError) -> ErrorContext | Non
 
 
 def app_error_context(error: AppError) -> ErrorContext | None:
-    return failure_context(error.operational_error, error.message)
+    known = {name: str(error.details[name]) for name in ("project", "run", "recipe")
+             if error.details.get(name)}
+    return failure_context(error.operational_error, error.message, **known)
 
 
 def error_next_steps(error: AppError) -> list[str]:
@@ -714,19 +763,19 @@ def error_next_steps(error: AppError) -> list[str]:
     project = str(details.get("project", "PROJECT"))
     run = str(details.get("run", "RUN"))
     if error.code == PROJECT_NOT_FOUND:
-        return ["genmaster project list"]
+        return [command("project", "list")]
     if error.code == RECIPE_NOT_FOUND:
-        return [f"genmaster recipe list {project}"]
+        return [command("recipe", "list", project)]
     if error.code in {RUN_NOT_FOUND, AMBIGUOUS_RUN}:
-        return [f"genmaster run list {project}"]
+        return [command("run", "list", project)]
     if error.code == MISSING_KEY:
         if "project" in details:
-            return [f"genmaster project configure {project} --section api-key"]
+            return [command("project", "configure", project, "--section", "api-key")]
         # No project to point at (e.g. a one-shot's project does not exist yet):
         # the message itself names the variable and both remedies.
         return []
     if error.code == ACTIVE_OR_UNCERTAIN_BATCH:
-        return [f"genmaster run batch-collect {project} {run}"]
+        return [command("run", "batch-collect", project, run)]
     return []
 
 

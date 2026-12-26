@@ -95,7 +95,7 @@ def test_bringing_back_the_last_skipped_row_is_an_undo_and_not_a_next_step(
     assert _shown(screen) == "–"
     assert "Next steps" not in screen
     undo = screen[screen.index("Undo") :]
-    assert f"genmaster run accept demo {run.name} 0001 attempt_001 --reason TEXT" in undo
+    assert f"run accept demo {run.name} 0001 attempt_001 --reason TEXT" in undo
 
 
 def test_one_response_among_skipped_rows_is_exported(operator: Operator) -> None:
@@ -148,5 +148,5 @@ def test_a_refused_batch_sends_the_operator_to_a_resume_preview(
         for item in operator.data("run", "list", "demo")
         if item["run_name"] != batch_run.name
     )
-    assert f"genmaster run resume demo {run} --dry-run" in refused.stdout
+    assert f"run resume demo {run} --dry-run" in refused.stdout
     assert operator.preview("run", "resume", "demo", run)

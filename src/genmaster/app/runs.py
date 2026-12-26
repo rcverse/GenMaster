@@ -189,6 +189,7 @@ from genmaster.runs.storage import (
     write_run_record,
 )
 from genmaster.schema import answer_columns, load_and_validate_schema
+from genmaster.suggest import command
 from genmaster.table_input import SourceTable
 from genmaster.types import (
     PromptMode,
@@ -402,8 +403,8 @@ def batch_next_action(batch: BatchManifest) -> str:
 
 
 def batch_next_steps(project: str, batch: BatchManifest) -> list[str]:
-    resume = f"genmaster run resume {project} {batch.run_name}"
-    collect = f"genmaster run batch-collect {project} {batch.run_name}"
+    resume = command("run", "resume", project, batch.run_name)
+    collect = command("run", "batch-collect", project, batch.run_name)
     if message := legacy_uncertain_message(batch):
         steps = [message]
         if batch.state == "submission_unknown" and batch.recovery_match_count == 0:
@@ -1135,8 +1136,8 @@ def _plan_existing_project_run(
         # One provider batch carries the whole run; a limit could not bind it.
         raise ValueError(
             "--limit cannot be combined with --batch: a batch run submits every row. "
-            "Preview a bounded synchronous run with genmaster run start "
-            f"{project_config.project.name} --recipe {resolved_recipe} --limit N --dry-run, "
+            "Preview a bounded synchronous run with "
+            f"`{_start_command(project_config.project.name, resolved_recipe, '--limit', 'N')}`, "
             "or drop --limit to batch the whole run."
         )
     recipe_config = load_recipe_config(project_root, resolved_recipe)
@@ -1165,11 +1166,7 @@ def _plan_existing_project_run(
             project_root,
             config,
             headers=planned_headers,
-            remedy=(
-                "Fix the recipe or the source CSV, then start a new run: "
-                f"genmaster run start {project_config.project.name} --recipe {name} --dry-run."
-                " Apply the saved preview with run apply --id ID after approval."
-            ),
+            remedy=_new_run_remedy(project_config.project.name, name),
         )
     sending = rows_to_send(
         (
@@ -1203,10 +1200,7 @@ def _plan_existing_project_run(
             batch_config.generation,
             recipe_name=batch_recipe,
             provider_options_field=batch_config.input.provider_options_field,
-            sync_remedy=(
-                f"genmaster run start {project_config.project.name} --recipe {batch_recipe} "
-                "--dry-run"
-            ),
+            sync_remedy=_start_command(project_config.project.name, batch_recipe),
             used_recipes=recipe_breakdown,
         )
     run_name = f"{resolved_recipe}-production-{utc_timestamp()}"
@@ -1402,7 +1396,7 @@ def _preflight_project_run_recipes(plan: ProductionRunPlan) -> None:
             schema_mode=recipe_config.schema_config.schema_mode,
             provider_options_field=recipe_config.input.provider_options_field,
             headers=headers,
-            remedy=_new_run_remedy(plan, recipe_name),
+            remedy=_new_run_remedy(plan.project_name, recipe_name),
         )
         verify_generation_preflight(
             generation=recipe_config.generation,
@@ -1412,14 +1406,17 @@ def _preflight_project_run_recipes(plan: ProductionRunPlan) -> None:
         )
 
 
-def _new_run_remedy(plan: ProductionRunPlan, recipe_name: str) -> str:
-    """A run-creating command the operator can actually run for this plan."""
+def _start_command(project: str, recipe_name: str, *options: str) -> str:
+    return command("run", "start", project, "--recipe", recipe_name, *options, "--dry-run")
 
-    recipe_flag = f" --recipe {recipe_name}" if recipe_name != plan.recipe_name else ""
+
+def _new_run_remedy(project: str, recipe_name: str) -> str:
+    """How to start again once the recipe or the data is right."""
+
     return (
-        f"Fix the recipe or the source CSV, then start a new run: "
-        f"genmaster run start {plan.project_name}{recipe_flag} --dry-run."
-        " Apply the saved preview with run apply --id ID after approval."
+        "Fix the recipe or the source CSV, then start a new run: "
+        f"`{_start_command(project, recipe_name)}`. Apply the saved preview with "
+        f"`{command('run', 'apply', '--id', 'ID')}` after approval."
     )
 
 
@@ -1434,9 +1431,7 @@ def execute_project_batch_run(
         recipe_config.generation,
         recipe_name=recipe_name,
         provider_options_field=recipe_config.input.provider_options_field,
-        sync_remedy=(
-            f"genmaster run start {plan.project_name} --recipe {recipe_name} --dry-run"
-        ),
+        sync_remedy=_start_command(plan.project_name, recipe_name),
         used_recipes=plan.recipe_breakdown,
     )
     verify_generation_preflight(
@@ -1502,7 +1497,7 @@ def _explaining_interrupted_submission(run_root: Path):
             details={"project": project, "run": run_root.name},
             next_steps=batch_screen_steps(project, manifest)
             if manifest is not None
-            else [f"genmaster run resume {project} {run_root.name} --dry-run"],
+            else [command("run", "resume", project, run_root.name, "--dry-run")],
         ) from None
 
 
@@ -1699,7 +1694,8 @@ def wait_for_batch_run(
                 outcome="unresolved",
                 reconciled=successful_pass,
                 manifest=manifest,
-                note="Batch was abandoned; use run status to inspect the local job results.",
+                note="Batch was abandoned. To see the local job results: "
+                f"`{command('run', 'status', run_root.parents[1].name, run_root.name)}`",
             )
         if manifest.state in {"preparing", "prepared"}:
             return BatchWaitResult(
@@ -1845,13 +1841,20 @@ def load_run_inspection_view(
     if batch_owns_jobs(batch):
         assert batch is not None
         inspection = replace(inspection, next_steps=batch_next_steps(project_root.name, batch))
-    elif isinstance(inspection, JobInspectionView) and inspection.status == "failed_request":
+    elif isinstance(inspection, JobInspectionView) and inspection.status.startswith("failed_"):
+        target = (project_root.name, run_root.name)
+        latest = next((item for item in inspection.attempts if item.is_latest), None)
+        accept = (
+            [command("run", "accept", *target, job_id, latest.attempt_id, "--reason", "TEXT")]
+            if latest is not None and latest.selectable
+            else []
+        )
         inspection = replace(
             inspection,
             next_steps=[
-                f"genmaster run resume {project_root.name} {run_root.name} "
-                f"--job {job_id} --dry-run",
-                f"genmaster run skip {project_root.name} {run_root.name} {job_id} --reason TEXT",
+                command("run", "resume", *target, "--job", job_id, "--dry-run"),
+                *accept,
+                command("run", "skip", *target, job_id, "--reason", "TEXT"),
             ],
         )
     manifest = RunManifest.model_validate(read_run_record(run_root))
@@ -1864,9 +1867,7 @@ def load_run_inspection_view(
             "create a new run from the recipe. Recorded attempt retry evidence remains historical. "
             "Inspection, export, and collection of existing paid work remain available."
         )
-        steps = [
-            f"genmaster run start {project_root.name} --recipe {manifest.recipe_name} --dry-run"
-        ]
+        steps = [_start_command(project_root.name, manifest.recipe_name)]
         if batch_owns_jobs(batch):
             # Retrieval remains valid; spending transitions do not.
             assert batch is not None
@@ -1874,12 +1875,14 @@ def load_run_inspection_view(
             retrieval = (
                 [legacy_message]
                 if legacy_message
-                else [f"genmaster run batch-collect {project_root.name} {run_root.name}"]
+                else [command("run", "batch-collect", project_root.name, run_root.name)]
             )
             steps = retrieval + steps
         elif isinstance(inspection, JobInspectionView) and inspection.status == "failed_request":
             steps.append(
-                f"genmaster run skip {project_root.name} {run_root.name} {job_id} --reason TEXT"
+                command(
+                    "run", "skip", project_root.name, run_root.name, job_id, "--reason", "TEXT"
+                )
             )
         inspection = replace(inspection, next_steps=steps)
     if manifest.run_type == "sample":
@@ -1889,9 +1892,9 @@ def load_run_inspection_view(
             if isinstance(inspection, JobInspectionView)
             else set(inspection.job_counts) != {"completed"}
         )
-        resample = (
-            f"genmaster sample run {project_root.name} --sample-set {manifest.sample_set_name} "
-            f"--recipe {manifest.recipe_name} --dry-run"
+        resample = command(
+            "sample", "run", project_root.name, "--sample-set", manifest.sample_set_name,
+            "--recipe", manifest.recipe_name, "--dry-run",
         )
         inspection = replace(inspection, next_steps=[resample] if unfinished else [])
     inspection = replace(
@@ -2224,7 +2227,7 @@ def plan_resume_run_jobs(
         from genmaster.runs.execute import ResumeSelection
 
         if abandon_batch:
-            attestation = abandonment_attestation(batch)
+            attestation = abandonment_attestation(batch, project=project_root.name)
             batch_action = "abandon"
         else:
             batch_action = "submit"
@@ -2299,10 +2302,7 @@ def plan_resume_run_jobs(
     env_path = project_root / ".env"
     if batch_action == "submit":
         batch_config = frozen_configs[run_manifest.recipe_name]
-        sync_remedy = (
-            f"genmaster run start {project_root.name} --recipe {run_manifest.recipe_name} "
-            "--dry-run"
-        )
+        sync_remedy = _start_command(project_root.name, run_manifest.recipe_name)
         ensure_batch_extras_supported(
             batch_config.generation.extra_body, remedy_command=sync_remedy
         )
@@ -2418,9 +2418,8 @@ def _execute_resume_jobs(
                 read_yaml_file(RunPaths.for_root(plan.run_root).config_file)
             )
             if plan.batch_action == "submit":
-                sync_remedy = (
-                    f"genmaster run start {plan.run_root.parents[1].name} "
-                    f"--recipe {config.recipe.name} --dry-run"
+                sync_remedy = _start_command(
+                    plan.run_root.parents[1].name, config.recipe.name
                 )
                 ensure_batch_extras_supported(
                     config.generation.extra_body, remedy_command=sync_remedy
@@ -2739,6 +2738,7 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
             answer_columns(schema),
             ProjectExportConfig(),
             headers=table.headers,
+            project=None,
         )
     except (ValueError, FileNotFoundError) as exc:
         raise _expected_app_error(exc) from exc
@@ -3036,7 +3036,7 @@ def collect_run_batch(
         raise AppError(
             INVALID_REQUEST,
             "This run has no batch to collect. Synchronous results are stored as they arrive; "
-            f"use genmaster run status {request.project_name} {run_root.name}.",
+            f"use `{command('run', 'status', request.project_name, run_root.name)}`.",
         )
     if legacy_message := legacy_uncertain_message(reconciliation.manifest):
         raise AppError(INVALID_REQUEST, legacy_message)
@@ -3222,8 +3222,10 @@ def skip_job(request: SkipJobRequest) -> SkipJobResult:
         run_state=summary.run_state,
         next_action=summary.next_action,
         undo_command=(
-            f"genmaster run accept {request.project_name} {run_root.name} {request.job_id} "
-            f"{chosen or answers[-1]} --reason TEXT"
+            command(
+                "run", "accept", request.project_name, run_root.name, request.job_id,
+                chosen or answers[-1], "--reason", "TEXT",
+            )
             if answers
             else None
         ),
