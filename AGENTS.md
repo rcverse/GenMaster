@@ -224,7 +224,9 @@ Report exactly what ran and what stayed gated.
   folder there.
 - `TERM=dumb` fails `tests/cli/test_progress.py`. Run the suite with the terminal's own `TERM`.
 - Tests that press Ctrl-C misbehave when the suite runs under a shell `&`. Run it in the foreground.
-- Piping a check through `tail` hides its exit status. Save the output to a file, then read it.
+- A command that ends in `tail`, after a pipe or a `;`, reports the exit status of `tail`. Save a check's
+  output to a file and end on the check. Before you say that GitHub's checks passed, read each one with
+  `gh pr checks NUMBER`.
 - zsh does not split `$VAR` into words, and BSD `env` needs each `-u` before the assignments.
 - An older uv writes `uv.lock` in an older format. After a change to it, check that its `revision` did not
   go down.
