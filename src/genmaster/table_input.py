@@ -97,7 +97,7 @@ def read_table(path: Path, *, sheet: str | None = None) -> TableContent:
 
 def _read_delimited(path: Path) -> TableContent:
     try:
-        text = path.read_bytes().decode("utf-8-sig")
+        text = path.read_bytes().decode("utf-8").lstrip("\ufeff")
     except UnicodeDecodeError:
         return read_comma_table(path)  # Which refuses the file, and says why.
     faults: list[tuple[Separator, _QuoteError]] = []
@@ -121,6 +121,8 @@ def _read_delimited(path: Path) -> TableContent:
         # Text after a closing quote moves no cell of a comma file, which is read as it always was.
         if name != "comma" or fault.never_closed:
             raise ValueError(f"{path.name}: {fault}")
+    if (row := _row_that_never_closes(text)) is not None:
+        raise ValueError(f"{path.name}: {_QuoteError(row, 1, never_closed=True)}")
     return read_comma_table(path)
 
 
@@ -164,6 +166,14 @@ def _split(text: str, separator: str) -> list[list[str]]:
     return lines
 
 
+def _row_that_never_closes(text: str) -> int | None:
+    """The row whose quotation mark takes in the rest of a comma file, read as it always was."""
+
+    end = "\x00the end"
+    lines = [line for line in csv.reader(io.StringIO(f"{text}\n{end}\n", newline="")) if line]
+    return None if lines[-1] == [end] else len(lines)
+
+
 def _refuse_duplicates(headers: list[str], where: str) -> None:
     repeated = [name for name, count in Counter(headers).items() if count > 1]
     if repeated:
@@ -201,6 +211,8 @@ def _read_workbook(path: Path, sheet: str | None) -> TableContent:
                 f"{where} has values in column {get_column_letter(column)} but no heading for it "
                 "in row 1. Give the column a heading, or clear it."
             )
+    # A byte order mark in the first heading is unseen, and no CSV can keep it there.
+    cells[1, used[0]] = cells[1, used[0]].lstrip("\ufeff")
     headers = [cells[1, column] for column in used]
     _refuse_duplicates(headers, where)
     rows = [

@@ -309,6 +309,7 @@ def test_the_separator_is_the_one_that_splits_every_row_alike(
         ('id,text\n1,"only\n2,lost\n', "opens in row 2 and is never closed"),
         ('id;text\n1;"only\n2;lost\n', "opens in row 2 and is never closed"),
         ('text\n"only\nlost\n', "opens in row 2 and is never closed"),
+        ('id,text\n1,"a"b\n2,"only\n3,lost\n', "opens in row 3 and is never closed"),
         ('id;text\n1;"a"b\n', "row 2 has text after a closing quotation mark"),
     ],
 )

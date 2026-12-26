@@ -545,13 +545,12 @@ def _execute_sample_run(
                     "Sample intent changed after planning; preview again with --dry-run."
                 )
         # Settled under the lock, before anything records where these runs will be.
-        plan = replace(
-            plan,
-            planned_run_names={
-                recipe_name: run_service.free_run_name(plan.project_root, name)
-                for recipe_name, name in plan.planned_run_names.items()
-            },
-        )
+        settled: dict[str, str] = {}
+        for recipe_name, name in plan.planned_run_names.items():
+            settled[recipe_name] = run_service.free_run_name(
+                plan.project_root, name, beside=settled.values()
+            )
+        plan = replace(plan, planned_run_names=settled)
         if plan.approval:
             roots = [
                 plan.project_root / "runs" / plan.planned_run_names[name]

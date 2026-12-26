@@ -2869,9 +2869,12 @@ def _previewed_table(request: OneShotRunRequest) -> TableContent:
     shown = plans.previewed(request, "table")
     if shown is None:
         # Saved by 0.5.0, which read every file as comma separated and showed its rows that way.
-        return read_comma_table(request.data_path)
-    table = open_table(request.data_path, request.sheet)
-    if table.found.digest != shown.get("digest"):
+        table = read_comma_table(request.data_path)
+        same = len(table.rows) == plans.previewed(request, "source_row_count")
+    else:
+        table = open_table(request.data_path, request.sheet)
+        same = table.found.digest == shown.get("digest")
+    if not same:
         raise ValueError(
             "The data is not read as it was when this was previewed; preview again with --dry-run."
         )
@@ -2946,7 +2949,10 @@ def _refuse_other_than_approved(plan: WrapperRunPlan, store: RunStorage) -> None
     if (
         snapshot.source_headers != plan.content.headers
         or rows_digest(plan.content.headers, rows) != plan.content.found.digest
-        or config.model_dump(exclude={"recipe"}) != approved.model_dump(exclude={"recipe"})
+        # As JSON, which tells true from 1 as a request does.
+        or config.model_dump_json(exclude={"recipe"}) != approved.model_dump_json(
+            exclude={"recipe"}
+        )
         or any(frozen.read_bytes() != path.read_bytes() for frozen, path in files.items())
     ):
         raise changed

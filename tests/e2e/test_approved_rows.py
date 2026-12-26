@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from openpyxl import Workbook
 
 from genmaster.app import plans, runs, samples
 from genmaster.runs import service
@@ -50,6 +51,7 @@ def _edit_forecast(operator: Operator, plan: dict[str, Any], table: object) -> N
         ("inputs/source.csv", "title\nROW-other\nROW-extra\n"),
         ("recipes/x/system_prompt.txt", "Say something else."),
         ("recipes/x/recipe.yaml", None),
+        ("recipes/x/recipe.yaml", "true is not 1"),
     ],
 )
 def test_a_one_shot_refuses_when_its_new_project_was_edited_before_the_run_was_made(
@@ -57,14 +59,16 @@ def test_a_one_shot_refuses_when_its_new_project_was_edited_before_the_run_was_m
     applied: bool,
 ) -> None:
     data = operator.write("data.csv", "title\nROW-approved\n")
-    command = _one_shot(operator, data)
+    command = [*_one_shot(operator, data), "--extra-body", '{"flag": 1}']
     plan = _plan(operator, *command)
     make_run = runs.run_service.create_run
+    edits = {None: ("model: stub", "model: dearer"), "true is not 1": ("flag: 1", "flag: true")}
 
     def edited_first(request: service.RunCreateRequest) -> Path:
         path = request.project_root / file
-        text = path.read_text().replace("model: stub", "model: dearer")
-        path.write_text(text if content is None else content)
+        text = path.read_text()
+        path.write_text(text.replace(*edits[content]) if content in edits else str(content))
+        assert path.read_text() != text
         return make_run(request)
 
     monkeypatch.setattr(runs.run_service, "create_run", edited_first)
@@ -177,6 +181,14 @@ def test_a_preview_saved_by_050_sends_the_rows_it_showed(
     assert len(fake_provider.CALLS) == count
 
 
+def test_a_preview_without_its_table_is_held_to_its_row_count(operator: Operator) -> None:
+    data = operator.write("data.csv", 'title;answer\n1;"yes\nno"\n')
+    plan = _plan(operator, *_one_shot(operator, data))
+    _edit_forecast(operator, plan, None)
+    assert "not read as it was" in _apply(operator, plan)["message"]
+    assert fake_provider.CALLS == []
+
+
 def test_a_table_that_is_read_differently_now_is_refused(operator: Operator) -> None:
     data = operator.write("data.csv", "title\nROW-1\n")
     plan = _plan(operator, *_one_shot(operator, data))
@@ -223,6 +235,68 @@ def test_a_project_folder_that_appears_late_is_left_alone(
     assert result.project_name == f"{preview['project_name']}-2"
     assert list(loaded.project_root.iterdir()) == []
     assert _apply(operator, preview)["project_name"] == result.project_name
+
+
+@pytest.mark.parametrize(
+    "cells",
+    [
+        [["\ufefftitle", "note"], ["ROW-1", "a mark nobody sees"]],
+        [["title", "note"], ["ROW-1", "line\r\nend\rand \"quotes\", a comma; and\ttab "]],
+        [["title", "note"], [" ", None], ["ROW-1", "\u2028\u00a0é漢"]],
+        [["title"], ["ROW-1"], [None], ["ROW-2"]],
+    ],
+)
+def test_what_a_workbook_can_hold_survives_the_projects_copy(
+    operator: Operator, cells: list[list[Any]]
+) -> None:
+    workbook = Workbook()
+    sheet = workbook.active
+    assert sheet is not None
+    for row in cells:
+        sheet.append(row)
+    workbook.save(operator.root / "data.xlsx")
+    plan = _plan(operator, *_one_shot(operator, operator.root / "data.xlsx"))
+    applied = _apply(operator, plan)
+    assert applied["run"]["job_counts"]["completed"] >= 1, applied
+
+
+def test_a_recipe_name_typed_with_spaces_keeps_its_record(operator: Operator) -> None:
+    data = operator.write("data.csv", "title\nROW-1\n")
+    command = [" x" if item == "x" else item for item in _one_shot(operator, data)]
+    preview = _plan(operator, *command)
+    applied = _apply(operator, preview)
+    again = _apply(operator, preview)
+    assert again["run"]["run_name"] == applied["run"]["run_name"] == preview["run_name"]
+    assert len(fake_provider.CALLS) == 1
+
+
+def test_two_spellings_of_one_recipe_do_not_use_up_a_sample_preview(operator: Operator) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("sample-set", "create", "demo", "s", "--rows", "1")
+    command = ["sample", "run", "demo", "--sample-set", "s", "--recipe", "summary"]
+    applied = _apply(operator, _plan(operator, *command, "--recipe", " summary"))
+    names = [item["run_name"] for item in applied["runs"]]
+    assert len(set(names)) == 2 and names[1] == f"{names[0]}-2"
+    assert len(fake_provider.CALLS) == 2
+
+
+def test_a_resume_is_not_replayed_on_another_run_of_the_same_name(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(runs, "utc_timestamp", lambda: "20261227-010000")
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = _apply(operator, _plan(operator, "run", "start", "demo", "--limit", "1"))["run_name"]
+    resume = _plan(operator, "run", "resume", "demo", run)
+    _apply(operator, resume)
+    assert _apply(operator, resume)["request_reused"] is True
+
+    operator.ok("project", "reset", "demo", "--force")
+    assert operator.run("demo").name == run
+    calls = len(fake_provider.CALLS)
+    assert "another has its name" in _apply(operator, resume)["message"]
+    assert len(fake_provider.CALLS) == calls
 
 
 def test_a_link_to_nothing_takes_the_name_like_a_folder(operator: Operator) -> None:

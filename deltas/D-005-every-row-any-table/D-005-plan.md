@@ -41,6 +41,10 @@
 - [x] T13 The frozen run itself is compared with what was approved, and a failed one-shot deletes only what it made (from
   the late review, which ran out of quota before it could reply) — serves 14 · boundary: one-shot creation · check:
   `pytest tests/e2e/test_approved_rows.py` — red on an edit that is undone before the check
+- [x] T14 The smaller faults that the late reviewer's unfinished script shows: names with spaces or other letter cases, an
+  unseen mark in a heading, `1` against `true`, one more open quotation mark, a resume replayed on another run — serves
+  11, 14 · boundary: names, `table_input.py`, plan evidence · check: `pytest tests/e2e/test_approved_rows.py
+  tests/test_table_input.py` — red on a valid apply that is refused, or a preview used up without a send
 - [x] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
   to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on
   a row swallowed by an open quotation mark

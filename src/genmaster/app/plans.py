@@ -412,7 +412,13 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                 "Applied plan has missing run artifacts; replay cannot create replacements. "
                 "Inspect remaining artifacts, then preview new work separately."
             )
-        if command != "run.resume":
+        if command == "run.resume":
+            if read_run_record(Path(root)).get("created_at", "") > trace["approved_at"]:
+                raise ValueError(
+                    f"The run {Path(root).name} that this preview resumed is gone, and another has "
+                    "its name. Preview again with --dry-run."
+                )
+        else:
             record = read_run_record(Path(root))
             owner = record.get("plan_id") or (record.get("approval") or {}).get("plan_id")
             if owner != plan_id:

@@ -7,7 +7,7 @@ import json
 import os
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from shutil import copy2
@@ -287,12 +287,17 @@ def create_run_once(
         return RunCreation(_create_run(request), True)
 
 
-def free_run_name(project_root: Path, wanted: str) -> str:
-    """The wanted name, with a number after it when a run already has it."""
+def free_run_name(project_root: Path, wanted: str, *, beside: Iterable[str] = ()) -> str:
+    """The wanted name, with a number after it when a run already has it, or one of ``beside``.
+
+    It is the name of the run's folder, and some disks do not tell letter cases apart.
+    """
 
     paths = ProjectPaths.for_root(project_root)
+    promised = {name.casefold() for name in beside}
+    wanted = paths.run_root(wanted).name
     name, counter = wanted, 2
-    while paths.run_root(name).exists():
+    while name.casefold() in promised or paths.run_root(name).exists():
         name, counter = f"{wanted}-{counter}", counter + 1
     return name
 
