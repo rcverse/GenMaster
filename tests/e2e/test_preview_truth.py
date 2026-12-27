@@ -333,3 +333,25 @@ def test_a_key_that_only_later_rows_need_is_said_first(operator: Operator) -> No
     sentence = " ".join(shown.splitlines()[1].split())
     assert sentence.startswith("⚠ This cannot start: ABSENT_KEY is missing. With it, 1 of 2 rows")
     assert "Will not start" in shown
+
+
+def test_the_first_line_names_only_a_service_that_gets_a_row(operator: Operator) -> None:
+    rows = [["title", "file", "with"], ["ROW-1", "", "summary"], ["ROW-2", "/none.txt", "second"]]
+    operator.project("demo", rows)
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "second")
+    other = ["--base-url", "http://127.0.0.1:9/v1", "--attachment-field", "file"]
+    operator.ok("recipe", "update", "demo", "second", *other)
+    chosen = ["--default-recipe", "summary", "--recipe-field", "with"]
+    operator.ok("project", "update", "demo", *chosen)
+
+    shown = operator.ok("run", "start", "demo", "--dry-run").output
+    here = operator.base_url.split("/")[2]
+    assert f"⚠ 1 request would be sent to {here}, and 1 row would fail" in shown
+    assert "http://127.0.0.1:9/v1" in shown, "the facts still have both"
+
+    plan = operator.preview("run", "start", "demo")
+    run = Path(operator.data("run", "apply", "--id", plan, "--yes")["run_path"])
+    # A resume of the failed row alone cannot tell, and names no service it is not sure of.
+    again = operator.ok("run", "resume", "demo", run.name, "--rerun-resolved", "--dry-run").output
+    assert "⚠ 1 request would be sent, and 1 row would fail" in again

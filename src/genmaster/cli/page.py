@@ -503,6 +503,8 @@ def _fact(label: str, value: Value, column: int, room: int) -> Lines:
             return [*above, Text.assemble(lead, path)]
         return [*(above or [Text(f"  {label}", "gm.label")]), Text(f"    {path}")]
     if isinstance(value, list):
+        if indent + max((piece.cell_len for piece in value), default=0) > room:
+            above, lead, indent = above or [Text(f"  {label}", "gm.label")], Text("    "), 4
         lines, line = [*above], Text()
         for piece in value:
             if line.plain and indent + line.cell_len + 3 + piece.cell_len > room:
@@ -617,9 +619,23 @@ def folded(message: str, room: int) -> str:
 
 
 def confirm(question: str) -> bool:
-    """Ask for a yes in a section of its own. Enter alone means no."""
+    """Ask for a yes in a section of its own. Enter alone means no.
+
+    It ends a page that says what the yes is for, so show that part first.
+    """
+    assert _titled, "a question before its page"
     lines = _hang(Text("? ", "gm.choice"), Text(question, "gm.strong"), width())
     open_question()
     with console().capture() as asked:
         put(lines)
-    return typer.confirm(asked.get().rstrip("\n"), default=False)
+    while True:
+        given = typer.prompt(
+            f"{asked.get().rstrip(chr(10))} [y/N]", default="", show_default=False
+        )
+        # A terminal that answers very late can put its reply before the user's.
+        answer = colours.without_answer(given).strip().lower()
+        if answer in {"y", "yes"}:
+            return True
+        if answer in {"n", "no", ""}:
+            return False
+        typer.echo("Error: invalid input")

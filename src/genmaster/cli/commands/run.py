@@ -845,9 +845,12 @@ def export(
         if error.code != runs.PARTIAL_EXPORT_REQUIRED or output.headless:
             output.fail(error)
         counts = error.details
-        if not page.confirm(
+        told = (
             f"{counts['export_ready_jobs']} of {counts['required_jobs']} rows have a response; "
-            f"{counts['pending_jobs']} are pending and {counts['failed_jobs']} failed. "
+            f"{counts['pending_jobs']} are pending and {counts['failed_jobs']} failed."
+        )
+        page.Page("Export", told, "warning").show()
+        if not page.confirm(
             f"Export {'only the rows with a response' if answered_only else 'every row'}?"
         ):
             output.result(ExecutionCancelledResult(), title="Export")

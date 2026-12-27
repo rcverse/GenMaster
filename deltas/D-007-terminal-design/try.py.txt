@@ -34,7 +34,7 @@ def genmaster(*words):
     print(f"\n$ genmaster {' '.join(words)}", flush=True)
     return subprocess.run([sys.executable, "-c", CODE, f"http://127.0.0.1:{server.server_port}", *words], cwd=here, env=env).returncode
 try:
-    if genmaster("setup") == 0 and (plans := [p for p in (here / "genmaster/plans").iterdir() if not p.name.startswith(".")]):
+    if genmaster("setup") == 0 and (plans := [*(here / "genmaster/plans").glob("[0-9a-f]*.jsonl")]):
         genmaster("run", "apply", "--id", plans[0].stem)
         project = next((here / "genmaster/projects").iterdir()); runs = [r.name for r in (project / "runs").glob("*") if r.is_dir()]
         if runs: genmaster("run", "inspect", project.name, runs[0], "--answers")

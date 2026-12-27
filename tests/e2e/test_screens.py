@@ -92,6 +92,41 @@ def check_screen(output: str, width: int, home: Path) -> None:
     _check_part(part)
 
 
+@pytest.mark.parametrize("width", [80, 50])
+def test_a_question_comes_after_what_it_is_about(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, width: int
+) -> None:
+    """Each command that asks for a yes, answered with no."""
+    monkeypatch.setattr("genmaster.cli.interaction.stdin_is_interactive", lambda: True)
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    plan = operator.preview("run", "start", "demo", "--limit", 1)
+    run = operator.data("run", "apply", "--id", plan, "--yes")["run_name"]
+    operator.ok("sample-set", "create", "demo", "pilot", "--rows", 1)
+    home = operator.root.resolve()
+    recipe = operator.recipe_options("title")
+    for words in (
+        ["run", "start", "demo"], ["run", "resume", "demo", run],
+        ["run", "apply", "--id", operator.preview("run", "start", "demo", "--limit", 1)],
+        ["run", "one-shot", "--data", operator.root / "demo.csv", "--recipe-name", "q", *recipe],
+        ["sample", "run", "demo"], ["run", "export", "demo", run], ["skill"],
+        ["project", "reset", "demo"], ["project", "remove", "demo"],
+    ):
+        result = CliRunner().invoke(
+            app,
+            ["--workspace", str(operator.workspace), *map(str, words)],
+            input="n\n",
+            env={"TEST_KEY": "x", "HOME": str(home), "COLUMNS": str(width), "TERM": "dumb"},
+        )
+        assert result.exit_code == 0, result.output
+        lines = result.output.splitlines()
+        asked = next(index for index, line in enumerate(lines) if line.startswith("? "))
+        assert asked > 2 and lines[asked - 1] == "", f"{words}\n{result.output}"
+        assert "Cancelled — nothing was" in lines[-1]
+        check_screen(result.output, width, home)
+    assert (operator.workspace / "projects/demo").is_dir()
+
+
 def asks_for(preview: str, *facts: str) -> None:
     """What a person has to see before they say yes, each with a value, before the last line."""
     facts_part, asks = preview.split("→ Send exactly this\n")

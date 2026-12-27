@@ -69,12 +69,13 @@ written design. Newcomers meet them right after D-006's setup.
 6. Unset values stand in one line that names them. A value that matters when unset, such as a missing key, keeps its row.
 7. Colours: a palette for dark and one for light backgrounds, both made from the brand's hues by lightness alone. Dark: headings
    and choices `#bedefe`, commands `#ace5db`, success `#bbe5b3`, warnings `#f4d797`, failures `#ffcecf`, labels `#d9dad3`. Light:
-   `#264263`, `#40776e`, `#51764a`, `#846a2b`, `#853e44`, `#536b87`. Values and sentences keep the terminal's own text colour.
+   `#264263`, `#40776e`, `#51764a`, `#846a2b`, `#853e44`, `#536b87`. Values and plain sentences keep the terminal's own text colour; a sentence with a mark takes the mark's colour.
    Daidai `#ee7800` stands only in the title's chevron and full stop, which carry no meaning. On dark, each text colour has at least 4.5 to 1 on `#5e5f66`
    and on anything darker; on light, on `#ffffff` and `#fbf1c7`. This holds for 24-bit and for 256 colours. No text is `dim`.
 8. The background is asked of the terminal once, before the first colour, and only when a person is at it: both ends are
    terminals, colour is on, and no input is waiting. No answer within a short time gives the terminal's basic colours. Keys
-   typed ahead reach the question they were typed for. The question's bytes never show, and never enter piped output.
+   typed ahead reach the question they were typed for, except one pressed in the instant of asking where the system refuses to
+   put it back; that key is dropped, and never answers anything. The question's bytes never show, and never enter piped output.
 9. `NO_COLOR`, `TERM=dumb`, a pipe and `--output jsonl` behave as today. No meaning rests on colour or a mark alone.
 10. The questions and menus use the palette, and stand on the grid.
 11. The monitor has the title, the sentence, the bar and counts, what needs attention, recent rows and the log. Retry notices and

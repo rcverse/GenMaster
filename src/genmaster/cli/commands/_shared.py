@@ -258,11 +258,15 @@ def require_permission(
     granted: bool,
     prompt: str,
     flag: str,
+    about: tuple[str, str] | None = None,
 ) -> bool:
+    """Whether the user allows it. ``about`` is the title and sentence of a page not yet begun."""
     if granted:
         return True
     context = output.context
     if not context.no_input and interaction.stdin_is_interactive():
+        if about is not None:
+            Page(*about, "warning").show()
         return page.confirm(prompt)
     output.fail(
         AppError(

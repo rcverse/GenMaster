@@ -116,7 +116,7 @@ _ENDS_ANSWER = re.compile(rb"\x1b\[\?[\d;]*c")
 _COLOUR = re.compile(rb"rgba?:([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})", re.I)
 _WAIT_SECONDS = 0.3
 # Before a question, a slow answer gets this much longer, so that it does not land in the reply.
-_LATE_SECONDS = 1.0
+_LATE_SECONDS = 3.0
 _STDIN, _STDOUT = 0, 1
 _answer_is_due = False
 
@@ -142,6 +142,11 @@ def settle() -> None:
     """Take in an answer that is still on its way, before the user is asked something."""
     if _answer_is_due:
         _exchange(b"", _LATE_SECONDS)
+
+
+def without_answer(typed: str) -> str:
+    """A line the user typed, without a reply of the terminal's that came even later."""
+    return _ANSWER.sub(b"", typed.encode(errors="surrogateescape")).decode(errors="replace")
 
 
 def _exchange(question: bytes, seconds: float) -> bytes:

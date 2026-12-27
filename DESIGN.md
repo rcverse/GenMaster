@@ -361,7 +361,7 @@ The brand's hues, each with its one job. Lightness alone is changed, until a wor
 | Failures (Failure Red) | #ffcecf | #853e44 | 224 · 88 |
 | Labels | #d9dad3 | #536b87 | 253 · 60 |
 
-Values and sentences keep the terminal's own text colour. Daidai is the chevron and the full stop of the title, and nothing else.
+Values and plain sentences keep the terminal's own text colour. A sentence with a mark takes the mark's colour. Daidai is the chevron and the full stop of the title, and nothing else.
 No text is dim. A colour or a mark never says something alone: the words are always there.
 
 The dark colours are made for #5e5f66, a dark theme behind a see-through window, because a terminal reports its theme and not what

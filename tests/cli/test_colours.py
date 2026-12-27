@@ -280,3 +280,20 @@ print("read", page.confirm("Send it?"))
         lines = terminal.finish()
     assert lines[-1] == "read True"
     assert "invalid" not in terminal.text and not re.search(r"rgb:|\?62", "\n".join(lines))
+
+
+@asks
+def test_an_answer_later_than_the_wait_costs_the_user_nothing() -> None:
+    code = """
+from genmaster.cli import colours, page
+colours._WAIT_SECONDS = colours._LATE_SECONDS = 0.1
+page.Page("Run", "One row.").show()
+print("read", page.confirm("Send it?"))
+"""
+    with Terminal(python(code), answers_after=1.0) as terminal:
+        terminal.until("[y/N]")
+        terminal.until(lambda: terminal.asked == 1 and terminal._answer_at is None)
+        terminal.press("n\r")
+        lines = terminal.finish()
+    assert lines[-1] == "read False"
+    assert terminal.text.count("[y/N]") == 1 and "invalid" not in terminal.text

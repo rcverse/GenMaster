@@ -144,7 +144,7 @@ def _render_status_notes(part: Page, value: runs.RunStatusResult) -> None:
 
 def _joined(parts: Sequence[str]) -> str:
     if len(parts) < 3:
-        return " and ".join(parts)
+        return (", and " if any(" and " in part for part in parts) else " and ").join(parts)
     return f"{', '.join(parts[:-1])}, and {parts[-1]}"
 
 
@@ -178,21 +178,27 @@ _BATCH_GAVE_NOTHING = {"submission_failed", "failed", "cancelled", "expired", "a
 
 
 def _rows_said(
-    rows: Mapping[str, int], run_state: str, *, stop: dict | None = None, was_batch: bool = False
+    rows: Mapping[str, int],
+    run_state: str,
+    *,
+    answered: int = 0,
+    stop: dict | None = None,
+    was_batch: bool = False,
 ) -> Said:
-    """What became of a run's rows, from their statuses."""
+    """What became of a run's rows. ``answered`` of the failed ones have a chosen response."""
     done, waiting = rows.get("completed", 0), rows.get("pending", 0)
     failed = sum(count for status, count in rows.items() if status.startswith("failed"))
     sending, skipped = rows.get("sending", 0), rows.get("skipped", 0)
     total = sum(rows.values())
     batch, tone = _BATCH_SAID.get(run_state, ("", "plain"))
-    if done and run_state in _BATCH_GAVE_NOTHING:
+    if (done or answered) and run_state in _BATCH_GAVE_NOTHING:
         # Its rows were sent separately since, and the run keeps its batch's state.
         batch, was_batch = "", True
     if batch and waiting == total:
         return batch, tone
-    # A failed row that has a chosen response needs nothing more.
-    chosen = failed and run_state in {"complete", "incomplete"}
+    if run_state in {"complete", "incomplete"}:
+        answered = failed  # Else the run would wait for a decision.
+    failed -= answered
 
     clauses: list[str] = []
 
@@ -204,10 +210,9 @@ def _rows_said(
 
     clause(done, "has a response", "have a response")
     clause(
-        failed,
-        "failed and has a chosen response" if chosen else "failed",
-        "failed and have a chosen response" if chosen else "failed",
+        answered, "failed and has a chosen response", "failed and have a chosen response"
     )
+    clause(failed, "failed", "failed")
     clause(sending, "is being sent", "are being sent")
     unsent = not was_batch and not batch
     clause(
@@ -223,12 +228,14 @@ def _rows_said(
         return f"{batch} {told}", tone
     if run_state == "running":
         return f"Another command is sending this run. {told}", "plain"
-    if failed and not chosen:
-        return told, "warning" if done else "error"
-    return told, "success" if done or chosen else "plain"
+    if failed:
+        return told, "warning" if done or answered else "error"
+    return told, "success" if done or answered else "plain"
 
 
-def _row_said(job_id: str, status: str) -> Said:
+def _row_said(job_id: str, status: str, *, chosen: bool = False) -> Said:
+    if status.startswith("failed") and chosen:
+        return f"Row {job_id} failed and has a chosen response.", "warning"
     if status.startswith("failed"):
         return f"Row {job_id} failed.", "error"
     told = {
@@ -250,14 +257,25 @@ def _result_said(value: object) -> Said:
             if isinstance(value, runs.ProductionRunResult):
                 batch = value.batch is not None or value.batch_state is not None
             stop = value.execution_stop
-            return _rows_said(value.job_counts, value.run_state, stop=stop, was_batch=batch)
+            return _rows_said(
+                value.job_counts,
+                value.run_state,
+                answered=value.answered_failures,
+                stop=stop,
+                was_batch=batch,
+            )
         case runs.RunStatusResult():
             return _result_said(value.summary)
         case runs.RunSummary():
             batch = value.batch_state is not None
-            return _rows_said(value.job_counts, value.run_state, was_batch=batch)
+            return _rows_said(
+                value.job_counts,
+                value.run_state,
+                answered=value.answered_failures,
+                was_batch=batch,
+            )
         case runs.RunInspectionResult(inspection=runs.JobInspectionView() as job):
-            return _row_said(job.job_id, job.status)
+            return _row_said(job.job_id, job.status, chosen=job.selected_attempt is not None)
         case runs.RunInspectionResult(inspection=runs.RunInspectionView() as run):
             state = run.batch_state if run.batch_state not in {None, "collected"} else None
             if state is None:
@@ -265,9 +283,11 @@ def _result_said(value: object) -> Said:
                 state = "needs_resolution" if unresolved else "complete"
             if run.liveness.get("running"):
                 state = "running"
-            return _rows_said(run.job_counts, state, was_batch=run.batch_state is not None)
+            answered = max(0, run.export_ready_jobs - run.job_counts.get("completed", 0))
+            was_batch = run.batch_state is not None
+            return _rows_said(run.job_counts, state, answered=answered, was_batch=was_batch)
         case resolution.ResolutionJobView():
-            return _row_said(value.job_id, value.status)
+            return _row_said(value.job_id, value.status, chosen=value.selected_attempt is not None)
         case resolution.RunResolutionView():
             told = f"{value.export_ready_jobs} of {_row_count(value.required_jobs)} can be exported"
             left = [
@@ -395,9 +415,13 @@ def render_collection(
     part = Page(title, f"{_row_count(len(values), noun)}.")
     for value in values:
         name = getattr(value, f"{noun.replace(' ', '_')}_name")
-        # The heading is the name already.
+        # The heading is the name already; another fact can have the same words.
+        named = {"Project", "Recipe", "Name"} if kind != "Run" else {"Name"}
         rows = [
-            row for _, facts in _result_facts(value) for row in facts if row[1] != name
+            (label, fact)
+            for _, facts in _result_facts(value)
+            for label, fact in facts
+            if not (label in named and fact == name)
         ]
         part.record(kind, name, rows)
     part.show()
@@ -504,14 +528,14 @@ def _plan_said(value: Plan, asking: Mapping[str, _RecipeFacts]) -> Said:
 
 
 def _would_send(value: Plan, asking: Mapping[str, _RecipeFacts]) -> Said:
-    service = _service(facts.generation for facts in asking.values())
     unsendable = len(value.unsendable_rows)
+    service = _destination(value, asking)
     sent = "Nothing has been sent."
     if isinstance(value, runs.ResumeRunPlan):
         count = len(value.target_job_ids)
         sent = "Nothing new has been sent."
         if value.batch_action == "submit":
-            return f"the batch would be submitted to {service}. {sent}", "plain"
+            return f"the batch would be submitted{service}. {sent}", "plain"
         if not count:
             told = "the batch would be given up, and no row sent." if value.batch_action else (
                 "there is nothing to send."
@@ -534,11 +558,27 @@ def _would_send(value: Plan, asking: Mapping[str, _RecipeFacts]) -> Said:
         if not going:
             return f"no row can be sent: {unsendable} would fail first. {sent}", "error"
         return (
-            f"{_row_count(going, 'request')} would be sent to {service}, and "
+            f"{_row_count(going, 'request')} would be sent{service}, and "
             f"{_row_count(unsendable)} would fail without being sent. {sent}",
             "warning",
         )
-    return f"{rows} would be sent to {service}. {sent}", "plain"
+    return f"{rows} would be sent{service}. {sent}", "plain"
+
+
+def _destination(value: Plan, asking: Mapping[str, _RecipeFacts]) -> str:
+    """" to" and each service that gets a row, or nothing where the plan cannot tell."""
+    lost = Counter(row.recipe_name for row in value.unsendable_rows)
+    each: dict[str, int] = {}
+    if isinstance(value, samples.SampleRunPlan):
+        each = dict.fromkeys(asking, value.selected_row_count)
+    elif isinstance(value, runs.ProductionRunPlan):
+        each = {item.recipe_name: item.total_rows for item in value.recipe_breakdown}
+    # A resume does not say how many rows each recipe has.
+    perhaps = [name for name in asking if not lost[name] or each.get(name, 0) != lost[name]]
+    surely = [name for name in perhaps if not lost[name] or name in each or len(asking) == 1]
+    service = _service(asking[name].generation for name in surely)
+    known = service == _service(asking[name].generation for name in perhaps)
+    return f" to {service}" if known else ""
 
 
 def _missing_keys(value: Plan, asking: Mapping[str, _RecipeFacts]) -> list[str]:
@@ -1629,6 +1669,9 @@ def _attempts(
 
 def _render_inspection(part: Page, value: runs.RunInspectionResult) -> None:
     inspection = value.inspection
+    if value.resolution_message and not value.resolution_message.startswith("Using requested"):
+        # A label can move to another run, so it says which one it found.
+        part.note(f"{value.resolution_message.rstrip('.')}, which is {value.run_name}.")
     contract: list[Fact] = [
         ("Frozen version", inspection.parameter_contract_version),
         ("Current version", inspection.current_parameter_contract_version),

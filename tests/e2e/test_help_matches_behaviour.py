@@ -38,8 +38,10 @@ def test_a_partial_export_asks_at_a_terminal(
     operator: Operator, partial_run: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     declined = _export_at_a_terminal(operator, partial_run, monkeypatch, "n\n")
-    question = "1 of 3 rows have a response; 1 are pending and 1 failed. Export every row?"
-    assert question in declined.output
+    title, told, _, question = declined.output.splitlines()[:4]
+    assert title == "❯ GenMaster.  Export"
+    assert told == "  ⚠ 1 of 3 rows have a response; 1 are pending and 1 failed."
+    assert question == "? Export every row? [y/N]: n"
     assert declined.exit_code == 0
     assert not list((partial_run / "exports").glob("*"))
 

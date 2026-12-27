@@ -277,7 +277,15 @@ def reset(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.reset")
     if not require_permission(
-        output, granted=force, prompt=f"Reset project {project}?", flag="--force"
+        output,
+        granted=force,
+        prompt=f"Reset project {project}?",
+        flag="--force",
+        about=(
+            "Project reset",
+            f"Every run and comparison of project {project} would be deleted. Its data, recipes "
+            "and settings stay.",
+        ),
     ):
         output.result(CancelledResult(), title="Project reset")
         return
@@ -305,7 +313,14 @@ def remove(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.remove")
     if not require_permission(
-        output, granted=force, prompt=f"Remove project {project}?", flag="--force"
+        output,
+        granted=force,
+        prompt=f"Remove project {project}?",
+        flag="--force",
+        about=(
+            "Project removal",
+            f"Project {project} would be deleted, with everything in it.",
+        ),
     ):
         output.result(CancelledResult(), title="Project removal")
         return
