@@ -51,5 +51,8 @@
   `cli/guided/setup.py`, their tests; setup's reference entry, the tutorial, the skill's `first-task.md` and its test; the
   home page's recording; `D-006-demonstrations.md` · check: `uv run pytest -q tests/e2e/test_setup_walk.py
   tests/test_skill_content.py tests/docs`, the site build, then the whole suite — red on a setup that still offers a list
+- [x] T13 The text under the home page's headline says that GenMaster is a Python CLI — serves 14 · boundary:
+  `site/page.html` · check: `site/build.py`, and the opening measured at 1280 and 390 pixels — red on a longer opening or
+  on text cut off
 
 poke: the opening of the home page, on a computer and a phone; setup, in your own terminal
