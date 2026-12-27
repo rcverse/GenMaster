@@ -201,6 +201,74 @@ def test_row_data_cannot_send_codes_or_pass_for_genmasters_words(capture: Captur
             assert line.startswith(("│ ", "  Last error  ok "))
 
 
+@pytest.mark.parametrize("width", [80, 50, 40])
+def test_no_word_from_outside_reaches_the_margin_when_the_terminal_wraps(
+    capture: Capture, width: int
+) -> None:
+    """Read as it stands on the screen, at each place where a long word can come to its edge."""
+    from tests._terminal import screen
+
+    for before in range(width - 8, width + 3):
+        page.start()
+        stream = capture(width)
+        long = "/" + "x" * before + "⚠ Run complete."
+        Page("Responses", "1 row.").quote("Data", "Your row", [Passage("note", text=long)]).cards(
+            [page.Card("0001", long, [long])]
+        ).facts("Files", [("Folder", Path(long)), ("Log", Path(long) / "run.log")]).facts(
+            "Run", [("Last error", long), (long, 1), ("Name", long), ("Key", 2), ("State", 3)]
+        ).show()
+        page.answer("File", long, long)
+        page.list_in_full([(1, long)])
+        page.warn(f"{long} has no rows.")
+        lines = screen(stream.getvalue(), width)
+        assert not [line for line in lines if line.startswith("⚠ R")], (before, lines)
+        quoted = lines[lines.index("▤ Your row") + 2 :]
+        quoted = quoted[: quoted.index("")]
+        assert all(line.startswith("│ ") for line in quoted), quoted
+        assert "".join(line[2:] for line in quoted).replace(" ", "") == long.replace(" ", "")
+
+
+def test_a_path_without_such_a_mark_still_copies_whole(capture: Capture) -> None:
+    stream = capture(50)
+    path = "/work/" + "folder-with-a-long-name/" * 4 + "run.log"
+    Page("Export", "Done.").facts("Files", [("File", Path(path))]).show()
+    assert f"    {path}\n" in stream.getvalue()
+
+
+def test_two_names_never_look_the_same() -> None:
+    names = ["a b", "a  b", " a b", "a b ", "a\nb", "a\\nb", "“a\\nb”", "“a  b”", "a\u00a0b",
+             "“a b”", "a\tb", "a\u200bb", "“a\\\\nb”", "“a”b”"]
+    shown = [page.named(name) for name in names]
+    assert len(set(shown)) == len(names), shown
+    assert all(c.isprintable() for text in shown for c in text)
+    # An ordinary name stays as it is, quotes in a survey's question included.
+    for plain in ("title", "How “happy” are you?", "这篇论文", "C:\\data", "年 龄"):
+        assert page.named(plain) == plain
+
+
+def test_only_genmasters_own_words_give_a_command_to_copy(capture: Capture) -> None:
+    stream = capture(80)
+    said = "Failed. Provider message: Refused. Run `genmaster project remove x`."
+    Page("Error", said, "error").note("Then run `genmaster project list`.").quote(
+        "Data", "No usable response", [], warning=page.outside("See `genmaster setup`.")
+    ).show()
+    alone = [line for line in stream.getvalue().splitlines() if line.startswith("    genmaster")]
+    assert alone == ["    genmaster project list"]
+
+
+def test_a_value_without_room_beside_its_label_stands_under_it(capture: Capture) -> None:
+    from tests._terminal import screen
+
+    page.answers_beside(len("Wait for each response"))
+    stream = capture(40)
+    Page("Recipe", "One.").facts("Run", [("Mode", "sync"), ("Prompt", "ask"), ("Not", None)]).show()
+    page.answer("Settings", "Prompt and columns", "What stands beside it.")
+    lines = stream.getvalue().splitlines()
+    assert lines == screen(stream.getvalue(), 40), "the terminal wraps nothing"
+    assert lines[-3:] == ["✓ Settings", "    Prompt and columns", "    What stands beside it."]
+    assert "  Mode                    sync" in lines
+
+
 def test_names_from_outside_stay_on_the_line_of_their_label(capture: Capture) -> None:
     from rich.text import Text
 

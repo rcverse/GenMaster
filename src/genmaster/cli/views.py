@@ -946,7 +946,7 @@ def _render_one_answer(part: Page, value: answers.RunAnswersView) -> None:
         if row.earlier_answer:
             notes.append("From before a failed rerun.")
         elif notes and row.last_error:
-            notes.append(row.last_error)
+            notes.append(page.outside(row.last_error))
         part.quote(
             "Data",
             "The response",
@@ -959,9 +959,9 @@ def _render_one_answer(part: Page, value: answers.RunAnswersView) -> None:
         "Data",
         "No usable response",
         came_back,
-        warning=f"Not usable. {row.last_error or row.status}"
+        warning=f"Not usable. {page.outside(row.last_error or row.status)}"
         if came_back
-        else row.last_error or row.status,
+        else page.outside(row.last_error or row.status),
     )
 
 
@@ -1302,7 +1302,7 @@ def _result_facts(value: object) -> list[tuple[Kind, list[Fact]]]:
                 checked = [("Batch", batch.state), ("Batch name", batch.display_name)]
                 if value.wait_result is not None:
                     checked.append(("Batch wait", value.wait_result.outcome))
-                note = value.reconciliation.note or batch.last_error
+                note = value.reconciliation.note or page.outside(batch.last_error or "")
                 checked.append(("Batch note", note))
             return [
                 *_run_summary_facts(value.summary),

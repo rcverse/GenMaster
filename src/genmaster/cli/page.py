@@ -54,6 +54,8 @@ _STATUS_MARKS = {
 _FEW_FACTS = 4
 # Labels take at least this much, so that values start in one place on most screens.
 _LABELS = 10
+# A value with less room than this stands under its label.
+_NARROW_VALUE = 20
 _NARROWEST = 40
 
 
@@ -241,6 +243,11 @@ def flat(text: str) -> str:
     return " ".join(text.split())
 
 
+def outside(message: str) -> str:
+    """A message that others wrote. Only GenMaster's own words can hold a command to copy."""
+    return flat(message).replace("`", "'")
+
+
 def _one_line(text: str) -> str:
     """The same for a fact or a label, which can hold a name whose spaces matter."""
     return re.sub(r"[^\S ]+", " ", text).strip()
@@ -252,12 +259,22 @@ def named(name: object) -> str:
     Spaces that a reader could miss put the name in quotes, and what cannot be seen is written out.
     """
     text = str(name)
-    seen = "".join(c if c == " " or c.isprintable() else repr(c)[1:-1] for c in text)
-    return text if seen == text and " ".join(text.split()) == text else f"“{seen}”"
+    plain = all(c == " " or c.isprintable() for c in text) and " ".join(text.split()) == text
+    if plain and not (text.startswith("“") and text.endswith("”")):
+        return text
+    seen = "".join(c if c == " " or c.isprintable() and c != "\\" else repr(c)[1:-1] for c in text)
+    return f"“{seen}”"
+
+
+# What stands in the margin. A long name that holds one of them is wrapped like other words, because
+# the terminal would wrap it into the margin, where it would read as ours.
+_IN_MARGIN = re.compile(rf"[{''.join(ICONS.values())}❯›│✓⚠✗•↻○⊘⚙]|[?+]\0")
 
 
 def _is_whole(word: str) -> bool:
     """A path, an address, a file's name or a name with hyphens is there to be copied."""
+    if _IN_MARGIN.search(word):
+        return False
     return "/" in word or "\0" in word or bool(re.search(r"[!-~]-[!-~]", word) and word.isascii())
 
 
@@ -268,8 +285,8 @@ def _joined(plain: str) -> str:
     return plain
 
 
-def _wrap(text: Text, room: int) -> Lines:
-    """Break at spaces. Only a long word that nobody copies is broken inside."""
+def _wrap(text: Text, room: int, *, break_all: bool = False) -> Lines:
+    """Break at spaces. Only a long word that nobody copies is broken inside, or all of them."""
     plain = _joined(text.plain)
     lines: Lines = []
     begin = at = used = 0
@@ -280,7 +297,7 @@ def _wrap(text: Text, room: int) -> Lines:
             begin, at, used = last, last, 0
             continue
         size, gap = cell_len(word[0]), first - at
-        whole = size <= room or _is_whole(word[0])
+        whole = size <= room or not break_all and _is_whole(word[0])
         if used and whole and used + gap + size > room:
             lines.append(text[begin:at])
             begin, used, gap = first, 0, 0
@@ -302,7 +319,7 @@ def _wrap(text: Text, room: int) -> Lines:
 def _hang(lead: Text, text: Text, room: int) -> Lines:
     """``lead``, then the text, wrapped under itself."""
     indent = " " * lead.cell_len
-    pieces = _wrap(text, max(20, room - lead.cell_len))
+    pieces = _wrap(text, max(10, room - lead.cell_len))
     return [Text.assemble(lead if not index else indent, line) for index, line in enumerate(pieces)]
 
 
@@ -321,7 +338,9 @@ def _message(text: Text | str, room: int, *, lead: Text | str = "  ", style: str
             lines.extend(_hang(lead if not lines else Text(" " * lead.cell_len), shown, room))
 
     begin = 0
-    for quoted in re.finditer(r"`(genmaster [^`]+)`[.,]?", text.plain):
+    # What follows these words was written by the provider.
+    ours = text.plain.partition("Provider message: ")[0]
+    for quoted in re.finditer(r"`(genmaster [^`]+)`[.,]?", ours):
         say(text[begin : quoted.start()])
         lines.append(_command(quoted[1], lead.cell_len + 2))
         begin = quoted.end()
@@ -491,7 +510,7 @@ class Page:
             for label, value in shown:
                 bare_path = section.kind == "Files" and not self._labels
                 if headed and bare_path and isinstance(value, Path):
-                    lines.append(Text(f"  {from_home(printable(str(value)))}"))
+                    lines += _path(Text("  "), from_home(printable(str(value))), room)
                 else:
                     lines += _fact(label, value, column, room)
             for body in section.body:
@@ -543,7 +562,7 @@ def _label_column(labels: Sequence[str], room: int) -> int:
 
 
 def _fact(label: str, value: Value, column: int, room: int, mark: Text | str = "  ") -> Lines:
-    label = printable(_one_line(label))
+    label = printable(named(label))
     fits = cell_len(label) <= column
     lead = Text.assemble(mark)
     indent = lead.cell_len + column + 2
@@ -555,7 +574,7 @@ def _fact(label: str, value: Value, column: int, room: int, mark: Text | str = "
         path = from_home(printable(str(value)))
         if indent + cell_len(path) <= room:
             return [*above, Text.assemble(lead, path)]
-        return [*(above or [alone]), Text(f"    {path}")]
+        return [*(above or [alone]), *_path(Text("    "), path, room)]
     if isinstance(value, list):
         if indent + max((piece.cell_len for piece in value), default=0) > room:
             above, lead, indent = above or [alone], Text("    "), 4
@@ -576,10 +595,17 @@ def _fact(label: str, value: Value, column: int, room: int, mark: Text | str = "
         text = Text(from_home(printable(_one_line(_words(value)))))
     words = _joined(text.plain).split(" ")
     longest = max((cell_len(word) for word in words if _is_whole(word)), default=0)
-    if indent + longest > room:
+    if indent + longest > room or room - indent < min(_NARROW_VALUE, text.cell_len):
         # Under its label it has more room, and copies whole.
         return [*(above or [alone]), *_hang(Text("    "), text, room)]
     return [*above, *_hang(lead, text, room)]
+
+
+def _path(lead: Text, path: str, room: int) -> Lines:
+    """A path in one piece, for the terminal to wrap, so that it copies whole."""
+    if _IN_MARGIN.search(path.replace(" ", "\0")):
+        return _hang(lead, Text(path), room)
+    return [Text.assemble(lead, path)]
 
 
 def _words(value: Value) -> str:
@@ -613,7 +639,7 @@ def _steps(title: str, steps: Sequence[str | NextStep], room: int) -> Lines:
 def _card(card: Card, room: int) -> Lines:
     indent = len(card.label) + 4
     space = max(20, room - indent)
-    headline = _wrap(Text(printable(card.headline)), space)
+    headline = _wrap(Text(printable(card.headline)), space, break_all=True)
     shown = headline[: card.MAX_HEADLINE_LINES]
     if len(headline) > len(shown):
         shown[-1].truncate(space - 2)
@@ -637,10 +663,11 @@ def _passages(passages: Sequence[Passage], room: int) -> Lines:
             lines.append(Text())
         # The user's names stand here without a bar, so they stay on one line of ours.
         note = f" · {printable(_one_line(passage.note))}" if passage.note else ""
-        label = Text.assemble((printable(_one_line(passage.label)), "gm.label"), note)
+        label = Text.assemble((printable(named(passage.label)), "gm.label"), note)
         lines += _hang(Text("  "), label, room)
         for line in printable(passage.text).split("\n") if passage.text is not None else ():
-            pieces = _wrap(Text(line), max(20, room - 2))
+            # Each piece stands behind the bar, so none can be taken for a line of ours.
+            pieces = _wrap(Text(line), max(20, room - 2), break_all=True)
             lines += [Text.assemble(("│ ", "gm.label"), piece) for piece in pieces]
     return lines
 
@@ -672,6 +699,8 @@ def answer(label: str, value: str, note: str = "") -> None:
     if cell_len(label) <= column:
         lines += _fact(label, Text(value, "gm.strong"), column, room, mark)
         indent = mark.cell_len + column + 2
+        if room - indent < _NARROW_VALUE:
+            indent = mark.cell_len + 2
     else:
         # A question in a sentence keeps its words.
         asked = Text.assemble((printable(_one_line(label)), "gm.label"), "  ", (value, "gm.strong"))

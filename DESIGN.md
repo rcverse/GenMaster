@@ -350,10 +350,12 @@ is about.
 - All words start at one edge, column 2: sentences, headings, labels, questions, keys, choices and typed text. Only a command to copy
   is one step further in, at column 4.
 - All facts of one part share one label column. It is at least ten wide, so values start at column 14 on most screens. A command
-  that asks says how long its labels can be, and its whole page keeps that column. A value wraps under itself.
+  that asks says how long its labels can be, and its whole page keeps that column. A value wraps under itself, and stands under its
+  label when there is no room beside it.
 - One blank line stands under the title, and opens a section or a later part. Quoted data keeps its own.
 - Settings that are not set share one line, `Not set`. A value that matters when it is missing, such as a key, keeps its row.
-- Paths start at `~`. Paths, commands, names and addresses are never broken by GenMaster, so that they copy whole.
+- Paths start at `~`. Paths, commands, names and addresses are never broken by GenMaster, so that they copy whole. Only a path or
+  a name that holds one of our own marks is wrapped like other words, because marks in the margin are ours alone.
 
 ### Questions
 A question asks for a fact, so in setup and in a new recipe it stands under the heading of that fact. While it waits, it stands apart:
@@ -413,7 +415,7 @@ notice changes what there is to draw and never writes past it. At the end one la
 
 ### Text from outside
 Two different names never look the same: a name with spaces that a reader could miss stands in “quotes”, and a character that cannot be
-seen is written out. Row data, responses and long prompts stand behind a bar, `│`. Names and messages from outside stay on one line of ours. Every control
+seen is written out. Every line of a quotation has the bar, a long word included. Only our own words give a command to copy. Row data, responses and long prompts stand behind a bar, `│`. Names and messages from outside stay on one line of ours. Every control
 code is taken out before a line is shown.
 
 ## Do's and Don'ts

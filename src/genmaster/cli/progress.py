@@ -132,7 +132,7 @@ class RunProgressRenderer:
                 self._waits += 1
                 self._waiting = event.failure_detail
                 if self._live is None and not self._closed:
-                    page.say(event.failure_detail or "")
+                    page.say(page.outside(event.failure_detail or ""))
                 return
             self._update_state(event)
         if self._live is None and not self._closed:
