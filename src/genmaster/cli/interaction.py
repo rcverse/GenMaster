@@ -375,7 +375,8 @@ def _preview_values(header: str, preview_rows: Sequence[dict[str, str]]) -> str:
 _LIST_MARKS = {"pointer": "  ›"}
 _SEARCH_MARKS = {"pointer": "  › ", "prompt": "  Search:"}
 _BESIDE_CHOICE = 10
-_YES_OR_NO = len(" (y/N) ")
+# These answers stand behind their question, whatever its length: a yes or no, and a key's stars.
+_ANSWER_ROOM = {"confirm": len(" (y/N) "), "secret": 24}
 # The prompt itself says yes or no, and shows a key as stars.
 _SHOWN_THEIR_OWN_WAY = {"confirm", "secret"}
 
@@ -389,8 +390,7 @@ def _prompt(kind: str, message: str, *, instruction: str = "", **options: Any) -
     room = page.width() - 3
     if instruction:
         options["instruction"] = f"\n  {page.folded(instruction.strip(), room)}"
-    # A yes or no stands behind its question.
-    asked = page.folded(message, room - _YES_OR_NO if kind == "confirm" else room)
+    asked = page.folded(message, room - _ANSWER_ROOM.get(kind, 0))
     if kind not in _SHOWN_THEIR_OWN_WAY:
         words = options.get("transformer", str)
         beside = room - cell_len(asked.rsplit("\n", 1)[-1])

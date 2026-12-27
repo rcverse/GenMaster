@@ -19,6 +19,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tests._terminal import screen  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 DEMO = HERE.parent / "demo"
 SCRIPTED = json.loads((HERE / "data/scripted.json").read_text())
@@ -299,6 +302,8 @@ def session(args, script, env=os.environ | KEY):
                 break
             if b"\x1b[6n" in chunk:
                 os.write(fd, b"\x1b[1;1R")
+            if b"\x1b[c" in chunk:  # GenMaster asks what the terminal is, to choose its colours
+                os.write(fd, b"\x1b[?62;22c")
             raw += chunk.decode(errors="replace")
         elif step < len(script):
             wanted, keys = script[step]
@@ -313,7 +318,7 @@ def session(args, script, env=os.environ | KEY):
         os.kill(pid, 9)
         sys.exit(f"timed out waiting for {script[step][0] if step < len(script) else 'exit'}")
     os.waitpid(pid, 0)
-    return ANSI.sub("", raw).replace("\r\n", "\n")
+    return "\n".join(screen(raw, 90))  # what stands there at the end, after every redraw
 
 
 # The simplest recipe first, by the questions of recipe configure, in a folder of its own.
@@ -329,10 +334,10 @@ out["one_recipe"] = session(["recipe", "configure", "caffeine-review", "paper-sc
     ("Save this recipe", [ENTER])], NO_KEY)
 root = whole_demo
 out["setup"] = session(["setup"], [
-    ("1. Your data", [ENTER]), ("2. Your prompt", [DOWN, ENTER]), ("Prompt file", [DOWN, ENTER]),
-    ("3. Which columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("4. What should come back", [DOWN, ENTER]),
-    ("   Schema file", [ENTER]), ("5. Which model", [ENTER]),
-    ("Model name", [b"\x15", MODEL.encode(), ENTER]), ("6. Your key", [KEY["GEMINI_API_KEY"].encode(), ENTER]), ("Save this setup", [ENTER])], NO_KEY)
+    ("Your data", [ENTER]), ("Your prompt", [DOWN, ENTER]), ("Prompt file", [DOWN, ENTER]),
+    ("Which columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("What should come back", [DOWN, ENTER]),
+    ("Schema file", [ENTER]), ("Which model", [ENTER]),
+    ("Model name", [b"\x15", MODEL.encode(), ENTER]), ("Your key", [KEY["GEMINI_API_KEY"].encode(), ENTER]), ("Save this setup", [ENTER])], NO_KEY)
 # Send the five papers that setup previewed, read the responses, then run the rest and export. The run gets a short name between commands.
 SHOW = "abstracts", "screening"
 out["setup_plan"] = next((root / "genmaster/plans").iterdir()).stem

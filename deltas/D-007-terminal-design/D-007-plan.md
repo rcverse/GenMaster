@@ -33,7 +33,7 @@
 - [x] T9 The rules in `DESIGN.md`, and recorded output of the new screens on the pages — serves 16 · boundary: `DESIGN.md`,
   `README.md`, `docs/`, `llms.txt`, the packaged skill where it quotes a screen · check: `scripts/doc_screens.py`, which looks up every quoted line in
   real output, `tests/docs`, the website build — red on a line that GenMaster does not print
-- [ ] T10 The home page's recordings — serves 16 · boundary: `site/` · check: `site/record.py`, `site/build.py`, the page
+- [x] T10 The home page's recordings — serves 16 · boundary: `site/` · check: `site/record.py`, `site/build.py`, the page
   photographed at a desktop's and a phone's width
 
   poke: setup and one run in the owner's own Ghostty, against a stand-in — do the colours and the layout read well?

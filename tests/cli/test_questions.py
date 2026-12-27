@@ -22,7 +22,7 @@ page.Page("Setup", "Two questions.").show()
 structured = Item("s", "Structured output", "the columns in a JSON Schema file")
 kinds = [Item("t", "Free text"), structured]
 ask.select_one("What should come back from the model?", kinds)
-ask.input_secret("Your key")
+ask.input_secret("Your key for this service (hidden; Enter alone to add it later)")
 ask.confirm("Save this setup, with every answer that you gave to the questions above?")
 """
 
@@ -47,7 +47,8 @@ def test_a_question_its_choices_and_its_answer_keep_the_grid(width: int) -> None
     assert menu[2] == "", "one blank line opens the first question"
     assert [line for line in menu if line.startswith("  › ")] == ["  › Free text"]
     assert any(line.startswith("    Structured output   the columns") for line in menu)
-    assert "sk-hidden" not in terminal.text and "*********" in "\n".join(lines)
+    assert "sk-hidden" not in terminal.text
+    assert any(line.endswith(" *********") for line in lines), "a key's stars stand together"
     # What follows a question stands under it, and no line is broken inside a word.
     questions = lines[3:]
     assert all(line.startswith(("? ", "  ")) for line in questions), questions
