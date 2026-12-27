@@ -234,8 +234,10 @@ def _ask_model() -> dict[str, Any]:
     model = _model_name()
     if on_this_computer(address):
         # A model here answers a few requests at once at most; the others would wait in line.
+        # A small one that thinks first can take minutes over a row, and run out of room.
         return dict(
-            api_format=api_format, model=model, base_url=address, api_key_env=None, concurrency=1
+            api_format=api_format, model=model, base_url=address, api_key_env=None, concurrency=1,
+            thinking_level="none" if service == "local" else None,
         )
     name = interaction.input_text(
         "   A name for its key", default=first_project.suggested_key_name(address),
@@ -325,6 +327,11 @@ def _show_choices(choices: SetupChoices) -> None:
                 ("Project", choices.project_name),
                 ("Recipe", first_project.RECIPE_NAME),
                 ("Speed", f"{choices.concurrency} at a time"),
+                *(
+                    [("Thinking", "off, so that a small model answers sooner")]
+                    if choices.thinking_level == "none"
+                    else []
+                ),
                 ("Retries", f"up to {choices.generation.retry_count}, only when it is safe"),
                 ("Waits", f"up to {choices.generation.timeout_seconds} seconds for a response"),
             ],

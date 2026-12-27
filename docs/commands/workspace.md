@@ -121,6 +121,7 @@ Then setup shows what you chose and what it chose:
 | Project | The name of your file or folder. When a project has that name, a number follows it. |
 | Recipe | `default` |
 | Speed | 5 requests at a time, or 1 for a model on this computer. |
+| Thinking | Off for a model on this computer, because a small model that thinks first can take minutes over one row. Otherwise the model decides. |
 | Retries | Up to 3, only [when it is safe](../reference/statuses.md). |
 | Waiting | Up to 120 seconds for each response. |
 

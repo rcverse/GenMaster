@@ -41,6 +41,7 @@ def test_the_typed_words_are_the_only_answers(tmp_path: Path) -> None:
 def test_a_reason_is_asked_for_only_when_wanted() -> None:
     schema = answer_list_schema(["yes", "no"], reason=True)
 
+    assert "short" in schema["properties"]["reason"]["description"]
     assert _passes(schema, answer="yes", reason="Adults.")
     assert not _passes(schema, answer="yes")
 

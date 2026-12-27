@@ -112,7 +112,9 @@ def answer_list_schema(
 
     properties: Dict[str, Any] = {free("answer"): {"type": "string", "enum": answers}}
     if reason:
-        properties[free("reason")] = {"type": "string"}
+        properties[free("reason")] = {
+            "type": "string", "description": "A short reason, in one sentence.",
+        }
     return {
         "type": "object",
         "properties": properties,

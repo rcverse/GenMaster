@@ -48,6 +48,7 @@ class SetupChoices:
     base_url: str | None
     api_key_env: str | None
     concurrency: int = 5
+    thinking_level: str | None = None
     # Stored in the project when given.
     api_key: str | None = field(default=None, repr=False)
 
@@ -59,6 +60,7 @@ class SetupChoices:
             base_url=self.base_url,
             api_key_env=self.api_key_env,
             concurrency=self.concurrency,
+            thinking_level=self.thinking_level,
         )
 
 
@@ -204,4 +206,5 @@ def _definition(choices: SetupChoices, folder: Path) -> RecipeDefinition:
         base_url=choices.base_url,
         api_key_env=choices.api_key_env,
         concurrency=choices.concurrency,
+        thinking_level=choices.thinking_level,
     )

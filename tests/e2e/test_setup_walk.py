@@ -78,6 +78,7 @@ def test_six_answers_end_at_a_preview_and_its_command_sends_five_rows(
     sent = json.dumps(fake_provider.CALLS)
     assert len(fake_provider.CALLS) == 5
     assert "Is this about coffee?" in sent and "ROW-5" in sent
+    assert all(call["reasoning_effort"] == "none" for call in fake_provider.CALLS)
     assert "private" not in sent and "ROW-6" not in sent
 
 
@@ -88,13 +89,15 @@ def test_what_setup_chose_is_shown_first_and_saved_as_shown(
 
     shown = result.output[: result.output.index("Run Preview")]
     for text in ("papers.csv · 7 rows", "Is this about coffee?", "yes / no · with a reason",
-                 "papers", "default", "1 at a time", "recipe configure papers default",
+                 "papers", "default", "1 at a time", "off, so that a small model",
+                 "recipe configure papers default",
                  "project create --help"):
         assert text in shown, text
     project = operator.data("project", "show", "papers")
     assert project["config"]["project"]["default_recipe"] == "default"
     recipe = operator.data("recipe", "show", "papers", "default")
     assert recipe["config"]["generation"]["concurrency"] == 1
+    assert recipe["config"]["generation"]["thinking_level"] == "none"
     root = Path(recipe["recipe_root"])
     assert (root / "system_prompt.txt").read_text() == "Is this about coffee?\n"
     assert json.loads((root / "schema.json").read_text())["properties"]["answer"]["enum"] == [
@@ -208,6 +211,8 @@ def test_a_key_in_the_shell_is_not_asked_for(
     assert "OPENAI_API_KEY is set in your shell" in result.output
     generation = operator.data("recipe", "show", "papers", "default")["config"]["generation"]
     assert (generation["api_format"], generation["model"]) == ("openai-responses", "some-model")
+    assert (generation["thinking_level"], generation["concurrency"]) == (None, 5)
+    assert "Thinking" not in result.output
 
 
 def test_another_service_names_its_own_key(
