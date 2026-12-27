@@ -49,18 +49,19 @@ model, and ends without an answer.
 1. Which opening for the home page: the present one; "Ask one question of every row in your table"; or "Every row gets an
    answer or a reason", with a table? — I recommended the last. **Ruled:** the present headline, because "batch LLM job"
    is the most accurate description. Shown: `opening-a`, `-b` and `-c.html`.
-2. May setup offer to send the first five rows? — I recommended yes. **Ruled:** open; the owner asked whether it goes
-   beyond setup. I now recommend that sending stays separate, as the brief says.
+2. May setup offer to send the first five rows? — I recommended yes, then no when the owner asked whether it goes beyond
+   setup. **Ruled:** no, sending stays a separate command.
 3. Is "one answer from a list" part of this? — I recommend yes. Sorting is a very common job, and few newcomers can write
-   a JSON Schema. The other answer leaves free text, which is hard to count.
+   a JSON Schema. The other answer leaves free text, which is hard to count. **Ruled:** yes.
 4. May I install Ollama and one small model on this Mac to test it, and remove both at the end? — I recommend yes, with
    `qwen3.5:2b`, a 2.7 GB download of the 7.6 GB free. The other answer is a page about Ollama that nobody has tried.
+   **Ruled:** yes.
 5. A line about where GenMaster came from? — **Ruled:** no line.
 6. May I set the website link, the description and the topics on the GitHub page? — **Ruled:** later.
 
 7. May I test the agent's way with a real coding agent, once before and once after? It uses some of your subscription. — I
    recommend yes, because the skill's text has never been tried on a newcomer's way in. The other answer checks the text
-   alone.
+   alone. **Ruled:** yes.
 
 ## The working contract
 
