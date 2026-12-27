@@ -30,9 +30,10 @@ _FOLDER = "__folder__"
 def run_setup(context: InvocationContext) -> None:
     """Ask everything, save it at once, and end with the command that sends the first rows."""
 
-    Page(
-        "Setup", "Six questions, then a preview of your first five rows. Setup sends nothing."
+    Page("Setup", "Six questions, then a preview of your first five rows.").note(
+        "Setup sends nothing."
     ).facts("Files", [("Workspace", context.workspace_root)]).show()
+    page.answers_beside(len("Comes back"))
     projects.refuse_lookalike_workspace(context.workspace_root)
     try:
         choices = _ask(context.workspace_root)
@@ -54,9 +55,15 @@ def run_setup(context: InvocationContext) -> None:
 
 
 def _ask(workspace_root: Path) -> SetupChoices:
+    page.heading("Data")
     source, table, recursive, row_count = _ask_data()
+    page.heading("Recipe")
     prompt = _ask_prompt("file" if table is None else "row")
-    fields = _ask_columns(table) if table else []
+    if table:
+        fields = _ask_columns(table)
+    else:
+        fields = []
+        page.answer("Sends", "each file")
     choices = SetupChoices(
         workspace_root=workspace_root,
         project_name=first_project.free_project_name(workspace_root, source),
@@ -86,11 +93,13 @@ def _until_accepted(ask: Callable[[], Any], check: Callable[[Any], Any]) -> Any:
 def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
     def ask() -> Path:
         chosen = interaction.select_table_file(
-            "1 of 6 · Your data",
+            "Where is your data?",
+            step="1 of 6",
+            fact="",
             extra=interaction.ChoiceItem(_FOLDER, "A folder", "one row for each file in it"),
         )
         if chosen == Path(_FOLDER):
-            return interaction.select_existing_folder("Which folder")
+            return interaction.select_existing_folder("Which folder?", fact="")
         return chosen
 
     def read(path: Path) -> tuple[Path, TableContent | None, bool, int]:
@@ -116,9 +125,8 @@ def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
 
     source, table, recursive, rows = _until_accepted(ask, read)
     found = f"{rows} {'row' if rows == 1 else 'rows'}"
-    if table:
-        found += f", with the columns {', '.join(table.headers)}"
-    page.say(f"Found {found}.")
+    found += f", with the columns {', '.join(table.headers)}" if table else ", one for each file"
+    page.answer("File" if table else "Folder", source.name, found)
     if table and (hidden := _hidden_in_excel(table)):
         page.say(hidden)
     return source, table, recursive, rows
@@ -139,23 +147,31 @@ def _hidden_in_excel(table: TableContent) -> str | None:
 def _ask_prompt(unit: str) -> str | Path:
     question = f"What should the model do with each {unit}?"
     how = interaction.select_one(
-        "2 of 6 · Your prompt",
+        "Where is your prompt?",
         [
             interaction.ChoiceItem("type", "Type or paste it here"),
             interaction.ChoiceItem("file", "Use a text file"),
         ],
+        step="2 of 6",
+        fact="",
     )
     if how == "type":
         return interaction.input_text(
-            f"{question}",
+            question,
             validate=lambda text: None if text.strip() else "Type what the model should do.",
+            step="2 of 6",
+            fact="Prompt",
         ).strip()
 
     def check(path: Path) -> Path:
         first_project.check_prompt_file(path)
         return path
 
-    return _until_accepted(lambda: interaction.select_prompt_file("Prompt file"), check)
+    path = _until_accepted(
+        lambda: interaction.select_prompt_file("Which text file?", fact=""), check
+    )
+    page.answer("Prompt", path.name)
+    return path
 
 
 def terminal_width() -> int:
@@ -176,8 +192,10 @@ def _ask_columns(table: TableContent) -> list[str]:
         for name, label in labels.items()
     ]
     return interaction.select_many(
-        "3 of 6 · Which columns should the model read?",
+        "Which columns should the model read?",
         choices,
+        step="3 of 6",
+        fact="Columns",
         instruction=f"{interaction.how_to_tick(choices, 'a column')} "
         "The others stay in your table and are not sent.",
     )
@@ -196,30 +214,38 @@ def _ask_response(headers: list[str]) -> Path | None:
 
     kind = _until_accepted(_ask_kind, possible)
     if kind == "text":
+        page.answer("Comes back", "Free text")
         return None
 
     def check(path: Path) -> Path:
         first_project.check_schema_file(path, headers)
         return path
 
-    return _until_accepted(lambda: interaction.select_schema_file("Schema file"), check)
+    path = _until_accepted(
+        lambda: interaction.select_schema_file("Which schema file?", fact=""), check
+    )
+    page.answer("Comes back", f"Structured output, {path.name}")
+    return path
 
 
 def _ask_kind() -> str:
     return interaction.select_one(
-        "4 of 6 · What should come back?",
+        "What should come back?",
         [
             interaction.ChoiceItem("text", "Free text"),
             interaction.ChoiceItem(
                 "schema", "Structured output", "the columns in a JSON Schema file"
             ),
         ],
+        step="4 of 6",
+        fact="",
     )
 
 
 def _ask_model() -> dict[str, Any]:
+    page.heading("Model")
     service = interaction.select_one(
-        "5 of 6 · Which model?",
+        "Which model should answer?",
         [
             interaction.ChoiceItem("gemini", "Google Gemini", "needs a key"),
             interaction.ChoiceItem("openai", "OpenAI", "needs a key"),
@@ -228,6 +254,8 @@ def _ask_model() -> dict[str, Any]:
             ),
             interaction.ChoiceItem("other", "Another service", "that takes OpenAI's format"),
         ],
+        step="5 of 6",
+        fact="Service",
     )
     if service == "gemini":
         return dict(
@@ -242,27 +270,31 @@ def _ask_model() -> dict[str, Any]:
     api_format: ApiFormat = "openai-chat"
     if service == "local":
         address = interaction.input_text(
-            "Its address", default=LOCAL_ADDRESS, validate=_local_address_problem
+            "What is its address?", default=LOCAL_ADDRESS, validate=_local_address_problem,
+            fact="",
         ).strip()
     else:
         address = interaction.input_text(
-            "Its address (such as https://api.example.com/v1)",
+            "What is its address, such as https://api.example.com/v1?",
             validate=lambda text: first_project.address_problem(text, api_format),
+            fact="",
         ).strip()
         api_format = cast(
             ApiFormat,
             interaction.select_one(
-                "Its format",
+                "Which format does it take?",
                 [
                     interaction.ChoiceItem("openai-chat", "Chat Completions", "the usual one"),
                     interaction.ChoiceItem("openai-responses", "Responses"),
                 ],
+                fact="Format",
             ),
         )
     if not first_project.address_has_path(address) and interaction.confirm(
         "Most services need /v1 at the end. Add it?", default=True
     ):
         address = f"{address.rstrip('/')}/v1"
+    page.answer("Address", address)
     model = _model_name()
     if on_this_computer(address):
         # A model here answers a few requests at once at most; the others would wait in line.
@@ -272,16 +304,17 @@ def _ask_model() -> dict[str, Any]:
             thinking_level="none" if service == "local" else None,
         )
     name = interaction.input_text(
-        "A name for its key", default=first_project.suggested_key_name(address),
-        validate=_key_name_problem,
+        "What should its key be called?", default=first_project.suggested_key_name(address),
+        validate=_key_name_problem, fact="Key name",
     ).strip()
     return dict(api_format=api_format, model=model, base_url=address, api_key_env=name)
 
 
 def _model_name(default: str = "") -> str:
     return interaction.input_text(
-        "Model name", default=default,
+        "What is the model called?", default=default,
         validate=lambda text: None if text.strip() else "Enter the name your service uses.",
+        fact="Model",
     ).strip()
 
 
@@ -302,16 +335,22 @@ def _key_name_problem(text: str) -> str | None:
 
 def _ask_key(choices: SetupChoices) -> str | None:
     if choices.api_key_env is None:
-        page.say("6 of 6 · Your key: none is needed for an address on this computer.")
+        page.answer("Key", "None needed", "The address is on this computer.")
         return None
     if first_project.key_is_in_shell(choices):
-        page.say(f"6 of 6 · Your key: {choices.api_key_env} is set in your shell.")
+        page.answer("Key", f"{choices.api_key_env}, from your shell")
         return None
     service = choices.base_url or _service(choices)
     typed = interaction.input_secret(
-        f"6 of 6 · Your key for {service} (hidden; Enter alone to add it later)"
-    )
-    return typed.strip() or None
+        f"What is your key for {service}?",
+        keys="It stays hidden. Leave it empty to add it later.",
+        step="6 of 6",
+        fact="",
+    ).strip()
+    name = choices.api_key_env
+    kept = f"to be stored in this project as {name}" if typed else f"None yet; add {name} later"
+    page.answer("Key", kept)
+    return typed or None
 
 
 def _service(choices: SetupChoices) -> str:
@@ -319,19 +358,8 @@ def _service(choices: SetupChoices) -> str:
 
 
 def _show_choices(choices: SetupChoices) -> None:
-    table = choices.table
-    rows = f"{choices.row_count} {'row' if choices.row_count == 1 else 'rows'}"
-    schema = choices.schema
-    response = f"the columns in {schema.name}" if schema else "free text"
-    if choices.api_key_env is None:
-        key = "none needed"
-    elif choices.api_key:
-        key = f"to be stored in this project as {choices.api_key_env}"
-    elif first_project.key_is_in_shell(choices):
-        key = f"{choices.api_key_env}, from your shell"
-    else:
-        key = f"none yet; add {choices.api_key_env} later"
-    prompt = choices.prompt
+    """What is saved beside the answers, which stand above it on the page."""
+
     chosen: list[page.Fact] = [
         ("Project", choices.project_name),
         ("Recipe", first_project.RECIPE_NAME),
@@ -341,18 +369,8 @@ def _show_choices(choices: SetupChoices) -> None:
     ]
     if choices.thinking_level == "none":
         chosen.append(("Thinking", "off, so that a small model answers sooner"))
-    sends = f"columns {', '.join(choices.fields)}" if table else "each file"
-    Page("Your setup", "This is what setup would save. Nothing is saved yet.").note(
-        "The names and the pace, under Run, are GenMaster's own choice."
-    ).facts("Data", [("Data", f"{choices.source.name} · {rows}"), ("Sends", sends)]).facts(
-        "Recipe",
-        [
-            ("Prompt", prompt.name if isinstance(prompt, Path) else prompt),
-            ("Comes back", response),
-        ],
-    ).facts(
-        "Model",
-        [("To", f"{choices.base_url or _service(choices)} · {choices.model}"), ("Key", key)],
+    Page("Your setup", "Nothing is saved yet.").note(
+        "Setup would save your answers above. The names and the pace are GenMaster's own choice."
     ).facts("Run", chosen).next(
         [
             NextStep(

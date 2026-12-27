@@ -675,7 +675,7 @@ def test_missing_row_recipe_remains_readable(
     else:
         def select_one(message, choices, **_kwargs):
             offered = [choice.value for choice in choices]
-            if message == "Run":
+            if message == "Which run?":
                 assert offered == [run]
                 return run
             assert "request_failures" in offered

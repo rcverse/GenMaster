@@ -49,9 +49,11 @@ def test_every_coloured_word_can_be_read(
             continue
         checked += 1
         seen = style.color.get_truecolor().hex
-        for ground in grounds:
+        # Words on a bar stand on its colour, whatever the window's is.
+        own = [style.bgcolor.get_truecolor().hex] if style.bgcolor else grounds
+        for ground in own:
             assert _contrast(seen, ground) >= 4.5, f"{name} {seen} on {ground}"
-    assert checked >= 6
+    assert checked >= 7
 
 
 @pytest.mark.parametrize("system", ["truecolor", "256", None])
@@ -274,7 +276,7 @@ page.Page("Run", "One row.").show()
 print("read", page.confirm("Send it?"))
 """
     with Terminal(python(code), answers_after=0.6) as terminal:
-        terminal.until("[y/N]")
+        terminal.until("(y/N)")
         terminal.until(lambda: terminal.asked == 1 and terminal._answer_at is None)
         terminal.press("y\r")
         lines = terminal.finish()
@@ -291,9 +293,9 @@ page.Page("Run", "One row.").show()
 print("read", page.confirm("Send it?"))
 """
     with Terminal(python(code), answers_after=1.0) as terminal:
-        terminal.until("[y/N]")
+        terminal.until("(y/N)")
         terminal.until(lambda: terminal.asked == 1 and terminal._answer_at is None)
         terminal.press("n\r")
         lines = terminal.finish()
     assert lines[-1] == "read False"
-    assert terminal.text.count("[y/N]") == 1 and "invalid" not in terminal.text
+    assert terminal.text.count("(y/N)") == 1 and "invalid" not in terminal.text

@@ -131,7 +131,7 @@ def test_both_column_questions_name_the_key_and_enter_alone_chooses_nothing(
     assert result.exit_code == 0, result.output
     assert _saved_input(operator, "demo", "summary") == (["title"], [])
     columns, files = told[-2:]
-    assert columns[0] == "Choose the columns to send"
+    assert columns[0] == "Which columns should be sent?"
     assert files[0] == "Which columns hold files to attach?"
     assert f"{key} selects columns" in columns[1] and f"{key} selects columns" in files[1]
 
@@ -174,4 +174,4 @@ def test_a_recipe_for_another_computer_cannot_drop_its_key(
     result = answer(keys, "recipe", "configure", "demo", "summary")
 
     assert result.exit_code == 0, result.output
-    assert offered[-1] == ("API key variable action", ["keep", "change"])
+    assert offered[-1] == ("API key variable: keep or change it?", ["keep", "change"])

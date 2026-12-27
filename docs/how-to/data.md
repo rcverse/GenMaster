@@ -13,7 +13,8 @@ genmaster project create review --data abstracts.csv
 ```
 
 ```console
-❯ GenMaster.  Project created
+❯ GenMaster.  ▤ Project created
+
   ✓ Project review is ready.
 
   Project  review

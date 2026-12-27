@@ -63,10 +63,11 @@ class Screens:
 def check_screen(output: str, width: int, home: Path) -> None:
     lines = output.split("\n")
     assert lines.pop() == "" and lines[-1], "ends with one line break"
-    assert lines[0].startswith("❯ GenMaster.  "), "opens with the title"
+    opened = re.match(rf"❯ GenMaster\.  [{ICONS}⚙✗] \S", lines[0])
+    assert opened, "opens with the title and its icon"
     ours = [line for line in lines if not line.startswith("  │")]
     assert sum(line.startswith("❯") for line in ours) == 1, "one title"
-    assert re.match(r"  \S", lines[1]), "a sentence stands under the title"
+    assert not lines[1] and re.match(r"  \S", lines[2]), "a sentence stands under the title"
     assert not re.search(r"[\x00-\x09\x0b-\x1f\x7f-\x9f]", output), "no control code"
 
     part: list[str] = []
@@ -81,7 +82,7 @@ def check_screen(output: str, width: int, home: Path) -> None:
             continue
         following = lines[index + 1]
         assert following, "two blank lines"
-        opens = following[0] in f"{ICONS}?" or re.match(r"\d{4}  |  \S", following)
+        opens = following[0] in ICONS or re.match(r"\d{4}  |  \S", following)
         assert opens, f"a blank line opens nothing: {following!r}"
         block = lines[index + 1 : _next_blank(lines, index + 1)]
         if block[0].startswith("  ") and not re.match(r"  \S.*?\S  +\S", block[0]):
@@ -120,8 +121,8 @@ def test_a_question_comes_after_what_it_is_about(
         )
         assert result.exit_code == 0, result.output
         lines = result.output.splitlines()
-        asked = next(index for index, line in enumerate(lines) if line.startswith("? "))
-        assert asked > 2 and lines[asked - 1] == "", f"{words}\n{result.output}"
+        asked = next(index for index, line in enumerate(lines) if line.startswith("  ? "))
+        assert asked > 3 and lines[asked - 1] == "", f"{words}\n{result.output}"
         assert "Cancelled — nothing was" in lines[-1]
         check_screen(result.output, width, home)
     assert (operator.workspace / "projects/demo").is_dir()
@@ -350,13 +351,13 @@ def test_guided_commands_keep_the_rules(
 
 
 def _page(*lines: str) -> str:
-    return "\n".join(["❯ GenMaster.  Run", "  One row.", "", *lines, ""])
+    return "\n".join(["❯ GenMaster.  ▶ Run", "", "  One row.", "", *lines, ""])
 
 
 @pytest.mark.parametrize(
     ("broken", "why"),
     [
-        (_page("▶ Run", "  Name  x", "", "❯ GenMaster.  Run", "  Two."), "one title"),
+        (_page("▶ Run", "  Name  x", "", "❯ GenMaster.  ▶ Run", "  Two."), "one title"),
         (_page("▶ Run", "  Name  x", "", "", "▣ Files", "  /a"), "two blank lines"),
         (_page("▶ Run", "  Name  x", "", "nmaster/projects"), "opens nothing"),
         (_page("▶ Run", "  Name  x", "", "▤ Data", "  Rows  1"), "out of order"),

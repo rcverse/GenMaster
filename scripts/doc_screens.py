@@ -275,18 +275,20 @@ def _setup(story: Story) -> None:
     """Setup, answered as the pages say, for Gemini and for a model on this computer."""
     enter, down, space, clear = "\r", "\x1b[B", " ", "\x15"
     for folder, model in (
-        ("gemini", [("Which model?", enter), ("Model name", enter), ("Your key", "demo-key\r")]),
-        ("local", [("Which model?", down * 2 + enter), ("Its address", enter),
-                   ("Model name", f"{clear}qwen3.5:2b\r")]),
+        ("gemini", [("Which model should", enter), ("the model called?", enter),
+                    ("What is your key", "demo-key\r")]),
+        ("local", [("Which model should", down * 2 + enter), ("What is its address?", enter),
+                   ("the model called?", f"{clear}qwen3.5:2b\r")]),
     ):
         here = story.home / folder
         here.mkdir()
         for name in ("abstracts.csv", "screen-v2.txt", "schema.json"):
             shutil.copy(ROOT / "docs/assets" / name, here)
         questions = [
-            ("Your data", enter), ("Your prompt", down + enter), ("Prompt file", down * 2 + enter),
+            ("Where is your data?", enter), ("Where is your prompt?", down + enter),
+            ("Which text file?", down * 2 + enter),
             ("should the model read?", down + space + down + space + enter),
-            ("What should come back?", down + enter), ("Schema file", enter), *model,
+            ("What should come back?", down + enter), ("Which schema file?", enter), *model,
             ("Save this setup?", "y"),
         ]
         env = {"HOME": str(story.home), "GEMINI_API_KEY": "", "OPENAI_API_KEY": ""}

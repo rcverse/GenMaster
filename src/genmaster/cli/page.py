@@ -24,9 +24,24 @@ from genmaster.cli import colours
 Kind = Literal["Data", "Recipe", "Model", "Run", "Files", "Next"]
 Tone = Literal["plain", "success", "warning", "error"]
 
+MARK_OF_ERROR = "✗"
 # The headings, in the order a page shows them. An icon means its heading everywhere.
 ICONS: dict[Kind, str] = {
     "Data": "▤", "Recipe": "◉", "Model": "⇄", "Run": "▶", "Files": "▣", "Next": "→",
+}
+# The title has the icon of its subject, found by how the title begins.
+_SUBJECTS: dict[str, tuple[str, ...]] = {
+    ICONS["Data"]: ("Project", "Sample set", "Your data"),
+    ICONS["Recipe"]: ("Recipe", "Changes"),
+    ICONS["Model"]: ("API",),
+    ICONS["Run"]: (
+        "Run", "Production run", "One-shot", "Sample", "Existing run", "Saved preview", "Dry run",
+        "Resume", "No resume", "Batch", "Responses", "Resolution", "Job", "Skipped job",
+        "Accepted output",
+    ),
+    ICONS["Files"]: ("Workspace", "Export", "Skill"),
+    "⚙": ("Setup", "Your setup"),
+    MARK_OF_ERROR: ("Error",),
 }
 MARKS: dict[Tone, str] = {"plain": "", "success": "✓ ", "warning": "⚠ ", "error": "✗ "}
 _STATUS_MARKS = {
@@ -102,8 +117,11 @@ class _Section:
 
 _console: Console | None = None
 _titled = False
-# A question after facts opens a section; one after another question joins it.
+# The first answer after facts opens a section; the next ones join it.
 _after_facts = False
+# The answers of one flow share a label column, which cannot be measured before they are given.
+_ANSWER_LABELS = 21
+_answer_labels = _ANSWER_LABELS
 # Ends a view that is being redrawn, so that what is shown next stands under it.
 _end_view: Callable[[], None] | None = None
 _whole: tuple[str, ...] = ()
@@ -111,8 +129,9 @@ _whole: tuple[str, ...] = ()
 
 def start() -> None:
     """A command begins: its first part gets the title."""
-    global _console, _titled, _after_facts, _end_view, _whole
+    global _console, _titled, _after_facts, _end_view, _whole, _answer_labels
     _console, _titled, _after_facts, _end_view, _whole = None, False, False, None, ()
+    _answer_labels = _ANSWER_LABELS
 
 
 def view_is_open(end: Callable[[], None]) -> None:
@@ -421,7 +440,9 @@ class Page:
         return self._sections[-1]
 
     def render(self, room: int, *, titled: bool) -> Lines:
-        lines: Lines = [Text()] if titled else [title_line(self._title)]
+        lines: Lines = [] if titled else [title_line(self._title)]
+        if self._sentence or self._notes:
+            lines.append(Text())
         if self._sentence:
             lines += _sentence(self._sentence, self._tone, room)
         for note, tone in self._notes:
@@ -458,13 +479,21 @@ class Page:
             lines += [Text(), *_fact("Not set", Text(names, "gm.label"), column, room)]
         for title, steps in self._next_blocks():
             lines += [Text(), *_steps(title, steps, room)]
-        return [_clean(line) for line in (lines if not titled or self._sentence else lines[1:])]
+        return [_clean(line) for line in lines]
+
+
+def icon_of(title: str) -> str:
+    """The icon of what a page is about. A test holds every title to having one."""
+    known = {start: icon for icon, starts in _SUBJECTS.items() for start in starts}
+    return known.get(max(filter(title.startswith, known), key=len, default=""), "")
 
 
 def title_line(title: str) -> Text:
-    return Text.assemble(
-        ("❯", "gm.logo"), (" GenMaster", "gm.strong"), (".", "gm.logo"), (f"  {title}", "gm.label")
-    )
+    named = f"{icon_of(title)} {title}".strip()
+    # Without colour there is no bar, and the spaces inside it would stand for nothing.
+    here = (f" {named} ", "gm.here") if console().color_system else named
+    logo = Text.assemble(("❯", "gm.logo"), (" GenMaster", "gm.strong"), (".", "gm.logo"))
+    return Text.assemble(logo, "  ", here)
 
 
 def _sentence(message: str, tone: Tone, room: int, *, strong: bool = True) -> Lines:
@@ -490,21 +519,23 @@ def _label_column(labels: Sequence[str], room: int) -> int:
     return max((size for label in labels if (size := cell_len(label)) <= longest), default=0)
 
 
-def _fact(label: str, value: Value, column: int, room: int) -> Lines:
+def _fact(label: str, value: Value, column: int, room: int, mark: Text | str = "  ") -> Lines:
     label = printable(flat(label))
     fits = cell_len(label) <= column
-    indent = column + 4
-    lead = Text.assemble("  ", (set_cell_size(label, column) if fits else "", "gm.label"))
+    lead = Text.assemble(mark)
+    indent = lead.cell_len + column + 2
+    lead = Text.assemble(lead, (set_cell_size(label, column) if fits else "", "gm.label"))
     lead = Text.assemble(lead, " " * (indent - lead.cell_len))
-    above = [] if fits else _hang(Text("  "), Text(label, "gm.label"), room)
+    above = [] if fits else _hang(Text.assemble(mark), Text(label, "gm.label"), room)
+    alone = Text.assemble(mark, (label, "gm.label"))
     if isinstance(value, Path):
         path = from_home(printable(str(value)))
         if indent + cell_len(path) <= room:
             return [*above, Text.assemble(lead, path)]
-        return [*(above or [Text(f"  {label}", "gm.label")]), Text(f"    {path}")]
+        return [*(above or [alone]), Text(f"    {path}")]
     if isinstance(value, list):
         if indent + max((piece.cell_len for piece in value), default=0) > room:
-            above, lead, indent = above or [Text(f"  {label}", "gm.label")], Text("    "), 4
+            above, lead, indent = above or [alone], Text("    "), 4
         lines, line = [*above], Text()
         for piece in value:
             if line.plain and indent + line.cell_len + 3 + piece.cell_len > room:
@@ -524,7 +555,7 @@ def _fact(label: str, value: Value, column: int, room: int) -> Lines:
     longest = max((cell_len(word) for word in words if _is_whole(word)), default=0)
     if indent + longest > room:
         # Under its label it has more room, and copies whole.
-        return [*(above or [Text(f"  {label}", "gm.label")]), *_hang(Text("    "), text, room)]
+        return [*(above or [alone]), *_hang(Text("    "), text, room)]
     return [*above, *_hang(lead, text, room)]
 
 
@@ -591,6 +622,43 @@ def _passages(passages: Sequence[Passage], room: int) -> Lines:
     return lines
 
 
+# --- Questions and answers ----------------------------------------------------------------------
+
+
+def answers_beside(longest: int) -> None:
+    """The longest label among the answers that follow, so that they share one column."""
+    global _answer_labels
+    _answer_labels = longest
+
+
+def heading(kind: Kind) -> None:
+    """The questions that follow are about this, and their answers become its facts."""
+    global _after_facts
+    put([Text(), *_heading(ICONS[kind], kind, "", width())])
+    _after_facts = False
+
+
+def answer(label: str, value: str, note: str = "") -> None:
+    """What stays of a question: its answer, as a fact with a mark."""
+    global _after_facts
+    lines: Lines = [Text()] if _after_facts else []
+    _after_facts = False
+    mark, room = Text("  ✓ ", "gm.success"), width()
+    value = from_home(printable(flat(value)))
+    if cell_len(label) <= _answer_labels:
+        column = min(_answer_labels, max(22, room // 3))
+        lines += _fact(label, Text(value, "gm.strong"), column, room, mark)
+        indent = mark.cell_len + column + 2
+    else:
+        # A question in a sentence keeps its words.
+        asked = Text.assemble((printable(flat(label)), "gm.label"), "  ", (value, "gm.strong"))
+        lines += _hang(mark, asked, room)
+        indent = mark.cell_len
+    if note:
+        lines += _hang(Text(" " * indent), Text(printable(flat(note)), "gm.label"), room)
+    put(lines)
+
+
 # --- What stands outside a part -----------------------------------------------------------------
 
 
@@ -600,22 +668,16 @@ def say(message: str) -> None:
 
 
 def warn(message: str) -> None:
-    """One warning, straight under what stands there."""
-    put(_message(message, width(), lead=Text("  ⚠ ", "gm.warning"), style="gm.warning"))
-
-
-def open_question() -> None:
-    """The next thing on the screen is a question."""
+    """One warning. It stands under an answer, or apart from the facts before it."""
     global _after_facts
-    colours.settle()
-    if _after_facts:
-        put([Text()])
+    lines = _message(message, width(), lead=Text("  ⚠ ", "gm.warning"), style="gm.warning")
+    put([Text(), *lines] if _after_facts else lines)
     _after_facts = False
 
 
 def folded(message: str, room: int) -> str:
     """A question's text, broken under itself for a prompt that would break it anywhere."""
-    return "\n  ".join(line.plain for line in _wrap(Text(printable(message)), max(20, room)))
+    return "\n    ".join(line.plain for line in _wrap(Text(printable(message)), max(20, room)))
 
 
 def confirm(question: str) -> bool:
@@ -623,14 +685,17 @@ def confirm(question: str) -> bool:
 
     It ends a page that says what the yes is for, so show that part first.
     """
+    global _after_facts
     assert _titled, "a question before its page"
-    lines = _hang(Text("? ", "gm.choice"), Text(question, "gm.strong"), width())
-    open_question()
+    lines = [Text(), *_hang(Text("  ? ", "gm.choice"), Text(question, "gm.strong"), width())]
+    colours.settle()
+    _after_facts = False
     with console().capture() as asked:
         put(lines)
     while True:
         given = typer.prompt(
-            f"{asked.get().rstrip(chr(10))} [y/N]", default="", show_default=False
+            f"{asked.get().rstrip(chr(10))} (y/N)", default="", show_default=False,
+            prompt_suffix=" ",
         )
         # A terminal that answers very late can put its reply before the user's.
         answer = colours.without_answer(given).strip().lower()

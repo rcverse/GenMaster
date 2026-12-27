@@ -7,6 +7,8 @@ from genmaster.cli.guided import recipe as guided
 from tests.cli.test_authoring_contract import _context
 from tests.cli.test_customized_instructions import create
 
+guided_part = 'Which part do you want to change?'
+
 
 def existing_form(tmp_path):
     root, _, instructions, user = create(tmp_path)
@@ -83,7 +85,7 @@ def test_guided_clear_cancellation_preserves_both_assets(tmp_path, monkeypatch):
     monkeypatch.setattr(guided.recipes, 'load_recipe_form_context', lambda *a: form)
     monkeypatch.setattr(guided, '_selected_recipe_fields', lambda fields: {'prompt_instructions'})
     monkeypatch.setattr(guided.interaction, 'select_one',
-        lambda label, choices, **kw: 'prompt' if label == 'Section' else 'clear')
+        lambda label, choices, **kw: 'prompt' if label == guided_part else 'clear')
     confirmations = []
     monkeypatch.setattr(guided.interaction, 'confirm',
         lambda label, **kw: confirmations.append(label) or False)
@@ -99,7 +101,7 @@ def test_guided_change_review_names_role_fields_before_cancel(tmp_path, monkeypa
     monkeypatch.setattr(guided.recipes, 'load_recipe_form_context', lambda *a: form)
     monkeypatch.setattr(guided, '_selected_recipe_fields', lambda fields: {'prompt_instructions'})
     monkeypatch.setattr(guided.interaction, 'select_one',
-        lambda label, choices, **kw: 'prompt' if label == 'Section' else 'replace')
+        lambda label, choices, **kw: 'prompt' if label == guided_part else 'replace')
     monkeypatch.setattr(guided.interaction, 'select_prompt_file', lambda *a, **kw: replacement)
     monkeypatch.setattr(guided.interaction, 'confirm', lambda *a, **kw: False)
     guided.configure_recipe(_context(tmp_path), 'demo', 'two')

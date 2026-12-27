@@ -20,13 +20,14 @@ def configure_project(
     current = f"The settings of project {view.project_name}, as they are."
     render_result(view, title="Project settings", said=(current, "plain"))
     section = section or interaction.select_one(
-        "Section",
+        "Which settings do you want to change?",
         [
             interaction.ChoiceItem("defaults", "Defaults"),
             interaction.ChoiceItem("export", "Export"),
             interaction.ChoiceItem("logging", "Logging"),
             interaction.ChoiceItem("api-key", "API key"),
         ],
+        fact="Settings",
     )
     if section == "api-key":
         _configure_api_key(context, view)
@@ -98,34 +99,44 @@ def _project_export(context, view, form):
             for name in form.source_headers
         ]
         source_columns = interaction.select_many(
-            "Source columns",
+            "Which source columns should be exported?",
             choices,
             min_count=0,
+            fact="Source columns",
             instruction=f"{interaction.how_to_tick(choices, 'columns')}",
         )
         changes["Source columns"] = (config.source_columns, source_columns)
     if "generated_columns" in selected:
         generated_columns = _csv_list(
-            interaction.input_text("Generated columns", default=", ".join(config.generated_columns))
+            interaction.input_text(
+                "Which generated columns, with commas between them?",
+                default=", ".join(config.generated_columns), fact="Generated columns",
+            )
         )
         changes["Generated columns"] = (config.generated_columns, generated_columns)
     if "column_order" in selected:
         column_order = _csv_list(
-            interaction.input_text("Column order", default=", ".join(config.column_order))
+            interaction.input_text(
+                "In which order, with commas between them?",
+                default=", ".join(config.column_order), fact="Column order",
+            )
         )
         changes["Column order"] = (config.column_order, column_order)
     if "display_names" in selected:
         known = list(dict.fromkeys([*form.source_headers, *config.generated_columns]))
         column = interaction.select_one(
-            "Display-name column",
+            "Which column gets a display name?",
             [interaction.ChoiceItem(name, name) for name in known]
             + [interaction.ChoiceItem("__other__", "Enter another column")],
+            fact="",
         )
         if column == "__other__":
-            column = interaction.input_text("Column")
+            column = interaction.input_text("What is the column called?", fact="")
+        page.answer("Column", column)
         display_names = dict(config.display_names)
         display_names[column] = interaction.input_text(
-            "Display name", default=display_names.get(column, "")
+            "What should the export call it?", default=display_names.get(column, ""),
+            fact="Display name",
         )
         changes["Display names"] = (config.display_names, display_names)
     return projects.UpdateProjectRequest(
@@ -206,9 +217,10 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
     }
     recipe = (
         interaction.select_one(
-            "Recipe",
+            "Which recipe's key?",
             [interaction.ChoiceItem(name, name) for name in view.recipes],
             default=view.config.project.default_recipe or view.recipes[0],
+            fact="Recipe",
         )
         if len({status.variable for status in statuses.values()}) > 1
         else view.config.project.default_recipe or view.recipes[0]
@@ -222,19 +234,22 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
         )
         return
     action = interaction.select_one(
-        "API key action",
+        "What do you want to do with the key?",
         [
             interaction.ChoiceItem("store", "Store key"),
             interaction.ChoiceItem("remove", "Remove project key"),
             interaction.ChoiceItem("cancel", "Cancel"),
         ],
         default="store",
+        fact="Key",
     )
     if action == "cancel":
         return
     value = None
     if action == "store":
-        value = interaction.input_secret(status.variable)
+        value = interaction.input_secret(
+            f"What is the value of {status.variable}?", fact=status.variable
+        )
         if not value.strip():
             page.warn("No key stored.")
             return
@@ -258,9 +273,10 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
 def _fields(values: Sequence[tuple[str, str]]) -> set[str]:
     return set(
         interaction.select_many(
-            "Settings to change",
+            "Which ones?",
             [interaction.ChoiceItem(value, label, enabled=False) for value, label in values],
             min_count=0,
+            fact="To change",
         )
     )
 
@@ -273,7 +289,7 @@ def _known(label: str, current: str, values: Sequence[str]) -> str:
 
 def _optional_known(label: str, current: str | None, values: Sequence[str]) -> str | None:
     action = interaction.select_one(
-        f"{label} action",
+        f"{label}: keep, change or clear it?",
         [
             interaction.ChoiceItem("keep", "Keep current"),
             *([interaction.ChoiceItem("change", "Change")] if values else []),
@@ -281,10 +297,13 @@ def _optional_known(label: str, current: str | None, values: Sequence[str]) -> s
         ],
         instruction="" if values else "This project has none to choose yet.",
         default="change" if values else "keep",
+        fact="",
     )
     if action == "keep":
+        page.answer(label, "Keep current")
         return current
     if action == "clear":
+        page.answer(label, "Not set")
         return None
     return _known(label, current if current and current in values else values[0], values)
 

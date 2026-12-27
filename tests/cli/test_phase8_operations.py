@@ -97,7 +97,7 @@ def test_api_key_section_skips_section_picker_and_preserves_cancellation(
 
     def select(label, options, **kwargs):
         choices.append(label)
-        assert label != "Section"
+        assert label != "Which settings do you want to change?"
         return "cancel"
 
     monkeypatch.setattr(interaction, "select_one", select)
@@ -105,7 +105,7 @@ def test_api_key_section_skips_section_picker_and_preserves_cancellation(
         app, ["--workspace", str(workspace), "project", "configure", "demo", "--section", "api-key"]
     )
     assert result.exit_code == 0, result.stdout
-    assert "API key action" in choices
+    assert "What do you want to do with the key?" in choices
 
 
 @pytest.mark.parametrize("command", [["setup"], ["project", "configure", "demo"]])

@@ -35,7 +35,7 @@ def test_shared_result_view_renders_app_dataclass(monkeypatch) -> None:
     )
 
     output = stream.getvalue()
-    assert "❯ GenMaster.  Project" in output
+    assert "❯ GenMaster.  ▤ Project" in output
     _assert_fact(output, "Project", "demo")
     assert "/tmp/genmaster/projects/demo" in output
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from io import StringIO
 from pathlib import Path
@@ -42,7 +43,8 @@ def test_a_page_reads_title_sentence_facts_in_order_then_what_to_do(capture: Cap
     stream = capture(80)
     _preview().show()
     assert stream.getvalue() == """\
-❯ GenMaster.  Run preview
+❯ GenMaster.  ▶ Run preview
+
   4 of 12 rows would be sent to Gemini. Nothing has been sent.
 
 ▤ Data
@@ -69,7 +71,7 @@ def test_a_later_part_joins_the_page_without_a_title(capture: Capture) -> None:
     Page("Run preview", "Nothing has been sent.").show()
     Page("Run result", "4 rows have a response.", "success").show()
     assert stream.getvalue() == (
-        "❯ GenMaster.  Run preview\n  Nothing has been sent.\n\n  ✓ 4 rows have a response.\n"
+        "❯ GenMaster.  ▶ Run preview\n\n  Nothing has been sent.\n\n  ✓ 4 rows have a response.\n"
     )
     page.start()
     capture(80)
@@ -81,7 +83,7 @@ def test_up_to_four_facts_stand_without_headings(capture: Capture) -> None:
     Page("Workspace", "It holds 2 projects.").facts("Files", [("Folder", Path("/w"))]).facts(
         "Data", [("Projects", 2)]
     ).show()
-    assert stream.getvalue().splitlines()[2:] == ["", "  Projects  2", "  Folder    /w"]
+    assert stream.getvalue().splitlines()[3:] == ["", "  Projects  2", "  Folder    /w"]
 
 
 def test_paths_under_files_stand_whole_and_from_the_home_folder(
@@ -96,7 +98,7 @@ def test_paths_under_files_stand_whole_and_from_the_home_folder(
     lines = stream.getvalue().splitlines()
     shown = "  ~/review/genmaster/projects/review/runs/v2-production-20261227-103044"
     assert lines[-3:] == ["▣ Files", shown, f"{shown}/run.log"]
-    assert lines.count("") == 2
+    assert lines.count("") == 3
 
 
 def test_a_path_too_long_for_its_column_goes_whole_on_the_next_line(capture: Capture) -> None:
@@ -120,7 +122,7 @@ def test_values_wrap_under_themselves_in_one_column(capture: Capture) -> None:
     Page("Recipe", "One.").facts(
         "Data", [("Sends", "columns title, abstract, journal, year of the paper")]
     ).facts("Model", [("Wait for each response", "120 s"), ("Key", "K")]).show()
-    assert stream.getvalue().splitlines()[3:] == [
+    assert stream.getvalue().splitlines()[4:] == [
         "  Sends                   columns title, abstract,",
         "                          journal, year of the",
         "                          paper",
@@ -144,7 +146,7 @@ def test_settings_that_are_not_set_take_one_line(capture: Capture) -> None:
     Page("Recipe", "v2.").facts(
         "Recipe", [("Prompt", "p.txt"), ("User suffix", None), ("Schema", "")]
     ).facts("Model", [("Base URL", None), ("Thinking level", None)]).show()
-    assert stream.getvalue().splitlines()[2:] == [
+    assert stream.getvalue().splitlines()[3:] == [
         "",
         "  Prompt   p.txt",
         "",
@@ -227,6 +229,55 @@ def test_wide_letters_are_measured_as_the_terminal_shows_them(capture: Capture) 
     assert max(cell_len(line) for line in stream.getvalue().splitlines()) <= 40
 
 
+def test_every_title_in_the_code_has_the_icon_of_its_subject() -> None:
+    code = "\n".join(path.read_text() for path in Path(page.__file__).parent.rglob("*.py"))
+    titles = set(re.findall(r"""(?:Page\(\s*|title=|TITLE = )"([^"]+)\"""", code))
+    # These head a list of next steps, and not a page.
+    titles -= {"Undo", "Your key", "Not asked here", "Send exactly this"}
+    assert {"Setup", "Error", "Run preview", "Projects", "Export", "Skill"} <= titles
+    assert not {title for title in titles if not page.icon_of(title)}
+    assert page.icon_of("Sample set created") == page.icon_of("Project") == "▤"
+    assert page.icon_of("Sample result") == page.icon_of("One-shot run") == "▶"
+    # One that has none is still shown: a page about money must not fail over its icon.
+    assert page.title_line("Something else").plain == "❯ GenMaster.  Something else"
+
+
+@pytest.mark.parametrize("width", [80, 50])
+def test_answers_are_facts_in_one_column(capture: Capture, width: int) -> None:
+    stream = capture(width)
+    Page("Setup", "Two questions.").facts("Files", [("Workspace", Path("/w"))]).show()
+    page.answers_beside(len("Comes back"))
+    page.heading("Data")
+    page.answer("File", "a\x1b[2J\n✓ b.csv", "12 rows, with the columns id, title and abstract")
+    page.heading("Recipe")
+    page.answer("Prompt", "Does the study test " + "caffeine " * 9)
+    page.answer("Comes back", "Free text")
+    page.answer("Include its subfolders?", "Yes")
+    lines = stream.getvalue().splitlines()
+    assert lines[4:7] == ["  Workspace  /w", "", "▤ Data"]
+    assert "" not in lines[7 : lines.index("◉ Recipe") - 1]
+    assert "\x1b" not in stream.getvalue()
+    answers = [line for line in lines if line.startswith("  ✓ ")]
+    assert [line[4:14].strip() for line in answers[:3]] == ["File", "Prompt", "Comes back"]
+    assert all(line[14:16] == "  " and line[16] != " " for line in answers[:3])
+    wrapped = [line for line in lines[7:] if line.startswith("     ")]
+    assert wrapped and all(line.startswith(" " * 16) and line[16] != " " for line in wrapped)
+    assert answers[3] == "  ✓ Include its subfolders?  Yes"
+    assert max(map(len, lines)) <= width
+
+
+def test_the_first_answer_or_warning_after_facts_stands_apart(capture: Capture) -> None:
+    stream = capture(80)
+    Page("Project settings", "As they are.").facts("Data", [("Rows", 1)]).show()
+    page.answer("Settings", "Logging")
+    page.answer("To change", "None")
+    page.warn("Nothing changed.")
+    assert stream.getvalue().splitlines()[4:] == [
+        "  Rows  1", "", "  ✓ Settings               Logging",
+        "  ✓ To change              None", "  ⚠ Nothing changed.",
+    ]
+
+
 def test_colour_changes_no_character(monkeypatch: pytest.MonkeyPatch, capture: Capture) -> None:
     from tests._terminal import screen
 
@@ -241,4 +292,7 @@ def test_colour_changes_no_character(monkeypatch: pytest.MonkeyPatch, capture: C
     )
     _preview().show()
     assert "\x1b[" in coloured.getvalue() and "\x1b[" not in plain.getvalue()
-    assert screen(coloured.getvalue(), 80) == plain.getvalue().splitlines()
+    # The title's bar has a space at each end, which is only there where the bar is.
+    title, *rest = screen(coloured.getvalue(), 80)
+    assert title.replace("   ▶", "  ▶") == plain.getvalue().splitlines()[0]
+    assert rest == plain.getvalue().splitlines()[1:]

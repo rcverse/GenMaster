@@ -330,7 +330,7 @@ def test_a_key_that_only_later_rows_need_is_said_first(operator: Operator) -> No
 
     shown = operator.ok("run", "start", "demo", "--limit", 1, "--dry-run").output
 
-    sentence = " ".join(shown.splitlines()[1].split())
+    sentence = " ".join(shown.splitlines()[2].split())
     assert sentence.startswith("⚠ This cannot start: ABSENT_KEY is missing. With it, 1 of 2 rows")
     assert "Will not start" in shown
 

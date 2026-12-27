@@ -103,7 +103,8 @@ def test_guided_format_edit_collects_model_even_when_only_format_selected(tmp_pa
     project = _project(tmp_path)
     monkeypatch.setattr(recipe, "_selected_recipe_fields", lambda fields: {"api_format"})
     monkeypatch.setattr(recipe.interaction, "select_one", lambda label, *args, **kwargs:
-                        "generation" if label == "Section" else "openai-responses")
+                        "generation" if label == "Which part do you want to change?"
+                        else "openai-responses")
     monkeypatch.setattr(recipe.interaction, "confirm", lambda *args, **kwargs: True)
     monkeypatch.setattr(recipe, "render_result", lambda *args, **kwargs: None)
     prompts = []

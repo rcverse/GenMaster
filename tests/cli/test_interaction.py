@@ -23,12 +23,14 @@ def _refusal(validator: object, text: str) -> str | None:
     from prompt_toolkit.document import Document
     from prompt_toolkit.validation import ValidationError, Validator
 
+    from genmaster.cli.interaction import Refusal
+
     assert isinstance(validator, Validator)
     try:
         validator.validate(Document(text))
     except ValidationError as error:
-        assert error.message.startswith("  ⚠ ")
-        return error.message[4:]
+        assert isinstance(error, Refusal)
+        return error.why
     return None
 
 
@@ -103,8 +105,7 @@ def test_select_one_returns_selected_value_and_formats_choices(
 
     assert result == "detailed"
     assert captured["message"] == "Choose a prompt recipe"
-    assert captured["instruction"] == "\n  Use arrows ↑↓ to move, Enter to choose."
-    assert captured["transformer"]("Concise   short summary") == "Concise"
+    assert captured["instruction"] == "\n    Use arrows ↑↓ to move, Enter to choose.\n"
     assert [choice.value for choice in captured["choices"]] == ["concise", "detailed"]
     assert [choice.name for choice in captured["choices"]] == [
         "Concise   short summary",
@@ -258,7 +259,7 @@ def test_numeric_and_filepath_inputs_use_inquirer_controls(
         captured["filepath"] = kwargs
         return FakePrompt(str(selected))
 
-    monkeypatch.setattr(interaction.inquirer, "number", fake_number)
+    monkeypatch.setattr(interaction.inquirer, "text", fake_number)
     monkeypatch.setattr(interaction.inquirer, "filepath", fake_filepath)
 
     assert interaction.input_number("Retries", default=2, minimum=0) == 4
@@ -267,7 +268,7 @@ def test_numeric_and_filepath_inputs_use_inquirer_controls(
         validate=lambda path: path.is_file(),
         error="Choose a file.",
     ) == selected
-    assert captured["number"]["default"] == 2
+    assert captured["number"]["default"] == "2"
     assert captured["filepath"]["message"] == "Source CSV"
 
 
@@ -284,6 +285,7 @@ def test_choose_csv_fields_uses_three_examples_without_shortcut_noise(
         *,
         min_count: int = 1,
         instruction: str = "",
+        fact: str | None = None,
     ) -> list[str]:
         captured["message"] = message
         captured["choices"] = choices
@@ -305,7 +307,7 @@ def test_choose_csv_fields_uses_three_examples_without_shortcut_noise(
     )
 
     assert result == ["name", "price"]
-    assert captured["message"] == "Choose the columns to send"
+    assert captured["message"] == "Which columns should be sent?"
     assert captured["min_count"] == 0
     assert captured["instruction"] == (
         "Space selects columns. Enter accepts. To send only files, select none."
@@ -400,6 +402,7 @@ def test_choose_recipes_uses_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
         *,
         min_count: int = 1,
         instruction: str = "",
+        fact: str | None = None,
     ) -> list[str]:
         captured["message"] = message
         captured["choices"] = choices
@@ -412,7 +415,7 @@ def test_choose_recipes_uses_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     result = interaction.choose_recipes(["concise", "detailed"], ["concise"])
 
     assert result == ["concise"]
-    assert captured["message"] == "Choose recipes"
+    assert captured["message"] == "Which recipes?"
     assert captured["min_count"] == 1
     assert [choice.enabled for choice in captured["choices"]] == [True, False]
 
@@ -447,7 +450,7 @@ def test_input_number_validator_bounds(monkeypatch: pytest.MonkeyPatch) -> None:
         captured.update(kwargs)
         return FakePrompt("3")
 
-    monkeypatch.setattr(interaction.inquirer, "number", fake_number)
+    monkeypatch.setattr(interaction.inquirer, "text", fake_number)
 
     assert interaction.input_number("Count", default=2, minimum=1, maximum=4) == 3
     validate = captured["validate"]
@@ -502,7 +505,7 @@ def test_select_prompt_file_delegates_with_known_paths(
     known = [tmp_path / "system.txt"]
     captured: dict[str, Any] = {}
 
-    def fake_select_file(message: str, *, known_paths=()) -> Path:
+    def fake_select_file(message: str, *, known_paths=(), fact=None) -> Path:
         captured["known_paths"] = known_paths
         return known[0]
 

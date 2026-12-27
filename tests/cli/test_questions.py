@@ -7,10 +7,11 @@ import time
 from typing import Any
 
 import pytest
+from rich.cells import cell_len
 from typer.main import get_command
 from typer.testing import CliRunner
 
-from genmaster.cli import colours
+from genmaster.cli import colours, interaction
 from genmaster.cli.app import app
 from tests._terminal import NIGHT, PAPER, Terminal, python
 
@@ -18,11 +19,14 @@ ASKS = """
 from genmaster.cli import colours, interaction as ask, page
 from genmaster.cli.interaction import ChoiceItem as Item
 colours._WAIT_SECONDS = 8
-page.Page("Setup", "Two questions.").show()
+page.Page("Setup", "Three questions.").show()
+page.answers_beside(len("Comes back"))
+page.heading("Recipe")
 structured = Item("s", "Structured output", "the columns in a JSON Schema file")
-kinds = [Item("t", "Free text"), structured]
-ask.select_one("What should come back from the model?", kinds)
-ask.input_secret("Your key for this service (hidden; Enter alone to add it later)")
+kinds = [Item("t", "Free text", "as the model writes it"), structured]
+ask.select_one("What should come back?", kinds, step="1 of 3", fact="Comes back")
+ask.input_text("Which model?", fact="Model", validate=lambda text: None if text else "Name one.")
+ask.input_secret("What is your key for this service?", step="3 of 3", fact="Key")
 ask.confirm("Save this setup, with every answer that you gave to the questions above?")
 """
 
@@ -37,25 +41,67 @@ def _wait_and_press(terminal: Terminal, words: str, keys: str) -> list[str]:
 
 
 @pytest.mark.parametrize("width", [80, 50])
-def test_a_question_its_choices_and_its_answer_keep_the_grid(width: int) -> None:
+def test_a_question_stands_apart_and_its_answer_becomes_a_fact(width: int) -> None:
     with Terminal(python(ASKS), width=width) as terminal:
         menu = _wait_and_press(terminal, "Structured output", "\x1b[B\r")
-        _wait_and_press(terminal, "Your key", "sk-hidden\r")
+        _wait_and_press(terminal, "Which model?", "\r")
+        refused = _wait_and_press(terminal, "⚠ Name one.", "a-model")
+        _wait_and_press(terminal, "› a-model", "\r")
+        key = _wait_and_press(terminal, "What is your key", "sk-hidden\r")
         _wait_and_press(terminal, "(y/N)", "y")
         lines = terminal.finish()
 
-    assert menu[2] == "", "one blank line opens the first question"
-    assert [line for line in menu if line.startswith("  › ")] == ["  › Free text"]
-    assert any(line.startswith("    Structured output   the columns") for line in menu)
-    assert "sk-hidden" not in terminal.text
-    assert any(line.endswith(" *********") for line in lines), "a key's stars stand together"
-    # What follows a question stands under it, and no line is broken inside a word.
-    questions = lines[3:]
-    assert all(line.startswith(("? ", "  ")) for line in questions), questions
-    words = " ".join(" ".join(questions).split())
-    assert "from the model? Structured output ?" in words
-    assert words.endswith("the questions above? Yes")
-    assert "" not in questions
+    # The question, its step and its keys, then the choices in two columns.
+    assert menu[4:9] == [
+        "◉ Recipe", "", "  ? What should come back?   1 of 3",
+        "    ↑↓ to move, Enter to choose.", "",
+    ]
+    assert menu[9].startswith("    › Free text") and menu[10].startswith("      Structured output")
+    assert menu[9].index("as the") == menu[10].index("the columns")
+    # Why an answer is refused stands with its question.
+    asked = refused.index("  ? Which model?")
+    assert refused[asked - 1 : asked + 5] == [
+        "", "  ? Which model?", "    Enter to accept.", "    ⚠ Name one.", "", "    ›",
+    ]
+    assert "sk-hidden" not in terminal.text and any(line == "    ›" for line in key)
+    # Nothing is left of a question but its answer, and the answers share one column.
+    assert lines[4:8] == [
+        "◉ Recipe", "  ✓ Comes back  Structured output", "  ✓ Model       a-model",
+        "  ✓ Key         typed, and not shown",
+    ]
+    end = " ".join(" ".join(lines[8:]).split())
+    assert end == "✓ Save this setup, with every answer that you gave to the questions above? Yes"
+
+
+@pytest.mark.parametrize("width", [80, 50])
+@pytest.mark.parametrize("kind", ["select", "checkbox", "fuzzy"])
+def test_the_bar_has_no_hole_and_ends_inside_the_window(
+    monkeypatch: pytest.MonkeyPatch, kind: str, width: int
+) -> None:
+    monkeypatch.setattr("genmaster.cli.page.width", lambda: width)
+    long = "a name that is so long that it cannot stand in one line of a window at all, really"
+    names = ["title", "这篇论文的摘要", long]
+    choices = [interaction.ChoiceItem(name, name, f"about {name}") for name in names]
+    prompt: Any = interaction._list(
+        kind, "Which?", choices, step="", keys="Enter.", ticks=kind == "checkbox"
+    )
+    control = prompt.content_control
+    starts = set()
+    for row in control.choices:
+        # A search marks the letters that it found.
+        row = {**row, **({"indices": [0, 1]} if kind == "fuzzy" else {})}
+        margin, *bar = control._get_hover_text(row)
+        assert margin == ("", "    ")
+        assert all("class:here" in style for style, text in bar if text), bar
+        shown = "".join(text for _, text in bar)
+        assert cell_len(shown) == min(74, width - 5) and shown.startswith("› ")
+        assert ("[x] " in shown) == (kind == "checkbox")
+        plain = control._get_normal_text(row)
+        assert "".join(text for _, text in plain).split() == [*shown.replace("› ", "").split()]
+        assert not any("class:here" in style for style, _ in plain)
+        if (at := shown.find("about")) >= 0:
+            starts.add(cell_len(shown[:at]))
+    assert len(starts) == 1, "descriptions share one column"
 
 
 @pytest.mark.parametrize(
@@ -71,24 +117,29 @@ def test_the_questions_use_no_colour_outside_the_palette(
         pytest.skip("this system lets no program put keys back, so its own colours are used")
     with Terminal(python(ASKS), background=background, env={"COLORTERM": deep}) as terminal:
         _wait_and_press(terminal, "a JSON Schema", "\r")
-        _wait_and_press(terminal, "Your key", "k\r")
+        _wait_and_press(terminal, "Which model?", "\r")
+        _wait_and_press(terminal, "⚠ Name one.", "m\r")
+        _wait_and_press(terminal, "What is your key", "k\r")
         _wait_and_press(terminal, "(y/N)", "y")
         terminal.finish()
 
     whole = {";".join(str(int(pair[0][at : at + 2], 16)) for at in (1, 3, 5))
              for pair in vars(palette).values()} | {"238;119;0", "238;120;0"}
     near = {str(pair[1]) for pair in vars(palette).values()} | {"208"}
-    used = set(re.findall(r"38;2;(\d+;\d+;\d+)", terminal.text))
-    used_near = set(re.findall(r"38;5;(\d+)", terminal.text))
+    used = set(re.findall(r"[34]8;2;(\d+;\d+;\d+)", terminal.text))
+    used_near = set(re.findall(r"[34]8;5;(\d+)", terminal.text))
+    others = re.sub(r"[34]8;(?:5;\d+|2;\d+;\d+;\d+)", "0", terminal.text)
     assert used <= whole and used_near <= near
     assert used if deep else used_near
-    assert not re.search(r"\x1b\[(?:\d+;)*(?:3[0-7]|9[0-7]|2)m", terminal.text)
+    assert not re.search(r"\x1b\[(?:\d+;)*(?:3[0-7]|9[0-7]|2)m", others)
 
 
 def test_no_color_reaches_the_questions() -> None:
     with Terminal(python(ASKS), env={"NO_COLOR": "1"}) as terminal:
         _wait_and_press(terminal, "a JSON Schema", "\r")
-        _wait_and_press(terminal, "Your key", "k\r")
+        _wait_and_press(terminal, "Which model?", "\r")
+        _wait_and_press(terminal, "⚠ Name one.", "m\r")
+        _wait_and_press(terminal, "What is your key", "k\r")
         _wait_and_press(terminal, "(y/N)", "y")
         terminal.finish()
     assert terminal.asked == 0

@@ -137,15 +137,16 @@ SETUP, SIMPLE = tidy("setup"), tidy("one_recipe")
 
 
 def ask(prompt, answer, check=None, session=None):
-    assert f"? {prompt} {check or answer}" in (session or SETUP), (prompt, answer)
-    return f'<span class="ln ask"><span class="ok">?</span> {prompt} <span class="ans">{esc(answer)}</span></span>'
+    """An answered question, as it stays on the screen: a fact with a mark."""
+    assert re.search(rf"✓ {re.escape(prompt)} +{re.escape(check or answer)}", session or SETUP), (prompt, answer)
+    return f'<span class="ln ask"><span class="ok">✓</span> {prompt:<{17 if session else 10}} <span class="ans">{esc(answer)}</span></span>'
 
 
 def printed(name, *starts):
     """Lines GenMaster printed in a recorded command, in the order asked for."""
     found = []
     for start in starts:
-        line = next(ln for ln in tidy(name).split("\n") if re.match(rf"\s*{re.escape(start)}\b", ln)).strip()
+        line = next(ln for ln in tidy(name).split("\n") if re.match(rf"\s*{re.escape(start)}\s{{2}}", ln)).strip()
         label, rest = re.match(r"(\S+(?: \S+)*?)\s{2,}(.+)", line).groups()
         found.append(f'<span class="ln"><span class="q">  {label:<16}</span>{escape(rest.strip(), quote=False)}</span>')
     return "".join(found)
@@ -167,13 +168,13 @@ def note(text):
 
 def jobs(name, question, n):
     text = tidy(name)
-    assert question + ": y" in text and re.search(rf"Rows +━+ {n} / {n}", text) and f"✓ {n} succeeded   ✗ 0 failed" in text
-    return (f'<span class="ln asked">{question}: <span class="yes">y</span></span><span class="ln jobs-line" data-n="{n}">Rows <span class="pbar">{BAR}<i>{BAR}</i></span> <span class="n">{n}</span> / {n}</span>'
+    assert question + " y" in text and re.search(rf"Rows +━+ {n} / {n}", text) and f"✓ {n} succeeded   ✗ 0 failed" in text
+    return (f'<span class="ln asked">{question} <span class="yes">y</span></span><span class="ln jobs-line" data-n="{n}">Rows <span class="pbar">{BAR}<i>{BAR}</i></span> <span class="n">{n}</span> / {n}</span>'
             f'<span class="ln"><span class="ok done">✓ {n} succeeded</span>   ✗ 0 failed</span>')
 
 
 BAR = "━" * 24
-assert "✓ Saved. Nothing has been sent." in SETUP and "add it later) ********" in " ".join(SETUP.split()) and re.search(r"Google Gemini · gemini-helium", SETUP)
+assert "✓ Saved. Nothing has been sent." in SETUP and "✓ Key         to be stored in this project as GEMINI_API_KEY" in SETUP and re.search(r"✓ Model +gemini-helium", SETUP)
 assert f"run apply --id {REC['setup_plan']}" in SETUP.replace("\n", "") and "decision  exclude 3 · include 2" in REC["look"]
 
 
@@ -186,14 +187,12 @@ def read_beside(n):
 
 PILOT_RUN = re.search(r"run inspect abstracts (\S+) --answers", REC["pilot"])[1]
 SESSION = [
-    [note("Answer six questions. First, your spreadsheet"), typed("setup"), ask("1 of 6 · Your data", "abstracts.csv")],
-    [note("Then your prompt, what comes back, and your key"), ask("2 of 6 · Your prompt", "Use a text file"), ask("Prompt file", "prompt.txt"), ask("3 of 6 · Which columns should the model read?", "title, abstract"),
-     ask("4 of 6 · What should come back?", "Structured output"), ask("Schema file", "schema.json"),
-     ask("5 of 6 · Which model?", "Google Gemini"), '<span class="ln ask"><span class="ok">?</span> Model name <span class="ans">gemini-helium</span></span>',
-     '<span class="ln ask"><span class="ok">?</span> 6 of 6 · Your key for Google Gemini <span class="ans">********</span></span>', '<span class="ln ok">✓ Saved. Nothing has been sent.</span>'],
-    [note("Setup shows what it would send. This command sends it"), said("setup", "5 of 12 rows would be sent"), printed("setup", "Rows", "Sends", "To"), typed(f"run apply --id {REC['setup_plan']}"), jobs("pilot", "Apply this saved plan and send its data? [y/N]", 5), typed(f"run label abstracts {PILOT_RUN} screening")],
+    [note("Answer six questions. First, your spreadsheet"), typed("setup"), ask("File", "abstracts.csv")],
+    [note("Then your prompt, what comes back, and your key"), ask("Prompt", "prompt.txt"), ask("Columns", "title, abstract"), ask("Comes back", "Structured output, schema.json"),
+     ask("Service", "Google Gemini"), ask("Model", "gemini-helium"), ask("Key", "to be stored in this project", "to be stored in this project as GEMINI_API_KEY"), '<span class="ln ok">✓ Saved. Nothing has been sent.</span>'],
+    [note("Setup shows what it would send. This command sends it"), said("setup", "5 of 12 rows would be sent"), printed("setup", "Rows", "Sends", "To"), typed(f"run apply --id {REC['setup_plan']}"), jobs("pilot", "Apply this saved plan and send its data? (y/N)", 5), typed(f"run label abstracts {PILOT_RUN} screening")],
     [note("Read the responses beside your data"), typed("run inspect abstracts screening --answers"), read_beside(4)],
-    [note("Send the rest. The first five aren’t sent again"), typed("run resume abstracts screening --scope pending"), printed("finish", "Rows", "Possibly billed"), jobs("finish", "Resume 7 jobs? 0 jobs may already have cost money. [y/N]", 7),
+    [note("Send the rest. The first five aren’t sent again"), typed("run resume abstracts screening --scope pending"), printed("finish", "Rows", "Possibly billed"), jobs("finish", "Resume 7 jobs? 0 jobs may already have cost money. (y/N)", 7),
      note("Save everything as an Excel file"), typed("run export abstracts screening"), printed("save", "Rows", "State")],
 ]
 cli = "".join(f'<div class="part" data-a="{i}">{"".join(part)}</div>' for i, part in enumerate(SESSION))
@@ -310,8 +309,8 @@ def question(prompt, answer, part="", check=None):
 
 
 answer_it = (typed("recipe configure caffeine-review paper-screener").replace("ln typed", "ln bit").replace('<span class="name">paper-screener', '<span class="name" data-put="name">paper-screener') + question("Prompt file", "prompt.txt", "prompt")
-             + question("Choose the columns to send", "title, abstract", "data") + question("Structured output?", "No")
-             + f'<span class="ln ask bit"><span class="ok">?</span> Model <span class="ans" data-put="model">{MODEL}</span></span>'
+             + question("Columns to send", "title, abstract", "data") + question("Structured output", "No")
+             + question("Model", MODEL, "model")
              + question("Concurrency", "5") + question("Retry count", "3", "run") + question("Save this recipe?", "Yes"))
 assert re.search(r"Model +gemini-helium", SIMPLE) and re.search(r"Assets +system_prompt.txt", SIMPLE)
 FOLDER_TOP = '<div class="folder">'

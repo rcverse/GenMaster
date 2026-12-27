@@ -29,7 +29,8 @@ These commands compare two recipes called `v1` and `v2`. Name every recipe you w
 
 ```console
 $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-run
-❯ GenMaster.  Sample preview
+❯ GenMaster.  ▶ Sample preview
+
   8 rows, with each of 2 recipes, would be sent to 127.0.0.1:8797. Nothing has been sent.
 
 ▤ Data

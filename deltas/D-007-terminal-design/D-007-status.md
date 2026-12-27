@@ -12,6 +12,10 @@ D-007-terminal-design · opened 2026-12-27
 - 2026-12-27 · settled: reset and removal say what would be deleted before they ask, and an export says how many rows have a response — a question stands on the page it is about
 - 2026-12-27 · ruled: at the try-out, setup's questions — "less structural and straightforward than the default ver - especially in the questions - look like plain texts" → acceptance not given; the questions are drawn again before it is asked for. Cause: the answers' colour is too near the owner's own text colour (it was measured against the background alone), and a question, its answer and a follow-up look alike · open: which layout, `ask_look.py.txt` A or B
 - 2026-12-27 · ruled: "A is a good base, but the questions are less structured and feel everything is shrunk together; the heading "Setup" feels too plain as well? use icon? This shall be systemtic." → layout A, drawn again as one system for titles, headings and questions on every screen (`ask_look2.py.txt`): a question stands under the heading of the fact it asks for, and its answer becomes that fact · open: the title on a bar (A1) or lines (A2)
+- 2026-12-27 · ruled: "A1" → contract 1, 3, 4 and 10, T11 to T13; the title stands on a bar with its icon, and space separates the parts · open: none
+- 2026-12-27 · settled: setup's last page no longer lists the answers a second time, because they stand above it as facts; it shows what GenMaster chose itself, and still asks before it saves
+- 2026-12-27 · settled: a question for a number takes typed digits like any other text, and checks them on Enter; the arrow keys no longer count up and down there, because that control cannot stand on the grid
+- 2026-12-27 · settled: a yes or no reads `(y/N)` everywhere, where approvals had `[y/N]:`
 
 notes: `python look.py.txt d` in this folder is the look that the owner approved, and `palette.py.txt` made its colours. `screens.py.txt WIDTH`
 prints today's real screens against the demo's stand-in, for the "before". Seen in it: a run whose requests are retried leaves broken

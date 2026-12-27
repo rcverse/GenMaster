@@ -308,8 +308,12 @@ has none there. `--output jsonl` is a contract of its own and has no design.
 next. A preview, the view of the running job and the result are parts of the same page: each later part starts with its own
 sentence, and the title stands once, at the top.
 
+The title stands on a bar beside the logo, with the icon of its subject: the icons of the headings below, ⚙ for setup and ✗ for an
+error. Without colour there is no bar, and the icon and the words stay.
+
 ```text
-❯ GenMaster.  Run result
+❯ GenMaster.  ▶ Run result
+
   ⚠ 2 rows have a response, 2 failed, and 8 have not been sent.
 
 ▶ Run
@@ -342,12 +346,34 @@ An icon means its heading everywhere. A list, such as the rows that need attenti
 is about.
 
 ### Grid
-- Icons, `?` and the title's chevron stand at column 0. Text, labels and marks stand at column 2, and commands at column 4.
+- Icons and the title's chevron stand at column 0. Text, labels, marks and `?` stand at column 2. Commands, choices and typed
+  text stand at column 4.
 - All facts of one part share one label column. A value wraps under itself.
-- One blank line opens a section, a later part, or the first of several questions. Quoted data keeps its own.
+- One blank line stands under the title, and opens a section or a later part. Quoted data keeps its own.
 - Settings that are not set share one line, `Not set`. A value that matters when it is missing, such as a key, keeps its row.
 - Paths start at `~`. Paths, commands, names and addresses are never broken by GenMaster, so that they copy whole.
-- A question stands at `?`, its choices under it, and its answer beside it, or below when it does not fit.
+
+### Questions
+A question asks for a fact, so in setup and in a new recipe it stands under the heading of that fact. While it waits, it stands apart:
+
+```text
+⇄ Model
+
+  ? Which model should answer?   5 of 6
+    ↑↓ to move, Enter to choose.
+
+    › Google Gemini              needs a key
+      OpenAI                     needs a key
+      A model on this computer   such as one in Ollama; no key
+      Another service            that takes OpenAI's format
+```
+
+- Every question has the same parts in the same order: the question in bold, its step where the steps are counted, the keys, one
+  blank line, then the choices or the place to type. A yes or no stays on one line.
+- Choices stand in two columns: the name, and what it means in the colour of labels. The bar marks the one that Enter takes.
+- Why an answer is refused stands under the keys.
+- An answered question goes, and its answer stays as a fact: ✓, a short label and the answer in bold. The answers of one command
+  share a column. A question that is a whole sentence keeps its words. An answer that is refused gets no ✓. A key is never shown.
 
 ### Colours
 The brand's hues, each with its one job. Lightness alone is changed, until a word has at least 4.5 to 1.
@@ -360,6 +386,12 @@ The brand's hues, each with its one job. Lightness alone is changed, until a wor
 | Warnings (Sand) | #f4d797 | #846a2b | 222 · 94 |
 | Failures (Failure Red) | #ffcecf | #853e44 | 224 · 88 |
 | Labels | #d9dad3 | #536b87 | 253 · 60 |
+
+The bar is filled with the colour of choices, with Deep Ai words on dark and white words on light. It means "you are here": the title
+of the screen, and the choice that Enter takes.
+
+A colour that is far enough from the background can still be close to the theme's own text. So bold, position and marks tell the
+parts apart, and colour helps.
 
 Values and plain sentences keep the terminal's own text colour. A sentence with a mark takes the mark's colour. Daidai is the chevron and the full stop of the title, and nothing else.
 No text is dim. A colour or a mark never says something alone: the words are always there.

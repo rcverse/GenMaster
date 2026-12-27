@@ -91,7 +91,9 @@ def test_what_setup_chose_is_shown_first_and_saved_as_shown(
     result = answer(_walk(operator), "setup")
 
     shown = result.output[: result.output.index("rows would be sent")]
-    for text in ("papers.csv · 7 rows", "Is this about coffee?", "free text",
+    for text in ("✓ File        papers.csv", "7 rows, with the columns id, title, note",
+                 "✓ Prompt      Is this about coffee?", "✓ Columns     title",
+                 "✓ Comes back  Free text", "✓ Key         None needed", "Nothing is saved yet.",
                  "papers", "default", "1 at a time", "off, so that a small model",
                  "recipe configure papers default",
                  "project create --help"):
@@ -121,7 +123,7 @@ def test_a_schema_file_is_the_other_kind_of_answer_and_is_checked(
     keys = [ENTER, *TYPED, *TITLE, *SCHEMA_FILE, *_local(operator), "y"]
     result = answer(keys, "setup")
 
-    assert "the columns in topics.json" in result.output
+    assert "✓ Comes back  Structured output, topics.json" in result.output
     applied = operator.data(*_apply_command(result)[3:], "--yes")
     assert applied["job_counts"] == {"completed": 4, "failed_validation": 1, "pending": 2}
 
@@ -217,7 +219,7 @@ def test_a_key_in_the_shell_is_not_asked_for(
     result = answer([ENTER, *TYPED, *TITLE, *FREE_TEXT, *openai, "y"], "setup")
 
     assert result.exit_code == 0, result.output
-    assert "OPENAI_API_KEY is set in your shell" in result.output
+    assert "✓ Key         OPENAI_API_KEY, from your shell" in result.output
     generation = operator.data("recipe", "show", "papers", "default")["config"]["generation"]
     assert (generation["api_format"], generation["model"]) == ("openai-responses", "some-model")
     assert (generation["thinking_level"], generation["concurrency"]) == (None, 5)
@@ -331,7 +333,7 @@ def test_a_folder_that_grows_meanwhile_still_sends_five_and_says_so(
     (folder / "scans" / "a.txt").write_text("scan")
     ask = interaction.confirm
 
-    def files_arrive(message: str, **options: bool) -> bool:
+    def files_arrive(message: str, **options: Any) -> bool:
         if message == "Save this setup?":
             for number in range(6):
                 (folder / "scans" / f"late-{number}.txt").write_text("scan")

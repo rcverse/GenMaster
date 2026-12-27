@@ -32,7 +32,8 @@ genmaster recipe create review v2 --prompt-mode default \
 ```
 
 ```console
-❯ GenMaster.  Recipe created
+❯ GenMaster.  ◉ Recipe created
+
   ✓ Recipe v2 is saved in project review.
 
 ▤ Data

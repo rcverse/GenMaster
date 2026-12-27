@@ -63,14 +63,14 @@ genmaster setup
 
 | It asks | Answer |
 |---|---|
-| Your data | `abstracts.csv` |
-| Your prompt | `Use a text file`, then `screen-v2.txt` |
+| Where is your data? | `abstracts.csv` |
+| Where is your prompt? | `Use a text file`, then `screen-v2.txt` |
 | Which columns should the model read? | Tick `title` and `abstract` with the space bar, then press Enter |
 | What should come back? | `Structured output`, then `schema.json` |
-| Which model? | `Google Gemini`, then Enter for the model it offers. Or `A model on this computer`, Enter for Ollama's address, then the model's name |
-| Your key | Paste your key. It stays hidden, and is stored in this project only. Not asked for a model on your computer |
+| Which model should answer? | `Google Gemini`, then Enter for the model it offers. Or `A model on this computer`, Enter for Ollama's address, then the model's name |
+| What is your key? | Paste your key. It stays hidden, and is stored in this project only. Not asked for a model on your computer |
 
-It shows what you chose and what it chose for you. When you say yes it saves everything, shows the preview and ends
+Each answer stays on the screen, and at the end setup shows what it chose for you. When you say yes it saves everything, shows the preview and ends
 like this:
 
 ```console
@@ -162,7 +162,8 @@ Preview the first four rows. This sends nothing.
 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
-❯ GenMaster.  Run preview
+❯ GenMaster.  ▶ Run preview
+
   4 of 12 rows would be sent to 127.0.0.1:8797. Nothing has been sent.
 
 ▤ Data
@@ -228,7 +229,8 @@ Read each response against its abstract:
 
 ```console
 $ genmaster run inspect review screening --answers
-❯ GenMaster.  Responses
+❯ GenMaster.  ▶ Responses
+
   ✓ 4 of 12 rows have a usable response.
   Run v2-production-20261223-175940.
   8 rows have not been sent yet.
@@ -272,7 +274,8 @@ Preview the rows that are still waiting:
 
 ```console
 $ genmaster run resume review screening --scope pending --dry-run
-❯ GenMaster.  Resume preview
+❯ GenMaster.  ▶ Resume preview
+
   8 rows would be sent to 127.0.0.1:8797. Nothing new has been sent.
 
 ▤ Data
@@ -299,7 +302,8 @@ genmaster run export review screening
 ```
 
 ```console
-❯ GenMaster.  Export result
+❯ GenMaster.  ▣ Export result
+
   ✓ 12 rows written, 12 of them with a response.
 
 ▤ Data

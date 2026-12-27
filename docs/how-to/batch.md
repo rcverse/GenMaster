@@ -73,7 +73,8 @@ attention. It waits longer between attempts after a passing error. If the submis
 
 ```console
 $ genmaster run batch-collect review v2-production-20261223-164440 --wait
-❯ GenMaster.  Batch collection
+❯ GenMaster.  ▶ Batch collection
+
   Asking for the batch until it ends. Ctrl-C stops the asking, and the batch goes on.
   Batch poll: submitted (JobState.JOB_STATE_PENDING)
   Batch poll: collected (JobState.JOB_STATE_SUCCEEDED)
@@ -186,7 +187,8 @@ from the file it already has, and downloads the file again only if that fails. `
 
 ```console
 $ genmaster run batch-collect review v2-production-20261223-164513
-❯ GenMaster.  Batch collection
+❯ GenMaster.  ▶ Batch collection
+
   ⚠ The batch's result file could not be used.
 [...]
   Batch                 collection_failed

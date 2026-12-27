@@ -201,7 +201,7 @@ def _assert_capture(output: bytes, *, width: int, cancel: bool) -> tuple[str, st
     final_text = text[summary_start:]
 
     for expected in (
-        "GenMaster.  Saved preview",
+        "▶ Saved preview",
         "3 rows would be sent to",
         "◉ Recipe",
         "⇄ Model",

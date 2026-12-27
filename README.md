@@ -82,7 +82,8 @@ Preview the first four rows. Nothing is sent:
 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
-❯ GenMaster.  Run preview
+❯ GenMaster.  ▶ Run preview
+
   4 of 12 rows would be sent to 127.0.0.1:8797. Nothing has been sent.
 
 ▤ Data

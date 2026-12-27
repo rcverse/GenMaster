@@ -46,5 +46,5 @@ def test_watch_status_renders_each_poll_until_interrupted(
 
     assert polls == ["poll-1", "poll-2"]
     # Each redraw is the whole page, so each has the title.
-    assert updates == [f"❯ GenMaster.  Run status\n  {poll}" for poll in polls]
+    assert updates == [f"❯ GenMaster.  ▶ Run status\n\n  {poll}" for poll in polls]
     assert sleeps == [1, 1]

@@ -8,7 +8,8 @@ nothing and costs nothing.
 
 ```console
 $ genmaster run export review screening
-❯ GenMaster.  Export result
+❯ GenMaster.  ▣ Export result
+
   ✓ 12 rows written, 12 of them with a response.
 
 ▤ Data
@@ -139,7 +140,8 @@ asks whether to export. Where it cannot ask, it refuses:
 
 ```console
 $ genmaster run export review v2-production-20261223-175940
-❯ GenMaster.  Error
+❯ GenMaster.  ✗ Error
+
   ✗ Partial export detected (pending=8, failed=0). Re-run with --allow-partial.
 [...]
 ```

@@ -101,17 +101,18 @@ fails. Use [`run one-shot`](run.md#genmaster-run-one-shot), or
 
 | Question | What to answer | When it asks for more |
 | --- | --- | --- |
-| 1. Your data | An Excel or CSV file from this folder or another path, or a folder with one row for each file. | The sheet, when several hold data. Whether to include subfolders, when they hold files. |
-| 2. Your prompt | What the model should do with each row. Type it, paste it or choose a text file. | |
+| 1. Where is your data? | An Excel or CSV file from this folder or another path, or a folder with one row for each file. | The sheet, when several hold data. Whether to include subfolders, when they hold files. |
+| 2. Where is your prompt? | What the model should do with each row. Type it, paste it or choose a text file. | |
 | 3. Which columns should the model read? | Tick at least one. Only these are sent. | Not asked for a folder: each file is sent. |
 | 4. What should come back? | Free text, or structured output: the columns in a JSON Schema file. | The schema file. |
-| 5. Which model? | Google Gemini, OpenAI, a model on this computer, or another service that takes OpenAI's format. | The model's name. An address on this computer, or another service's address, format and a name for its key. Whether to add `/v1` to an address without a path. |
-| 6. Your key | The key, hidden as you type. Press Enter alone to add it later. | Not asked when your shell has the key, or for a model on this computer. |
+| 5. Which model should answer? | Google Gemini, OpenAI, a model on this computer, or another service that takes OpenAI's format. | The model's name. An address on this computer, or another service's address, format and a name for its key. Whether to add `/v1` to an address without a path. |
+| 6. What is your key? | The key, hidden as you type. Leave it empty to add it later. | Not asked when your shell has the key, or for a model on this computer. |
 
-An answer that cannot work is refused at its question, with the reason. When an Excel file hides rows or columns,
+Each answer stays on the screen under its heading, such as Data or Model. An answer that cannot work is refused at its
+question, with the reason. When an Excel file hides rows or columns,
 setup says so after the first question, because they are included.
 
-Then setup shows what you chose and what it chose:
+Then setup shows what it chose itself:
 
 | Setting | What setup chooses |
 | --- | --- |
@@ -213,7 +214,8 @@ that copy and of this GenMaster:
 
 ```console
 $ genmaster skill --dry-run
-❯ GenMaster.  Skill
+❯ GenMaster.  ▣ Skill
+
   The skill would be installed in 1 place. Nothing has been changed.
 [...]
 ▣ Files
@@ -281,7 +283,8 @@ check it. The command creates nothing and exits 0 even when there is no workspac
 
 ```console
 $ genmaster workspace
-❯ GenMaster.  Workspace
+❯ GenMaster.  ▣ Workspace
+
   The workspace holds 1 project.
 
   Projects  1

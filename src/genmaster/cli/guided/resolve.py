@@ -81,7 +81,7 @@ def _select_run(context: InvocationContext, project: str) -> str | None:
         page.say("No production runs found.")
         return None
     return interaction.select_one(
-        "Run",
+        "Which run?",
         [
             interaction.ChoiceItem(
                 choice.run_name,
@@ -91,6 +91,7 @@ def _select_run(context: InvocationContext, project: str) -> str | None:
             for choice in choices
         ],
         searchable=True,
+        fact="Run",
     )
 
 
@@ -113,7 +114,9 @@ def _select_category_action(view: resolution.RunResolutionView) -> str:
         ),
         view.actions[0],
     )
-    return interaction.select_one("Action", choices, default=default)
+    return interaction.select_one(
+        "What do you want to do?", choices, default=default, fact="Action"
+    )
 
 
 def _resolve_job(
@@ -123,16 +126,17 @@ def _resolve_job(
 ) -> None:
     category = next(item for item in view.categories if item.category_id == category_id)
     job_id = interaction.select_one(
-        category.label,
+        f"{category.label}: which job?",
         [interaction.ChoiceItem(job, job) for job in category.job_ids],
         searchable=True,
+        fact="Job",
     )
     job = resolution.show_resolution_job(
         context.workspace_root, view.project_name, view.run_name, job_id
     )
     render_result(job, title="Job")
     action = interaction.select_one(
-        "Job action",
+        f"What should happen to job {job.job_id}?",
         [
             interaction.ChoiceItem(
                 item,
@@ -143,6 +147,7 @@ def _resolve_job(
             for item in job.actions
         ],
         default="leave" if "leave" in job.actions else "keep",
+        fact="Action",
     )
     if action in {"inspect", "keep", "leave"}:
         return
@@ -224,18 +229,20 @@ def _accept(
 ) -> None:
     attempts = [attempt for attempt in job.attempts if attempt.selectable]
     attempt_id = interaction.select_one(
-        "Attempt",
+        "Which attempt?",
         [
             interaction.ChoiceItem(
                 attempt.attempt_id, attempt.attempt_id, attempt.outcome or "unknown"
             )
             for attempt in attempts
         ],
+        fact="Attempt",
     )
     attempt = next(item for item in attempts if item.attempt_id == attempt_id)
     reason = (
         interaction.input_text(
-            "Reason", validate=lambda value: None if value.strip() else "Reason is required."
+            "Why do you accept it?", fact="Reason",
+            validate=lambda value: None if value.strip() else "Reason is required.",
         )
         if attempt.outcome == "failed_validation"
         else None
@@ -261,7 +268,8 @@ def _skip(
     job: resolution.ResolutionJobView,
 ) -> None:
     reason = interaction.input_text(
-        "Reason", validate=lambda value: None if value.strip() else "Reason is required."
+        "Why do you skip it?", fact="Reason",
+        validate=lambda value: None if value.strip() else "Reason is required.",
     )
     if not interaction.confirm(f"Skip job {job.job_id}?", default=False):
         return

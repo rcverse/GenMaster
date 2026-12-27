@@ -34,6 +34,8 @@ class Palette:
     warning: tuple[str, int]
     failure: tuple[str, int]
     label: tuple[str, int]
+    # The words on a bar, which is filled with the colour of choices.
+    ink: tuple[str, int]
 
 
 # Made for the grey of a dark theme behind a see-through window (#5e5f66): a terminal reports its
@@ -45,6 +47,7 @@ DARK = Palette(
     warning=("#f4d797", 222),
     failure=("#ffcecf", 224),
     label=("#d9dad3", 253),
+    ink=("#264263", 23),
 )
 LIGHT = Palette(
     choice=("#264263", 24),
@@ -53,11 +56,12 @@ LIGHT = Palette(
     warning=("#846a2b", 94),
     failure=("#853e44", 88),
     label=("#536b87", 60),
+    ink=("#ffffff", 231),
 )
 
 
 def _theme(
-    logo: str, choice: str, command: str, ok: str, warn: str, fail: str, label: str
+    logo: str, choice: str, command: str, ok: str, warn: str, fail: str, label: str, here: str
 ) -> Theme:
     return Theme(
         {
@@ -70,6 +74,8 @@ def _theme(
             "gm.warning": warn,
             "gm.error": f"bold {fail}",
             "gm.label": label or "default",
+            # The bar: the title of the screen, and the choice that Enter takes.
+            "gm.here": f"bold {here}",
         }
     )
 
@@ -83,10 +89,11 @@ def theme(palette: Palette, system: str) -> Theme:
     return _theme(
         of(DAIDAI), of(palette.choice), of(palette.command), of(palette.success),
         of(palette.warning), of(palette.failure), of(palette.label),
+        f"{of(palette.ink)} on {of(palette.choice)}",
     )
 
 
-BASIC = _theme("", "bright_blue", "cyan", "green", "yellow", "red", "")
+BASIC = _theme("", "bright_blue", "cyan", "green", "yellow", "red", "", "reverse")
 
 # Relative luminance: the dark palette can be read up to the first, the light one from the second.
 _DARK_UP_TO, _LIGHT_FROM = 0.18, 0.6

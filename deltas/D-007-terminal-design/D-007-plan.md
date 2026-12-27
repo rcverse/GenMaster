@@ -36,6 +36,18 @@
 - [x] T10 The home page's recordings — serves 16 · boundary: `site/` · check: `site/record.py`, `site/build.py`, the page
   photographed at a desktop's and a phone's width
 
+- [x] T11 The title on its bar, with its icon and air under it, on every screen — serves 1, 4, 7, 9 · respects Decision 1 · boundary:
+  `cli/colours.py`, `cli/page.py`, `cli/progress.py`, their tests, `tests/e2e/test_screens.py` · check: `tests/cli/test_page.py`,
+  `tests/cli/test_colours.py`, `tests/e2e/test_screens.py` — red on a title without an icon and on a bar in piped output
+- [x] T12 A question stands apart, and its answer becomes a fact, in every guided flow — serves 4, 8, 10, 13 · boundary:
+  `cli/interaction.py`, `cli/page.py`, `cli/guided/`, their tests · check: `tests/cli/test_questions.py` on a pseudo-terminal, the
+  walks of setup and of the guided commands — red on answers in two columns, on a bar with a hole, and on a question that stays
+- [x] T13 `DESIGN.md`, the pages, the README and the home page show it — serves 16 · boundary: `DESIGN.md`, `README.md`, `docs/`,
+  `site/` · check: `scripts/doc_screens.py`, `tests/docs`, both website builds — red on a line that GenMaster does not print
+
+  review T13: Codex, as someone who answers a guided flow in a hurry — can an answer that was refused or cancelled look accepted,
+  can a fact, a warning or a cost be missed because the question went, or does a screen differ from what is saved or sent?
+
   poke: setup and one run in the owner's own Ghostty, against a stand-in — do the colours and the layout read well?
 
 Not in tasks: the terminal clips under `demo/` wait for the release, by `demo/README.md`'s rule.

@@ -11,7 +11,8 @@ nothing.
 
 ```console
 $ genmaster run resume review screening --scope pending --dry-run
-❯ GenMaster.  Resume preview
+❯ GenMaster.  ▶ Resume preview
+
   8 rows would be sent to 127.0.0.1:8797. Nothing new has been sent.
 
 ▤ Data
@@ -136,7 +137,8 @@ If you had not labelled your run, `genmaster run list review` shows its name.
 
 ```console
 $ genmaster run status review v2-production-20261223-183446
-❯ GenMaster.  Run status
+❯ GenMaster.  ▶ Run status
+
   ⚠ 6 rows have a response, 2 failed, and 4 have not been sent.
 [...]
 ▶ Run

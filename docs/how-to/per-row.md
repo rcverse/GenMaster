@@ -32,7 +32,8 @@ Then preview. It sends nothing, counts the rows for each recipe and describes ea
 
 ```console
 $ genmaster run start mixed --recipe summary --dry-run
-❯ GenMaster.  Run preview
+❯ GenMaster.  ▶ Run preview
+
   ⚠ 4 requests would be sent to 127.0.0.1:8870, and 1 row would fail without being sent.
     Nothing has been sent.
 

@@ -20,7 +20,8 @@ failures in a row](run.md#when-ten-rows-fail-in-a-row).
 
 ```console
 $ genmaster run inspect review screening
-❯ GenMaster.  Run inspection
+❯ GenMaster.  ▶ Run inspection
+
   ⚠ 8 rows have a response and 4 failed.
 [...]
 ▶ Jobs needing attention
@@ -76,7 +77,8 @@ Preview first. It sends nothing.
 
 ```console
 $ genmaster run resume review screening --dry-run
-❯ GenMaster.  Resume preview
+❯ GenMaster.  ▶ Resume preview
+
   4 rows would be sent to 127.0.0.1:8830. Nothing new has been sent.
 
 ▤ Data

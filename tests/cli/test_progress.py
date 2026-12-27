@@ -73,7 +73,7 @@ def test_piped_human_progress_emits_only_final_frame() -> None:
     renderer.close()
 
     output = stream.getvalue()
-    assert output.count("GenMaster.  Production run") == 1
+    assert output.count("GenMaster.  ▶ Production run") == 1
     assert "1 / 2" in " ".join(output.split())
 
 
@@ -203,7 +203,7 @@ def test_progress_capture_preserves_shape_by_run_type(
     renderer.close()
 
     output = stream.getvalue()
-    assert f"GenMaster.  {heading}" in output
+    assert f"GenMaster.  ▶ {heading}" in output
     assert "runs/demo-run/run.log" in output
     assert "1 of 1 row is done." in output
     assert "1 succeeded" in output
@@ -301,7 +301,7 @@ def test_the_last_frame_tells_what_came_of_waits_and_of_a_stop(monkeypatch) -> N
     renderer(_stop(1, 0))
     renderer(_event("job_completed", 1, total=12))
     renderer.close()
-    frame = stream.getvalue().rsplit("GenMaster.  Production run", 1)[1]
+    frame = stream.getvalue().rsplit("GenMaster.  ▶ Production run", 1)[1]
     assert "⚠ Waited 2 times before sending again. The log says why." in frame
     assert "⚠ Stopped: unsent rows stay pending." in frame
     assert "Ctrl-C" not in frame and "finishing" not in frame
@@ -344,7 +344,7 @@ def test_waits_leave_one_whole_frame_on_a_real_terminal(width: int) -> None:
     text = "\n".join(lines)
     assert terminal.output.count(b"Production run") > 5, "the frame was drawn many times"
     assert lines[0] == "before" and lines[-1] == "after"
-    assert text.count("GenMaster.  Production run") == 1
+    assert text.count("GenMaster.   ▶ Production run") == 1
     assert text.count("▶ Recent activity") == 1
     assert "Waited 9 times before sending again." in text and "Waiting at least" not in text
     # The last frame leaves the path to the terminal, so that it copies whole.
@@ -361,7 +361,7 @@ def test_a_second_ctrl_c_leaves_one_whole_frame_too() -> None:
         lines = terminal.finish()
     text = " ".join(" ".join(lines).split())
     assert terminal.status == 1
-    assert text.count("GenMaster. Production run") == 1
+    assert text.count("GenMaster. ▶ Production run") == 1
     assert "Stopped: finishing 1 request already sent;" in text
     assert lines[-2] == "" and lines[-1].startswith("  ⚠ Run cancelled by user.")
     assert terminal.output.rindex(b"\x1b[?25h") > terminal.output.rindex(b"\x1b[?25l")

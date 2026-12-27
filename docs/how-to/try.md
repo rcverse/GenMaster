@@ -10,7 +10,8 @@ Choose how many rows to try with `--limit`. This sends nothing and costs nothing
 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
-❯ GenMaster.  Run preview
+❯ GenMaster.  ▶ Run preview
+
   4 of 12 rows would be sent to 127.0.0.1:8797. Nothing has been sent.
 
 ▤ Data
@@ -98,7 +99,8 @@ genmaster run label review v2-production-20261223-175940 screening
 
 ```console
 $ genmaster run inspect review screening --answers
-❯ GenMaster.  Responses
+❯ GenMaster.  ▶ Responses
+
   ✓ 4 of 12 rows have a usable response.
   Run v2-production-20261223-175940.
   8 rows have not been sent yet.

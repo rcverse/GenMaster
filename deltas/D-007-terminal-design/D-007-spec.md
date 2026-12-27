@@ -56,14 +56,16 @@ written design. Newcomers meet them right after D-006's setup.
 ## The working contract
 
 ### Acceptance
-1. One command prints one title. A plan followed by its result, or by the monitor, reads as one page; a later part has no
+1. One command prints one title. Beside the logo it stands on a bar of the headings' colour, with the icon of its subject; ⚙ is
+   setup and ✗ an error. A plan followed by its result, or by the monitor, reads as one page; a later part has no
    second product title. An error that comes first has its own title.
 2. Under the title stands one sentence that is true for the state shown. A failure has ✗ and a warning has ⚠, in words too.
 3. Facts stand under the brief's headings, in its order, and each icon has one meaning everywhere. All facts of one screen
    share one label column, across its headings. A screen with up to four facts needs no heading over them. A value wraps
    under itself. Lists of records, answers, comparisons and tables
    follow the same grid.
-4. One blank line opens each section, and none stands elsewhere, except in quoted content.
+4. One blank line stands under the title and opens each section, and the question that waits for its answer has one around it and
+   one over its choices. None stands elsewhere, except in quoted content.
 5. A path under the home folder starts with `~`. A path or a command never gets a line break or indentation inside it from
    GenMaster. Commands to run keep the workspace path as they have it today.
 6. Unset values stand in one line that names them. A value that matters when unset, such as a missing key, keeps its row.
@@ -77,7 +79,11 @@ written design. Newcomers meet them right after D-006's setup.
    typed ahead reach the question they were typed for, except one pressed in the instant of asking where the system refuses to
    put it back; that key is dropped, and never answers anything. The question's bytes never show, and never enter piped output.
 9. `NO_COLOR`, `TERM=dumb`, a pipe and `--output jsonl` behave as today. No meaning rests on colour or a mark alone.
-10. The questions and menus use the palette, and stand on the grid.
+10. The questions use the palette and stand on the grid: headings at column 0; facts, `?` and answers at column 2; choices and
+    typed text at column 4. Every question has the same parts in one order: the question, its step, the keys, then the choices
+    or the place to type; a yes or no stays on one line. In setup and in a new recipe it stands under the heading of the fact it
+    asks for. An answered question goes, and its answer stays as a fact, ✓ with a short label, in one column. A bar marks
+    the choice that Enter takes.
 11. The monitor has the title, the sentence, the bar and counts, what needs attention, recent rows and the log. Retry notices and
     a stop with Ctrl-C leave one whole frame. What Ctrl-C does stays.
 12. Command lists in help show the whole first sentence, wrapped. Help stays plain text otherwise.

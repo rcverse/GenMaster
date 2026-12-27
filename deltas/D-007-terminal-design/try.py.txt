@@ -7,7 +7,7 @@ Answer as you like. For Google Gemini, press Enter alone or type anything as the
 import csv, json, os, runpy, shutil, subprocess, sys, tempfile, threading
 from pathlib import Path
 R = Path(__file__).resolve().parents[2]
-demo = runpy.run_path(str(R / "demo/server.py")); here = Path(tempfile.mkdtemp(prefix="genmaster-try-")) / "caffeine-review"; here.mkdir()
+demo = runpy.run_path(str(R / "demo/server.py")); here = Path(tempfile.mkdtemp(prefix="genmaster-try-")).resolve() / "caffeine-review"; here.mkdir()
 for name in ("abstracts.csv", "screen-v2.txt", "schema.json"): shutil.copy(R / "docs/assets" / name, here)
 answers = {(e["version"], e["id"]): e["answer"] for e in map(json.loads, (R / "demo/answers.jsonl").read_text().splitlines())}
 with (here / "abstracts.csv").open(newline="") as f: titles = {r["title"]: r["id"] for r in csv.DictReader(f)}
@@ -29,7 +29,7 @@ gemini.DEFAULT_BASE_URL = sys.argv.pop(1)
 registry.FORMATS["gemini"] = replace(registry.FORMATS["gemini"], default_base_url=gemini.DEFAULT_BASE_URL)
 from genmaster.cli.app import main
 sys.argv[0] = "genmaster"; main()"""
-env = {k: v for k, v in os.environ.items() if k not in {"GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"}} | {"GEMINI_API_KEY": "stand-in"}
+env = {k: v for k, v in os.environ.items() if k not in {"GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"}} | {"GEMINI_API_KEY": "stand-in", "HOME": str(here.parent)}  # HOME: paths as short as at home
 def genmaster(*words):
     print(f"\n$ genmaster {' '.join(words)}", flush=True)
     return subprocess.run([sys.executable, "-c", CODE, f"http://127.0.0.1:{server.server_port}", *words], cwd=here, env=env).returncode
