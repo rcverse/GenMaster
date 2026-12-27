@@ -16,7 +16,8 @@ model, change the recipe:
 genmaster recipe update review v2 --model MODEL
 ```
 
-For another provider, see [Choose an API format](#choose-an-api-format). Then save the key. The
+For another provider, see [Choose an API format](#choose-an-api-format). For a model that runs on your own
+computer, which needs no key, see [Use a model on your own computer](local-models.md). Then save the key. The
 command needs a terminal:
 
 ```bash

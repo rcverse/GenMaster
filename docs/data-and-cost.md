@@ -30,6 +30,10 @@ If your shell sets `OPENAI_ORG_ID` or `OPENAI_PROJECT_ID`, a request to OpenAI's
 carries them, because they decide which account pays. The preview names them on its `Request`
 line. They never go to another company's address. GenMaster ignores `OPENAI_CUSTOM_HEADERS`.
 
+A recipe can also name [a model on your own computer](how-to/local-models.md). GenMaster then sends the rows to
+that address and no key with them. What the program at that address does next is outside its control: Ollama,
+for one, can pass a request on to its own cloud models.
+
 GenMaster has no server of its own. If you work with a coding agent, whatever the agent reads may
 also go to the company that runs the agent's model. That is separate from what GenMaster sends. The
 [skill](how-to/agent.md) has the agent ask first, and read only the rows and columns you agree to.

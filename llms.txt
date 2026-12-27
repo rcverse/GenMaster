@@ -43,6 +43,7 @@ Every page below is Markdown at the listed path in the repository. The user page
 
 ### When you need more
 
+- [Use a model on your own computer](docs/how-to/local-models.md): Ollama without a key, what a small model suits and what can still leave the computer.
 - [Get structured output](docs/how-to/structured-answers.md): responses checked against a JSON Schema.
 - [Compare recipes](docs/how-to/compare.md): try several recipes on the same sample.
 - [Deal with failed rows](docs/how-to/failures.md): send failed rows again, skip them or choose another response.

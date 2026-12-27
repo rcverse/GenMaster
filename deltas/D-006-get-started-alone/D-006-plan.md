@@ -25,7 +25,7 @@
 - [x] T4 The result of a run names the command that shows its answers — serves 8 · boundary: the run result's next steps
   in `cli/views.py`, the recorded pages that show it, tests · check: `uv run pytest -n auto -q tests/cli tests/docs` — red
   on a result with answers that does not name `run inspect … --answers`
-- [ ] T5 A page on local models, written from a trial with Ollama itself — serves 12, 18 · boundary: `docs/how-to/`, the
+- [x] T5 A page on local models, written from a trial with Ollama itself — serves 12, 18 · boundary: `docs/how-to/`, the
   page list, `docs/tutorial.md` where it names a model · check: the page's own commands run against Ollama with
   `qwen3.5:2b`, and the tutorial's rows finish with no key set; website build — red on an address, setting or model name
   that Ollama refuses
