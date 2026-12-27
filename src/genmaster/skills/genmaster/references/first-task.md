@@ -66,8 +66,9 @@ genmaster --workspace PATH --output jsonl --no-input project create PROJECT --da
 genmaster --workspace PATH --output jsonl --no-input recipe create PROJECT default --prompt-mode default --prompt-instructions prompt.txt --field COLUMN --structured-output --schema schema.json --api-format FORMAT --model MODEL --api-key-env KEY_VARIABLE
 ```
 
-For free text use `--no-structured-output` without a schema. For a model on this computer, give its
-`--base-url`, leave out `--api-key-env`, and add `--concurrency 1 --thinking-level none`.
+For free text use `--no-structured-output` without a schema. Give `--base-url` for every address the user
+named; without it, the requests go to the format's own provider. For a model on this computer, also leave
+out `--api-key-env`, and add `--concurrency 1 --thinking-level none`.
 
 Then the sixth question. The user stores the key in their own terminal with
 `genmaster --workspace PATH project configure PROJECT --section api-key`. Never ask for it in the chat.
@@ -81,7 +82,8 @@ genmaster --workspace PATH --output jsonl --no-input run start PROJECT --recipe 
 ```
 
 `credential_configured` must be true. `credential_source` is `not_needed` for a model on this computer.
-Read `send.md`, show the Send card, and end the turn on its question. Only an explicit yes to that card
+The address and the model in the preview must be the ones the user agreed. If they differ, correct the
+recipe and preview again. Read `send.md`, show the Send card, and end the turn on its question. Only an explicit yes to that card
 sends the five rows.
 
 After they are sent, show the answers beside their rows when the first question's permission covers them.

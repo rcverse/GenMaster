@@ -43,5 +43,8 @@
 - [x] T9 The proof the brief names — serves the brief's "How you will be shown" · boundary: evidence in the delta's
   folder · check: the timed walk with 0.6.0 and with this branch; the walk with Ollama; setup stopped at each question;
   one conversation with a coding agent before and one after; Ollama and its model removed
+- [x] T11 Repairs from the final review — serves 1, 4, 6, 8, 9, 12, 14, 17 · boundary: setup and its walks, the pages and skill
+  text the review names, the home page's demonstration · check: `uv run pytest -q tests/e2e/test_setup_walk.py
+  tests/test_skill_content.py tests/docs`, then the whole suite — red on the seven walks that repeat what the reviewer met
 
 poke: the opening of the home page, on a computer and a phone; setup, in your own terminal

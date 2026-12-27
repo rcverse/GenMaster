@@ -8,10 +8,12 @@ import shlex
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import Result
 
+from genmaster.cli import interaction
 from tests.e2e import fake_provider
 from tests.e2e.operator_cli import Operator
 
@@ -68,7 +70,7 @@ def test_six_answers_end_at_a_preview_and_its_command_sends_five_rows(
     assert "Sending 5 of 7 rows" in screen and "columns title · no files" in screen
     assert "Key none needed for an address on this computer" in screen
     assert f"To send these 5 rows to {operator.base_url}, run this." in screen
-    assert "Nothing has been sent" in screen and "charge" not in screen
+    assert "Nothing has been sent" in screen
 
     program, *words = _apply_command(result)
     assert program == "genmaster" and "--yes" not in words
@@ -326,3 +328,105 @@ def test_without_a_terminal_setup_says_so_and_ends(tmp_path: Path) -> None:
     assert done.returncode == 1
     assert "needs an interactive terminal" in " ".join((done.stdout + done.stderr).split())
     assert not (tmp_path / "genmaster").exists()
+
+
+def test_a_folder_that_grows_meanwhile_still_sends_five_and_says_so(
+    operator: Operator, answer: Answer, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (folder / "scans").mkdir()
+    (folder / "scans" / "a.txt").write_text("scan")
+    ask = interaction.confirm
+
+    def files_arrive(message: str, **options: bool) -> bool:
+        if message == "Save this setup?":
+            for number in range(6):
+                (folder / "scans" / f"late-{number}.txt").write_text("scan")
+        return ask(message, **options)
+
+    monkeypatch.setattr(interaction, "confirm", files_arrive)
+    keys = [DOWN + ENTER, ENTER, *TYPED, DOWN + ENTER, *_local(operator), "y"]
+    result = answer(keys, "setup")
+
+    assert result.exit_code == 0, result.output
+    screen = " ".join(result.output.split())
+    assert "Sending 5 of 7 rows" in screen and "To send these 5 rows" in screen
+
+
+def test_rows_hidden_in_excel_are_named_before_anything_is_saved(
+    operator: Operator, answer: Answer, folder: Path
+) -> None:
+    from openpyxl import Workbook
+
+    (folder / "papers.csv").unlink()
+    book = Workbook()
+    sheet = book.active
+    assert sheet is not None
+    for row in (["id", "title"], ["1", "ROW-1 hidden"], ["2", "ROW-2"]):
+        sheet.append(row)
+    sheet.row_dimensions[2].hidden = True
+    book.save(folder / "papers.xlsx")
+
+    result = answer([ENTER, CTRL_C], "setup")
+
+    screen = " ".join(result.output.split())
+    assert "1 row, which is included" in screen and "copy of the file" in screen
+    assert _saved(operator) == []
+
+
+def test_free_text_is_refused_at_its_question_when_the_table_has_its_column(
+    operator: Operator, answer: Answer, folder: Path
+) -> None:
+    (folder / "papers.csv").write_text("title,response_text\nROW-1,old\nROW-2,old\n")
+
+    keys = [ENTER, *TYPED, SPACE + ENTER, DOWN + ENTER, *YES_OR_NO, *_local(operator), "y"]
+    result = answer(keys, "setup")
+
+    assert result.exit_code == 0, result.output
+    assert "already has a column named response_text" in " ".join(result.output.split())
+
+
+def test_long_column_names_that_start_alike_can_be_told_apart(
+    operator: Operator, answer: Answer, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    question = "How satisfied were you with the support that you received from the team"
+    names = [f"{question} before the change", f"{question} after the change"]
+    (folder / "papers.csv").write_text(",".join(names) + "\nROW-1,x\nROW-2,y\n")
+    offered: list[str] = []
+    ask = interaction.select_many
+
+    def listen(message: str, choices: list[interaction.ChoiceItem], **options: Any) -> list[str]:
+        offered.extend(choice.label for choice in choices)
+        return ask(message, choices, **options)
+
+    monkeypatch.setattr(interaction, "select_many", listen)
+    monkeypatch.setattr("genmaster.cli.guided.setup.terminal_width", lambda: 80)
+    keys = [ENTER, *TYPED, *TITLE, *YES_OR_NO, *_local(operator), "y"]
+    result = answer(keys, "setup")
+
+    assert result.exit_code == 0, result.output
+    assert [label[:3] for label in offered] == ["1. ", "2. "]
+    screen = " ".join(result.output.split())
+    assert f"1. {names[0]}" in screen and f"2. {names[1]}" in screen
+    fields = operator.data("recipe", "show", "papers", "default")["config"]["input"]
+    assert fields["selected_fields"] == [names[1]]
+
+
+@pytest.mark.parametrize(("reply", "saved"), [("y", "/v1"), ("n", "")])
+def test_an_address_without_a_path_offers_the_usual_one(
+    operator: Operator, answer: Answer, folder: Path, reply: str, saved: str
+) -> None:
+    host = operator.base_url.removesuffix("/v1")
+    model = [DOWN * 2 + ENTER, CLEAR + host + ENTER, reply, "stub" + ENTER]
+    result = answer([ENTER, *TYPED, *TITLE, *YES_OR_NO, *model, "y"], "setup")
+
+    assert result.exit_code == 0, result.output
+    generation = operator.data("recipe", "show", "papers", "default")["config"]["generation"]
+    assert generation["base_url"] == host + saved
+
+
+def test_a_local_address_does_not_promise_that_nothing_is_charged(
+    operator: Operator, answer: Answer, folder: Path
+) -> None:
+    result = answer(_walk(operator), "setup")
+
+    assert "Any charge depends on the program at that address." in " ".join(result.output.split())

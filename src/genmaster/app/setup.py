@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlsplit
 
 from genmaster.app import plans, projects, recipes, runs
@@ -116,6 +116,21 @@ def check_prompt_file(path: Path) -> None:
         raise ValueError(f"{path.name} is empty.")
 
 
+def check_free_text(headers: list[str]) -> None:
+    """Refuse free text when the table has the column that it would fill."""
+
+    [column] = answer_columns(None)
+    if column in headers:
+        raise ValueError(
+            f"Your table already has a column named {column}, which free text would fill. Rename "
+            "that column in your file, or choose another kind of answer."
+        )
+
+
+def address_has_path(address: str) -> bool:
+    return bool(urlsplit(address).path.strip("/"))
+
+
 def check_schema_file(path: Path, headers: list[str]) -> None:
     """Refuse a schema file that a recipe, or this table's export, would refuse."""
 
@@ -131,7 +146,7 @@ def key_is_in_shell(choices: SetupChoices) -> bool:
     return projects.credential_source(choices.generation, env_path=None) == "environment"
 
 
-def save_setup(choices: SetupChoices) -> plans.SpendPlan:
+def save_setup(choices: SetupChoices) -> runs.ProductionRunPlan:
     """Save the project, its default recipe and its key, then the preview of its first rows."""
 
     with TemporaryDirectory() as folder:
@@ -139,7 +154,7 @@ def save_setup(choices: SetupChoices) -> plans.SpendPlan:
         headers = choices.table.headers if choices.table else ["id", ATTACHMENT_COLUMN]
         # Everything that can be refused is refused before the first write.
         recipes.admit_recipe(definition, RECIPE_NAME, headers)
-        projects.create_project(
+        created = projects.create_project(
             projects.CreateProjectRequest(
                 workspace_root=choices.workspace_root,
                 project_name=choices.project_name,
@@ -162,14 +177,15 @@ def save_setup(choices: SetupChoices) -> plans.SpendPlan:
         projects.store_project_api_key(
             choices.workspace_root, choices.project_name, choices.api_key_env, choices.api_key
         )
-    limit = PREVIEW_ROWS if choices.row_count > PREVIEW_ROWS else None
-    return plans.save_preview(
-        runs.plan_run_start(
-            runs.StartRunRequest(
-                choices.workspace_root, choices.project_name, RECIPE_NAME, limit
-            )
+    # A folder is read again when the project is made, and may hold more files by then.
+    rows = created.scanned_file_count or choices.row_count
+    plan = runs.plan_run_start(
+        runs.StartRunRequest(
+            choices.workspace_root, choices.project_name, RECIPE_NAME,
+            PREVIEW_ROWS if rows > PREVIEW_ROWS else None,
         )
     )
+    return cast(runs.ProductionRunPlan, plans.save_preview(plan))
 
 
 def saved_so_far(workspace_root: Path, project_name: str) -> list[str]:

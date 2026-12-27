@@ -67,8 +67,8 @@ genmaster setup
 | 2. Your prompt | `Use a text file`, then `screen-v2.txt` |
 | 3. Which columns should the model read? | Tick `title` and `abstract` with the space bar, then press Enter |
 | 4. What should come back? | `One answer from a list`, then `include, exclude, maybe`, then yes to a short reason |
-| 5. Which model? | `Google Gemini`, then Enter for the model it offers |
-| 6. Your key | Paste your key. It stays hidden, and is stored in this project only |
+| 5. Which model? | `Google Gemini`, then Enter for the model it offers. Or `A model on this computer`, Enter for Ollama's address, then the model's name |
+| 6. Your key | Paste your key. It stays hidden, and is stored in this project only. Not asked for a model on your computer |
 
 It shows what you chose and what it chose for you. When you say yes it saves everything, shows the preview and ends
 like this:
@@ -141,6 +141,9 @@ The `id` column is not listed with `--field`, so it is never sent. It stays in t
 comes back in the export.
 
 ## 3. Connect a model
+
+With a model on your own computer, use [its settings](how-to/local-models.md#set-up-genmaster-for-it) in step 2 and
+skip this step.
 
 The recipe names the model, and `--api-key-env` names the variable that holds your key. If
 `GEMINI_API_KEY` is already set in your shell, carry on. Otherwise store it in the project. In the

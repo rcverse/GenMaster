@@ -105,10 +105,11 @@ fails. Use [`run one-shot`](run.md#genmaster-run-one-shot), or
 | 2. Your prompt | What the model should do with each row. Type it, paste it or choose a text file. | |
 | 3. Which columns should the model read? | Tick at least one. Only these are sent. | Not asked for a folder: each file is sent. |
 | 4. What should come back? | One answer from a list, free text, or several columns from a JSON Schema file. | The answers, and whether you want a short reason. |
-| 5. Which model? | Google Gemini, OpenAI, a model on this computer, or another service that takes OpenAI's format. | The model's name. An address on this computer, or another service's address, format and a name for its key. |
+| 5. Which model? | Google Gemini, OpenAI, a model on this computer, or another service that takes OpenAI's format. | The model's name. An address on this computer, or another service's address, format and a name for its key. Whether to add `/v1` to an address without a path. |
 | 6. Your key | The key, hidden as you type. Press Enter alone to add it later. | Not asked when your shell has the key, or for a model on this computer. |
 
-An answer that cannot work is refused at its question, with the reason.
+An answer that cannot work is refused at its question, with the reason. When an Excel file hides rows or columns,
+setup says so after the first question, because they are included.
 
 **One answer from a list** needs no schema file. Setup writes one, with a column `answer` that takes only the
 answers you typed, and a column `reason` if you want one. If your table has a column with that name, the new one gets

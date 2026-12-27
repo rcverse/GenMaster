@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from shutil import get_terminal_size
 from typing import Any, cast
 
 import typer
@@ -50,7 +51,7 @@ def run_setup(context: InvocationContext) -> None:
         _show_saved_so_far(choices)
         raise
     render_plan(plan, title="GenMaster · Run Preview")
-    _show_ending(choices, str(plan.execution_line))
+    _show_ending(choices, plan.invocation_job_count, str(plan.execution_line))
 
 
 def _ask(workspace_root: Path) -> SetupChoices:
@@ -118,8 +119,23 @@ def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
     found = f"{rows} {'row' if rows == 1 else 'rows'}"
     if table:
         found += f", with the columns {', '.join(table.headers)}"
-    HumanScreen.inline().note(f"Found {found}").render()
+    screen = HumanScreen.inline().note(f"Found {found}")
+    if table and (hidden := _hidden_in_excel(table)):
+        screen.note(hidden)
+    screen.render()
     return source, table, recursive, rows
+
+
+def _hidden_in_excel(table: TableContent) -> str | None:
+    counts = ((table.found.hidden_rows, "row"), (table.found.hidden_columns, "column"))
+    named = [f"{count} {noun}{'' if count == 1 else 's'}" for count, noun in counts if count]
+    if not named:
+        return None
+    verb = "is" if sum(count for count, _ in counts) == 1 else "are"
+    return (
+        f"Excel hides {' and '.join(named)}, which {verb} included. To leave rows out, stop here "
+        "with Ctrl-C and delete them from a copy of the file."
+    )
 
 
 def _ask_prompt(unit: str) -> str | Path:
@@ -144,11 +160,20 @@ def _ask_prompt(unit: str) -> str | Path:
     return _until_accepted(lambda: interaction.select_prompt_file("   Prompt file"), check)
 
 
+def terminal_width() -> int:
+    return get_terminal_size().columns
+
+
 def _ask_columns(table: TableContent) -> list[str]:
     first = table.rows[0]
+    labels = {name: name for name in table.headers}
+    # The list cuts a line at the edge of the terminal, and survey questions often start alike.
+    if max(map(len, labels)) > terminal_width() - 10:
+        labels = {name: f"{number}. {name}" for number, name in enumerate(labels, start=1)}
+        HumanScreen.inline().bullets("Your columns in full", list(labels.values())).render()
     choices = [
-        interaction.ChoiceItem(name, name, _short(first[name]), enabled=False, example=True)
-        for name in table.headers
+        interaction.ChoiceItem(name, label, _short(first[name]), enabled=False, example=True)
+        for name, label in labels.items()
     ]
     return interaction.select_many(
         "3. Which columns should the model read?",
@@ -164,14 +189,12 @@ def _short(value: str) -> str:
 
 
 def _ask_response(headers: list[str]) -> dict[str, Any] | Path | None:
-    kind = interaction.select_one(
-        "4. What should come back?",
-        [
-            interaction.ChoiceItem("list", "One answer from a list", "you type the answers"),
-            interaction.ChoiceItem("text", "Free text"),
-            interaction.ChoiceItem("schema", "Several columns", "from a JSON Schema file"),
-        ],
-    )
+    def possible(kind: str) -> str:
+        if kind == "text":
+            first_project.check_free_text(headers)
+        return kind
+
+    kind = _until_accepted(_ask_kind, possible)
     if kind == "text":
         return None
     if kind == "list":
@@ -187,6 +210,17 @@ def _ask_response(headers: list[str]) -> dict[str, Any] | Path | None:
         return path
 
     return _until_accepted(lambda: interaction.select_schema_file("   Schema file"), check)
+
+
+def _ask_kind() -> str:
+    return interaction.select_one(
+        "4. What should come back?",
+        [
+            interaction.ChoiceItem("list", "One answer from a list", "you type the answers"),
+            interaction.ChoiceItem("text", "Free text"),
+            interaction.ChoiceItem("schema", "Several columns", "from a JSON Schema file"),
+        ],
+    )
 
 
 def _ask_model() -> dict[str, Any]:
@@ -231,6 +265,10 @@ def _ask_model() -> dict[str, Any]:
                 ],
             ),
         )
+    if not first_project.address_has_path(address) and interaction.confirm(
+        "   Most services need /v1 at the end. Add it?", default=True
+    ):
+        address = f"{address.rstrip('/')}/v1"
     model = _model_name()
     if on_this_computer(address):
         # A model here answers a few requests at once at most; the others would wait in line.
@@ -371,8 +409,7 @@ def _show_saved_so_far(choices: SetupChoices) -> None:
     ).render()
 
 
-def _show_ending(choices: SetupChoices, apply_line: str) -> None:
-    count = min(choices.row_count, first_project.PREVIEW_ROWS)
+def _show_ending(choices: SetupChoices, count: int, apply_line: str) -> None:
     screen = HumanScreen.inline().outcome("Saved. Nothing has been sent.")
     if choices.api_key_env and not choices.api_key and not first_project.key_is_in_shell(choices):
         screen.next_steps(
@@ -389,8 +426,10 @@ def _show_ending(choices: SetupChoices, apply_line: str) -> None:
     screen.render()
     rows = "this row" if count == 1 else f"these {count} rows"
     charge = (
-        "" if on_this_computer(choices.base_url) else " Your provider may charge for them."
+        "Any charge depends on the program at that address."
+        if on_this_computer(choices.base_url)
+        else "Your provider may charge for them."
     )
     # Printed plain, so that a long line stays one line to copy.
-    typer.echo(f"\nTo send {rows} to {choices.base_url or _service(choices)}, run this.{charge}")
+    typer.echo(f"\nTo send {rows} to {choices.base_url or _service(choices)}, run this. {charge}")
     typer.echo(apply_line)

@@ -103,8 +103,17 @@ that address does with them.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| `Connection error.` | Ollama is not running, or its address differs. | Start Ollama, then send the failed rows again. |
-| `Error code: 404 - model '...' not found` | The model is not downloaded, or its name is spelled differently. | Run `ollama list`, then `ollama pull` or correct `--model`. |
+| `Connection error.` | Ollama is not running, or its address differs. | Start Ollama, then send the failed rows again. If the address was wrong, change the recipe as below. |
+| `Error code: 404 - model '...' not found` | The model is not downloaded, or its name is spelled differently. | Run `ollama list`, then `ollama pull`. If the name was wrong, change the recipe as below. |
+| `404` with `Unknown path` or `page not found` | The address lacks `/v1`. | Change the recipe as below. |
 | Each row takes minutes, or stops with `length` | The model thinks before it answers, or the row is too long. | Use `--thinking-level none`, or give Ollama more room. |
 
-[Deal with failed rows](failures.md) shows how to send them again.
+A run keeps the address and the model it started with, so a corrected recipe needs a new run. Correct it, then
+preview again:
+
+```bash
+genmaster recipe update PROJECT RECIPE --base-url http://localhost:11434/v1 --model MODEL
+genmaster run start PROJECT --recipe RECIPE --limit 5 --dry-run
+```
+
+When the recipe was right, [Deal with failed rows](failures.md) shows how to send the rows again.

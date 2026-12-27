@@ -6,7 +6,8 @@ Run on 2026-12-27 on one Mac. No paid provider was called. The stand-ins are loc
 
 A script types the answers at a real terminal, against a stand-in. A person's time is added by rule: 6 seconds to read
 each question or screen, 3 seconds to paste a command or key, and 5 characters typed a second. It is an estimate for
-comparing the two. It is not a person with a stopwatch.
+comparing the two. It is not a person with a stopwatch. Installing took about one second in both, from files already
+on this Mac; a first download takes longer and is not counted.
 
 | | 0.6.0 | This branch |
 |---|---|---|
@@ -28,7 +29,8 @@ Ollama 0.40.26 with `qwen3.5:2b`, no key set anywhere, no cost.
 | The tutorial's prompt, schema and table | 12 | 12 s | 12 answers; 9 of them `maybe` |
 
 The tutorial's own order, four rows and then eight, was started and not finished: the disk ran low, and the watchdog
-stopped the model. Ollama and its model were removed on the same day.
+stopped the model. The reviewer ran those steps with the same settings against a stand-in, to the exported workbook.
+Ollama and its model were removed on the same day.
 
 ## Setup stopped at each question
 
@@ -60,5 +62,6 @@ In full in `D-006-agent-conversations.md`. Codex, the same first words, the same
 The new way takes two more turns, each a choice from two or three. In 0.6.0 the newcomer had to know their provider,
 address and model at once. All five answers failed their check at first, because the stand-in did not understand a schema
 in the prompt. That was the stand-in's fault. The agent stopped, said that the requests may have been charged, asked
-before it read a response, and did not take "please go ahead" as approval of the new preview. Five valid answers followed at turn 11.
+before it read a response, and did not take "please go ahead" as approval of the new preview. Five answers that fit the schema
+followed at turn 11. The conversation ends there, before anyone checked whether those labels are right.
 The conversation led to one change: the recommended reading choice covers the five rows that the trial sends.
