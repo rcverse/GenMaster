@@ -42,3 +42,6 @@ appearing twice gets a real fix. This file is public.
   `fake_provider.free_port` picks below the range that the system hands out, and the three tools use it.
 - 2026-12-27 · A check that work started in the last release goes on in this one was written by hand for 0.5.0 and again
   for D-005, both times in `.harness/staging/`. A third time it belongs in the repo.
+- 2026-12-27 · `tests/e2e/test_operator_messages.py::test_rows_waiting_for_an_answer_are_not_counted_as_failures`
+  failed once while other heavy work ran: it gave the first answer half a second to be saved. It waits for the
+  saved answer.
