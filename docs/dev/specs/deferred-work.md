@@ -77,15 +77,3 @@ The 0.3.23 difference in aggregate allowed-label checks is addressed in the skil
 (`references/stages.md`: count answers outside a closed set before showing the card) and
 awaits behavioural observation. The 0.3.24 rerun used simulated replies and did not exercise a
 live provider.
-
-## Deferred from D-006
-
-- **The terminal screens need one design: colour, alignment, structure and layout.** The owner ruled on 2026-12-27 that
-  this becomes D-007, with envctl as the reference. Due right after D-006 merges.
-  - Colour, as measured: six fixed greyish values (`PALETTE` in `cli/present.py`), and fixed colours of their own in the
-    question prompts. On a grey see-through background (`#5e5f66`) their contrast is 1.4 to 2.3, and errors are the
-    worst. envctl asks the terminal for its background, has one palette for dark and one for light, and falls back to
-    the terminal's basic colours.
-  - Layout: envctl's `docs/design.md`, "Design grammar", has one page per run that owns the title, the blank lines, the
-    columns and the wrapping, and tests that hold real screens to those rules at 80 and 44 columns. `DESIGN.md` here has
-    no rules for the terminal.

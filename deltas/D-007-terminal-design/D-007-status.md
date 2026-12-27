@@ -22,6 +22,9 @@ D-007-terminal-design · opened 2026-12-27
 - 2026-12-27 · ruled: "g1" → contract 3 and 10, T14: marks in the margin, all words on one edge, values in one place, a bar as wide as its list · open: none
 - 2026-12-27 · review: T14 — Codex, gpt-6.2-sol — someone in a hurry: 4 must-fix, repaired (the wrapping of long words, names that look alike, a window of 40 columns, and how messages are laid out). Each has a test that reads the screen as the terminal shows it and is red on the code before. The reply stays off GitHub until the owner has read it
 - 2026-12-27 · settled: quoted data is broken at the edge so that each line keeps its bar; a path that holds one of GenMaster's own marks is wrapped, and so does not copy in one piece; every other path does
+- 2026-12-27 · ruled: "accept", and "two rule on iems - as recommended" → the early `y` is repaired before the next release (`docs/dev/specs/release-follow-ups.md`); the points for the draft security advisory go there, pushed history stays, and the four review replies stay off GitHub until the release; pull request 8 merges into `main` · open: none
+- 2026-12-27 · acceptance: approved at e1d4834
+- 2026-12-27 · close: delta — ready to merge
 
 notes: `python look.py.txt d` in this folder is the look that the owner approved, and `palette.py.txt` made its colours. `screens.py.txt WIDTH`
 prints today's real screens against the demo's stand-in, for the "before". Seen in it: a run whose requests are retried leaves broken
