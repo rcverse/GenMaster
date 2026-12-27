@@ -1,9 +1,9 @@
 # Your first run
 
-Take one small job through all six steps and finish with a workbook. Does caffeine improve
-cognitive performance in adults? Before reading any papers in full, you have to decide which ones
-belong in the review. You write that decision down once, try it on four abstracts, check the
-responses, then run the other eight.
+Get your first five answers in a few minutes, then take the same job through all six steps and finish with a
+workbook. Does caffeine improve cognitive performance in adults? Before reading any papers in full, you have to
+decide which ones belong in the review. You write that decision down once, try it on a few abstracts, check the
+responses, then run the rest.
 
 The twelve abstracts are invented. The output on this page is real. It was recorded with a
 local stand-in that gives scripted responses, so it says nothing about how well a real
@@ -11,12 +11,14 @@ model does. Your own responses will differ.
 
 > [!IMPORTANT]
 > Following along with a real model sends twelve titles and abstracts to your provider and
-> costs whatever the provider charges for twelve short requests. Creating the project and
-> previewing are free and send nothing.
+> costs whatever the provider charges for twelve short requests, and for five more if you try the
+> [quick way](#the-quick-way) first. Setup, projects and previews are free and send nothing.
+> [A model on your own computer](how-to/local-models.md) needs no key and costs nothing.
 
 ## Prepare the files
 
-You need GenMaster [installed](install.md) and a Gemini API key. Make a new folder, save these
+You need GenMaster [installed](install.md) and a Gemini API key, or [a model on your own
+computer](how-to/local-models.md). Make a new folder, save these
 three files in it, and open a terminal there. Choose a place with no `genmaster` folder in it or
 in any folder above it, because GenMaster would use that one. On GitHub, use the button named
 Download raw file.
@@ -50,6 +52,68 @@ you. Give it the task in ordinary words:
 
 The agent asks before it reads the data and before it sends anything. You still judge the
 responses, so read [Check the responses](#check-the-responses) before you approve the rest.
+
+## The quick way
+
+Setup asks six questions and ends with a preview of the first five rows:
+
+```bash
+genmaster setup
+```
+
+| It asks | Answer |
+|---|---|
+| 1. Your data | `abstracts.csv` |
+| 2. Your prompt | `Use a text file`, then `screen-v2.txt` |
+| 3. Which columns should the model read? | Tick `title` and `abstract` with the space bar, then press Enter |
+| 4. What should come back? | `One answer from a list`, then `include, exclude, maybe`, then yes to a short reason |
+| 5. Which model? | `Google Gemini`, then Enter for the model it offers |
+| 6. Your key | Paste your key. It stays hidden, and is stored in this project only |
+
+It shows what you chose and what it chose for you. When you say yes it saves everything, shows the preview and ends
+like this:
+
+```console
+$ genmaster setup
+[...]
+▶ Run
+  Sending  5 of 12 rows from source.csv (the first 5)
+[...]
+✓ Saved. Nothing has been sent.
+
+To send these 5 rows to Google Gemini, run this. Your provider may charge for them.
+[...]
+```
+
+The last line is the command that sends them. Copy it from your own terminal. It asks once more before it sends.
+When it has finished, it names the command that shows the responses:
+
+```console
+→ Next steps
+  Read the responses
+    genmaster run inspect abstracts default-production-20261227-063549 --answers
+  Preview the rows not yet sent
+    genmaster run resume abstracts default-production-20261227-063549 --dry-run
+```
+
+Read the five responses beside their abstracts, as in [Check the responses](#check-the-responses). The two commands
+above and [`run export`](how-to/export.md) take you through the rest.
+
+If you would rather give everything in one command, `run one-shot` makes the project, the recipe and the run
+together. It reads the key from your shell:
+
+```bash
+genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode default \
+  --prompt-instructions screen-v2.txt --field title --field abstract \
+  --structured-output --schema schema.json --api-key-env GEMINI_API_KEY --limit 5 --dry-run
+```
+
+`--dry-run` shows the preview and prints the command that applies it.
+
+## The six steps
+
+The rest of this page does the same job one step at a time, with a command for each. This is the way to work when you
+want to keep several recipes, compare them, or change one part without touching the others.
 
 ## 1. Bring your data
 
@@ -136,6 +200,8 @@ When it finishes, GenMaster reports what happened and names the run:
   Run    v2-production-20261223-175940
 [...]
 → Next steps
+  Read the responses
+    genmaster run inspect review v2-production-20261223-175940 --answers
   Preview the rows not yet sent
     genmaster run resume review v2-production-20261223-175940 --dry-run
 ```

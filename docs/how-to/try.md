@@ -66,6 +66,8 @@ A panel counts the rows while they are sent. Then you get the result:
   Run    v2-production-20261223-175940
 [...]
 → Next steps
+  Read the responses
+    genmaster run inspect review v2-production-20261223-175940 --answers
   Preview the rows not yet sent
     genmaster run resume review v2-production-20261223-175940 --dry-run
 ```

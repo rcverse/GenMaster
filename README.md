@@ -5,14 +5,15 @@
 
 # GenMaster
 
-A Python command-line tool that runs one LLM task over every row of an Excel or CSV file, or every file in a folder,
-with a preview before you pay, validated responses, and a record of each request on your own disk.
+A Python command-line tool that runs one LLM task over every row of an Excel or CSV file, or every file in a folder.
+You see what will be sent before you pay, and every row comes back with its answer or the reason it has none.
 
 [![PyPI version](https://img.shields.io/pypi/v/genmaster)](https://pypi.org/project/genmaster/)
 [![Python versions](https://img.shields.io/pypi/pyversions/genmaster)](https://pypi.org/project/genmaster/)
 [![CI](https://github.com/rcverse/GenMaster/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rcverse/GenMaster/actions/workflows/ci.yml)
 [![Licence](https://img.shields.io/pypi/l/genmaster?label=licence)](https://github.com/rcverse/GenMaster/blob/main/LICENSE)
 
+[Website](https://rcverse.github.io/GenMaster/) |
 [Documentation](https://rcverse.github.io/GenMaster/docs/) |
 [Your first run](https://rcverse.github.io/GenMaster/docs/tutorial/) |
 [All commands](https://rcverse.github.io/GenMaster/docs/reference/commands/) |
@@ -24,13 +25,26 @@ facts out of PDFs: the same question, asked of hundreds or thousands of independ
 ## Install
 
 GenMaster needs Python 3.12 or later on macOS or Linux, or WSL on Windows. You bring an API key for
-Gemini, OpenAI or a compatible service.
+Gemini, OpenAI or a compatible service, or
+[a model on your own computer](https://rcverse.github.io/GenMaster/docs/how-to/local-models/), which needs no key.
 
 ### From the terminal
 
 ```bash
 uv tool install genmaster    # or: pipx install genmaster
-genmaster setup              # asks for your data, prompt, columns and key, and sends nothing
+genmaster setup              # six questions, then a preview of your first five rows
+```
+
+Setup asks for your table, your prompt, the columns to send, what should come back, the model and the key. It sends
+nothing. It ends with the command that sends those five rows.
+
+To give everything at once instead, use `run one-shot`. This previews five rows and prints the command that sends
+them:
+
+```bash
+genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode default \
+  --prompt-instructions prompt.txt --field title --field abstract \
+  --api-key-env GEMINI_API_KEY --limit 5 --dry-run
 ```
 
 ### With a coding agent
@@ -43,9 +57,17 @@ Read https://github.com/rcverse/GenMaster/blob/main/docs/for-agents.md
 and help me install and set up GenMaster.
 ```
 
-## Example
+### Why not just ask your agent?
 
-Which of these twelve abstracts belong in a review of caffeine and cognitive performance? The recipe
+For ten rows, ask it. For hundreds, it has to read them all in one long chat, or write you another script. With
+GenMaster every row gets the same prompt in a request of its own. You approve a preview before anything is sent, no
+row goes missing, and a run that stops halfway carries on without sending finished rows again. Your agent can run
+GenMaster for you, so you keep the conversation as well.
+
+## Example, step by step
+
+Setup saves a project and a recipe. You can also make them yourself, which is the way to work when you want several
+recipes. Which of these twelve abstracts belong in a review of caffeine and cognitive performance? The recipe
 names the prompt, the columns to send, the shape of the response and the model:
 
 ```bash

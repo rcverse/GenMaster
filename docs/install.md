@@ -20,7 +20,8 @@ uv tool install genmaster
 genmaster --version
 ```
 
-You also need an API key from a model provider. The examples use Google Gemini. [Connect a
+You also need an API key from a model provider, or [a model on your own
+computer](how-to/local-models.md), which needs none. The examples use Google Gemini. [Connect a
 model](how-to/provider.md) covers OpenAI and services that speak the same API.
 
 ## Start your first job
@@ -28,20 +29,20 @@ model](how-to/provider.md) covers OpenAI and services that speak the same API.
 There are two ways to begin.
 
 **To learn how a job goes**, follow [Your first run](tutorial.md). It gives you twelve short
-abstracts and takes you through all six steps.
+abstracts, a quick way to the first five answers, and then all six steps.
 
-**To begin with your own data**, open a terminal in a folder that holds your Excel or CSV file and a text
-file with your prompt, and answer some questions:
+**To begin with your own data**, open a terminal in the folder that holds your Excel or CSV file, and answer six
+questions:
 
 ```bash
 genmaster setup
 ```
 
 It uses the `genmaster` folder it finds here or in a folder above this one, and makes one here if
-there is none. It asks for a project name, your data, the prompt, the columns to send and the key, and
-saves the answers as a project and a recipe. It stores a key only if you answer yes to that
-question. It sends nothing. When it finishes it prints the command that previews a first run,
-which is where [Try a few rows](how-to/try.md) begins. Its entry lists [every question it
+there is none. It asks for your data, your prompt, the columns to send, what should come back, the model and the
+key. You can type the prompt there. It saves nothing until you agree to its summary, and it sends nothing. It ends
+with a preview of your first five rows and the command that sends them, which is where [Read the
+responses](how-to/try.md#read-the-responses) begins. Its entry lists [every question it
 asks](commands/workspace.md#genmaster-setup).
 
 ## Upgrade

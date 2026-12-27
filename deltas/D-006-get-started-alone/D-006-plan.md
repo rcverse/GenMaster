@@ -29,7 +29,7 @@
   page list, `docs/tutorial.md` where it names a model · check: the page's own commands run against Ollama with
   `qwen3.5:2b`, and the tutorial's rows finish with no key set; website build — red on an address, setting or model name
   that Ollama refuses
-- [ ] T6 The README, the tutorial and the reference pages start with the quick way — serves 13, 15 (README), 18 ·
+- [x] T6 The README, the tutorial and the reference pages start with the quick way — serves 13, 15 (README), 18 ·
   boundary: `README.md`, `docs/` outside `docs/dev/`, `scripts/cli_reference.toml`, `llms.txt`, `PRODUCT.md` · check:
   `uv run pytest -n auto -q tests/docs tests/cli/test_cli_tree_v020.py`, the website build, and each new command run
   against the stand-in — red on a shown command that fails
