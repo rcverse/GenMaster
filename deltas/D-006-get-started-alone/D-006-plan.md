@@ -40,7 +40,7 @@
 - [x] T8 The agent's short way in — serves 17 · boundary: `src/genmaster/skills/`, `docs/for-agents.md`,
   `docs/how-to/agent.md`, the skill's tests · check: `uv run pytest -q tests/test_skill_content.py` and the skill read
   against contract 17 line by line — red on a permission that the short way skips
-- [ ] T9 The proof the brief names — serves the brief's "How you will be shown" · boundary: evidence in the delta's
+- [x] T9 The proof the brief names — serves the brief's "How you will be shown" · boundary: evidence in the delta's
   folder · check: the timed walk with 0.6.0 and with this branch; the walk with Ollama; setup stopped at each question;
   one conversation with a coding agent before and one after; Ollama and its model removed
 

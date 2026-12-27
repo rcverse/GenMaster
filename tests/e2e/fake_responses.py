@@ -215,6 +215,8 @@ def _request_schema(payload: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _synthesize(schema: dict[str, Any], seed: str) -> Any:
+    if "enum" in schema:
+        return schema["enum"][0]
     kind = schema.get("type", "string")
     if kind == "object":
         properties: dict[str, Any] = schema.get("properties", {})

@@ -11,3 +11,5 @@ D-006-get-started-alone · opened 2026-12-27
 - 2026-12-27 · review: T1 — Codex, gpt-6.2-sol — must-fix in this branch's code repaired in T10; the reply stays off GitHub until the owner has read it
 - 2026-12-27 · settled: for a model on this computer, setup asks for one row at a time and turns thinking off, and shows both — with thinking on, five short rows took almost six minutes and two never answered; with it off, 14 seconds and five sensible answers
 - 2026-12-27 · settled: setup ticks no column by itself, so a newcomer chooses what is sent; the owner's preview had all of them ticked, which sent the `id` as well
+- 2026-12-27 · settled: when the table already has a column named `answer` or `reason`, setup names the new one `answer_2` or `reason_2` — an export has to hold both
+- 2026-12-27 · settled: in every guided question, a refused answer keeps the cursor at its end — it used to jump to the start, so what was typed next landed in front of the old text

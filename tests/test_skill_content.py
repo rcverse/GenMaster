@@ -779,7 +779,8 @@ def test_a_newcomer_with_a_table_gets_a_short_way_that_keeps_every_permission() 
     for line in ("one question at a time", "app's own choice menu", '"(recommended)"',
                  "Skip what the user has already told you",
                  # The three permissions, each asked for by itself.
-                 "ask to install it", "Ask for the reading permission before you open the table",
+                 "ask to install it", "the first five rows, with their answers once they arrive",
+                 "Ask for the reading permission before you open the table",
                  "Only an explicit yes to that card sends the five rows",
                  "A yes to one is never a yes to another",
                  "Never ask for it in the chat", "--limit 5 --dry-run",

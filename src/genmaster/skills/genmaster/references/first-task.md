@@ -30,7 +30,7 @@ https://rcverse.github.io/GenMaster/docs/tutorial/. Download them only on their 
 
 | | Settle | Offer |
 |---|---|---|
-| 1 | **Your table**, and what you may read of it | The tables you see by file name. Then the reading permission: the column names and first three rows (recommended when nothing in them is private), or the column names alone. |
+| 1 | **Your table**, and what you may read of it | The tables you see by file name. Then the reading permission: the column names and the first five rows, with their answers once they arrive (recommended when nothing in them is private), or the column names alone. |
 | 2 | **Your prompt**: what the model should do with each row | A short draft in the user's words, shown whole: use it, change it, or write their own. Say what each possible answer means. |
 | 3 | **Columns to send** | The columns the prompt needs (recommended). Name the ones that stay behind, such as names and IDs. |
 | 4 | **What comes back** | One answer from a list, with the words proposed and a short reason (recommended for sorting); free text; or several fields. |
@@ -84,6 +84,6 @@ genmaster --workspace PATH --output jsonl --no-input run start PROJECT --recipe 
 Read `send.md`, show the Send card, and end the turn on its question. Only an explicit yes to that card
 sends the five rows.
 
-After they are sent, show the answers beside their rows as far as the reading permission allows, or give the
-user the command that shows them. This is the pilot: go on with `stages.md`. Then offer to save the skill,
+After they are sent, show the answers beside their rows when the first question's permission covers them.
+Otherwise give the user the command that shows them. This is the pilot: go on with `stages.md`. Then offer to save the skill,
 as `setup.md` describes, so that a later session knows GenMaster.
