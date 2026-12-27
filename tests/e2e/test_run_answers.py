@@ -69,11 +69,11 @@ def test_the_screen_shows_cards(operator: Operator, screened: Path) -> None:
     assert "3 of 6 rows have a usable response" in shown
     assert "exclude 2 · include 1" in shown
     lines = [line.rstrip() for line in shown.splitlines()]
-    card = lines.index("0002  exclude · Animal study.")
-    assert lines[card + 1:card + 3] == ["      ROW-2", "      (blank)"]
-    assert "0004  [failed_validation]" in lines
-    assert "0005  [failed_request]" in lines
-    assert "0006  [skipped]" in lines
+    card = lines.index("  0002  exclude · Animal study.")
+    assert lines[card + 1:card + 3] == ["        ROW-2", "        (blank)"]
+    assert "  0004  [failed_validation]" in lines
+    assert "  0005  [failed_request]" in lines
+    assert "  0006  [skipped]" in lines
     assert "abstract 1 line two" in shown
 
 
@@ -232,3 +232,38 @@ def test_inspection_without_the_option_prints_no_answers(
     for extra in ([], ["--job", "0001"]):
         record = operator.records("run", "inspect", "demo", screened.name, *extra)
         assert "Adult trial" not in str(record)
+
+
+def test_a_row_that_keeps_its_response_is_not_told_as_lost(operator: Operator) -> None:
+    fake_provider.SCRIPT["ROW-2"] = {"kind": "http_error", "status": 400, "message": "no"}
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo").name
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "http_error", "status": 400, "message": "no"}
+
+    again = ["run", "resume", "demo", run, "--job", "0001", "--rerun-resolved", "--yes"]
+    told = "1 row failed and has a chosen response, and 1 failed."
+    assert f"⚠ {told}" in operator.ok(*again).output
+    for command in (["status"], ["inspect"]):
+        assert f"⚠ {told}" in operator.ok("run", *command, "demo", run).output
+    job = operator.ok("run", "inspect", "demo", run, "--job", "0001").output
+    assert "⚠ Row 0001 failed and has a chosen response." in job
+    listed = operator.data("run", "list", "demo")
+    assert "answered_failures" not in str(listed), "the JSON output has no new field"
+
+
+def test_a_label_says_which_run_it_found(operator: Operator) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = operator.run("demo").name
+    operator.ok("run", "label", "demo", run, "pilot check")
+    shown = operator.ok("run", "inspect", "demo", "pilot check", "--job", "0001").output
+    assert f"Using production run label 'pilot check', which is {run}." in shown
+
+
+def test_a_recipe_named_after_its_model_keeps_its_model(operator: Operator) -> None:
+    operator.project("demo", [["title"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "stub")
+    shown = operator.ok("recipe", "list", "demo").output
+    assert "◉ stub\n" in shown and shown.count("Model") == 2

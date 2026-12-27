@@ -10,7 +10,7 @@ import typer
 
 from genmaster.app import answers, recipes, runs
 from genmaster.app.recipes import RecipeDefinition
-from genmaster.cli import interaction
+from genmaster.cli import interaction, page
 from genmaster.cli.commands import _recipe_options as recipe_options
 from genmaster.cli.commands._shared import (
     SHEET,
@@ -21,12 +21,14 @@ from genmaster.cli.commands._shared import (
     require_permission,
     with_sheet,
 )
+from genmaster.cli.help import Commands
 from genmaster.cli.progress import ProgressDisplayContext, RunProgressRenderer
 from genmaster.cli.results import DryRunResult, ExecutionCancelledResult, TerminalResult
 from genmaster.cli.views import render_batch_wait_event
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
 run_app = typer.Typer(
+    cls=Commands,
     help="Start, inspect, and resolve production runs; status and inspect also read sample runs.",
     no_args_is_help=True,
 )
@@ -62,9 +64,9 @@ def apply_saved_plan(
             context.workspace_root, plan_id, headless=output.headless
         ),
     )
-    output.plan(plan, title="GenMaster · Saved Plan")
+    output.plan(plan, title="Saved preview")
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Dry Run")
+        output.result(DryRunResult(), title="Dry run")
         return
     if not consumed:
         if isinstance(plan, runs.ResumeRunPlan) and plan.batch_action == "abandon" and not yes:
@@ -82,7 +84,7 @@ def apply_saved_plan(
             prompt=prompt or "Apply this saved plan and send its data?",
             flag="--yes",
         ):
-            output.result(ExecutionCancelledResult(), title="GenMaster · Apply Cancelled")
+            output.result(ExecutionCancelledResult(), title="Saved preview")
             return
     if not consumed and not yes:
         plan = runs.approve_interactively(plan)
@@ -126,7 +128,7 @@ def apply_saved_plan(
         )
         with progress:
             result = app_call(output, lambda: plans.execute_application(plan, progress))
-    _execution_result(output, result, title="GenMaster · Apply Result")
+    _execution_result(output, result, title="Run result")
 
 
 def _execution_result(output: CommandOutput, result: TerminalResult, *, title: str) -> None:
@@ -218,12 +220,12 @@ def start(
     shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Run Preview", shown=shown)
+    output.plan(plan, title="Run preview", shown=shown)
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Dry Run")
+        output.result(DryRunResult(), title="Dry run")
         return
     if plan.existing_run_root is not None:
-        output.result(_run_execution(output, plan), title="GenMaster · Existing Run")
+        output.result(_run_execution(output, plan), title="Existing run")
         return
     if not require_permission(
         output,
@@ -231,12 +233,12 @@ def start(
         prompt=f"Run {plan.invocation_job_count} jobs?",
         flag="--yes",
     ):
-        output.result(ExecutionCancelledResult(), title="GenMaster · Run")
+        output.result(ExecutionCancelledResult(), title="Run")
         return
     if not yes:
         plan = runs.approve_interactively(plan)
     result = _run_execution(output, plan)
-    _execution_result(output, result, title="GenMaster · Production Result")
+    _execution_result(output, result, title="Run result")
 
 
 @run_app.command(
@@ -354,13 +356,13 @@ def one_shot(
     shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · One-shot Preview", shown=shown)
+    output.plan(plan, title="One-shot preview", shown=shown)
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Dry Run")
+        output.result(DryRunResult(), title="Dry run")
         return
     if plan.existing_run_root is not None:
         output.result(
-            app_call(output, lambda: runs.execute_one_shot(plan)), title="GenMaster · Existing Run"
+            app_call(output, lambda: runs.execute_one_shot(plan)), title="Existing run"
         )
         return
     if not require_permission(
@@ -369,7 +371,7 @@ def one_shot(
         prompt=f"Run {plan.row_count} jobs?",
         flag="--yes",
     ):
-        output.result(ExecutionCancelledResult(), title="GenMaster · One-shot")
+        output.result(ExecutionCancelledResult(), title="One-shot run")
         return
     if not yes:
         plan = runs.approve_interactively(plan)
@@ -392,7 +394,7 @@ def one_shot(
         )
         with progress:
             result = app_call(output, lambda: runs.execute_one_shot(plan, progress))
-    _execution_result(output, result, title="GenMaster · One-shot Result")
+    _execution_result(output, result, title="One-shot result")
 
 
 @run_app.command(name="list", epilog="\b\nExamples:\n  genmaster run list demo")
@@ -407,7 +409,7 @@ def list_runs(
     empty = "No runs yet."
     if not result and (samples := runs.count_sample_runs(context.workspace_root, project)):
         empty = f"No full runs yet. {samples} sample {'run' if samples == 1 else 'runs'}."
-    output.collection(list(result), title="GenMaster · Runs", empty=empty)
+    output.collection(list(result), title="Runs", empty=empty)
 
 
 @run_app.command(epilog="\b\nExamples:\n  genmaster run status demo run-20260830")
@@ -444,7 +446,7 @@ def status(
         output,
         lambda: runs.show_run_status(runs.RunRequest(context.workspace_root, project, run)),
     )
-    output.result(result, title="GenMaster · Run Status")
+    output.result(result, title="Run status")
 
 
 @run_app.command(
@@ -491,7 +493,7 @@ def batch_collect(
             timeout_minutes=timeout_minutes,
         ),
     )
-    output.result(result, title="GenMaster · Batch Collection")
+    output.result(result, title="Batch collection")
     if result.collection_fell_short:
         raise typer.Exit(code=1)
 
@@ -536,10 +538,10 @@ def inspect(
     )
     if show_answers:
         view = app_call(output, lambda: answers.show_answers(request))
-        output.result(view, title="GenMaster · Responses")
+        output.result(view, title="Responses")
         return
     result = app_call(output, lambda: runs.inspect_run(request))
-    output.result(result, title="GenMaster · Run Inspection")
+    output.result(result, title="Run inspection")
 
 
 @run_app.command(
@@ -635,18 +637,18 @@ def resume(
     shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Resume Preview", shown=shown)
+    output.plan(plan, title="Resume preview", shown=shown)
     if not plan.target_job_ids and plan.batch_action is None:
         output.result(
             app_call(
                 output,
                 lambda: runs.empty_resume_preview(plan) if dry_run else runs.execute_resume(plan),
             ),
-            title="GenMaster · No Resume Targets",
+            title="Resume preview",
         )
         return
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Dry Run")
+        output.result(DryRunResult(), title="Dry run")
         return
     if plan.batch_action == "abandon" and not yes:
         output.fail(
@@ -663,7 +665,7 @@ def resume(
         prompt=prompt,
         flag="--yes",
     ):
-        output.result(ExecutionCancelledResult(), title="GenMaster · Resume")
+        output.result(ExecutionCancelledResult(), title="Resume")
         return
     if not yes:
         plan = runs.approve_interactively(plan)
@@ -683,7 +685,7 @@ def resume(
         )
         with progress:
             result = app_call(output, lambda: runs.execute_resume(plan, progress))
-    _execution_result(output, result, title="GenMaster · Resume Result")
+    _execution_result(output, result, title="Resume result")
 
 
 def _resume_consent_prompt(plan: runs.ResumeRunPlan) -> str:
@@ -731,7 +733,7 @@ def accept(
             runs.AcceptAttemptRequest(context.workspace_root, project, run, job, attempt, reason)
         ),
     )
-    output.result(result, title="GenMaster · Accepted Output")
+    output.result(result, title="Accepted output")
 
 
 @run_app.command(
@@ -755,7 +757,7 @@ def skip(
             runs.SkipJobRequest(context.workspace_root, project, run, job, reason)
         ),
     )
-    output.result(result, title="GenMaster · Skipped Job")
+    output.result(result, title="Skipped job")
 
 
 @run_app.command(
@@ -843,16 +845,18 @@ def export(
         if error.code != runs.PARTIAL_EXPORT_REQUIRED or output.headless:
             output.fail(error)
         counts = error.details
-        if not typer.confirm(
+        told = (
             f"{counts['export_ready_jobs']} of {counts['required_jobs']} rows have a response; "
-            f"{counts['pending_jobs']} are pending and {counts['failed_jobs']} failed. "
-            f"Export {'only the rows with a response' if answered_only else 'every row'}?",
-            default=False,
+            f"{counts['pending_jobs']} are pending and {counts['failed_jobs']} failed."
+        )
+        page.Page("Export", told, "warning").show()
+        if not page.confirm(
+            f"Export {'only the rows with a response' if answered_only else 'every row'}?"
         ):
-            output.result(ExecutionCancelledResult(), title="GenMaster · Export")
+            output.result(ExecutionCancelledResult(), title="Export")
             return
         result = app_call(output, lambda: runs.export_run(replace(request, allow_partial=True)))
-    output.result(result, title="GenMaster · Export Result")
+    output.result(result, title="Export result")
 
 
 @run_app.command(epilog="\b\nExamples:\n  genmaster run label demo run-20260830 final")
@@ -869,7 +873,8 @@ def label(
         output,
         lambda: runs.label_run(runs.LabelRunRequest(context.workspace_root, project, run, label)),
     )
-    output.result(result, title="GenMaster · Run Label")
+    named = f"Run {result.run_name} has the label {label}."
+    output.result(result, title="Run label", said=(named, "success"))
 
 
 @run_app.command(name="stop", epilog="\b\nExamples:\n  genmaster run stop demo run-20260830")
@@ -884,4 +889,4 @@ def stop(
     result = app_call(
         output, lambda: runs.stop_run(runs.RunRequest(context.workspace_root, project, run))
     )
-    output.result(result, title="GenMaster · Run Stop")
+    output.result(result, title="Run stop")

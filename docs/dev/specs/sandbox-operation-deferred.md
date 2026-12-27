@@ -15,7 +15,7 @@ the stop path; every temporary file is created inside its target directory.
   "Could not install the skill at …/.claude/skills/genmaster: [Errno 13] Permission denied".
   The message names the cause but no next step. An agent that cannot write `HOME` can still
   read the skill with `skill --print`; the error, or a remedy in
-  `cli/present.py::_infer_error_context()`, could say so.
+  `cli/present.py::infer_error_context()`, could say so.
 - **Outbound network blocked.** Not observed. A sandbox that blocks network access fails a
   provider request at connect stage, which GenMaster classifies as non-delivery and may resend
   up to the recipe's retry count. What the operator then reads (the final `failed_request`

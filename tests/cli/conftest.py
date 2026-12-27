@@ -16,3 +16,10 @@ def interactive_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
     from genmaster.cli import interaction
 
     monkeypatch.setattr(interaction, "stdin_is_interactive", lambda: True)
+
+
+@pytest.fixture
+def any_file_will_do(monkeypatch: pytest.MonkeyPatch) -> None:
+    """For a guided flow whose file questions are stubbed with names of files that are not there."""
+    monkeypatch.setattr("genmaster.app.recipes.check_prompt_file", lambda path: None)
+    monkeypatch.setattr("genmaster.app.recipes.check_schema_file", lambda path: None)

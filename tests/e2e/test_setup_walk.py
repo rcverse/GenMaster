@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import shlex
 import subprocess
 from collections.abc import Callable
@@ -68,7 +69,7 @@ def test_six_answers_end_at_a_preview_and_its_command_sends_five_rows(
     assert result.exit_code == 0, result.output
     assert fake_provider.CALLS == []
     screen = " ".join(result.output.split())
-    assert "Sending 5 of 7 rows" in screen and "columns title · no files" in screen
+    assert "5 of 7 rows would be sent" in screen and "columns title · no files" in screen
     assert "Key none needed for an address on this computer" in screen
     assert f"To send these 5 rows to {operator.base_url}, run this." in screen
     assert "Nothing has been sent" in screen
@@ -90,8 +91,10 @@ def test_what_setup_chose_is_shown_first_and_saved_as_shown(
 ) -> None:
     result = answer(_walk(operator), "setup")
 
-    shown = result.output[: result.output.index("Run Preview")]
-    for text in ("papers.csv · 7 rows", "Is this about coffee?", "free text",
+    shown = result.output[: result.output.index("rows would be sent")]
+    for text in ("✓ File        papers.csv", "7 rows, with the columns id, title, note",
+                 "✓ Prompt      Is this about coffee?", "✓ Columns     title",
+                 "✓ Comes back  Free text", "✓ Key         None needed", "Nothing is saved yet.",
                  "papers", "default", "1 at a time", "off, so that a small model",
                  "recipe configure papers default",
                  "project create --help"):
@@ -121,7 +124,7 @@ def test_a_schema_file_is_the_other_kind_of_answer_and_is_checked(
     keys = [ENTER, *TYPED, *TITLE, *SCHEMA_FILE, *_local(operator), "y"]
     result = answer(keys, "setup")
 
-    assert "the columns in topics.json" in result.output
+    assert "✓ Comes back  Structured output, topics.json" in result.output
     applied = operator.data(*_apply_command(result)[3:], "--yes")
     assert applied["job_counts"] == {"completed": 4, "failed_validation": 1, "pending": 2}
 
@@ -217,7 +220,7 @@ def test_a_key_in_the_shell_is_not_asked_for(
     result = answer([ENTER, *TYPED, *TITLE, *FREE_TEXT, *openai, "y"], "setup")
 
     assert result.exit_code == 0, result.output
-    assert "OPENAI_API_KEY is set in your shell" in result.output
+    assert "✓ Key         OPENAI_API_KEY, from your shell" in result.output
     generation = operator.data("recipe", "show", "papers", "default")["config"]["generation"]
     assert (generation["api_format"], generation["model"]) == ("openai-responses", "some-model")
     assert (generation["thinking_level"], generation["concurrency"]) == (None, 5)
@@ -251,7 +254,7 @@ def test_a_folder_sends_each_file_and_asks_for_no_columns(
     assert result.exit_code == 0, result.output
     screen = " ".join(result.output.split())
     assert "Which columns" not in screen
-    assert "Sending 2 of 2 rows" in screen and "2 files; first: a.txt, b.txt" in screen
+    assert "2 rows would be sent" in screen and "2 files; first: a.txt, b.txt" in screen
     assert "To send these 2 rows" in screen
 
 
@@ -331,7 +334,7 @@ def test_a_folder_that_grows_meanwhile_still_sends_five_and_says_so(
     (folder / "scans" / "a.txt").write_text("scan")
     ask = interaction.confirm
 
-    def files_arrive(message: str, **options: bool) -> bool:
+    def files_arrive(message: str, **options: Any) -> bool:
         if message == "Save this setup?":
             for number in range(6):
                 (folder / "scans" / f"late-{number}.txt").write_text("scan")
@@ -343,7 +346,7 @@ def test_a_folder_that_grows_meanwhile_still_sends_five_and_says_so(
 
     assert result.exit_code == 0, result.output
     screen = " ".join(result.output.split())
-    assert "Sending 5 of 7 rows" in screen and "To send these 5 rows" in screen
+    assert "5 of 7 rows would be sent" in screen and "To send these 5 rows" in screen
 
 
 def test_rows_hidden_in_excel_are_named_before_anything_is_saved(
@@ -387,14 +390,15 @@ def test_long_column_names_that_start_alike_can_be_told_apart(
     names = [f"{question} before the change", f"{question} after the change"]
     (folder / "papers.csv").write_text(",".join(names) + "\nROW-1,x\nROW-2,y\n")
     offered: list[str] = []
-    ask = interaction.select_many
+    drawn = interaction._names
 
-    def listen(message: str, choices: list[interaction.ChoiceItem], **options: Any) -> list[str]:
-        offered.extend(choice.label for choice in choices)
-        return ask(message, choices, **options)
+    def listen(choices: list[interaction.ChoiceItem], **options: Any) -> list[tuple[str, int]]:
+        if choices[0].value == names[0]:
+            offered.extend(choice.label for choice in choices)
+        return drawn(choices, **options)
 
-    monkeypatch.setattr(interaction, "select_many", listen)
-    monkeypatch.setattr("genmaster.cli.guided.setup.terminal_width", lambda: 80)
+    monkeypatch.setattr(interaction, "_names", listen)
+    monkeypatch.setattr("genmaster.cli.page.width", lambda: 80)
     keys = [ENTER, *TYPED, *TITLE, *FREE_TEXT, *_local(operator), "y"]
     result = answer(keys, "setup")
 
@@ -404,6 +408,23 @@ def test_long_column_names_that_start_alike_can_be_told_apart(
     assert f"1. {names[0]}" in screen and f"2. {names[1]}" in screen
     fields = operator.data("recipe", "show", "papers", "default")["config"]["input"]
     assert fields["selected_fields"] == [names[1]]
+
+
+def test_names_that_differ_only_in_what_is_hard_to_see_are_told_apart_to_the_end(
+    operator: Operator, answer: Answer, folder: Path
+) -> None:
+    """The column on the receipt and in the preview is the one that is sent."""
+    names = ["cost centre", "cost  centre", "cost centre ", "cost\u00a0centre"]
+    (folder / "papers.csv").write_text(",".join(names) + "\nROW-1,ROW-2,ROW-3,ROW-4\n")
+    seen = ["cost centre", "“cost  centre”", "“cost centre ”", "“cost\\xa0centre”"]
+    for number, shown in enumerate(seen):
+        fake_provider.CALLS.clear()
+        column = [DOWN * number + SPACE + ENTER]
+        result = answer([ENTER, *TYPED, *column, *FREE_TEXT, *_local(operator), "y"], "setup")
+        assert f"✓ Columns     {shown}\n" in result.output
+        assert re.search(rf"^  Sends +columns {re.escape(shown)} · no files$", result.output, re.M)
+        operator.data(*_apply_command(result)[3:], "--yes")
+        assert f"ROW-{number + 1}" in json.dumps(fake_provider.CALLS)
 
 
 @pytest.mark.parametrize(("reply", "saved"), [("y", "/v1"), ("n", "")])

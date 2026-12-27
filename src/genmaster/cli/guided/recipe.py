@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import cast
 
 from genmaster.app import recipes
 from genmaster.app.errors import RECIPE_NOT_FOUND, AppError
 from genmaster.app.recipes import RecipeDefinition, RecipeGenerationConfig
-from genmaster.cli import interaction
+from genmaster.cli import interaction, page
 from genmaster.cli.context import InvocationContext
-from genmaster.cli.present import HumanScreen, KvGroup
+from genmaster.cli.page import Page
 from genmaster.cli.views import (
+    render_changes,
     render_recipe_prompt_changes,
     render_recipe_request_review,
     render_result,
@@ -34,6 +35,7 @@ def collect_recipe_request(
     """Collect one complete recipe request and return None on cancellation."""
     form = form or recipes.load_recipe_form_context(context.workspace_root, project, None)
     existing = form.recipe
+    page.heading("Recipe")
     prompt_mode = cast(
         PromptMode,
         interaction.select_one(
@@ -70,7 +72,7 @@ def collect_recipe_request(
     # format actually handles.
     current_generation = existing.config.generation if existing else RecipeGenerationConfig()
     customize_generation = existing is not None or interaction.confirm(
-        "Customize generation settings?", default=False
+        "Customize generation settings?", default=False, fact="Customized settings"
     )
     api_format = current_generation.api_format
     if customize_generation:
@@ -86,6 +88,7 @@ def collect_recipe_request(
     structured = interaction.confirm(
         "Structured output?",
         default=existing.config.schema_config.structured_output if existing else False,
+        fact="Structured output",
     )
     schema_mode = cast(
         SchemaMode,
@@ -113,7 +116,7 @@ def collect_recipe_request(
         schema_path = (
             _existing_schema_path(existing)
             if keep_schema and existing is not None
-            else interaction.select_schema_file("Schema file")
+            else _schema_file("Schema file")
         )
         if (
             schema_mode == "schema-in-request"
@@ -133,10 +136,11 @@ def collect_recipe_request(
     retry_count = current_generation.retry_count
     timeout_seconds = current_generation.timeout_seconds
     if customize_generation:
+        page.heading("Model")
         handled = recipes.handled_curated_controls(cast(ApiFormat, api_format))
         model = _model_choice(model)
         if recipes.format_allows_base_url(cast(ApiFormat, api_format)):
-            base_url = interaction.input_text("Base URL", default=base_url or "").strip() or None
+            base_url = _base_url(base_url)
         max_output_tokens = _prompt_optional_number(
             "Max output tokens", max_output_tokens, minimum=1
         )
@@ -156,15 +160,19 @@ def collect_recipe_request(
         retry_count = interaction.input_number("Retry count", default=retry_count, minimum=0)
         timeout_seconds = interaction.input_number(
             "Seconds to wait for each response", default=timeout_seconds, minimum=1,
+            fact="Seconds to wait",
             maximum=recipes.MAX_TIMEOUT_SECONDS,
         )
+    else:
+        page.heading("Model")
     local = recipes.on_this_computer(base_url)
     api_key_env = (
         interaction.input_text(
-            "API key environment variable"
-            + (" (none is needed on this computer)" if local else ""),
+            "Which environment variable holds its key?"
+            + (" None is needed on this computer." if local else ""),
             default=api_key_env
             or ("" if local else recipes.suggested_key_variable(cast(ApiFormat, api_format))),
+            fact="API key variable",
         ).strip()
         or None
     )
@@ -196,14 +204,14 @@ def collect_recipe_request(
     )
     render_recipe_request_review(request)
     if not interaction.confirm("Save this recipe?", default=True):
-        HumanScreen.inline().warning("Recipe setup cancelled.").render()
+        page.warn("Recipe setup cancelled.")
         return None
     return request
 
 
 def configure_recipe(context: InvocationContext, project: str, name: str) -> None:
     """Create a missing recipe or edit one selected section."""
-    HumanScreen("GenMaster · Recipe Configure").note(f"Project: {project}").render()
+    page.answers_beside(len("Wait for each response"))
     try:
         form = recipes.load_recipe_form_context(context.workspace_root, project, name)
     except AppError as error:
@@ -212,37 +220,41 @@ def configure_recipe(context: InvocationContext, project: str, name: str) -> Non
         form = recipes.load_recipe_form_context(context.workspace_root, project, None)
     existing = form.recipe
     if existing is None:
+        told = f"A new recipe {name} for project {project}. Nothing is saved before the end."
+        Page("Recipe", told).show()
         request = collect_recipe_request(context, project, name, form=form)
         if request is None:
             return
-        result = recipes.create_recipe(request)
-        render_result(result, title="Recipe saved", screen=HumanScreen.inline())
+        _show_saved(recipes.create_recipe(request))
         return
-    render_result(existing, title="Current recipe", screen=HumanScreen.inline())
+    current = f"Recipe {name} of project {project}, as it is."
+    render_result(existing, title="Recipe settings", said=(current, "plain"))
     section = interaction.select_one(
-        "Section",
+        "Which part do you want to change?",
         [
             interaction.ChoiceItem("prompt", "Prompt and columns"),
             interaction.ChoiceItem("schema", "Structured output"),
             interaction.ChoiceItem("generation", "Generation"),
         ],
+        fact="Settings",
     )
     request, changes = _recipe_section_request(context, form, section)
     if not changes:
-        HumanScreen.inline().warning("No settings selected; nothing changed.").render()
+        page.warn("No settings selected; nothing changed.")
         return
     if section == "prompt":
         render_recipe_prompt_changes(request, changes)
     else:
-        HumanScreen.inline().review(
-            [KvGroup("Changes", [(label, new) for label, (_, new) in changes.items()])],
-            changes,
-        ).render()
+        render_changes(changes, kind="Recipe")
     if not interaction.confirm("Save recipe changes?", default=True):
-        HumanScreen.inline().warning("Recipe configuration unchanged.").render()
+        page.warn("Recipe configuration unchanged.")
         return
-    result = recipes.update_recipe(request)
-    render_result(result, title="Recipe saved", screen=HumanScreen.inline())
+    _show_saved(recipes.update_recipe(request))
+
+
+def _show_saved(result: recipes.RecipeView) -> None:
+    saved = f"Recipe {result.recipe_name} is saved in project {result.project_name}."
+    render_result(result, title="Recipe", said=(saved, "success"))
 
 
 def _recipe_section_request(context, form, section):
@@ -446,6 +458,7 @@ def _generation_updates(current):
                 else interaction.input_number(
                     labels[field], default=old, minimum=0 if field == "retry_count" else 1,
                     maximum=recipes.MAX_TIMEOUT_SECONDS if field == "timeout_seconds" else None,
+                    fact="Seconds to wait" if field == "timeout_seconds" else None,
                 )
             )
         elif field == "api_key_env":
@@ -463,6 +476,14 @@ def _generation_updates(current):
         updates[field] = value
         changes[labels[field]] = (old, value)
     return updates, changes
+
+
+def _base_url(current: str | None) -> str | None:
+    typed = interaction.input_text(
+        "What is the base URL? Empty is the service's own.", default=current or "", fact=""
+    ).strip()
+    page.answer("Base URL", typed or "the service's own")
+    return typed or None
 
 
 def _model_choice(default: str) -> str:
@@ -483,7 +504,9 @@ def _choose_input_columns(
 
     while True:
         if "selected_fields" in ask:
-            fields = interaction.choose_csv_fields(form.source_headers, form.preview_rows, fields)
+            fields = interaction.choose_csv_fields(
+                form.source_headers, form.preview_rows, fields, fact=""
+            )
         if "attachment_path_fields" in ask:
             choices = [
                 interaction.ChoiceItem(header, header, enabled=header in attachments)
@@ -493,13 +516,18 @@ def _choose_input_columns(
                 "Which columns hold files to attach?",
                 choices,
                 min_count=0,
-                instruction=f"\n{interaction.how_to_tick(choices, 'columns')}",
+                fact="",
+                instruction=f"{interaction.how_to_tick(choices, 'columns')}",
             )
         if fields or attachments:
+            for key, label, chosen in (
+                ("selected_fields", "Columns to send", fields),
+                ("attachment_path_fields", "Attachment columns", attachments),
+            ):
+                if key in ask:
+                    page.answer(label, ", ".join(map(page.named, chosen)) or "None")
             return fields, attachments
-        HumanScreen.inline().warning(
-            "Choose at least one column to send or one column of files."
-        ).render()
+        page.warn("Choose at least one column to send or one column of files.")
 
 
 def _select_options_field(headers: list[str], current: str | None) -> str | None:
@@ -524,9 +552,10 @@ def _select_options_field(headers: list[str], current: str | None) -> str | None
 def _selected_recipe_fields(values):
     return set(
         interaction.select_many(
-            "Settings to change",
+            "Which settings?",
             [interaction.ChoiceItem(value, label, enabled=False) for value, label in values],
             min_count=0,
+            fact="To change",
         )
     )
 
@@ -542,16 +571,20 @@ def _boolean(label: str, current: bool) -> bool:
     )
 
 
-def _optional_action(label: str):
-    return interaction.select_one(
-        f"{label} action",
+def _optional_action(label: str, *, default: str = "change") -> str:
+    action = interaction.select_one(
+        f"{label}: keep, change or clear it?",
         [
             interaction.ChoiceItem("keep", "Keep current"),
             interaction.ChoiceItem("change", "Change"),
             interaction.ChoiceItem("clear", "Clear"),
         ],
-        default="change",
+        default=default,
+        fact="",
     )
+    if action != "change":
+        page.answer(label, "Keep current" if action == "keep" else "Not set")
+    return action
 
 
 def _optional_text(label: str, current):
@@ -567,14 +600,16 @@ def _key_variable_text(label: str, current):
     """Keep or change the API key variable; away from this computer it cannot be cleared."""
 
     action = interaction.select_one(
-        f"{label} action",
+        f"{label}: keep or change it?",
         [
             interaction.ChoiceItem("keep", "Keep current"),
             interaction.ChoiceItem("change", "Change"),
         ],
         default="keep",
+        fact="",
     )
     if action == "keep":
+        page.answer(label, "Keep current")
         return current
     return interaction.input_text(
         label,
@@ -606,7 +641,10 @@ def _optional_open_control(label: str, current, suggestions: tuple[str, ...]):
         label,
         choices,
         default=current if current in suggestions else _CUSTOM_VALUE,
+        fact="",
     )
+    if value != _CUSTOM_VALUE:
+        page.answer(label, value)
     if value != _CUSTOM_VALUE:
         return value
     return _custom_control_value(label, current=current)
@@ -622,8 +660,9 @@ def _select_open_control_value(label: str, suggestions: tuple[str, ...], *, curr
         default = ""
     else:
         default = current if current in suggestions else _CUSTOM_VALUE
-    value = interaction.select_one(label, choices, default=default)
+    value = interaction.select_one(label, choices, default=default, fact="")
     if value != _CUSTOM_VALUE:
+        page.answer(label, value or "Use model default")
         return value or None
     return _custom_control_value(label, current=current)
 
@@ -642,19 +681,11 @@ def _optional_path(label: str, current: Path | None):
         return current
     if action == "clear":
         return None
-    return interaction.select_schema_file(label)
+    return _schema_file(label)
 
 
 def _prompt_optional_number(label: str, current: int | None, *, minimum: int) -> int | None:
-    action = interaction.select_one(
-        f"{label} action",
-        [
-            interaction.ChoiceItem("keep", "Keep current"),
-            interaction.ChoiceItem("change", "Change"),
-            interaction.ChoiceItem("clear", "Clear"),
-        ],
-        default="keep" if current is not None else "clear",
-    )
+    action = _optional_action(label, default="keep" if current is not None else "clear")
     if action == "keep":
         return current
     if action == "clear":
@@ -689,14 +720,37 @@ def _choose_prompt_asset(
                    interaction.ChoiceItem("replace", "Replace file")]
         if not required:
             choices.append(interaction.ChoiceItem("clear", "Clear file"))
-        action = interaction.select_one(label, choices, default="keep")
+        action = interaction.select_one(label, choices, default="keep", fact="")
         if action == "keep":
+            page.answer(label, "Keep current file")
             return current
         if action == "clear":
+            page.answer(label, "Not set")
             return None
     elif not required and not interaction.confirm(f"Add {label.lower()}?", default=False):
         return None
-    return interaction.select_prompt_file(label, known_paths=known)
+    path = _accepted_file(
+        lambda: interaction.select_prompt_file(label, known_paths=known, fact=""),
+        recipes.check_prompt_file,
+    )
+    page.answer(label, page.named(path.name))
+    return path
+
+
+def _schema_file(label: str) -> Path:
+    path = _accepted_file(
+        lambda: interaction.select_schema_file(label, fact=""), recipes.check_schema_file
+    )
+    page.answer(label, page.named(path.name))
+    return path
+
+
+def _accepted_file(ask: Callable[[], Path], refuse: Callable[[Path], None]) -> Path:
+    def check(path: Path) -> Path:
+        refuse(path)
+        return path
+
+    return interaction.until_accepted(ask, check)
 
 
 def _collect_prompt_paths(

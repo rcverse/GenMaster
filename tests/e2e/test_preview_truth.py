@@ -112,7 +112,7 @@ def test_a_limited_one_shot_counts_the_whole_file(operator: Operator) -> None:
     plan = _plan(operator, *command)
 
     assert (plan["row_count"], plan["source_row_count"]) == (2, 12)
-    assert "2 of 12 rows from demo.csv" in operator.ok(*command, "--dry-run").output
+    assert "the first 2 of 12, from demo.csv" in operator.ok(*command, "--dry-run").output
 
 
 @pytest.mark.parametrize("kind", ["start", "one-shot", "sample", "resume"])
@@ -228,7 +228,7 @@ def test_show_row_prints_exactly_what_the_run_then_sends(operator: Operator) -> 
     assert shown["columns_not_sent"] == ["id"]
     assert shown["schema"] == SCHEMA
     for text in ("Request · row 0001 of 1", "Summarise the row.", "│ ROW-1", "notes.txt",
-                 "Blank in this row: note", "decision: include | exclude", "Not sent  id"):
+                 "Blank in this row: note", "decision: include | exclude", "Not sent · id"):
         assert text in human, text
 
 
@@ -318,3 +318,40 @@ def test_show_row_says_when_the_row_will_not_be_sent(operator: Operator) -> None
     assert "<ID>\n2\n</ID>" in shown["message"]
     human = operator.ok("run", "start", "demo", "--dry-run", "--show-row", "2").output
     assert "will fail without being sent" in human
+
+
+def test_a_key_that_only_later_rows_need_is_said_first(operator: Operator) -> None:
+    operator.project("demo", [["title", "with"], ["ROW-1", ""], ["ROW-2", "second"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "second")
+    operator.ok("recipe", "update", "demo", "second", "--api-key-env", "ABSENT_KEY")
+    chosen = ["--default-recipe", "summary", "--recipe-field", "with"]
+    operator.ok("project", "update", "demo", *chosen)
+
+    shown = operator.ok("run", "start", "demo", "--limit", 1, "--dry-run").output
+
+    sentence = " ".join(shown.splitlines()[2].split())
+    assert sentence.startswith("⚠ This cannot start: ABSENT_KEY is missing. With it, 1 of 2 rows")
+    assert "Will not start" in shown
+
+
+def test_the_first_line_names_only_a_service_that_gets_a_row(operator: Operator) -> None:
+    rows = [["title", "file", "with"], ["ROW-1", "", "summary"], ["ROW-2", "/none.txt", "second"]]
+    operator.project("demo", rows)
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "second")
+    other = ["--base-url", "http://127.0.0.1:9/v1", "--attachment-field", "file"]
+    operator.ok("recipe", "update", "demo", "second", *other)
+    chosen = ["--default-recipe", "summary", "--recipe-field", "with"]
+    operator.ok("project", "update", "demo", *chosen)
+
+    shown = operator.ok("run", "start", "demo", "--dry-run").output
+    here = operator.base_url.split("/")[2]
+    assert f"⚠ 1 request would be sent to {here}, and 1 row would fail" in shown
+    assert "http://127.0.0.1:9/v1" in shown, "the facts still have both"
+
+    plan = operator.preview("run", "start", "demo")
+    run = Path(operator.data("run", "apply", "--id", plan, "--yes")["run_path"])
+    # A resume of the failed row alone cannot tell, and names no service it is not sure of.
+    again = operator.ok("run", "resume", "demo", run.name, "--rerun-resolved", "--dry-run").output
+    assert "⚠ 1 request would be sent, and 1 row would fail" in again

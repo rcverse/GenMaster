@@ -8,9 +8,9 @@ a third stays queued, then checks the live region
 stops before either the partial result or cancellation summary is printed.
 
 The monitor refreshes one local region of the normal terminal, so this walk
-partitions the capture by the text of the execution heading and the final
-summary heading rather than by alternate-screen control bytes.  Local Rich
-redraws repeat frames inside the monitor slice; assertions tolerate that.
+partitions the capture by the question that starts the run and the sentence that
+opens the result, rather than by alternate-screen control bytes. The bytes hold
+every redraw; the screen that is left must hold one frame.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ import shutil
 import signal
 import struct
 import subprocess
+import sys
 import tempfile
 import termios
 import threading
@@ -33,13 +34,18 @@ from pathlib import Path
 
 import fake_provider
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tests._terminal import screen  # noqa: E402
+
 _ALT_ENTER = b"\x1b[?1049h"
 _ALT_EXIT = b"\x1b[?1049l"
 _SHOW_CURSOR = b"\x1b[?25h"
 _ANSI_RE = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
 
-_EXECUTION_HEADING = "GenMaster · Production run"
-_SUMMARY_HEADING = "GenMaster · Run Cancelled"
+_EXECUTION_HEADING = "Sending 3 rows:"
+_CANCELLED = "Run cancelled by user."
+_RESULT = "2 rows have a response"
+_DRAINING = "Stopped: finishing 2 requests already sent;"
 
 
 class _GatedServer(ThreadingHTTPServer):
@@ -174,7 +180,7 @@ def _ansi_stripped(value: bytes) -> str:
 
 
 def _assert_capture(output: bytes, *, width: int, cancel: bool) -> tuple[str, str, str]:
-    summary_heading = _SUMMARY_HEADING if cancel else "GenMaster · Apply Result"
+    summary_heading = _CANCELLED if cancel else _RESULT
     if _ALT_ENTER in output or _ALT_EXIT in output:
         raise AssertionError(f"width {width}: execution entered the alternate screen")
 
@@ -195,41 +201,46 @@ def _assert_capture(output: bytes, *, width: int, cancel: bool) -> tuple[str, st
     final_text = text[summary_start:]
 
     for expected in (
-        "Project",
-        "Recipe",
-        "Run",
-        "Artifacts",
+        "▶ Saved preview",
+        "3 rows would be sent to",
+        "◉ Recipe",
+        "⇄ Model",
+        "▶ Run",
         "Apply this saved plan",
     ):
         if expected not in forecast_text:
             raise AssertionError(f"width {width}: forecast missing {expected!r}")
     for expected in (
-        "╭",
-        "Jobs",
+        "Project",
+        "Rows",
         "succeeded",
         "failed",
         "active",
         "queued",
         "Recent activity",
-        "Full log",
     ):
         if expected not in monitor_text:
             raise AssertionError(f"width {width}: monitor missing {expected!r}")
+    # A frame that is redrawn folds a long path at the edge.
+    if "run.log" not in monitor_text.replace("\n", ""):
+        raise AssertionError(f"width {width}: monitor missing the log's path")
     if "job 0001 started" not in monitor_text:
         raise AssertionError(f"width {width}: monitor did not show live job activity")
     if "Current" in monitor_text:
         raise AssertionError(f"width {width}: monitor retained the retired Current row")
     if "/ 3" not in monitor_text:
         raise AssertionError(f"width {width}: monitor missing progress total")
-    for forbidden in ("G E N M A S T E R", "GENMASTER · EXECUTION", "GenMaster · Progress"):
-        if forbidden in text:
-            raise AssertionError(f"width {width}: retired execution chrome present {forbidden!r}")
-    for forbidden in ("Run Preview", "Apply this saved plan"):
+    left = screen(output.decode("utf-8", errors="replace"), width)
+    if sum("❯ GenMaster." in line for line in left) != 1:
+        raise AssertionError(f"width {width}: the page has more than one title")
+    if sum("Recent activity" in line for line in left) != 1:
+        raise AssertionError(f"width {width}: the monitor left more than one frame")
+    for forbidden in ("would be sent to", "Apply this saved plan"):
         if forbidden in monitor_text:
             raise AssertionError(f"width {width}: monitor leaked forecast text {forbidden!r}")
-    if "finishing 2 in-flight requests" not in monitor_text:
+    if _DRAINING not in monitor_text:
         raise AssertionError(f"width {width}: first interrupt did not announce draining")
-    if cancel and "Run cancelled by user" not in final_text:
+    if cancel and "remain uncertain" not in " ".join(final_text.split()):
         raise AssertionError(f"width {width}: cancellation message missing after monitor")
 
     # Ctrl-C must stop the live region — restoring the cursor Live hid — before the
@@ -339,10 +350,8 @@ def _run_width(executable: str, *, width: int, cancel: bool) -> tuple[str, str, 
                     output,
                     (
                         _EXECUTION_HEADING.encode("utf-8"),
-                        b"Jobs",
                         b"Recent activity",
                         b"job 0001 started",
-                        b"Full log",
                     ),
                 )
                 deadline = time.monotonic() + 8
@@ -353,8 +362,8 @@ def _run_width(executable: str, *, width: int, cancel: bool) -> tuple[str, str, 
                 if not server.started.is_set():
                     raise AssertionError("two provider requests did not enter the gate")
                 os.write(master_fd, b"\x03")
-                _wait_for(master_fd, output, (b"finishing 2 in-flight requests",))
-                summary_heading = _SUMMARY_HEADING if cancel else "GenMaster · Apply Result"
+                _wait_for(master_fd, output, (_DRAINING.encode(),))
+                summary_heading = _CANCELLED if cancel else _RESULT
                 if cancel:
                     os.write(master_fd, b"\x03")
                 else:
@@ -404,7 +413,7 @@ def main() -> int:
     executable = shutil.which("genmaster")
     if executable is None:
         raise SystemExit("installed genmaster executable is not on PATH")
-    for width in (80, 120):
+    for width in (50, 80):
         for cancel in (False, True):
             forecast, monitor, final, exit_code = _run_width(executable, width=width, cancel=cancel)
             expected = 1 if cancel else 0

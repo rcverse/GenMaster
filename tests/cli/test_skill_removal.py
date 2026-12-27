@@ -146,7 +146,7 @@ def test_remove_deletes_the_copy_and_its_link(home: Path) -> None:
     code, records = _remove(home, "--yes")
     assert code == 0
     assert records[-1]["data"] == {"targets": []}
-    assert "not installed" in _flat(_invoke(home, "skill", "--remove").output)
+    assert "no skill of GenMaster's to remove" in _flat(_invoke(home, "skill", "--remove").output)
 
 
 def test_a_terminal_is_asked_before_anything_is_removed(

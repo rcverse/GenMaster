@@ -12,8 +12,12 @@ that send, against a local stand-in. Earlier plans and verification records are 
 ## Before the next release
 
 - **Settle the draft security advisory** in the repository's private advisories on GitHub.
-- **Release soon after D-007.** The website describes the setup of D-006, and 0.6.0 has the one before it.
-- **Say in the notes** that `genmaster setup` asks other questions than in 0.6.0 and ends at a saved preview, that a
+- **Release now that D-007 is merged.** The website shows the setup of D-006 and the screens of D-007, and 0.6.0 has neither.
+- **A `y` typed before the approval question appears counts as its answer**, so a send can be approved before its preview was
+  seen. Questions about paying or deleting drop the keys typed before them: `page.confirm` in `cli/page.py`. The owner
+  approved this repair on 2026-12-27.
+- **Say in the notes** that every screen has a new layout, so a script that reads the screens meant for people sees other text, while
+  `--output jsonl` and the exit statuses are the same. Say too that `genmaster setup` asks other questions than in 0.6.0 and ends at a saved preview, that a
   recipe for an address on this computer needs no key, and that no shell key goes to such an address unless the recipe
   names it.
 
@@ -34,7 +38,8 @@ that send, against a local stand-in. Earlier plans and verification records are 
 
 - **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
   0.6.0 has the present previews and exports. `demo/tapes/` waits for its questions but has not been run
-  with them. `docs/guide.md` says that the present clips show 0.2.0.
+  with them. The screens and setup's questions changed again after 0.6.0, so record them from the release that has those.
+  `docs/guide.md` says that the present clips show 0.2.0.
 - **No comparison workbook has been opened in Excel itself** since sheet names were made to follow Excel's
   rules. They were read back with openpyxl. Open one made from a recipe called `review?draft` and one from
   two long names that start alike.

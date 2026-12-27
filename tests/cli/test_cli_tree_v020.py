@@ -214,7 +214,7 @@ def test_run_resolve_refuses_noninteractive_modes_with_atomic_alternatives(
             input="",
         )
         assert result.exit_code == 1
-        output = result.stdout + result.stderr
+        output = " ".join((result.stdout + result.stderr).split())
         assert all(f"run {name}" in output for name in alternatives)
 
 

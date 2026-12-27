@@ -26,6 +26,7 @@ from genmaster.cli.guided.configure import api_key_terminal_refusal, configure_p
 from genmaster.cli.guided.recipe import configure_recipe
 from genmaster.cli.guided.resolve import resolve_run
 from genmaster.cli.guided.setup import run_setup
+from genmaster.cli.help import Commands
 from genmaster.cli.present import build_root_help_text
 
 __all__ = ["app", "main"]
@@ -39,6 +40,7 @@ def _version_callback(value: bool) -> bool:
 
 
 app = typer.Typer(
+    cls=Commands,
     help=build_root_help_text(),
     no_args_is_help=True,
     pretty_exceptions_enable=False,

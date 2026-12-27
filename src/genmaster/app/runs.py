@@ -824,6 +824,8 @@ class ProductionRunResult:
     batch: BatchResultView | None = None
     request_reused: bool = False
     execution_stop: dict[str, Any] | None = None
+    # Failed rows that an earlier or an accepted response answers for.
+    answered_failures: int = field(default=0, metadata={"screen_only": True})
 
 
 @dataclass(frozen=True)
@@ -869,6 +871,8 @@ class RunSummary:
     approval_history: list[dict[str, Any]] = field(default_factory=list)
     evidence_warning: str | None = None
     provider_report_summary: dict[str, Any] = field(default_factory=dict)
+    # Failed rows that an earlier or an accepted response answers for.
+    answered_failures: int = field(default=0, metadata={"screen_only": True})
 
 
 @dataclass(frozen=True)
@@ -916,6 +920,8 @@ class ResumeRunResult:
     operational_error: OperationalError | None = None
     request_reused: bool = False
     execution_stop: dict[str, Any] | None = None
+    # Failed rows that an earlier or an accepted response answers for.
+    answered_failures: int = field(default=0, metadata={"screen_only": True})
 
 
 def submission_fell_short(result: object) -> bool:
@@ -3297,6 +3303,7 @@ def _execute_resume(
         operational_error=result.batch.operational_error if result.batch else None,
         empty_target_reason=outcome.empty_target_reason,
         execution_stop=result.execution_stop,
+        answered_failures=result.answered_failures,
         job_counts=result.job_counts,
         run_state=result.run_state,
         next_action=result.next_action,
@@ -3577,6 +3584,7 @@ def _run_summary_and_readiness(run_root: Path) -> tuple[RunSummary, ExportReadin
         run_path=run_root,
         log_path=resolve_run_log_path(run_root),
         batch_state=batch.state if batch is not None else None,
+        answered_failures=readiness.failed_jobs - readiness.unresolved_failed_jobs,
         execution_mode=manifest.execution_mode
         or ("batch" if batch is not None and batch.state != "abandoned" else "sync"),
         liveness=liveness,
@@ -3639,6 +3647,7 @@ def _production_result(
         batch_state=summary.batch_state,
         batch_uncertain=summary.batch_state in {"submitting", "submission_unknown"},
         batch=batch,
+        answered_failures=summary.answered_failures,
         execution_stop=RunManifest.model_validate(read_run_record(run_root)).execution_stop,
     )
 

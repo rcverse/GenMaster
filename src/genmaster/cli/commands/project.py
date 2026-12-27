@@ -16,9 +16,12 @@ from genmaster.cli.commands._shared import (
     require_permission,
     with_sheet,
 )
+from genmaster.cli.help import Commands
 from genmaster.cli.results import CancelledResult
 
-project_app = typer.Typer(help="Create and manage projects.", no_args_is_help=True)
+project_app = typer.Typer(
+    cls=Commands, help="Create and manage projects.", no_args_is_help=True
+)
 
 
 @project_app.command(
@@ -82,7 +85,8 @@ def create(
             )
         ),
     )
-    output.result(result, title="GenMaster · Project Created")
+    made = f"Project {result.project_name} is ready."
+    output.result(result, title="Project created", said=(made, "success"))
 
 
 @project_app.command(name="list", epilog="\b\nExamples:\n  genmaster project list")
@@ -91,7 +95,7 @@ def list_projects(ctx: typer.Context) -> None:
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.list")
     result = app_call(output, lambda: projects.list_projects(context.workspace_root))
-    output.collection(list(result), title="GenMaster · Projects")
+    output.collection(list(result), title="Projects")
 
 
 @project_app.command(epilog="\b\nExamples:\n  genmaster project show demo")
@@ -106,7 +110,7 @@ def show(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.show")
     result = app_call(output, lambda: projects.show_project(context.workspace_root, project))
-    output.result(result, title="GenMaster · Project")
+    output.result(result, title="Project")
 
 
 @project_app.command(
@@ -248,7 +252,8 @@ def update(
         file_path=file_path if file_path is not None else projects.UNSET,
     )
     result = app_call(output, lambda: projects.update_project(request))
-    output.result(result, title="GenMaster · Project Updated")
+    saved = f"The settings of project {result.project_name} are saved."
+    output.result(result, title="Project updated", said=(saved, "success"))
 
 
 @project_app.command(
@@ -272,12 +277,21 @@ def reset(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.reset")
     if not require_permission(
-        output, granted=force, prompt=f"Reset project {project}?", flag="--force"
+        output,
+        granted=force,
+        prompt=f"Reset project {project}?",
+        flag="--force",
+        about=(
+            "Project reset",
+            f"Every run and comparison of project {project} would be deleted. Its data, recipes "
+            "and settings stay.",
+        ),
     ):
-        output.result(CancelledResult(), title="GenMaster · Project Reset")
+        output.result(CancelledResult(), title="Project reset")
         return
     result = app_call(output, lambda: projects.reset_project(context.workspace_root, project))
-    output.result(result, title="GenMaster · Project Reset")
+    gone = f"The runs and comparisons of project {result.project_name} are deleted."
+    output.result(result, title="Project reset", said=(gone, "success"))
 
 
 @project_app.command(
@@ -299,9 +313,17 @@ def remove(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.remove")
     if not require_permission(
-        output, granted=force, prompt=f"Remove project {project}?", flag="--force"
+        output,
+        granted=force,
+        prompt=f"Remove project {project}?",
+        flag="--force",
+        about=(
+            "Project removal",
+            f"Project {project} would be deleted, with everything in it.",
+        ),
     ):
-        output.result(CancelledResult(), title="GenMaster · Project Removal")
+        output.result(CancelledResult(), title="Project removal")
         return
     result = app_call(output, lambda: projects.remove_project(context.workspace_root, project))
-    output.result(result, title="GenMaster · Project Removed")
+    gone = f"Project {result.project_name} is deleted, with everything in it."
+    output.result(result, title="Project removed", said=(gone, "success"))

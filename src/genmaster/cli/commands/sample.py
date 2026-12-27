@@ -12,11 +12,16 @@ from genmaster.cli.commands._shared import (
     invocation_context,
     require_permission,
 )
+from genmaster.cli.help import Commands
 from genmaster.cli.progress import ProgressDisplayContext, RunProgressRenderer
 from genmaster.cli.results import DryRunResult, ExecutionCancelledResult
 
-sample_set_app = typer.Typer(help="Create and inspect locked sample sets.", no_args_is_help=True)
-sample_app = typer.Typer(help="Run and compare samples.", no_args_is_help=True)
+sample_set_app = typer.Typer(
+    cls=Commands, help="Create and inspect locked sample sets.", no_args_is_help=True
+)
+sample_app = typer.Typer(
+    cls=Commands, help="Run and compare samples.", no_args_is_help=True
+)
 
 
 @sample_set_app.command(
@@ -50,7 +55,9 @@ def create_sample_set(
         context.workspace_root, project, name, rows=rows, percent=percent, seed=seed
     )
     result = app_call(output, lambda: samples.create_sample_set(request))
-    output.result(result, title="GenMaster · Sample Set Created")
+    size = result.manifest.selected_row_count
+    made = f"Sample set {result.sample_set_name} is saved, with {size} rows."
+    output.result(result, title="Sample set created", said=(made, "success"))
 
 
 @sample_set_app.command(name="list", epilog="\b\nExamples:\n  genmaster sample-set list demo")
@@ -62,7 +69,7 @@ def list_sample_sets(
     context = invocation_context(ctx)
     output = CommandOutput(context, "sample-set.list")
     result = app_call(output, lambda: samples.list_sample_sets(context.workspace_root, project))
-    output.collection(list(result), title="GenMaster · Sample Sets")
+    output.collection(list(result), title="Sample sets")
 
 
 @sample_set_app.command(
@@ -79,7 +86,7 @@ def show_sample_set(
     result = app_call(
         output, lambda: samples.show_sample_set(context.workspace_root, project, name)
     )
-    output.result(result, title="GenMaster · Sample Set")
+    output.result(result, title="Sample set")
 
 
 @sample_app.command(
@@ -132,9 +139,9 @@ def run_sample(
     shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
-    output.plan(plan, title="GenMaster · Sample Preview", shown=shown)
+    output.plan(plan, title="Sample preview", shown=shown)
     if dry_run:
-        output.result(DryRunResult(), title="GenMaster · Dry Run")
+        output.result(DryRunResult(), title="Dry run")
         return
     if not require_permission(
         output,
@@ -142,7 +149,7 @@ def run_sample(
         prompt=f"Run {plan.total_jobs} sample jobs?",
         flag="--yes",
     ):
-        output.result(ExecutionCancelledResult(), title="GenMaster · Sample")
+        output.result(ExecutionCancelledResult(), title="Sample")
         return
 
     if not yes:
@@ -171,7 +178,7 @@ def run_sample(
                 output,
                 lambda: samples.execute_sample_run(plan, progress_callback=progress),
             )
-    output.result(result, title="GenMaster · Sample Results")
+    output.result(result, title="Sample result")
 
 
 @sample_app.command(
@@ -196,4 +203,4 @@ def compare(
             samples.CompareSampleRunsRequest(context.workspace_root, project, run)
         ),
     )
-    output.result(result, title="GenMaster · Sample Comparison")
+    output.result(result, title="Sample comparison")

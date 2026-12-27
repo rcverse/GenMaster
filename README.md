@@ -82,22 +82,30 @@ Preview the first four rows. Nothing is sent:
 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
-◆ GenMaster · Run Preview
+❯ GenMaster.  ▶ Run preview
 
-▶ Run
-  Sending  4 of 12 rows from source.csv (the first 4)
-  Run      v2-production-20261223-175940 (new)
+  4 of 12 rows would be sent to 127.0.0.1:8797. Nothing has been sent.
+
+▤ Data
+  Rows        the first 4 of 12, from source.csv
+  Sends       columns title, abstract · no files
 
 ◉ Recipe · v2
-  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
-  Key       ✓ GEMINI_API_KEY found in your environment
-  Sends     columns title, abstract · no files
-  Prompt    system_prompt.txt
-  Response  structured output, checked against the schema
-  Settings  2 at a time · up to 3 retries
-  Request   response_format=json (schema: schema.json), store=false
-[...]
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
+  Prompt      system_prompt.txt
+  Response    structured output, checked against the schema
+
+⇄ Model
+  To          gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key         ✓ GEMINI_API_KEY found in your environment
+  Request     response_format=json (schema: schema.json), store=false
+
+▶ Run
+  Name        v2-production-20261223-175940 (new)
+  Settings    2 at a time · up to 3 retries
+
+→ Send exactly this
+  Spending requires the user's approval of this plan.
+    genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
 Apply that preview, read the four responses, then send the other eight rows of the same run and

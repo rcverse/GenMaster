@@ -41,7 +41,9 @@ def skip_retry_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def nothing_given_on_the_command_line() -> None:
     """One process runs one command; here many share it, and each sets what it was given."""
+    from genmaster.cli import page
     from genmaster.suggest import GivenNames, set_given_names, set_given_workspace
 
     set_given_workspace(None)
     set_given_names(GivenNames())
+    page.start()

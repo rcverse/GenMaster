@@ -135,7 +135,7 @@ def test_guided_format_switch_collects_each_existing_routing_choice(
     monkeypatch.setattr(recipe.interaction, "confirm", lambda *args, **kwargs: True)
 
     def select(label, *args, **kwargs):
-        if label == "Section":
+        if label == "Which part do you want to change?":
             return "generation"
         if label == "API format":
             return "gemini"
@@ -159,7 +159,10 @@ def test_guided_format_switch_collects_each_existing_routing_choice(
         assert _assets(configured) == before
         return
     recipe.configure_recipe(_context(tmp_path), "demo", "summary")
-    assert set(prompted) == {"Base URL for gemini action", "API key variable for gemini action"}
+    assert set(prompted) == {
+        "Base URL for gemini: keep, change or clear it?",
+        "API key variable for gemini: keep or change it?",
+    }
     saved = load_recipe_config(configured, "summary").generation
     assert saved.api_format == "gemini"
     expected = {"keep": (URL, KEY_VAR), "change": ("https://proxy.example.test", "NEW_DUMMY_KEY"),

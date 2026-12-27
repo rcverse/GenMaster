@@ -63,25 +63,26 @@ genmaster setup
 
 | It asks | Answer |
 |---|---|
-| 1. Your data | `abstracts.csv` |
-| 2. Your prompt | `Use a text file`, then `screen-v2.txt` |
-| 3. Which columns should the model read? | Tick `title` and `abstract` with the space bar, then press Enter |
-| 4. What should come back? | `Structured output`, then `schema.json` |
-| 5. Which model? | `Google Gemini`, then Enter for the model it offers. Or `A model on this computer`, Enter for Ollama's address, then the model's name |
-| 6. Your key | Paste your key. It stays hidden, and is stored in this project only. Not asked for a model on your computer |
+| Where is your data? | `abstracts.csv` |
+| Where is your prompt? | `Use a text file`, then `screen-v2.txt` |
+| Which columns should the model read? | Tick `title` and `abstract` with the space bar, then press Enter |
+| What should come back? | `Structured output`, then `schema.json` |
+| Which model should answer? | `Google Gemini`, then Enter for the model it offers. Or `A model on this computer`, Enter for Ollama's address, then the model's name |
+| What is your key? | Paste your key. It stays hidden, and is stored in this project only. Not asked for a model on your computer |
 
-It shows what you chose and what it chose for you. When you say yes it saves everything, shows the preview and ends
+Each answer stays on the screen, and at the end setup shows what it chose for you. When you say yes it saves everything, shows the preview and ends
 like this:
 
 ```console
 $ genmaster setup
 [...]
-▶ Run
-  Sending  5 of 12 rows from source.csv (the first 5)
+▤ Data
+  Rows        the first 5 of 12, from source.csv
 [...]
 ✓ Saved. Nothing has been sent.
 
-To send these 5 rows to Google Gemini, run this. Your provider may charge for them.
+→ Send these 5 rows
+  To send these 5 rows to Google Gemini, run this. Your provider may charge for them.
 [...]
 ```
 
@@ -89,7 +90,7 @@ The last line is the command that sends them. Copy it from your own terminal. It
 When it has finished, it names the command that shows the responses:
 
 ```console
-→ Next steps
+→ Next
   Read the responses
     genmaster run inspect abstracts default-production-20261227-063549 --answers
   Preview the rows not yet sent
@@ -161,29 +162,35 @@ Preview the first four rows. This sends nothing.
 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
-◆ GenMaster · Run Preview
+❯ GenMaster.  ▶ Run preview
 
-▶ Run
-  Sending  4 of 12 rows from source.csv (the first 4)
-  Run      v2-production-20261223-175940 (new)
+  4 of 12 rows would be sent to 127.0.0.1:8797. Nothing has been sent.
+
+▤ Data
+  Rows        the first 4 of 12, from source.csv
+  Sends       columns title, abstract · no files
 
 ◉ Recipe · v2
-  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
-  Key       ✓ GEMINI_API_KEY found in your environment
-  Sends     columns title, abstract · no files
-  Prompt    system_prompt.txt
-  Response  structured output, checked against the schema
-  Settings  2 at a time · up to 3 retries
-  Request   response_format=json (schema: schema.json), store=false
-◆ GenMaster · Dry Run
-  Dry run — nothing was executed.
-Spending requires the user's approval of this plan. To run exactly this:
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
+  Prompt      system_prompt.txt
+  Response    structured output, checked against the schema
+
+⇄ Model
+  To          gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key         ✓ GEMINI_API_KEY found in your environment
+  Request     response_format=json (schema: schema.json), store=false
+
+▶ Run
+  Name        v2-production-20261223-175940 (new)
+  Settings    2 at a time · up to 3 retries
+
+→ Send exactly this
+  Spending requires the user's approval of this plan.
+    genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
-Check three lines before you go on. `Sending` is the number of rows. `To` is the service and
-model that will receive them; here it is the local stand-in. `Sends` is the columns that leave
-your computer.
+The sentence at the top says how many rows would go, and where. Check three lines before you go on.
+`Rows` says which rows they are. `Sends` is the columns that leave your computer. `To` is the service
+and model that will receive them; here it is the local stand-in.
 
 If that is what you want, apply the preview. Use the ID that your own preview printed.
 `--yes` is your approval to send the data and pay for the responses.
@@ -195,14 +202,14 @@ genmaster run apply --id 595409038cdc9f45 --yes
 When it finishes, GenMaster reports what happened and names the run:
 
 ```console
-◆ GenMaster · Apply Result
+✓ 4 rows have a response and 8 have not been sent.
 
 ▶ Run
-  Rows   completed 4 · pending 8
-  State  incomplete
-  Run    v2-production-20261223-175940
+  Rows        ✓ completed 4   ○ pending 8
+  State       incomplete
+  Name        v2-production-20261223-175940
 [...]
-→ Next steps
+→ Next
   Read the responses
     genmaster run inspect review v2-production-20261223-175940 --answers
   Preview the rows not yet sent
@@ -222,27 +229,30 @@ Read each response against its abstract:
 
 ```console
 $ genmaster run inspect review screening --answers
-[...]
-# How the responses fall
-  decision  include 2 · exclude 2
+❯ GenMaster.  ▶ Responses
 
-0001  include · Adult RCT with placebo.
-      Caffeine and working memory: an RCT
-      240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffein…
-
-0002  exclude · A study of one person.
-      Coffee and a PhD: a seven-year self-study (n = 1)
-      The author recorded daily coffee intake and pages written from first year to submissi…
-
-0003  exclude · Animal study.
-      Espresso and maze performance in rats
-      Rats given espresso-equivalent doses completed the maze 12% faster than controls. Two…
-
-0004  include · Adult trial with placebo.
-      Caffeine and reaction time (p = 0.051)
-      18 adults completed a reaction-time task after caffeine or placebo. Caffeine shortene…
-
+✓ 4 of 12 rows have a usable response.
+  Run v2-production-20261223-175940.
   8 rows have not been sent yet.
+
+▤ How the responses fall
+  decision    include 2 · exclude 2
+
+  0001  include · Adult RCT with placebo.
+        Caffeine and working memory: an RCT
+        240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caf…
+
+  0002  exclude · A study of one person.
+        Coffee and a PhD: a seven-year self-study (n = 1)
+        The author recorded daily coffee intake and pages written from first year to subm…
+
+  0003  exclude · Animal study.
+        Espresso and maze performance in rats
+        Rats given espresso-equivalent doses completed the maze 12% faster than controls.…
+
+  0004  include · Adult trial with placebo.
+        Caffeine and reaction time (p = 0.051)
+        18 adults completed a reaction-time task after caffeine or placebo. Caffeine shor…
 ```
 
 Each abstract is cut to one line here. To read one in full with its response, add `--job 0004`.
@@ -264,13 +274,18 @@ Preview the rows that are still waiting:
 
 ```console
 $ genmaster run resume review screening --scope pending --dry-run
-◆ GenMaster · Resume Preview
+❯ GenMaster.  ▶ Resume preview
 
-▶ Resume
-  Sending          8 pending rows of v2-production-20261223-175940
+  8 rows would be sent to 127.0.0.1:8797. Nothing new has been sent.
+
+▤ Data
+  Rows             8 pending rows
                    jobs 0005–0012
+[...]
+▶ Run
+  Name             v2-production-20261223-175940
   Possibly billed  0 of 8 rows may already have cost money
-  Run so far       completed 4 · pending 8
+  Run so far       ✓ completed 4   ○ pending 8
 [...]
 ```
 
@@ -287,16 +302,21 @@ genmaster run export review screening
 ```
 
 ```console
-◆ GenMaster · Export Result
+❯ GenMaster.  ▣ Export result
 
-▣ Export
-  Project  review
-  Run      v2-production-20261223-175940
-  Path     ~/caffeine-review/genmaster/projects/review/runs/v2-production-2026122
-           3-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
-  Rows     12 rows written: 12 with a response
-  Partial  no
-  State    complete
+✓ 12 rows written, 12 of them with a response.
+
+▤ Data
+  Project     review
+  Rows        12 rows written: 12 with a response
+
+▶ Run
+  Name        v2-production-20261223-175940
+  State       complete
+  Partial     no
+
+▣ Files
+  ~/caffeine-review/genmaster/projects/review/runs/v2-production-20261223-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
 ```
 
 The workbook has your three columns followed by `decision` and `reason`, one line per paper. The last

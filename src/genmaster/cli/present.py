@@ -1,17 +1,10 @@
-"""Rich presentation primitives and stable app-error remedies."""
+"""Why a known error matters, what to do next, and the page that says so."""
 
 from __future__ import annotations
 
-import os
-import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from textwrap import dedent
-
-from rich.console import Console, ConsoleOptions, Group, RenderableType, RenderResult
-from rich.table import Table
-from rich.text import Text
-from rich.theme import Theme
 
 from genmaster.app.errors import (
     ACTIVE_OR_UNCERTAIN_BATCH,
@@ -22,88 +15,9 @@ from genmaster.app.errors import (
     RUN_NOT_FOUND,
     AppError,
 )
+from genmaster.cli.page import Fact, NextStep, Page
 from genmaster.operational import OperationalError
 from genmaster.suggest import command, fill_commands, given_names
-
-SYMBOLS: dict[str, str] = {
-    "heading": "◆",
-    "entity": "◇",
-    "recipe": "◉",
-    "config": "⚙",
-    "execution": "▶",
-    "jobs": "#",
-    "output": "▣",
-    "next": "→",
-    "activity": "↻",
-    "success": "✓",
-    "pending": "○",
-    "warning": "⚠",
-    "error": "✗",
-    "skipped": "⊘",
-    "unset": "–",
-}
-
-PALETTE = {
-    "ai": "#718096",
-    "sabi-asagi": "#6F9993",
-    "fuji-nezumi": "#9287A0",
-    "seiji": "#7E9B76",
-    "karashi": "#B39A62",
-    "suo": "#A86166",
-    "nezumi": "dim",
-}
-
-CLI_THEME = Theme(
-    {
-        "gm.heading": f"bold {PALETTE['ai']}",
-        "gm.accent": PALETTE["ai"],
-        "gm.ai": f"bold {PALETTE['ai']}",
-        "gm.sabi_asagi": f"bold {PALETTE['sabi-asagi']}",
-        "gm.fuji_nezumi": f"bold {PALETTE['fuji-nezumi']}",
-        "gm.seiji": f"bold {PALETTE['seiji']}",
-        "gm.karashi": f"bold {PALETTE['karashi']}",
-        "gm.suo": f"bold {PALETTE['suo']}",
-        "gm.nezumi": PALETTE["nezumi"],
-        "gm.section": f"bold {PALETTE['ai']}",
-        "gm.label": PALETTE["nezumi"],
-        "gm.command": PALETTE["sabi-asagi"],
-        "gm.border": PALETTE["nezumi"],
-        "gm.progress": PALETTE["ai"],
-        "gm.progress_finished": PALETTE["seiji"],
-        "gm.progress_remaining": PALETTE["nezumi"],
-        "gm.success": f"bold {PALETTE['seiji']}",
-        "gm.warning": f"bold {PALETTE['karashi']}",
-        "gm.error": f"bold {PALETTE['suo']}",
-        "gm.muted": PALETTE["nezumi"],
-    }
-)
-
-_CONSOLE = Console(
-    theme=CLI_THEME,
-    color_system=None if "NO_COLOR" in os.environ else "auto",
-)
-
-
-@dataclass(frozen=True)
-class KvGroup:
-    title: str
-    rows: Sequence[tuple[str, object]]
-    symbol: str = "◇"
-
-
-@dataclass(frozen=True)
-class AttemptLine:
-    attempt_id: str
-    outcome: str
-    is_latest: bool = False
-    is_selected: bool = False
-    detail: str | None = None
-
-
-@dataclass(frozen=True)
-class NextStep:
-    description: str
-    command: str
 
 
 @dataclass(frozen=True)
@@ -115,383 +29,8 @@ class ErrorContext:
     next_steps: tuple[str, ...]
 
 
-_SYMBOL_STYLES = {
-    SYMBOLS["heading"]: "gm.ai",
-    SYMBOLS["entity"]: "gm.sabi_asagi",
-    SYMBOLS["recipe"]: "gm.fuji_nezumi",
-    SYMBOLS["config"]: "gm.fuji_nezumi",
-    SYMBOLS["execution"]: "gm.ai",
-    SYMBOLS["jobs"]: "gm.ai",
-    SYMBOLS["output"]: "gm.sabi_asagi",
-    SYMBOLS["next"]: "gm.sabi_asagi",
-    SYMBOLS["activity"]: "gm.ai",
-    SYMBOLS["success"]: "gm.seiji",
-    SYMBOLS["pending"]: "gm.karashi",
-    SYMBOLS["warning"]: "gm.karashi",
-    SYMBOLS["error"]: "gm.suo",
-    SYMBOLS["skipped"]: "gm.nezumi",
-    SYMBOLS["unset"]: "gm.nezumi",
-}
-
-
-def semantic_heading(symbol: str, title: str, *, title_style: str | None = None) -> Text:
-    style = title_style or _SYMBOL_STYLES.get(symbol, "gm.section")
-    return Text.assemble((symbol, style), " ", (title, style))
-
-
-def _command_line(line: str) -> Text:
-    """One command on a line that is never broken, so that it can be copied whole."""
-    return Text(line, style="gm.command", no_wrap=True, overflow="ignore")
-
-
-def with_whole_commands(message: Text, *, indent: str = "") -> Group:
-    """Give each `genmaster ...` command in a message a line of its own."""
-    blocks: list[Text] = []
-    start = 0
-    for quoted in re.finditer(r"`(genmaster [^`]+)`[.,]?", message.plain):
-        blocks.append(message[start : quoted.start()])
-        blocks.append(_command_line(f"{indent}  {quoted[1]}"))
-        start = quoted.end()
-    blocks.append(message[start:])
-    for index, block in enumerate(blocks):
-        if index % 2 == 0 and index:
-            text = block.plain
-            blocks[index] = Text(indent) + block[len(text) - len(text.lstrip()) :]
-        block.rstrip()
-    return Group(*(block for block in blocks if block.plain.strip()))
-
-
-@dataclass(frozen=True)
-class Passage:
-    """A label, a short note beside it, and optionally a piece of text shown in full."""
-
-    label: str
-    note: str = ""
-    text: str | None = None
-
-
-@dataclass(frozen=True)
-class Card:
-    """One record: its ID, a headline that may wrap, and lines that are cut to fit."""
-
-    label: str
-    headline: str
-    lines: Sequence[str]
-    headline_style: str = "gm.success"
-
-    # A headline longer than this is cut; the record can be shown in full on its own.
-    MAX_HEADLINE_LINES = 3
-
-    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
-        indent = " " * (len(self.label) + 2)
-        width = max(20, options.max_width - len(indent))
-        headline = Text(printable(self.headline)).wrap(console, width)
-        shown = headline[: self.MAX_HEADLINE_LINES]
-        if len(headline) > len(shown):
-            shown[-1].truncate(width - 2)
-            shown[-1].append(" …")
-        for index, piece in enumerate(shown):
-            piece.stylize(self.headline_style)
-            yield Text.assemble((f"{self.label}  ", "gm.label") if not index else indent, piece)
-        for line in self.lines:
-            text = Text(printable(line), style="gm.muted")
-            text.truncate(width, overflow="ellipsis")
-            yield Text.assemble(indent, text)
-
-
-def printable(text: str) -> str:
-    """Row data and answers are not ours: an escape sequence must not reach the terminal."""
-    return text.replace("\x1b", "␛")
-
-
-class _Quoted:
-    """Text behind a bar, wrapped to the terminal, so its own layout cannot pass for ours."""
-
-    def __init__(self, text: str) -> None:
-        self._text = printable(text)
-
-    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
-        for line in self._text.split("\n"):
-            for piece in Text(line).wrap(console, max(20, options.max_width - 4)) or [Text()]:
-                piece.rstrip()
-                yield Text.assemble(("  │ ", "gm.muted"), piece)
-
-
-class HumanScreen:
-    """Build one normal-terminal page with the established spacing and color roles."""
-
-    def __init__(self, title: str) -> None:
-        self._header: RenderableType | None = semantic_heading(
-            SYMBOLS["heading"], title, title_style="gm.heading"
-        )
-        self._notes: list[str] = []
-        self._blocks: list[RenderableType] = []
-
-    @classmethod
-    def inline(cls, title: str | None = None) -> HumanScreen:
-        screen = cls("")
-        screen._header = Text(title, style="gm.section") if title else None
-        return screen
-
-    def note(self, message: str) -> HumanScreen:
-        if message:
-            self._notes.append(message)
-        return self
-
-    def group(self, group: KvGroup) -> HumanScreen:
-        self._blocks.append(self._group(group))
-        return self
-
-    def passages(
-        self, title: str, passages: Sequence[Passage], *, symbol: str, warning: str | None = None
-    ) -> HumanScreen:
-        """Show text exactly as it is, each piece under its own label."""
-        parts: list[RenderableType] = [
-            semantic_heading(symbol, title, title_style="gm.section")
-        ]
-        if warning:
-            parts.append(Text(f"  {SYMBOLS['warning']} {warning}", style="gm.warning"))
-        for index, passage in enumerate(passages):
-            if index and (passage.text is not None or passages[index - 1].text is not None):
-                parts.append(Text())
-            head = Text(f"  {passage.label}", style="gm.label")
-            if passage.note:
-                head.append(f"  {passage.note}", style="gm.muted")
-            parts.append(head)
-            if passage.text is not None:
-                parts.append(_Quoted(passage.text))
-        self._blocks.append(Group(*parts))
-        return self
-
-    def cards(self, cards: Sequence[Card]) -> HumanScreen:
-        self._blocks.extend(cards)
-        return self
-
-    def closing_note(self, message: str) -> HumanScreen:
-        self._blocks.append(Text(f"  {message}", style="gm.muted"))
-        return self
-
-    def bullets(
-        self,
-        title: str,
-        lines: Sequence[str],
-        *,
-        symbol: str | None = None,
-        style: str | None = None,
-    ) -> HumanScreen:
-        body = Text("\n".join(f"  • {line}" for line in lines or ["-"]))
-        self._blocks.append(
-            Group(
-                semantic_heading(
-                    symbol or SYMBOLS["warning"],
-                    title,
-                    title_style=style or "gm.warning",
-                ),
-                body,
-            )
-        )
-        return self
-
-    def artifacts(
-        self, rows: Sequence[tuple[str, object]], *, title: str = "Artifacts"
-    ) -> HumanScreen:
-        return self.group(KvGroup(title, rows, SYMBOLS["output"]))
-
-    def attempts(
-        self, attempts: Sequence[AttemptLine], *, title: str = "Attempts"
-    ) -> HumanScreen:
-        body = Text()
-        if not attempts:
-            body.append(f"  {SYMBOLS['unset']}", style="gm.muted")
-        for index, attempt in enumerate(attempts):
-            if index:
-                body.append("\n")
-            flags = []
-            if attempt.is_selected:
-                flags.append("selected")
-            if attempt.is_latest:
-                flags.append("latest")
-            flag_text = f" ({', '.join(flags)})" if flags else ""
-            detail_text = f" - {attempt.detail}" if attempt.detail else ""
-            body.append("  ")
-            body.append(attempt.attempt_id, style="gm.label")
-            body.append(": ", style="gm.label")
-            body.append(attempt.outcome + flag_text + detail_text)
-        self._blocks.append(
-            Group(semantic_heading(SYMBOLS["output"], title), body)
-        )
-        return self
-
-    def table(
-        self,
-        title: str,
-        columns: Sequence[str],
-        rows: Sequence[Sequence[object]],
-        *,
-        symbol: str = "◇",
-    ) -> HumanScreen:
-        table = Table(box=None, pad_edge=False, header_style="gm.label")
-        for index, column in enumerate(columns):
-            table.add_column(f"  {column}" if index == 0 else column)
-        for row in rows:
-            values = [_stringify(value) for value in row]
-            if values:
-                values[0] = f"  {values[0]}"
-            table.add_row(*values)
-        self._blocks.append(Group(semantic_heading(symbol, title), table))
-        return self
-
-    def outcome(
-        self,
-        title: str,
-        *,
-        groups: Sequence[KvGroup] = (),
-        next_steps: Sequence[str | NextStep] = (),
-        symbol: str | None = None,
-        style: str = "gm.success",
-    ) -> HumanScreen:
-        heading = semantic_heading(symbol or SYMBOLS["success"], title, title_style=style)
-        self._blocks.append(with_whole_commands(heading, indent="  "))
-        self._blocks.extend(self._group(group) for group in groups)
-        if next_steps:
-            self._blocks.append(self._next_steps(next_steps))
-        return self
-
-    def warning(
-        self,
-        title: str,
-        *,
-        groups: Sequence[KvGroup] = (),
-        next_steps: Sequence[str | NextStep] = (),
-    ) -> HumanScreen:
-        return self.outcome(
-            title,
-            groups=groups,
-            next_steps=next_steps,
-            symbol=SYMBOLS["warning"],
-            style="gm.warning",
-        )
-
-    def error(
-        self,
-        title: str,
-        *,
-        groups: Sequence[KvGroup] = (),
-        next_steps: Sequence[str | NextStep] = (),
-    ) -> HumanScreen:
-        return self.outcome(
-            title,
-            groups=groups,
-            next_steps=next_steps,
-            symbol=SYMBOLS["error"],
-            style="gm.error",
-        )
-
-    def review(
-        self,
-        groups: Sequence[KvGroup],
-        changes: Mapping[str, tuple[object, object]] | None = None,
-    ) -> HumanScreen:
-        changed_values = changes or {}
-        for group in groups:
-            table = Table.grid(padding=(0, 2), pad_edge=False)
-            table.add_column(style="gm.label", no_wrap=True)
-            table.add_column(overflow="fold")
-            for label, value in group.rows:
-                if label in changed_values:
-                    old_value, new_value = changed_values[label]
-                    table.add_row(
-                        f"  {label}",
-                        Text.assemble(
-                            (_stringify(old_value), "gm.muted"),
-                            (" → ", "gm.karashi"),
-                            (_stringify(new_value), "gm.seiji"),
-                        ),
-                    )
-                else:
-                    table.add_row(f"  {label}", _stringify(value))
-            self._blocks.append(Group(semantic_heading(group.symbol, group.title), table))
-        return self
-
-    def next_steps(
-        self, steps: Sequence[str | NextStep], *, title: str = "Next steps"
-    ) -> HumanScreen:
-        if not steps:
-            return self
-        self._blocks.append(self._next_steps(steps, title))
-        return self
-
-    def render(self) -> None:
-        context: list[RenderableType] = []
-        if self._header is not None:
-            context.append(self._header)
-        if self._notes:
-            context.extend(
-                with_whole_commands(Text(f"  {message}", style="gm.muted"), indent="  ")
-                for message in self._notes
-            )
-        blocks: list[RenderableType] = list(self._blocks)
-        if context:
-            blocks.insert(0, Group(*context))
-        spaced: list[RenderableType] = []
-        for index, block in enumerate(blocks):
-            if index:
-                spaced.append(Text())
-            spaced.append(block)
-        # Uncropped, for the command lines that are longer than the screen.
-        _CONSOLE.print(Group(*spaced), crop=False)
-
-    @staticmethod
-    def _group(group: KvGroup) -> Group:
-        table = Table.grid(padding=(0, 2), pad_edge=False)
-        table.add_column(style="gm.label", no_wrap=True)
-        table.add_column(overflow="fold")
-        for label, value in group.rows:
-            table.add_row(f"  {label}", value if isinstance(value, Text) else _stringify(value))
-        if not group.rows:
-            table.add_row("  –", "")
-        return Group(semantic_heading(group.symbol, group.title), table)
-
-    @staticmethod
-    def _next_steps(steps: Sequence[str | NextStep], title: str = "Next steps") -> Group:
-        body: list[RenderableType] = []
-        for line in steps:
-            if isinstance(line, NextStep):
-                body += [Text(f"  {line.description}"), _command_line(f"    {line.command}")]
-            elif line.startswith("genmaster "):
-                body.append(_command_line(f"  {line}"))
-            else:
-                body.append(with_whole_commands(Text(f"  {line}"), indent="  "))
-        return Group(semantic_heading(SYMBOLS["next"], title), *body)
-
-
-def format_optional(value: object) -> str:
-    if value is None or value == "":
-        return SYMBOLS["unset"]
-    if isinstance(value, bool):
-        return "yes" if value else "no"
-    return str(value)
-
-
-def _stringify(value: object) -> str:
-    return format_optional(value)
-
-
-def format_list(values: Sequence[object]) -> str:
-    return ", ".join(str(value) for value in values) if values else SYMBOLS["unset"]
-
-
-def format_on_off(value: bool) -> str:
-    return "On" if value else "Off"
-
-
 def help_examples(*commands: str) -> str:
     return "\b\nExamples:\n" + "\n".join(f"  {command}" for command in commands)
-
-
-def emit_inline_warning(message: str) -> None:
-    line = Text.assemble((SYMBOLS["warning"], "gm.warning"), " ", message)
-    _CONSOLE.print(with_whole_commands(line, indent="  "), crop=False)
 
 
 _GEMINI_2_5_LEGACY_404 = ErrorContext(
@@ -641,7 +180,7 @@ _ERROR_MESSAGE_TRIGGERS: tuple[tuple[tuple[str, ...], ErrorContext], ...] = (
 )
 
 
-def _infer_error_context(message: str) -> ErrorContext | None:
+def infer_error_context(message: str) -> ErrorContext | None:
     lowered = message.lower()
     for substrings, context in _ERROR_MESSAGE_TRIGGERS:
         if all(substring in lowered for substring in substrings):
@@ -676,7 +215,7 @@ def complete_context(context: ErrorContext, **known: str | None) -> ErrorContext
 
 
 def _advice(evidence: OperationalError | None, message: str | None) -> ErrorContext | None:
-    specific = _infer_error_context(message or "")
+    specific = infer_error_context(message or "")
     if evidence is None:
         return specific
     if evidence.kind == "provider_failure" and evidence.required_permission is None:
@@ -779,18 +318,48 @@ def error_next_steps(error: AppError) -> list[str]:
     return []
 
 
+# What the commands that GenMaster suggests are for, by their first words.
+_PURPOSES = {
+    "project list": "See the projects there are",
+    "recipe list": "See the recipes of this project",
+    "run list": "See the runs of this project",
+    "project configure": "Store the key",
+    "run batch-collect": "Collect the batch",
+    "run status": "See where the run stands",
+    "run inspect": "See what happened",
+    "run resolve": "Review the failed rows",
+    "run export": "Export the responses",
+}
+
+
+def described(steps: Sequence[str]) -> list[str | NextStep]:
+    """Give each bare command the reason to run it."""
+    named: list[str | NextStep] = []
+    for step in steps:
+        if not step.startswith("genmaster "):
+            named.append(step)
+            continue
+        purpose = next((said for words, said in _PURPOSES.items() if f" {words}" in step), None)
+        if purpose is None:
+            abandoning, resuming = "--abandon-batch" in step, " run resume " in step
+            purpose = (
+                "Preview giving the batch up" if abandoning
+                else "Preview the rows still to send" if resuming
+                else "Run this"
+            )
+        named.append(NextStep(purpose, step))
+    return named
+
+
 def render_app_error(error: AppError) -> None:
-    screen = HumanScreen("GenMaster · Error").warning(error.message)
+    part = Page("Error", error.message, "error")
     context = app_error_context(error)
-    if context is not None:
-        screen.group(KvGroup(context.category, [("Why it matters", context.why)]))
     steps: list[str | NextStep] = []
     if context is not None:
-        steps.extend(context.next_steps)
-    steps.extend(NextStep("Run:", command) for command in error_next_steps(error))
-    if steps:
-        screen.next_steps(steps)
-    screen.render()
+        rows: list[Fact] = [("Cause", context.category), ("Why it matters", context.why)]
+        part.facts("Run", rows)
+        steps += context.next_steps
+    part.next(steps + described(error_next_steps(error))).show()
 
 
 def build_root_help_text() -> str:

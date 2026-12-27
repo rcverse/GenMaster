@@ -103,7 +103,8 @@ def test_guided_format_edit_collects_model_even_when_only_format_selected(tmp_pa
     project = _project(tmp_path)
     monkeypatch.setattr(recipe, "_selected_recipe_fields", lambda fields: {"api_format"})
     monkeypatch.setattr(recipe.interaction, "select_one", lambda label, *args, **kwargs:
-                        "generation" if label == "Section" else "openai-responses")
+                        "generation" if label == "Which part do you want to change?"
+                        else "openai-responses")
     monkeypatch.setattr(recipe.interaction, "confirm", lambda *args, **kwargs: True)
     monkeypatch.setattr(recipe, "render_result", lambda *args, **kwargs: None)
     prompts = []
@@ -122,6 +123,7 @@ def test_guided_format_edit_collects_model_even_when_only_format_selected(tmp_pa
     assert ("API key variable for openai-responses", "GEMINI_API_KEY") in prompts
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_creation_does_not_offer_gemini_model_on_openai(tmp_path, monkeypatch):
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe

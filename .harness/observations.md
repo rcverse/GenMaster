@@ -51,3 +51,15 @@ appearing twice gets a real fix. This file is public.
   reply first, and only then file it.
 - 2026-12-27 · Again, a suite of its own was written in `.harness/staging/` to run the tests in parts (D-005, D-006). With 16
   workers three timing tests failed; with 8, none did.
+- 2026-12-27 · Again: a suite started with a shell `&` failed a Ctrl-C test (2026-12-25). `tests/_terminal.py` starts its
+  programs with Ctrl-C in its normal state, so its tests pass either way.
+- 2026-12-27 · Two commit messages of D-007 compared the new screens with the released ones on a point that `AGENTS.md` keeps
+  out of commits. Before a message says what the old code did less well, ask whether a release still does it.
+- 2026-12-27 · Again: D-007's try-out was committed as a records-only commit without lint, which covers `deltas/` too (D-002 T13,
+  D-005 T6). The rule is in `AGENTS.md` now.
+- 2026-12-27 · Again: `scripts/check.py` was started with a shell `&`, and three Ctrl-C tests failed (2026-12-25, D-007). The written
+  rule did not prevent it. The script can put Ctrl-C back to its normal state before it starts the tests, as `tests/_terminal.py` does.
+- 2026-12-27 · The colours of D-007 were measured against the background and not against the theme's own text, so answers could not be
+  told from questions. Measure a colour against what stands beside it too, and look at the open question, not only at the finished page.
+- 2026-12-27 · A change to the layout moved 140 quoted lines in the docs. `.harness/staging/D-007/respace.py` gave them their new spaces from
+  the recorded screens. A second time it belongs in `scripts/doc_screens.py`.

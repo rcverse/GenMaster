@@ -29,11 +29,13 @@ These commands compare two recipes called `v1` and `v2`. Name every recipe you w
 
 ```console
 $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-run
-◆ GenMaster · Sample Preview
+❯ GenMaster.  ▶ Sample preview
 
-▶ Sample
-  Sending  8 rows of sample set pilot to 2 recipes (16 requests)
-           then a workbook comparing v1, v2
+  8 rows, with each of 2 recipes, would be sent to 127.0.0.1:8797. Nothing has been sent.
+
+▤ Data
+  Rows        8 rows of sample set pilot to 2 recipes (16 requests)
+              then a workbook comparing v1, v2
 [...]
 ```
 
@@ -52,21 +54,22 @@ genmaster run apply --id d78c5d9b1d4173d1 --yes
 ```
 
 ```console
-◆ GenMaster · Apply Result
+✓ With 2 recipes: all 16 rows have a response.
 
-▶ Sample
+▤ Data
   Project     review
   Sample set  pilot
-  Comparison  ~/caffeine-review/genmaster/projects/review/compare/20261223-175951
-              /comparison.xlsx
 
-◉ v1
-  Rows  completed 8
-  Run   v1-sample-20261223-175948-863981
+▶ Run
+  Recipe      v1
+  Rows        ✓ completed 8
+  Name        v1-sample-20261223-175948-863981
+  Recipe      v2
+  Rows        ✓ completed 8
+  Name        v2-sample-20261223-175948-863981
 
-◉ v2
-  Rows  completed 8
-  Run   v2-sample-20261223-175948-863981
+▣ Files
+  ~/caffeine-review/genmaster/projects/review/compare/20261223-175951/comparison.xlsx
 ```
 
 The recipes run one after the other, not at the same time.

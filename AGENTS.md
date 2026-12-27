@@ -205,9 +205,10 @@ before this one stops.
 - run: `env -u GEMINI_API_KEY -u OPENAI_API_KEY uv run genmaster --workspace PATH …`
 - Drive it, as an agent: `.claude/skills/mock-e2e/SKILL.md` walks the CLI against a local stand-in
   (`tests/e2e/fake_provider.py`), with a dummy key and a disposable workspace, at no cost.
-- The trusted check — the one the owner believes: the four commands on the first line, all passing. CI
-  runs them too, with the tests on each supported Python version. The live Gemini test stays gated
-  behind `GENMASTER_LIVE_GEMINI=1` and a real key.
+- The trusted check — the one the owner believes: the four commands on the first line, all passing.
+  `uv run python scripts/check.py` runs them at once, in about 80 seconds on ten cores; with test paths
+  after it, those tests, lint and types. CI runs the four too, with the tests on each supported Python
+  version. The live Gemini test stays gated behind `GENMASTER_LIVE_GEMINI=1` and a real key.
 
 Size a task's check to what its commit changes; a delta's close runs the trusted check whole.
 
@@ -231,6 +232,8 @@ Report exactly what ran and what stayed gated.
 - A command that ends in `tail`, after a pipe or a `;`, reports the exit status of `tail`. Save a check's
   output to a file and end on the check. Before you say that GitHub's checks passed, read each one with
   `gh pr checks NUMBER`.
+- Join lint and types to every commit with `&&`, a commit of records included: `uv run ruff check && uv run
+  pyright && git commit …`. Three commits went out with a lint or type error, each checked beside the commit or not at all.
 - zsh does not split `$VAR` into words, and BSD `env` needs each `-u` before the assignments.
 - An older uv writes `uv.lock` in an older format. After a change to it, check that its `revision` did not
   go down.
@@ -320,7 +323,8 @@ uv run python scripts/cli_reference.py                   # after a change to a c
   page's Markdown at its own path and `llms.txt` at the root of the site.
 - Each fact has one owning page. Other pages link to it.
 - Use Markdown that GitHub also renders. Mark commands to type as `bash` and recorded output as
-  `console`. Record output from GenMaster against a local stand-in, never write it by hand.
+  `console`. Record output from GenMaster against a local stand-in, never write it by hand:
+  `uv run python scripts/doc_screens.py NAME` shows the recorded screens, and a test checks each quoted line.
 
 ## Core Model
 
@@ -411,14 +415,16 @@ Structured output is per recipe/run and requires schema compatibility plus runti
 ## CLI Changes
 
 The command surface is a settled product contract. A new command or flag needs a clear product
-reason, tests through the real CLI path, and an update to the pages that describe it. Before declaring a CLI/config change
-done, check that the config surface, runtime usage, persistence artifacts, and documentation agree.
+reason, tests through the real CLI path, and an update to the pages that describe it. A screen
+follows `DESIGN.md`, "The terminal", by using `cli/page.py`, and a new command joins
+`tests/e2e/test_screens.py`. Before declaring a CLI/config change done, check that the config
+surface, runtime usage, persistence artifacts, and documentation agree.
 
 ## Error Messages
 
 - An error either names a specific next step, or it shows the message and stops. No generic
   "try again" filler.
-- Remedies live in `cli/present.py::_infer_error_context()`: a substring trigger maps a message to
+- Remedies live in `cli/present.py::infer_error_context()`: a substring trigger maps a message to
   a category, why it matters, and next steps. A trigger must be specific enough not to fire on a
   neighbouring error family that shares a word.
 - Any command named in a remedy must be real. Verify with `uv run genmaster <command> --help`.
