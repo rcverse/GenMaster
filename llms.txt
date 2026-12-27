@@ -34,7 +34,7 @@ Every page below is Markdown at the listed path in the repository. The user page
 
 ### The job, step by step
 
-- [1. Bring your data](docs/how-to/data.md): CSV files, folders and attached files.
+- [1. Bring your data](docs/how-to/data.md): Excel and CSV files, folders and attached files.
 - [2. Write a recipe](docs/how-to/recipe.md): the prompt, the columns to send and what the model receives.
 - [3. Connect a model](docs/how-to/provider.md): API formats, keys, endpoints and provider settings.
 - [4. Try a few rows](docs/how-to/try.md): preview, approve and read the first responses.
