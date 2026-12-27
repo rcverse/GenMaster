@@ -58,10 +58,10 @@ genmaster recipe create review v2 --prompt-mode default \
 
 | Provider | What it does |
 | --- | --- |
-| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.** |
 | `--api-format FORMAT` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
 | `--model MODEL` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
 | `--base-url URL` | Custom provider base URL where supported, including Gemini proxies. |
+| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer. |
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
@@ -200,7 +200,7 @@ genmaster recipe update review v2 --concurrency 2
 | `--model MODEL` | Change the model; required when changing API format. |
 | `--base-url URL` | Set or reaffirm a custom provider base URL; choose or clear it on format changes. |
 | `--clear-base-url` | Clear the saved provider base URL. |
-| `--api-key-env ENV_VAR` | Set or reaffirm the API-key variable; a recipe always names one, so there is no clear. Format changes require an explicit value. |
+| `--api-key-env ENV_VAR` | Set or reaffirm the API-key variable. Format changes require an explicit value. An empty one clears it, for a base URL on this computer. |
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--clear-max-output-tokens` | Clear the maximum-output-token limit. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model; the literal 'none' is sent as a value. |

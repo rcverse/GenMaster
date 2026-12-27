@@ -1,0 +1,43 @@
+# D-006 — tasks
+
+## Tasks
+
+- [x] T1 A recipe whose address is on this computer needs no key, and the message about a missing key reads as a
+  sentence — serves 7, 11 · respects Decision 3 · boundary: `providers/` keys, registry, preflight and connectors; key
+  facts in plans, previews and their screens; `--api-key-env` help; the reference pages that state the key rule; their
+  tests · check: `uv run pytest -n auto -q tests/providers tests/cli tests/app tests/runs tests/e2e/test_local_address.py
+  tests/docs` — red on a shell's `OPENAI_API_KEY` reaching a local address that names no key, and on a remote address
+  accepted without one
+  - review T1: a security auditor — can a key from the shell or the project reach an address whose recipe does not name
+    it, or can a request leave for another computer without the key it needs?
+- [ ] T2 "One answer from a list" becomes a schema — serves 4 · respects Decision 2 · boundary: `schema.py`, its test ·
+  check: `uv run pytest -q tests/test_answer_list.py` — red on a list that accepts an empty, blank or repeated word, and
+  on an answer outside the list that passes
+- [ ] T3 `genmaster setup` asks six things, shows what it chose, and ends with the saved preview of five rows — serves 1,
+  2, 3, 4, 5, 6, 8, 9, 10 · respects Decision 1 · boundary: `cli/guided/setup.py`, the prompts it needs in
+  `cli/interaction.py`, small helpers in `app/`, setup's tests · check: `uv run pytest -q tests/cli/test_guided_setup.py
+  tests/e2e/test_guided_prompts.py tests/e2e/test_setup_walk.py` — red on a request sent by setup, a preview that `run
+  apply` refuses, a taken name overwritten, and a stop that reports work which was not saved
+- [ ] T4 The result of a run names the command that shows its answers — serves 8 · boundary: the run result's next steps
+  in `cli/views.py`, the recorded pages that show it, tests · check: `uv run pytest -n auto -q tests/cli tests/docs` — red
+  on a result with answers that does not name `run inspect … --answers`
+- [ ] T5 A page on local models, written from a trial with Ollama itself — serves 12, 18 · boundary: `docs/how-to/`, the
+  page list, `docs/tutorial.md` where it names a model · check: the page's own commands run against Ollama with
+  `qwen3.5:2b`, and the tutorial's rows finish with no key set; website build — red on an address, setting or model name
+  that Ollama refuses
+- [ ] T6 The README, the tutorial and the reference pages start with the quick way — serves 13, 15 (README), 18 ·
+  boundary: `README.md`, `docs/` outside `docs/dev/`, `scripts/cli_reference.toml`, `llms.txt`, `PRODUCT.md` · check:
+  `uv run pytest -n auto -q tests/docs tests/cli/test_cli_tree_v020.py`, the website build, and each new command run
+  against the stand-in — red on a shown command that fails
+- [ ] T7 The home page: the text under the headline, the agent question, the setup recording, the opening's height and
+  the phone — serves 14, 15, 16 · boundary: `site/`, `DESIGN.md`, `pyproject.toml` links · check: `site/build.py`, and
+  measurements in Chrome at 1280 and 390 pixels with and without animation — red on an opening more than a third taller
+  without animation, and on text wider than a 390-pixel screen
+- [ ] T8 The agent's short way in — serves 17 · boundary: `src/genmaster/skills/`, `docs/for-agents.md`,
+  `docs/how-to/agent.md`, the skill's tests · check: `uv run pytest -q tests/test_skill_content.py` and the skill read
+  against contract 17 line by line — red on a permission that the short way skips
+- [ ] T9 The proof the brief names — serves the brief's "How you will be shown" · boundary: evidence in the delta's
+  folder · check: the timed walk with 0.6.0 and with this branch; the walk with Ollama; setup stopped at each question;
+  one conversation with a coding agent before and one after; Ollama and its model removed
+
+poke: the opening of the home page, on a computer and a phone; setup, in your own terminal

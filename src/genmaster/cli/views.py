@@ -783,6 +783,8 @@ def _key_text(variable: str | None, source: str | None, checked: bool) -> Text:
     name = variable or "key"
     if not checked:
         return Text(f"{name} not checked; recovery sends nothing", style="gm.muted")
+    if source == "not_needed":
+        return Text("none needed for an address on this computer")
     where = {"project": "in the project's .env", "environment": "in your environment"}
     if source in where:
         return Text.assemble(
@@ -1605,6 +1607,7 @@ def _credential(source: str | None, checked: bool) -> str:
     return {
         "project": "configured, from the project's .env",
         "environment": "configured, from the environment",
+        "not_needed": "none needed for an address on this computer",
     }.get(source or "", "missing")
 
 

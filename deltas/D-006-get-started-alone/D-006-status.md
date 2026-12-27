@@ -7,3 +7,4 @@ D-006-get-started-alone · opened 2026-12-27
 - 2026-12-27 · ruled: "skill shall also make this interactive" → the short way in the agent's conversation is part of the brief, contract 17 · open: 2, 3, 4 and the new 7, a test with a real agent
 - 2026-12-27 · ruled: the open calls — "yes" → 2, sending stays separate from setup; 3, the list of answers is in; 4, Ollama with `qwen3.5:2b` may be installed and is removed at the end; 7, one conversation with a real coding agent before the change and one after
 - 2026-12-27 · brief approved · next: harness-build
+- 2026-12-27 · settled: a model on this computer needs no key when its recipe names none; a recipe that names a key is still refused when that key is missing — a forgotten key for a local gateway is noticed before anything is sent, and existing projects keep working as they are

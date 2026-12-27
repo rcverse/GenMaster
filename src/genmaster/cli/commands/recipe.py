@@ -234,8 +234,8 @@ def update(
     ),
     api_key_env: str | None = typer.Option(
         None, "--api-key-env", metavar="ENV_VAR",
-        help="Set or reaffirm the API-key variable; a recipe always names one, so there "
-        "is no clear. Format changes require an explicit value.",
+        help="Set or reaffirm the API-key variable. Format changes require an explicit value. "
+        "An empty one clears it, for a base URL on this computer.",
     ),
     max_output_tokens: int | None = typer.Option(
         None,

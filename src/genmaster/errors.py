@@ -150,13 +150,12 @@ class MissingApiKeyError(GenerationConfigError):
         self.api_format = api_format
         self.env_var = env_var
         self.project_name = project_name
-        if env_path is None:
-            path_hint = "No project .env path was available for this operation."
-        else:
-            path_hint = f"Project .env path: {env_path}."
+        stored = "" if env_path is None else (
+            f", or store the key in the project's file {env_path}"
+        )
         super().__init__(
-            f"Cannot {operation}: {env_var} is not set for {api_format}. {path_hint} "
-            f"Set {env_var} in your shell or add it to that project .env file."
+            f"Cannot {operation}: no key was found. The recipe reads its key from {env_var}. "
+            f"Set {env_var} in your shell{stored}."
         )
 
 

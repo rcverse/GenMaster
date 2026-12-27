@@ -18,6 +18,7 @@ from genmaster.errors import (
 )
 from genmaster.project.models import RecipeGenerationConfig
 from genmaster.providers.contract import (
+    NO_KEY,
     ControlDisposition,
     FormatContract,
     loopback_proxy_mounts,
@@ -274,23 +275,26 @@ def account_settings(base_url: str | None) -> list[str]:
     return [f"{header} from {name}" for header, name in _ACCOUNT_SETTINGS if os.environ.get(name)]
 
 
-def sdk_client(*, api_key: str, base_url: str, timeout: float) -> Any:
+def sdk_client(*, api_key: str | None, base_url: str, timeout: float) -> Any:
     """The SDK client both OpenAI formats use, carrying only what the preview shows.
 
     The SDK also adds headers from the shell: account settings, and anything in
     OPENAI_CUSTOM_HEADERS, which can even replace the key. It reports the timeout in a
-    header too, which is GenMaster's own setting and stays here.
+    header too, which is GenMaster's own setting and stays here. Without a key, the request
+    carries no Authorization header at all.
     """
     from openai import OpenAI
 
     class Client(OpenAI):
         def _prepare_request(self, request: Any) -> None:
             request.headers.pop("x-stainless-read-timeout", None)
+            if api_key is None:
+                request.headers.pop("Authorization", None)
 
     # The SDK offers no way to decline this variable, and no GenMaster request uses it.
     os.environ.pop("OPENAI_CUSTOM_HEADERS", None)
     client = Client(
-        api_key=api_key,
+        api_key=api_key or NO_KEY,
         base_url=base_url,
         timeout=timeout,
         max_retries=0,
@@ -342,7 +346,7 @@ class OpenAIConnector:
         self,
         *,
         generation: RecipeGenerationConfig,
-        api_key: str,
+        api_key: str | None,
         client: Any | None = None,
     ) -> None:
         self.generation = generation
@@ -395,7 +399,7 @@ class OpenAIConnector:
                         for part in request.file_parts
                     ),
                 ),
-                secrets=(self.api_key,),
+                secrets=(self.api_key or "",),
             )
             retryable_reply = provider_retryable_response(error)
             if retryable_reply is not None:

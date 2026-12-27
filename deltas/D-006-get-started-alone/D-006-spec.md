@@ -76,9 +76,9 @@ model, and ends without an answer.
 5. "Several columns" takes a schema file, as today. "Free text" is as today.
 6. The service choices are Gemini, OpenAI, a model on this computer, and another service with its address and format. The
    model is always asked; Gemini's default is offered.
-7. A recipe whose address is on this computer needs no key: authoring, preview, setup, start, resume and one-shot accept
-   it, the preview says that none is needed, and a key that is named and set is still used. Any other address needs a key
-   as today. No key from the shell is sent to a local address unless the recipe names it. Screens name the address and
+7. A recipe whose address is on this computer may name no key: authoring, preview, setup, start, resume and one-shot
+   accept it, and the preview says that none is needed. A key that it names is used, and is refused when missing, as
+   today. Any other address needs a key as today. No key from the shell is sent to a local address unless the recipe names it. Screens name the address and
    never say that data stays on the computer.
 8. After saving, setup makes the ordinary saved preview of the first five rows, or of all when there are fewer, shows it,
    and prints the one command that applies it. It says that this command sends the rows and may cost money. With no key

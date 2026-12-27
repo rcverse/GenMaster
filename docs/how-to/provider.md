@@ -59,7 +59,8 @@ offered. [Gemini batch](batch.md) works only with `gemini`.
 
 Each recipe names one environment variable with `--api-key-env`. GenMaster reads it from the
 project's `.env` file, and if it is not there, from your shell. No option takes the key itself.
-The stored file is plain text in the project folder.
+The stored file is plain text in the project folder. A recipe whose address is on your own computer can
+leave the variable out. GenMaster then sends no key, whatever your shell holds.
 
 Use a different variable for each service. A recipe that points at another company while
 naming `OPENAI_API_KEY` sends that company your OpenAI key.

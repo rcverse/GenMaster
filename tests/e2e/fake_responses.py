@@ -36,6 +36,8 @@ class LoopbackHTTPServer(ThreadingHTTPServer):
 
 SCRIPT: dict[str, dict[str, Any]] = {}
 CALLS: list[dict[str, Any]] = []
+# The headers of each request in CALLS.
+HEADERS: list[dict[str, str]] = []
 RECORD_PATH: Path | None = None
 _LOCK = threading.Lock()
 _COUNTER = 0
@@ -161,6 +163,7 @@ class Handler(BaseHTTPRequestHandler):
         }
         with _LOCK:
             CALLS.append(entry)
+            HEADERS.append(dict(self.headers))
             if RECORD_PATH is not None:
                 with RECORD_PATH.open("a", encoding="utf-8") as handle:
                     handle.write(json.dumps(entry) + "\n")
@@ -235,6 +238,7 @@ def reset() -> None:
     with _LOCK:
         SCRIPT.clear()
         CALLS.clear()
+        HEADERS.clear()
         RECORD_PATH = None
         _COUNTER = 0
 

@@ -223,6 +223,14 @@ def format_allows_base_url(api_format: ApiFormat) -> bool:
     return FORMATS[api_format].allows_base_url
 
 
+def on_this_computer(base_url: str | None) -> bool:
+    """Whether the address is on this computer, so that a recipe needs no key for it."""
+
+    from genmaster.providers.contract import on_this_computer as local
+
+    return local(base_url)
+
+
 def suggested_key_variable(api_format: ApiFormat) -> str:
     """The format's conventional key variable, offered as a guided prompt's suggestion."""
 

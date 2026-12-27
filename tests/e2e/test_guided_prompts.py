@@ -229,3 +229,44 @@ def test_setup_stopped_partway_names_only_what_was_saved(
     assert result.exit_code == 1, result.output
     assert saved in result.output
     assert "run start" not in result.output
+
+
+def test_a_recipe_for_this_computer_can_drop_its_key(
+    operator: Operator, answer: Callable[..., Result]
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+
+    # The generation section, its key variable, Clear, save.
+    keys = [DOWN * 2 + ENTER, DOWN * 3 + SPACE + ENTER, DOWN + ENTER, "y"]
+    result = answer(keys, "recipe", "configure", "demo", "summary")
+
+    assert result.exit_code == 0, result.output
+    saved = operator.data("recipe", "show", "demo", "summary")
+    assert saved["config"]["generation"]["api_key_env"] is None
+
+    # Nothing is left to ask, so the key section says why and ends.
+    result = answer([], "project", "configure", "demo", "--section", "api-key")
+    assert result.exit_code == 0, result.output
+    assert "names no key, so it needs none" in " ".join(result.output.split())
+
+
+def test_a_recipe_for_another_computer_cannot_drop_its_key(
+    operator: Operator, answer: Callable[..., Result], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    remote = ["--base-url", "https://api.example.com/v1"]
+    assert operator.recipe("demo", "title", extra=remote).exit_code == 0
+    offered = []
+    ask = interaction.select_one
+
+    def listen(message: str, choices, **options):
+        offered.append((message, [choice.value for choice in choices]))
+        return ask(message, choices, **options)
+
+    monkeypatch.setattr(interaction, "select_one", listen)
+    keys = [DOWN * 2 + ENTER, DOWN * 3 + SPACE + ENTER, ENTER, "n"]
+    result = answer(keys, "recipe", "configure", "demo", "summary")
+
+    assert result.exit_code == 0, result.output
+    assert offered[-1] == ("API key variable action", ["keep", "change"])

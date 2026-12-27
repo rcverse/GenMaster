@@ -109,7 +109,9 @@ def run_setup(context: InvocationContext) -> None:
             context.workspace_root, project, recipe_name
         )
         render_result(status, title="API key status", screen=HumanScreen.inline())
-        if interaction.confirm("Store an API key for this project now?", default=False):
+        if status.variable and interaction.confirm(
+            "Store an API key for this project now?", default=False
+        ):
             value = interaction.input_secret(status.variable)
             if value.strip():
                 key_result = projects.store_project_api_key(

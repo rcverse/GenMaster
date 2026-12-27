@@ -25,10 +25,8 @@ def test_missing_api_key_mentions_provider_env_name() -> None:
     message = str(error)
 
     assert "Cannot start a run" in message
-    assert "openai-chat" in message
     assert "DEEPSEEK_API_KEY" in message
-    assert "/tmp/project/.env" in message
-    assert "add it to that project .env file" in message
+    assert "store the key in the project's file /tmp/project/.env" in message
     assert "genmaster config" not in message
 
 

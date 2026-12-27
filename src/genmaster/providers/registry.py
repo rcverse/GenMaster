@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from genmaster.errors import GenerationConfigError, MissingApiKeyError
+from genmaster.errors import GenerationConfigError
 from genmaster.project.models import RecipeGenerationConfig, validate_schema_mode
 from genmaster.providers import gemini, openai, openai_compatible
 from genmaster.providers.contract import (
@@ -21,8 +21,9 @@ from genmaster.providers.contract import (
     validate_endpoint_rules,
 )
 from genmaster.providers.extra_body import validate_extra_body
-from genmaster.providers.keys import configured_api_key_env, resolve_provider_api_key
+from genmaster.providers.keys import needs_api_key, resolve_provider_api_key
 from genmaster.providers.models import PreparedRequest, ProviderConnector, ProviderRequest
+from genmaster.providers.preflight import ensure_generation_preflight
 from genmaster.types import SchemaMode
 
 FORMATS: dict[str, FormatContract] = {
@@ -116,7 +117,7 @@ def validate_configuration(
     validate_endpoint_rules(generation, contract)
     validate_extra_body(generation, structured_output=structured_output, schema_mode=schema_mode)
 
-    if not (generation.api_key_env and generation.api_key_env.strip()):
+    if needs_api_key(generation) and not (generation.api_key_env or "").strip():
         raise GenerationConfigError(
             "generation.api_key_env is required: the recipe must name the environment "
             "variable that holds the provider key, so a key meant for one service is "
@@ -178,13 +179,9 @@ def build_provider_connector(
         env_path=env_path,
         explicit_api_key=explicit_api_key,
     )
-    env_var = configured_api_key_env(generation)
     if api_key is None:
-        raise MissingApiKeyError(
-            operation="start a run",
-            env_path=env_path,
-            api_format=generation.api_format,
-            env_var=env_var,
+        ensure_generation_preflight(
+            generation=generation, env_path=env_path, operation="start a run"
         )
 
     if generation.api_format == "gemini":

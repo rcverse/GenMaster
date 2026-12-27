@@ -106,7 +106,7 @@ options belong to `update`.
 | `generation.api_format` | `gemini`, `openai-responses` or `openai-chat` | `gemini` | `--api-format` | |
 | `generation.model` | model name | `gemini-3.8-flash`, `gemini` only | `--model` | |
 | `generation.base_url` | address of the service | the provider's own | `--base-url` | `--clear-base-url` |
-| `generation.api_key_env` | variable holding the key | required | `--api-key-env` | |
+| `generation.api_key_env` | variable holding the key | required, except for an address on this computer | `--api-key-env` | `--api-key-env ""`, for an address on this computer |
 | `generation.max_output_tokens` | longest response, 1 or more | not sent | `--max-output-tokens` | `--clear-max-output-tokens` |
 | `generation.thinking_level` | reasoning effort | not sent | `--thinking-level` | `--clear-thinking-level` |
 | `generation.media_resolution` | detail for Gemini images, video, PDFs | not sent | `--media-resolution` | `--clear-media-resolution` |

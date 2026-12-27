@@ -142,8 +142,8 @@ them in `data` too, by recipe name.
 | `invocation_job_count` | `run start` | How many rows this send covers, out of `row_count`. |
 | `target_job_ids` | `run resume` | The rows this send covers. |
 | `attachment_forecast` | `run start` and `sample run`, each entry of `recipes`. `run one-shot` | How many files the rows of this send have, and the first three names. A resume plan has `attachment_forecasts`, by recipe. |
-| `credential_configured` | Every plan | Whether a key was found. |
-| `credential_source` | Every plan | Where the key was found: the project or the environment. |
+| `credential_configured` | Every plan | Whether the recipe has the key it names, or needs none. |
+| `credential_source` | Every plan | Where the key was found: `project` or `environment`. `not_needed` when the recipe names no key, for an address on this computer. Null when the key is missing. |
 | `request_fields` | Every plan | The exact fields the request will have. |
 | `schema_warnings` | Every plan | Findings about the schema in strict mode. |
 | `unsendable_rows` | Every plan | Each row that will fail before it is sent, with `row`, `recipe_name` and `reason`. When you apply a saved preview, the rows it listed are here too, with `when this was previewed` in the reason. |

@@ -158,10 +158,13 @@ def collect_recipe_request(
             "Seconds to wait for each response", default=timeout_seconds, minimum=1,
             maximum=recipes.MAX_TIMEOUT_SECONDS,
         )
+    local = recipes.on_this_computer(base_url)
     api_key_env = (
         interaction.input_text(
-            "API key environment variable",
-            default=api_key_env or recipes.suggested_key_variable(cast(ApiFormat, api_format)),
+            "API key environment variable"
+            + (" (none is needed on this computer)" if local else ""),
+            default=api_key_env
+            or ("" if local else recipes.suggested_key_variable(cast(ApiFormat, api_format))),
         ).strip()
         or None
     )
@@ -423,7 +426,7 @@ def _generation_updates(current):
         "media_resolution",
     }
     numeric = {"max_output_tokens", "concurrency", "retry_count", "timeout_seconds"}
-    for field in selected:
+    for field in [value for value, _ in fields if value in selected]:
         if field == "api_format":
             continue
         old = getattr(current, field)
@@ -446,7 +449,13 @@ def _generation_updates(current):
                 )
             )
         elif field == "api_key_env":
-            value = _key_variable_text(labels[field], old)
+            local = recipes.on_this_computer(
+                cast("str | None", updates.get("base_url", current.base_url))
+            )
+            value = (
+                _optional_text(labels[field], old) if local
+                else _key_variable_text(labels[field], old)
+            )
         elif field in optional:
             value = _optional_text(labels[field], old)
         else:
@@ -555,7 +564,7 @@ def _optional_text(label: str, current):
 
 
 def _key_variable_text(label: str, current):
-    """Keep or change the API key variable; a recipe always names one, so no Clear."""
+    """Keep or change the API key variable; away from this computer it cannot be cleared."""
 
     action = interaction.select_one(
         f"{label} action",

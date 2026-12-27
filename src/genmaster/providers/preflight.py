@@ -23,9 +23,11 @@ def ensure_generation_preflight(
     operation: str,
     project_name: str | None = None,
 ) -> None:
-    """Fail early when the provider credential is missing."""
+    """Fail early when the recipe names a credential that is missing."""
 
     env_var = configured_api_key_env(generation)
+    if env_var is None:
+        return
     if resolve_provider_api_key(generation, env_path=env_path) is None:
         raise MissingApiKeyError(
             operation=operation,
