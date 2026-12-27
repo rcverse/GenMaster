@@ -40,9 +40,9 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change requ
 
 Form: `--api-key-env ENV_VAR`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.**
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaffirm the API-key variable; a recipe always names one, so there is no clear. Format changes require an explicit value.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaffirm the API-key variable. Format changes require an explicit value. An empty one clears it, for a base URL on this computer.
 
 ## `--attachment-field`
 

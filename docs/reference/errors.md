@@ -63,7 +63,7 @@ still exits 0, and the message is in
 | `api_format 'openai' was renamed to 'openai-responses'.` | An old name in a recipe. | Change it in `recipe.yaml`, or choose `openai-chat` if your endpoint needs that. |
 | `is refused for api_format` | The API format has no such setting. | Clear the setting, or change format. |
 | `Changing API format requires an explicit choice` | Saved key variable or endpoint may belong to the old format. | Give `--api-key-env`, and `--base-url` or `--clear-base-url`, with the change. |
-| `generation.api_key_env is required` | The recipe names no key variable. | Add `--api-key-env NAME`. |
+| `generation.api_key_env is required` | The recipe names no key variable, and its address is not on this computer. | Add `--api-key-env NAME`. |
 | `Custom base_url must be an absolute HTTPS URL` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
 | `must use HTTPS` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
 | `extra_body keys colliding with parameters` | An extra setting repeats something GenMaster sets itself. | Remove that key. |

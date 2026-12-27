@@ -905,13 +905,12 @@ def _resolve_generation_config(
             raise ValueError(
                 "Changing API format requires an explicit choice for saved routing overrides: "
                 + "; ".join(remedies)
-                + ". Repeat a saved value to keep it or supply a replacement; a recipe "
-                "always names a key variable, so only the endpoint override can be cleared."
+                + ". Repeat a saved value to keep it or supply a replacement."
             )
     if request.base_url is not _GENERATION_UNSET:
         current.base_url = cast(str | None, request.base_url)
     if request.api_key_env is not _GENERATION_UNSET:
-        current.api_key_env = cast(str | None, request.api_key_env)
+        current.api_key_env = cast(str | None, request.api_key_env) or None
     if request.max_output_tokens is not _GENERATION_UNSET:
         current.max_output_tokens = cast(int | None, request.max_output_tokens)
     if request.thinking_level is not _GENERATION_UNSET:

@@ -9,11 +9,11 @@ A command that sends data asks first. `--dry-run` shows what would be sent and s
 
 ## Set up GenMaster
 
-`genmaster setup` asks questions and does steps 1 to 3 for you.
+`genmaster setup` asks six questions, does steps 1 to 3 and previews step 4.
 
 | Command | What it does | Sends rows, can cost | Changes files | In a script |
 | --- | --- | --- | --- | --- |
-| [`genmaster setup`](../commands/workspace.md#genmaster-setup) | Guide you through a project, a first recipe and its key. | No | Yes | No |
+| [`genmaster setup`](../commands/workspace.md#genmaster-setup) | Ask six questions, save a first project and preview its first five rows. | No | Yes | No |
 | [`genmaster workspace`](../commands/workspace.md#genmaster-workspace) | Show which workspace commands run here would use. | No | No | Yes |
 | [`genmaster skill`](../commands/workspace.md#genmaster-skill) | Install, print or remove the operating instructions for a coding agent. | No | Yes | Yes |
 

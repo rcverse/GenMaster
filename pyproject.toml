@@ -40,7 +40,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/rcverse/GenMaster"
+Homepage = "https://rcverse.github.io/GenMaster/"
+Repository = "https://github.com/rcverse/GenMaster"
 Documentation = "https://rcverse.github.io/GenMaster/docs/"
 Issues = "https://github.com/rcverse/GenMaster/issues"
 

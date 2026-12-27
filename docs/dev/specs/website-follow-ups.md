@@ -12,8 +12,6 @@ history (`git log --diff-filter=D --name-only -- docs/`).
   section. The arrows in the right margin reach the rest.
 - **After a change to command output,** run `site/record.py` and `site/save_recipes.py`, then
   rebuild. The build stops if the page and the recordings disagree.
-- **Home page wording still to settle.** The page uses the label `screening` without showing
-  `run label`. Due with the home page's opening, below.
 - **Option tables on step pages.** `AGENTS.md` keeps them out, yet `how-to/provider.md` and `how-to/export.md`
   hold some, and `provider.md` repeats step 4 before it links to step 5. Keep the format chooser in
   `export.md` and the headings that other pages link to: `provider.md#pass-extra-settings`,

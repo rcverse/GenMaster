@@ -72,13 +72,13 @@ code named `GenMaster` also matches.
 
 ## `genmaster setup`
 
-Guides you through creating a project, a first recipe and its key, by asking questions.
+Asks six questions, saves a first project with its recipe, and previews the first five rows.
 
 <!-- cli: genmaster setup -->
 
 | Sends data | Can cost money | Writes | Works in a script |
 | --- | --- | --- | --- |
-| No. | No. | A project and, if you choose, a recipe and the key in its `.env`. | No. It asks questions at a terminal. |
+| No. | No. | Once you confirm: a project, its recipe, the key you typed in its `.env`, and a saved preview. | No. It asks questions at a terminal. |
 
 ```text
 genmaster setup
@@ -90,64 +90,47 @@ genmaster setup
 
 <!-- /cli -->
 
-**Result.** A project and, if you wish, a first recipe and the project's key. Setup ends by
-printing a preview command for 20 rows, with the `--workspace` you gave. Setup does not make the recipe the project's default.
+**Result.** A project, a recipe named `default` that is the project's default, your key if you typed one, and a
+saved preview of the first five rows, or of all when there are fewer. Setup ends with the `run apply` command that
+sends those rows. It sends nothing itself.
 
 Run it in the folder that holds your files. With `--no-input`, `--output jsonl` or no terminal it
-fails. Use [`project create`](project.md#genmaster-project-create) and
-[`recipe create`](recipe.md#genmaster-recipe-create) there.
+fails. Use [`run one-shot`](run.md#genmaster-run-one-shot), or
+[`project create`](project.md#genmaster-project-create) and
+[`recipe create`](recipe.md#genmaster-recipe-create), there.
 
-It asks about the project first:
+| Question | What to answer | When it asks for more |
+| --- | --- | --- |
+| 1. Your data | An Excel or CSV file from this folder or another path, or a folder with one row for each file. | The sheet, when several hold data. Whether to include subfolders, when they hold files. |
+| 2. Your prompt | What the model should do with each row. Type it, paste it or choose a text file. | |
+| 3. Which columns should the model read? | Tick at least one. Only these are sent. | Not asked for a folder: each file is sent. |
+| 4. What should come back? | Free text, or structured output: the columns in a JSON Schema file. | The schema file. |
+| 5. Which model? | Google Gemini, OpenAI, a model on this computer, or another service that takes OpenAI's format. | The model's name. An address on this computer, or another service's address, format and a name for its key. Whether to add `/v1` to an address without a path. |
+| 6. Your key | The key, hidden as you type. Press Enter alone to add it later. | Not asked when your shell has the key, or for a model on this computer. |
 
-1. `Project name`
-2. `Source type`: Table, Folder, Named columns or Empty source
-3. One of these, by source type:
-   - `Source file`, from the Excel and CSV files in the current folder or another path, then `Sheet` when
-     several sheets hold data
-   - `Source folder`, then `Include subfolders?`, which defaults to no
-   - `Column names`, separated by commas
-   - nothing, for an empty source
+An answer that cannot work is refused at its question, with the reason. When an Excel file hides rows or columns,
+setup says so after the first question, because they are included.
 
-The project is saved at this point. [Bring your data](../how-to/data.md) explains the four
-sources.
+Then setup shows what you chose and what it chose:
 
-Then it asks about the recipe:
+| Setting | What setup chooses |
+| --- | --- |
+| Project | The name of your file or folder. When a project has that name, a number follows it. |
+| Recipe | `default` |
+| Speed | 5 requests at a time, or 1 for a model on this computer. |
+| Thinking | Off for a model on this computer, because a small model that thinks first can take minutes over one row. Otherwise the model decides. |
+| Retries | Up to 3, only [when it is safe](../reference/statuses.md). |
+| Waiting | Up to 120 seconds for each response. |
 
-1. `Create the first recipe now?`
-2. `Recipe name`, default `default`
-3. `Prompt mode`: Default or Customized
-4. The prompt files. Default mode asks for `Prompt file`, then `Add user suffix file?`
-   and the file. Customized mode asks for `User prompt file`, then
-   `Add system prompt file?` and the file.
-5. `Choose the columns to send`: the space bar selects a column, or Tab in a list of more than ten.
-   Select none to send only files
-6. `Which columns hold files to attach?`, selected the same way. If you chose nothing in either list,
-   both are asked again
-7. `Extra settings column`
-8. `Customize generation settings?`, default no
-9. `API format`, if you said yes
-10. `Structured output?`. If yes, `Schema mode` and `Schema file`, then for the
-    OpenAI formats `Request strict schema enforcement?`, unless the schema goes in the prompt
-11. If you are customising: `Model`, `Base URL`, `Max output tokens`, `Thinking level`,
-    `Media resolution`, `Concurrency`, `Retry count` and `Seconds to wait for each response`. A
-    question the format has no use for is left out.
-12. `API key environment variable`
-13. A review, then `Save this recipe?`
+`Save this setup?` saves everything at once. Until you answer yes nothing is saved, so you can stop at any question
+with Ctrl-C.
 
-If you do not customise, the recipe uses the Gemini format and GenMaster's default model. Check
-the model in the review.
+Setup leaves the rarer choices to other commands. For templates, attached files beside columns, speed and every other
+setting, use [`recipe configure`](recipe.md#genmaster-recipe-configure). For an empty table or one with named columns,
+use [`project create`](project.md#genmaster-project-create).
 
-Last, it asks about the key:
-
-1. `Store an API key for this project now?`, default no
-2. If yes, the key, hidden as you type. An empty answer stores nothing.
-
-If you stop partway, what was already saved stays. To finish the recipe, run
-[`recipe configure`](recipe.md#genmaster-recipe-configure). After an error such as a project name
-that is taken, setup exits without listing what it saved. Check with `genmaster project list`.
-
-See also: [Your first run](../tutorial.md), [Write a recipe](../how-to/recipe.md), [Connect a
-model](../how-to/provider.md).
+See also: [Your first run](../tutorial.md), [Write a recipe](../how-to/recipe.md), [Get structured
+output](../how-to/structured-answers.md), [Connect a model](../how-to/provider.md).
 
 ## `genmaster skill`
 

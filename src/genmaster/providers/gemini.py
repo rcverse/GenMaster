@@ -25,6 +25,7 @@ from genmaster.errors import (
 )
 from genmaster.project.models import RecipeGenerationConfig
 from genmaster.providers.contract import (
+    NO_KEY,
     ControlDisposition,
     FormatContract,
     loopback_proxy_mounts,
@@ -44,6 +45,7 @@ from genmaster.providers.extra_body import (
     require_object_container,
     schema_through_extras_error,
 )
+from genmaster.providers.keys import needs_api_key
 from genmaster.providers.models import (
     BatchInputUpload,
     BatchLineResult,
@@ -519,7 +521,7 @@ class GeminiConnector:
             return self._client
         from google import genai
 
-        if not self.api_key:
+        if not self.api_key and needs_api_key(self.generation):
             raise MissingApiKeyError(
                 operation="generate content",
                 env_path=self.env_path,
@@ -530,15 +532,24 @@ class GeminiConnector:
 
         retry_options = types.HttpRetryOptions(attempts=0)
         base_url = self.generation.base_url or DEFAULT_BASE_URL
-        mounts = loopback_proxy_mounts(base_url)
+
+        def drop_stand_in_key(request: Any) -> None:
+            if not self.api_key:
+                request.headers.pop("x-goog-api-key", None)
+
         http_options = types.HttpOptions(
             timeout=self.SDK_TIMEOUT_MILLISECONDS,
             retry_options=retry_options,
             base_url=base_url,
             api_version=API_VERSION,
-            client_args={"mounts": mounts} if mounts else None,
+            client_args={
+                "mounts": loopback_proxy_mounts(base_url),
+                "event_hooks": {"request": [drop_stand_in_key]},
+            },
         )
-        client = genai.Client(vertexai=False, api_key=self.api_key, http_options=http_options)
+        client = genai.Client(
+            vertexai=False, api_key=self.api_key or NO_KEY, http_options=http_options
+        )
         # google-genai's Interactions bridge translates this setting separately
         # from the legacy HTTP transport. The client normalizes attempts=0 to 1
         # while building its legacy retryer; restore the documented no-retry

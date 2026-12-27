@@ -21,7 +21,11 @@ from genmaster.providers.contract import (
     validate_endpoint_rules,
 )
 from genmaster.providers.extra_body import validate_extra_body
-from genmaster.providers.keys import configured_api_key_env, resolve_provider_api_key
+from genmaster.providers.keys import (
+    configured_api_key_env,
+    needs_api_key,
+    resolve_provider_api_key,
+)
 from genmaster.providers.models import PreparedRequest, ProviderConnector, ProviderRequest
 from genmaster.types import SchemaMode
 
@@ -116,7 +120,7 @@ def validate_configuration(
     validate_endpoint_rules(generation, contract)
     validate_extra_body(generation, structured_output=structured_output, schema_mode=schema_mode)
 
-    if not (generation.api_key_env and generation.api_key_env.strip()):
+    if needs_api_key(generation) and not (generation.api_key_env or "").strip():
         raise GenerationConfigError(
             "generation.api_key_env is required: the recipe must name the environment "
             "variable that holds the provider key, so a key meant for one service is "
@@ -178,13 +182,12 @@ def build_provider_connector(
         env_path=env_path,
         explicit_api_key=explicit_api_key,
     )
-    env_var = configured_api_key_env(generation)
-    if api_key is None:
+    if api_key is None and needs_api_key(generation):
         raise MissingApiKeyError(
             operation="start a run",
             env_path=env_path,
             api_format=generation.api_format,
-            env_var=env_var,
+            env_var=configured_api_key_env(generation) or "",
         )
 
     if generation.api_format == "gemini":

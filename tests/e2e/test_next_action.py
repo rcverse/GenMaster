@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -150,3 +151,38 @@ def test_a_refused_batch_sends_the_operator_to_a_resume_preview(
     )
     assert f"run resume demo {run} --dry-run" in refused.stdout
     assert operator.preview("run", "resume", "demo", run)
+
+
+@pytest.mark.parametrize("command", ["apply", "start", "one-shot", "resume"])
+def test_a_result_with_answers_names_the_command_that_shows_them(
+    operator: Operator, command: str
+) -> None:
+    run = _run(operator, "--limit", 1)
+    if command == "apply":
+        plan_id = operator.preview("run", "start", "demo", "--limit", 1)
+        shown = operator.ok("run", "apply", "--id", plan_id, "--yes").output
+    elif command == "start":
+        shown = operator.ok("run", "start", "demo", "--limit", 1, "--yes").output
+    elif command == "resume":
+        shown = operator.ok("run", "resume", "demo", run.name, "--yes").output
+    else:
+        shown = operator.ok("run", "one-shot", "--data", operator.root / "demo.csv",
+                            "--recipe-name", "solo", *operator.recipe_options("title"),
+                            "--yes").output
+    lines = [line.strip() for line in shown.splitlines()]
+    [named] = [line for line in lines if line.startswith("genmaster") and "--answers" in line]
+    words = shlex.split(named)
+    project, name = words[-3], words[-2]
+
+    answers = operator.ok("run", "inspect", project, name, "--answers").output
+    assert "summary::" in answers
+
+
+def test_a_result_without_answers_names_no_command_that_shows_them(operator: Operator) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "http_error", "status": 400, "message": "no"}
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+
+    shown = operator.ok("run", "start", "demo", "--yes").output
+
+    assert "--answers" not in shown and "run resolve" in shown

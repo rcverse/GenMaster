@@ -19,7 +19,7 @@ with one thing.
 | [6. Export the responses](how-to/export.md) | [`run export`](commands/run.md#genmaster-run-export) | A file with the responses beside your rows. |
 
 Type `genmaster` before each command. [`genmaster setup`](commands/workspace.md#genmaster-setup)
-does steps 1 to 3 for you by asking questions. `--dry-run` shows a preview, and `run apply` sends
+asks six questions, does steps 1 to 3 for you and previews step 4. `--dry-run` shows a preview, and `run apply` sends
 it.
 
 **Nothing is sent until you approve it.** Before a command sends any rows, a preview shows which

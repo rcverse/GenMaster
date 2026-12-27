@@ -166,6 +166,20 @@ def validate_endpoint_rules(generation: RecipeGenerationConfig, contract: Format
         )
 
 
+def on_this_computer(base_url: str | None) -> bool:
+    """Whether requests to this address stay on a literal loopback host."""
+
+    try:
+        hostname = urlsplit(base_url or "").hostname
+    except ValueError:
+        return False
+    return hostname is not None and _is_loopback_literal(hostname)
+
+
+# For an SDK that looks in the shell for a key when it is given none.
+NO_KEY = "no-key"
+
+
 def _is_loopback_literal(hostname: str) -> bool:
     if hostname.lower() == "localhost":
         return True

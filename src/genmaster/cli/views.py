@@ -115,10 +115,14 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             )
         run_result = value.run if isinstance(value, runs.WrapperRunResult) else value
         if isinstance(run_result, (runs.ProductionRunResult, runs.ResumeRunResult)):
+            project, run = run_result.project_name, run_result.run_name
+            answered = [
+                NextStep("Read the responses", command("run", "inspect", project, run, "--answers"))
+            ]
             target.next_steps(
-                _next_run_step(
-                    run_result.project_name, run_result.run_name, run_result.next_action,
-                    run_state=run_result.run_state,
+                (answered if run_result.job_counts.get("completed") else [])
+                + _next_run_step(
+                    project, run, run_result.next_action, run_state=run_result.run_state
                 )
             )
     target.render()
@@ -783,6 +787,8 @@ def _key_text(variable: str | None, source: str | None, checked: bool) -> Text:
     name = variable or "key"
     if not checked:
         return Text(f"{name} not checked; recovery sends nothing", style="gm.muted")
+    if source == "not_needed":
+        return Text("none needed for an address on this computer")
     where = {"project": "in the project's .env", "environment": "in your environment"}
     if source in where:
         return Text.assemble(
@@ -1605,6 +1611,7 @@ def _credential(source: str | None, checked: bool) -> str:
     return {
         "project": "configured, from the project's .env",
         "environment": "configured, from the environment",
+        "not_needed": "none needed for an address on this computer",
     }.get(source or "", "missing")
 
 

@@ -106,7 +106,7 @@ def _guided(
 
 @app.command(epilog=("\b\nExamples:\n  genmaster setup\n  genmaster --workspace ./genmaster setup"))
 def setup(ctx: typer.Context) -> None:
-    """Guided setup for a project, optional first recipe, and optional API key."""
+    """Ask six questions, save a first project, and preview its first five rows. Sends nothing."""
     context = invocation_context(ctx)
     _guided(ctx, command="setup", operation=lambda: run_setup(context))
 

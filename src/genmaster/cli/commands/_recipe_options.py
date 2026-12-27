@@ -106,8 +106,9 @@ API_KEY_ENV = typer.Option(
         "--api-key-env",
         metavar="ENV_VAR",
         help=(
-            "Required. Name of the environment variable that holds your API key, such as "
-            "GEMINI_API_KEY. Give the name, never the key itself."
+            "Name of the environment variable that holds your API key, such as "
+            "GEMINI_API_KEY. Give the name, never the key itself. Required, except when "
+            "--base-url is on this computer."
         ),
     )
 

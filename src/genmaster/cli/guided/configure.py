@@ -186,9 +186,10 @@ def api_key_terminal_refusal(context: InvocationContext, project: str) -> AppErr
         projects.load_api_key_status(context.workspace_root, view.project_name, name)
         for name in view.recipes
     ]
-    if not statuses:
+    named = {status.variable for status in statuses if status.variable}
+    if not named:
         return None
-    variables = " or ".join(sorted({status.variable for status in statuses}))
+    variables = " or ".join(sorted(named))
     return AppError(
         NEEDS_TERMINAL,
         "Storing a key needs the user's own terminal: the key is typed there and never "
@@ -219,6 +220,12 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
     )
     status = statuses[recipe]
     render_result(status, title="API key status", screen=HumanScreen.inline())
+    if status.variable is None:
+        HumanScreen.inline().note(
+            f"Recipe {recipe} sends to an address on this computer and names no key, so it "
+            "needs none."
+        ).render()
+        return
     action = interaction.select_one(
         "API key action",
         [

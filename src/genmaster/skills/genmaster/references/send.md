@@ -51,7 +51,9 @@ they stay: GenMaster asks for their deletion after the request, or for a batch w
 `run batch-collect` finds that it has ended, and the provider's own limit applies to whatever is left.
 GenMaster's page `docs/data-and-cost.md` gives that limit and its source.
 
-**Key** comes from `credential_configured` and `credential_source`. When `missing_keys_outside_send` names
+**Key** comes from `credential_configured` and `credential_source`. For `not_needed`, write "none needed for an
+address on this computer", and in **Cost** that any charge depends on the program at that address, which can
+pass a request on to a hosted model. When `missing_keys_outside_send` names
 a recipe, only the table's other rows use it, but nothing can run until its key is set; say so.
 
 **Check one finished request.** When the user has allowed you to read every sent column of a row, add

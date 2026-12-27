@@ -43,7 +43,11 @@ from genmaster.project.service import (
     scaffold_project,
     update_project_settings,
 )
-from genmaster.providers.keys import configured_api_key_env, describe_api_key_source
+from genmaster.providers.keys import (
+    configured_api_key_env,
+    describe_api_key_source,
+    needs_api_key,
+)
 from genmaster.runs.batch import load_batch_manifest
 from genmaster.runs.locking import run_liveness
 from genmaster.runs.models import RunManifest, batch_can_be_given_up, batch_owns_jobs
@@ -123,7 +127,8 @@ class ProjectResult:
 class ApiKeyStatus:
     """Credential availability without the credential value."""
 
-    variable: str
+    # None when the recipe names none, which only an address on this computer allows.
+    variable: str | None
     is_set: bool
     source: str | None
     suffix: str | None
@@ -483,7 +488,7 @@ def remove_project(workspace_root: Path, project: str) -> ProjectResult:
 def is_credential_configured(
     generation: RecipeGenerationConfig, *, env_path: Path | None
 ) -> bool:
-    """Whether the recipe's provider credential is present, without building a client."""
+    """Whether the recipe has the key it needs, or needs none, without building a client."""
 
     return credential_source(generation, env_path=env_path) is not None
 
@@ -491,10 +496,15 @@ def is_credential_configured(
 def credential_source(
     generation: RecipeGenerationConfig, *, env_path: Path | None
 ) -> str | None:
-    """Where the recipe's key would come from: "project", "environment", or None."""
+    """Where the recipe's key would come from: "project", "environment", or None.
+
+    "not_needed" is a recipe that names no key, for an address on this computer.
+    """
 
     source, _suffix = describe_api_key_source(generation, env_path=env_path)
-    return _KEY_SOURCES[source] if source is not None else None
+    if source is None:
+        return None if needs_api_key(generation) else "not_needed"
+    return _KEY_SOURCES[source]
 
 
 _KEY_SOURCES = {"project .env": "project", "process environment": "environment"}

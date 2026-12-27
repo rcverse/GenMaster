@@ -78,6 +78,8 @@ def _first_user_snippet(text: str) -> str:
 def _synthesize(schema: dict[str, Any], seed: str) -> Any:
     """Build a value conforming to the requested schema, so structured output parses."""
 
+    if "enum" in schema:
+        return schema["enum"][0]
     kind = schema.get("type", "string")
     if kind == "object":
         properties: dict[str, Any] = schema.get("properties", {})
@@ -112,6 +114,8 @@ BATCH_LIST_HIDDEN_POLLS = 0
 # Every request, in arrival order: method, path, headers, parsed JSON body
 # (or None), and the raw body bytes. Also appended to RECORD_PATH if set.
 CALLS: list[dict[str, Any]] = []
+# The headers of each request in CALLS.
+HEADERS: list[dict[str, str]] = []
 RECORD_PATH: Path | None = None
 _LOCK = threading.Lock()
 _RELEASE = threading.Event()
@@ -429,6 +433,7 @@ class Handler(BaseHTTPRequestHandler):
         }
         with _LOCK:
             CALLS.append(entry)
+            HEADERS.append(dict(self.headers))
             if RECORD_PATH is not None:
                 with RECORD_PATH.open("a", encoding="utf-8") as handle:
                     record = {key: value for key, value in entry.items() if key != "body"}
@@ -610,6 +615,7 @@ def reset() -> None:
         BATCH_STATES[:] = _default_batch_states
         RESULT_LINE_OVERRIDES.clear()
         CALLS.clear()
+        HEADERS.clear()
         RECORD_PATH = None
         _files.clear()
         _upload_sessions.clear()

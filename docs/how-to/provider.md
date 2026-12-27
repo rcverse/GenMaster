@@ -16,7 +16,8 @@ model, change the recipe:
 genmaster recipe update review v2 --model MODEL
 ```
 
-For another provider, see [Choose an API format](#choose-an-api-format). Then save the key. The
+For another provider, see [Choose an API format](#choose-an-api-format). For a model that runs on your own
+computer, which needs no key, see [Use a model on your own computer](local-models.md). Then save the key. The
 command needs a terminal:
 
 ```bash
@@ -59,7 +60,8 @@ offered. [Gemini batch](batch.md) works only with `gemini`.
 
 Each recipe names one environment variable with `--api-key-env`. GenMaster reads it from the
 project's `.env` file, and if it is not there, from your shell. No option takes the key itself.
-The stored file is plain text in the project folder.
+The stored file is plain text in the project folder. A recipe whose address is on your own computer can
+leave the variable out. GenMaster then sends no key, whatever your shell holds.
 
 Use a different variable for each service. A recipe that points at another company while
 naming `OPENAI_API_KEY` sends that company your OpenAI key.

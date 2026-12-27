@@ -45,3 +45,9 @@ appearing twice gets a real fix. This file is public.
 - 2026-12-27 · `tests/e2e/test_operator_messages.py::test_rows_waiting_for_an_answer_are_not_counted_as_failures`
   failed once while other heavy work ran: it gave the first answer half a second to be saved. It waits for the
   saved answer.
+- 2026-12-27 · A loop that asks again while an answer is refused also caught "this needs a terminal", so `setup` without one
+  asked for ever. A test with a short time limit found it. Ask outside the `try`, and check only the answer inside it.
+- 2026-12-27 · A review's reply was about to be committed before it was read against the rule on what may be public. Read a
+  reply first, and only then file it.
+- 2026-12-27 · Again, a suite of its own was written in `.harness/staging/` to run the tests in parts (D-005, D-006). With 16
+  workers three timing tests failed; with 8, none did.

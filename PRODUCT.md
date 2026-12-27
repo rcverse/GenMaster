@@ -42,10 +42,14 @@ sent before paying for it, without writing a new script for the task.
 
 ## Positioning
 
+The headline is "Batch LLM jobs without writing another script". Under it stands what sets GenMaster
+apart: you see what will be sent before you pay, and every row comes back with its answer or the reason
+it has none.
+
 The question the product must answer is "Why wouldn't I just ask my agent to do it directly?"
-An agent can screen a few papers or write a one-off script. GenMaster adds a protocol the agent
-follows (agreeing criteria, piloting on a few items, asking before reading data and before
-spending) and an execution layer that previews requests, records every attempt, validates
+The home page and the README both answer it. An agent can screen a few papers or write a one-off
+script. GenMaster adds a protocol the agent follows (agreeing criteria, piloting on a few items,
+asking before reading data and before spending) and an execution layer that previews requests, records every attempt, validates
 responses and resumes interrupted work without resending finished items. Show what these do for
 the user; do not claim uniqueness, guaranteed accuracy or blanket protection against duplicate
 billing.
@@ -55,7 +59,12 @@ billing.
 Users work locally in a project folder holding their data, prompt, settings and run
 records, either through a coding agent that can read files and run terminal commands, or
 directly in a terminal. They bring their own API key for Gemini, OpenAI or an endpoint that
-documents the OpenAI Responses or Chat Completions format, and pay that provider directly.
+documents the OpenAI Responses or Chat Completions format, and pay that provider directly. A model on
+their own computer needs no key.
+
+A newcomer starts with `genmaster setup`: six questions, a summary, and a preview of the first five
+rows with the command that sends them. Setup sends nothing. Through an agent, the same six things are
+agreed one at a time.
 Results go back into spreadsheets and analysis tools.
 
 Public surfaces:
