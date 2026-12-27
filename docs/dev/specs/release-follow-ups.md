@@ -1,34 +1,31 @@
 # Release follow-ups
 
 Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, 0.3.0 on 2026-12-24,
-0.4.0 on 2026-12-25 and 0.5.0 on 2026-12-26. Each item needs its own approval. Releases go through the
-`/release` project skill and `.github/workflows/release.yml`, which publishes through PyPI trusted
-publishing. 0.5.0 was installed from PyPI into a fresh Python 3.12 environment: it printed `0.5.0`, its
-skill reported `genmaster-version: "0.5.0"`, and both files' SHA-256 matched the GitHub Release assets and
-the files checked before the owner approved. It applied previews that 0.4.0 had saved, for all four commands
+0.4.0 on 2026-12-25, 0.5.0 on 2026-12-26 and 0.6.0 on 2026-12-27. Each item needs its own approval. Releases go
+through the `/release` project skill and `.github/workflows/release.yml`, which publishes through PyPI trusted
+publishing. 0.6.0 was installed from PyPI into a fresh Python 3.12 environment: it printed `0.6.0`, its
+skill reported `genmaster-version: "0.6.0"`, and both files' SHA-256 matched the GitHub Release assets and
+the files checked before the owner approved. It applied previews that 0.5.0 had saved, for all four commands
 that send, against a local stand-in. Earlier plans and verification records are in git history
 (`git log --diff-filter=D --name-only -- docs/`).
 
-## For the next release
+## Due since 0.6.0
 
-- **What the release notes must name from D-005.** An export has every row of the run and a new last column,
-  `genmaster_status`; `--answered-only` keeps the old layout. A CSV with a quotation mark that never closes is
-  refused. A preview from 0.5.0 has to be made again when its recipe has a linked folder of prompts, or a prompt
-  file called `recipe.yaml`.
-- **Work started in 0.5.0 goes on in the next version.** `demonstrate.py` in the folder at the tag `archive/D-005`
-  applies previews saved by the published 0.5.0. Run it, or its like, on the release candidate.
-- **No live provider was called** for D-005. Excel files were made with openpyxl; none came from Excel itself.
+- **Try a file that Excel itself saved.** The Excel files tried so far came from openpyxl, and one from LibreOffice.
+- **Check that old previews still apply.** `demonstrate.py` in the folder at the tag `archive/D-005` runs previews of
+  the last release against a new one: `git show archive/D-005:deltas/D-005-every-row-any-table/demonstrate.py`. It
+  was used for 0.6.0; put it, or its like, in the repository when it is next needed.
 
 ## Due since 0.5.0
 
-- **Newer libraries.** Google Gen AI, OpenAI, Typer, Zensical and Ruff have newer versions. 0.5.0 left them
-  out: they get a change of their own, with a check against a real provider. Read
+- **Newer libraries.** Google Gen AI, OpenAI, Typer, Zensical and Ruff have newer versions. 0.5.0 and 0.6.0 left
+  them out: they get a change of their own, with a check against a real provider. Read
   [the maintenance concerns](../maintenance-concerns.md) first.
 
 ## Due since 0.4.0
 
 - **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
-  0.5.0 is the first with the present previews. `demo/tapes/` waits for its questions but has not been run
+  0.6.0 has the present previews and exports. `demo/tapes/` waits for its questions but has not been run
   with them. `docs/guide.md` says that the present clips show 0.2.0.
 - **No comparison workbook has been opened in Excel itself** since sheet names were made to follow Excel's
   rules. They were read back with openpyxl. Open one made from a recipe called `review?draft` and one from
@@ -38,7 +35,7 @@ that send, against a local stand-in. Earlier plans and verification records are 
 
 ## Found during the 0.3.0 work
 
-- **No live provider call.** Everything new in 0.3.0, 0.4.0 and 0.5.0 was checked against local stand-ins. A changed
+- **No live provider call.** Everything new from 0.3.0 to 0.6.0 was checked against local stand-ins. A changed
   waiting time, a batch that Google refuses and a batch that Google no longer has were not tried live.
 - **The default model is a generation old.** On 2026-12-24 Google's model page listed
   `gemini-3.8-flash` as stable and called it the previous generation. Choosing another default is a
