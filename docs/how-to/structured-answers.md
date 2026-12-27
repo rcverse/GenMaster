@@ -101,14 +101,14 @@ $ genmaster run start review --recipe strict --limit 3 --dry-run
 [...]
   Schema warnings  OpenAI Structured Outputs, schema path $: strict mode requires
                    additionalProperties: false on every object. Source:
-                   https://developers.openai.com/api/docs/guides/structured-outputs.
-                   This is a preview warning; check the chosen endpoint and model
-                   because support and enforcement are provider decisions., OpenAI
-                   Structured Outputs, schema path $: strict mode requires every
-                   property in required; missing: note. Source:
-                   https://developers.openai.com/api/docs/guides/structured-outputs.
-                   This is a preview warning; check the chosen endpoint and model
-                   because support and enforcement are provider decisions.
+                   https://developers.openai.com/api/docs/guides/structured-outputs. This
+                   is a preview warning; check the chosen endpoint and model because
+                   support and enforcement are provider decisions., OpenAI Structured
+                   Outputs, schema path $: strict mode requires every property in
+                   required; missing: note. Source:
+                   https://developers.openai.com/api/docs/guides/structured-outputs. This
+                   is a preview warning; check the chosen endpoint and model because
+                   support and enforcement are provider decisions.
 [...]
 ```
 
@@ -141,8 +141,8 @@ for it. A response cut off by a length limit fails too. `genmaster run inspect P
 the reason:
 
 ```console
-0007: failed_validation · Structured output failed schema validation: 'probably' is not
-one of ['include', 'exclude', 'maybe'] (path: decision)
+  • 0007: failed_validation · Structured output failed schema validation: 'probably' is
+    not one of ['include', 'exclude', 'maybe'] (path: decision)
 ```
 
 - You cannot accept structured output that failed. [Deal with failed rows](failures.md) shows

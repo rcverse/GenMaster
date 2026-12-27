@@ -10,24 +10,29 @@ Choose how many rows to try with `--limit`. This sends nothing and costs nothing
 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
-◆ GenMaster · Run Preview
+❯ GenMaster.  Run preview
+  4 of 12 rows would be sent to 127.0.0.1:8797. Nothing has been sent.
 
-▶ Run
-  Sending  4 of 12 rows from source.csv (the first 4)
-  Run      v2-production-20261223-175940 (new)
+▤ Data
+  Rows      the first 4 of 12, from source.csv
+  Sends     columns title, abstract · no files
 
 ◉ Recipe · v2
-  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
-  Key       ✓ GEMINI_API_KEY found in your environment
-  Sends     columns title, abstract · no files
   Prompt    system_prompt.txt
   Response  structured output, checked against the schema
-  Settings  2 at a time · up to 3 retries
+
+⇄ Model
+  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key       ✓ GEMINI_API_KEY found in your environment
   Request   response_format=json (schema: schema.json), store=false
-◆ GenMaster · Dry Run
-  Dry run — nothing was executed.
-Spending requires the user's approval of this plan. To run exactly this:
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
+
+▶ Run
+  Name      v2-production-20261223-175940 (new)
+  Settings  2 at a time · up to 3 retries
+
+→ Send exactly this
+  Spending requires the user's approval of this plan.
+    genmaster --workspace ~/caffeine-review/genmaster run apply --id 595409038cdc9f45
 ```
 
 The address in this example is a local stand-in that gives scripted responses. A preview does not
@@ -37,9 +42,9 @@ Without `--dry-run`, `run start` shows the same preview and then asks whether to
 
 Read three lines before you go on:
 
-- `Sending` is how many rows would go.
-- `To` is the service and model that would receive them.
+- `Rows` is which rows would go.
 - `Sends` is the columns that would leave your computer.
+- `To` is the service and model that would receive them.
 
 [What each line means](#what-each-line-of-a-preview-means) covers the others.
 
@@ -55,17 +60,17 @@ without it the command asks.
 genmaster run apply --id 595409038cdc9f45 --yes
 ```
 
-A panel counts the rows while they are sent. Then you get the result:
+The screen counts the rows while they are sent. Then you get the result:
 
 ```console
-◆ GenMaster · Apply Result
+  ✓ 4 rows have a response and 8 have not been sent.
 
 ▶ Run
-  Rows   completed 4 · pending 8
-  State  incomplete
-  Run    v2-production-20261223-175940
+  Rows    ✓ completed 4   ○ pending 8
+  State   incomplete
+  Name    v2-production-20261223-175940
 [...]
-→ Next steps
+→ Next
   Read the responses
     genmaster run inspect review v2-production-20261223-175940 --answers
   Preview the rows not yet sent
@@ -93,27 +98,29 @@ genmaster run label review v2-production-20261223-175940 screening
 
 ```console
 $ genmaster run inspect review screening --answers
-[...]
-# How the responses fall
+❯ GenMaster.  Responses
+  ✓ 4 of 12 rows have a usable response.
+  Run v2-production-20261223-175940.
+  8 rows have not been sent yet.
+
+▤ How the responses fall
   decision  include 2 · exclude 2
 
 0001  include · Adult RCT with placebo.
       Caffeine and working memory: an RCT
-      240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffein…
+      240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffe…
 
 0002  exclude · A study of one person.
       Coffee and a PhD: a seven-year self-study (n = 1)
-      The author recorded daily coffee intake and pages written from first year to submissi…
+      The author recorded daily coffee intake and pages written from first year to submis…
 
 0003  exclude · Animal study.
       Espresso and maze performance in rats
-      Rats given espresso-equivalent doses completed the maze 12% faster than controls. Two…
+      Rats given espresso-equivalent doses completed the maze 12% faster than controls. T…
 
 0004  include · Adult trial with placebo.
       Caffeine and reaction time (p = 0.051)
-      18 adults completed a reaction-time task after caffeine or placebo. Caffeine shortene…
-
-  8 rows have not been sent yet.
+      18 adults completed a reaction-time task after caffeine or placebo. Caffeine shorte…
 ```
 
 Read each response against its row. GenMaster can check that a response has the right shape. It
@@ -153,28 +160,29 @@ the provider would get for that row, with every word in place:
 ```console
 $ genmaster run start review --recipe v2 --dry-run --show-row 2
 [...]
-▣ Request · row 0002 of 12, as v2 would send it
+▶ Request · row 0002 of 12, as v2 would send it
   Prompt
   │ Screen each study for a systematic review of caffeine and cognitive performance in
   │ adults.
   [...]
 
-  Message  from title, abstract
+  Message · from title, abstract
   │ <TITLE>
   │ Coffee and a PhD: a seven-year self-study (n = 1)
   │ </TITLE>
   │
   │ <ABSTRACT>
-  │ The author recorded daily coffee intake and pages written from first year to submission
-  │ (n = 1). Productivity peaked at cup five and collapsed at cup six.
+  │ The author recorded daily coffee intake and pages written from first year to
+  │ submission (n = 1). Productivity peaked at cup five and collapsed at cup six.
   │ </ABSTRACT>
 
-  Response must match  the schema, in the request
+  Response must match · the schema, in the request
   │ decision: include | exclude | maybe
   │ reason: string
 
-  Files  none
-  Not sent  id
+  Files · none
+  Not sent · id
+[...]
 ```
 
 `Not sent` names the columns that stay on your computer, without what is in them. The preview warns when
@@ -194,17 +202,18 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 The key must be set in your shell, because there is no project to hold it yet. Apply the preview
 as above. The result prints the new project's name, which you use in later commands. With
-`--limit`, all rows are copied into the run and the rest stay pending. The preview's `Sending` line
+`--limit`, all rows are copied into the run and the rest stay pending. The preview's `Rows` line
 gives both numbers.
 
 ## What each line of a preview means
 
 | Line | What to check |
 |---|---|
-| `Sending` | How many rows will be sent, out of how many. |
+| The first sentence | How many rows would be sent, out of how many, and where. If something stops the run, it says that first. |
+| `Rows` | Which rows they are, and the table they come from. |
 | `Will fail` | Rows that cannot be sent, and why, such as a missing file. Shown only when there are any. They cost nothing. |
 | `Will not start` | A key that is missing for a recipe that only later rows use. Every recipe the table needs must have its key before anything is sent. |
-| `Run` | The name the run will get. If another run has taken it by the time you apply, a number is added. |
+| `Name` | The name the run will get. If another run has taken it by the time you apply, a number is added. |
 | `To` | The API format, model and address that receive your data. |
 | `Key` | Whether a key was found, and where. A missing key stops the apply. |
 | `Sends` | The columns and attachment columns that leave your computer, and how many files the rows of this send have. |

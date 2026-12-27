@@ -213,14 +213,14 @@ that copy and of this GenMaster:
 
 ```console
 $ genmaster skill --dry-run
+❯ GenMaster.  Skill
+  The skill would be installed in 1 place. Nothing has been changed.
 [...]
-◇ Targets
+▣ Files
   would_replace copy  ~/.agents/skills/genmaster
 [...]
   current symlink     ~/.claude/skills/genmaster
   points to           ~/.agents/skills/genmaster
-◆ GenMaster · Skill
-  Dry run — nothing was executed.
 ```
 
 > [!WARNING]
@@ -275,18 +275,17 @@ genmaster workspace
 
 <!-- /cli -->
 
-**Result.** The workspace's path, whether it exists and how many projects it holds. If a skill that
+**Result.** The workspace's path and how many projects it holds, or that there is no workspace yet. If a skill that
 GenMaster installed differs from this version, a `Skill` line says so and names the command to
 check it. The command creates nothing and exits 0 even when there is no workspace.
 
 ```console
 $ genmaster workspace
-◆ GenMaster · Workspace
+❯ GenMaster.  Workspace
+  The workspace holds 1 project.
 
-◇ Workspace
-  Root      ~/caffeine-review/genmaster
-  Exists    yes
   Projects  1
+  Folder    ~/caffeine-review/genmaster
 ```
 
 With `--output jsonl` the fields are `workspace_root`, `exists`, `project_count` and

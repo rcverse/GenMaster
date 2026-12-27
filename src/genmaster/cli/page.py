@@ -104,13 +104,27 @@ _console: Console | None = None
 _titled = False
 # A question after facts opens a section; one after another question joins it.
 _after_facts = False
+# Ends a view that is being redrawn, so that what is shown next stands under it.
+_end_view: Callable[[], None] | None = None
 _whole: tuple[str, ...] = ()
 
 
 def start() -> None:
     """A command begins: its first part gets the title."""
-    global _console, _titled, _after_facts, _whole
-    _console, _titled, _after_facts, _whole = None, False, False, ()
+    global _console, _titled, _after_facts, _end_view, _whole
+    _console, _titled, _after_facts, _end_view, _whole = None, False, False, None, ()
+
+
+def view_is_open(end: Callable[[], None]) -> None:
+    global _end_view
+    _end_view = end
+
+
+def _end_open_view() -> None:
+    global _end_view
+    end, _end_view = _end_view, None
+    if end is not None:
+        end()
 
 
 def keep_whole(*names: Path | str) -> None:
@@ -387,6 +401,7 @@ class Page:
 
     def show(self) -> None:
         """Print this part, under the title when it is the command's first."""
+        _end_open_view()
         put(self.render(width(), titled=_titled))
         mark_titled()
 

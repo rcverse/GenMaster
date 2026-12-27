@@ -119,8 +119,9 @@ $ genmaster run start review --recipe other --limit 3 --dry-run
 [...]
   To        openai-chat · stub-model · http://127.0.0.1:8870/v1
 [...]
-  Settings  5 at a time · up to 3 retries · max output tokens 500
   Request   max_tokens=500
+[...]
+  Settings  5 at a time · up to 3 retries · max output tokens 500
 [...]
 ```
 

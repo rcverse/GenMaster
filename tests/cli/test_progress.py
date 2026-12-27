@@ -267,12 +267,27 @@ def test_a_stop_and_a_wait_are_said_while_they_last(monkeypatch) -> None:
     assert "⚠ Waiting at least 4 seconds before retry: 503 busy." in _frame(renderer)
     renderer(_event("job_completed", 1, total=12))
     assert "Waiting" not in _frame(renderer)
+    renderer(_event("job_started", 1, job_id="0002", total=12))
+    renderer(_event("job_started", 1, job_id="0003", total=12))
     renderer(_stop(2, 1))
-    # Requests already in flight finish after the stop; the notice must outlast them.
-    renderer(_event("job_completed", 2, job_id="0002", total=12))
     frame = " ".join(_frame(renderer).split())
     assert "⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending." in frame
     assert "Ctrl-C now quits without their responses." in frame
+
+
+def test_a_stop_counts_the_rows_that_are_on_their_way_now(monkeypatch) -> None:
+    monkeypatch.setattr("os.write", lambda *args: None)
+    renderer = RunProgressRenderer(
+        _context(total=12), console=Console(file=StringIO(), width=100, theme=colours.BASIC)
+    )
+    for job_id in ("0001", "0002", "0003"):
+        renderer(_event("job_started", 0, job_id=job_id, total=12))
+    # The stop came between two rows' start and their requests.
+    renderer(_stop(1, 0))
+    assert "finishing 3 requests already sent" in _frame(renderer)
+    renderer(_event("job_not_dispatched", 0, job_id="0003", total=12))
+    renderer(_event("job_completed", 1, job_id="0001", total=12))
+    assert "finishing 1 request already sent" in _frame(renderer)
 
 
 def test_the_last_frame_tells_what_came_of_waits_and_of_a_stop(monkeypatch) -> None:
@@ -339,14 +354,15 @@ def test_waits_leave_one_whole_frame_on_a_real_terminal(width: int) -> None:
 
 def test_a_second_ctrl_c_leaves_one_whole_frame_too() -> None:
     act = """
-    renderer(event("run_stopping", inflight=2)); time.sleep(0.3)
+    renderer(event("job_started", "0004")); renderer(event("run_stopping", inflight=1))
+    time.sleep(0.3)
     renderer(event("run_terminated", inflight=2)); os._exit(1)"""
     with Terminal(python(WATCHED.replace("    ACT", act.strip("\n")))) as terminal:
         lines = terminal.finish()
     text = " ".join(" ".join(lines).split())
     assert terminal.status == 1
     assert text.count("GenMaster. Production run") == 1
-    assert "Stopped: finishing 2 requests already sent;" in text
+    assert "Stopped: finishing 1 request already sent;" in text
     assert lines[-2] == "" and lines[-1].startswith("  ⚠ Run cancelled by user.")
     assert terminal.output.rindex(b"\x1b[?25h") > terminal.output.rindex(b"\x1b[?25l")
 
@@ -402,3 +418,17 @@ def test_a_full_bar_has_the_colour_of_success_only_when_nothing_failed(
     renderer(_event(kind, 1, total=1, failure="refused"))
     [bar] = renderer._bar(1, 1)
     assert bar.plain.startswith("━") and bar.spans[0].style == style
+
+
+def test_an_error_during_a_run_stands_under_the_last_frame(monkeypatch) -> None:
+    from genmaster.app.errors import INVALID_REQUEST, AppError
+    from genmaster.cli.present import render_app_error
+
+    stream = StringIO()
+    console = Console(file=stream, width=80, color_system=None, theme=colours.BASIC)
+    monkeypatch.setattr(page, "_console", console)
+    with RunProgressRenderer(_context()):
+        render_app_error(AppError(INVALID_REQUEST, "Refused.", next_steps=["genmaster run list x"]))
+    output = stream.getvalue()
+    assert output.index("0 of 2 rows are done.") < output.index("✗ Refused.")
+    assert output.endswith("genmaster run list x\n") and output.count("rows are done") == 1

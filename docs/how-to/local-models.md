@@ -49,15 +49,25 @@ The preview names the address and says that no key is needed. Recorded with Olla
 ```console
 $ genmaster setup
 [...]
-◉ Recipe · default
-  To        openai-chat · qwen3.5:2b · http://localhost:11434/v1
-  Key       none needed for an address on this computer
+  5 of 12 rows would be sent to localhost:11434. Nothing has been sent.
+
+▤ Data
+  Rows      the first 5 of 12, from source.csv
   Sends     columns title, abstract · no files
+
+◉ Recipe · default
   Prompt    system_prompt.txt
   Response  structured output, checked against the schema
-  Settings  1 at a time · up to 3 retries · thinking none
+
+⇄ Model
+  To        openai-chat · qwen3.5:2b · http://localhost:11434/v1
+  Key       none needed for an address on this computer
   Request   reasoning_effort=none, response_format=json_schema (schema: schema.json)
-✓ Saved. Nothing has been sent.
+[...]
+  Settings  1 at a time · up to 3 retries · thinking none
+
+  ✓ Saved. Nothing has been sent.
+[...]
 ```
 
 ## What a small model is good for

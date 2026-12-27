@@ -8,16 +8,20 @@ nothing and costs nothing.
 
 ```console
 $ genmaster run export review screening
-◆ GenMaster · Export Result
+❯ GenMaster.  Export result
+  ✓ 12 rows written, 12 of them with a response.
 
-▣ Export
+▤ Data
   Project  review
-  Run      v2-production-20261223-175940
-  Path     ~/caffeine-review/genmaster/projects/review/runs/v2-production-2026122
-           3-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
   Rows     12 rows written: 12 with a response
-  Partial  no
+
+▶ Run
+  Name     v2-production-20261223-175940
   State    complete
+  Partial  no
+
+▣ Files
+  ~/caffeine-review/genmaster/projects/review/runs/v2-production-20261223-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
 ```
 
 `screening` is the run's label. You can also give the full run name. The file goes into the run's
@@ -135,9 +139,8 @@ asks whether to export. Where it cannot ask, it refuses:
 
 ```console
 $ genmaster run export review v2-production-20261223-175940
-◆ GenMaster · Error
-
-⚠ Partial export detected (pending=8, failed=0). Re-run with --allow-partial.
+❯ GenMaster.  Error
+  ✗ Partial export detected (pending=8, failed=0). Re-run with --allow-partial.
 [...]
 ```
 
@@ -149,6 +152,7 @@ skipping one row of a finished run, the export reports:
 
 ```text
   Rows     12 rows written: 11 with a response, 1 skipped
+[...]
   Partial  no
 ```
 

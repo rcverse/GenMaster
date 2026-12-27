@@ -321,7 +321,8 @@ uv run python scripts/cli_reference.py                   # after a change to a c
   page's Markdown at its own path and `llms.txt` at the root of the site.
 - Each fact has one owning page. Other pages link to it.
 - Use Markdown that GitHub also renders. Mark commands to type as `bash` and recorded output as
-  `console`. Record output from GenMaster against a local stand-in, never write it by hand.
+  `console`. Record output from GenMaster against a local stand-in, never write it by hand:
+  `uv run python scripts/doc_screens.py NAME` shows the recorded screens, and a test checks each quoted line.
 
 ## Core Model
 
@@ -412,14 +413,16 @@ Structured output is per recipe/run and requires schema compatibility plus runti
 ## CLI Changes
 
 The command surface is a settled product contract. A new command or flag needs a clear product
-reason, tests through the real CLI path, and an update to the pages that describe it. Before declaring a CLI/config change
-done, check that the config surface, runtime usage, persistence artifacts, and documentation agree.
+reason, tests through the real CLI path, and an update to the pages that describe it. A screen
+follows `DESIGN.md`, "The terminal", by using `cli/page.py`, and a new command joins
+`tests/e2e/test_screens.py`. Before declaring a CLI/config change done, check that the config
+surface, runtime usage, persistence artifacts, and documentation agree.
 
 ## Error Messages
 
 - An error either names a specific next step, or it shows the message and stops. No generic
   "try again" filler.
-- Remedies live in `cli/present.py::_infer_error_context()`: a substring trigger maps a message to
+- Remedies live in `cli/present.py::infer_error_context()`: a substring trigger maps a message to
   a category, why it matters, and next steps. A trigger must be specific enough not to fire on a
   neighbouring error family that shares a word.
 - Any command named in a remedy must be real. Verify with `uv run genmaster <command> --help`.

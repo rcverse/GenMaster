@@ -164,7 +164,7 @@ One indigo and its tints on near-white, with a few colours that each mean one th
 ### Secondary: what was added
 - **Highlighter** (pale blue, drawn as an uneven pen stroke): the words to catch in a paragraph, and the lines a step adds to a recipe.
 - **Added Blue** (#e4eefa): the columns GenMaster adds to a spreadsheet.
-- **Sky** (#a9cdf2): in dark windows, values that came from the reader, and the Send button.
+- **Sky** (#a9cdf2): in dark windows, values that came from the reader, and the Send button. [The terminal](#the-terminal) has its own use.
 
 ### Tertiary: pen, responses and failure
 - **Pen Orange** (#c04a00 on paper, #ffb765 in dark windows): handwriting only.
@@ -297,6 +297,84 @@ The documentation uses the same ink, fonts and materials, set smaller and quiete
 
 ### Dark mode
 The same ink with the lamp off: #111c28, darker than Ai Night, as the paper and tints of the indigo as the print. Windows keep their colours and gain a Night Line outline.
+
+## The terminal
+
+What the CLI shows a person. `src/genmaster/cli/page.py` holds these rules, and a command follows them by handing it parts.
+`tests/e2e/test_screens.py` holds real screens of every command to them, at 80 and at 50 columns, and fails for a command that
+has none there. `--output jsonl` is a contract of its own and has no design.
+
+**One command is one page.** It has one title, one sentence that says what happened or would happen, the facts, then what to do
+next. A preview, the view of the running job and the result are parts of the same page: each later part starts with its own
+sentence, and the title stands once, at the top.
+
+```text
+❯ GenMaster.  Run result
+  ⚠ 2 rows have a response, 2 failed, and 8 have not been sent.
+
+▶ Run
+  Rows   ✓ completed 2   ✗ failed_request 2   ○ pending 8
+  State  needs_resolution
+  Name   v2-production-20261227-103044
+
+→ Next
+  Review the failed rows
+    genmaster run resolve review v2-production-20261227-103044
+```
+
+### The sentence
+It is true for the state shown, and gives the numbers. What stops a send comes first. A mark says how it went: ✓ done,
+⚠ to look at, ✗ failed. A preview says that nothing has been sent.
+
+### Headings
+Facts are sorted by what they are about, always in this order. A page has only the ones it needs, and up to four facts need none.
+
+| Heading | Holds |
+|---|---|
+| ▤ Data | Rows, columns and files that go in, and responses |
+| ◉ Recipe | Prompt, response and schema |
+| ⇄ Model | Service, model, key and what each request adds |
+| ▶ Run | Name, state, counts, pace and possible charges |
+| ▣ Files | Where things were saved |
+| → Next | Commands to run, each with its reason |
+
+An icon means its heading everywhere. A list, such as the rows that need attention, has a heading of its own with the icon of what it
+is about.
+
+### Grid
+- Icons, `?` and the title's chevron stand at column 0. Text, labels and marks stand at column 2, and commands at column 4.
+- All facts of one part share one label column. A value wraps under itself.
+- One blank line opens a section, a later part, or the first of several questions. Quoted data keeps its own.
+- Settings that are not set share one line, `Not set`. A value that matters when it is missing, such as a key, keeps its row.
+- Paths start at `~`. Paths, commands, names and addresses are never broken by GenMaster, so that they copy whole.
+- A question stands at `?`, its choices under it, and its answer beside it, or below when it does not fit.
+
+### Colours
+The brand's hues, each with its one job. Lightness alone is changed, until a word has at least 4.5 to 1.
+
+| Job | On dark | On light | 256 colours |
+|---|---|---|---|
+| Headings and choices (Sky, Deep Ai) | #bedefe | #264263 | 189 · 24 |
+| Commands (Teal) | #ace5db | #40776e | 158 · 23 |
+| Success (Leaf) | #bbe5b3 | #51764a | 193 · 22 |
+| Warnings (Sand) | #f4d797 | #846a2b | 222 · 94 |
+| Failures (Failure Red) | #ffcecf | #853e44 | 224 · 88 |
+| Labels | #d9dad3 | #536b87 | 253 · 60 |
+
+Values and sentences keep the terminal's own text colour. Daidai is the chevron and the full stop of the title, and nothing else.
+No text is dim. A colour or a mark never says something alone: the words are always there.
+
+The dark colours are made for #5e5f66, a dark theme behind a see-through window, because a terminal reports its theme and not what
+the eye sees. GenMaster asks the terminal for its background once, just before the first colour. Without an answer, or with fewer than
+256 colours, it uses the terminal's own basic colours. `NO_COLOR`, a pipe and `TERM=dumb` get none.
+
+### The running job
+One region is redrawn: the sentence, the bar and counts, what needs attention, recent rows and the log. Only one thread draws, so a
+notice changes what there is to draw and never writes past it. At the end one last frame stays.
+
+### Text from outside
+Row data, responses and long prompts stand behind a bar, `│`. Names and messages from outside stay on one line of ours. Every control
+code is taken out before a line is shown.
 
 ## Do's and Don'ts
 

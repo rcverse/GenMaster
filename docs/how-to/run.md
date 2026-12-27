@@ -11,18 +11,23 @@ nothing.
 
 ```console
 $ genmaster run resume review screening --scope pending --dry-run
-◆ GenMaster · Resume Preview
+❯ GenMaster.  Resume preview
+  8 rows would be sent to 127.0.0.1:8797. Nothing new has been sent.
 
-▶ Resume
-  Sending          8 pending rows of v2-production-20261223-175940
+▤ Data
+  Rows             8 pending rows
                    jobs 0005–0012
-  Possibly billed  0 of 8 rows may already have cost money
-  Run so far       completed 4 · pending 8
 [...]
-genmaster --workspace ~/caffeine-review/genmaster run apply --id 3f2937f06bb57b5f
+▶ Run
+  Name             v2-production-20261223-175940
+  Possibly billed  0 of 8 rows may already have cost money
+  Run so far       ✓ completed 4   ○ pending 8
+→ Send exactly this
+  Spending requires the user's approval of this plan.
+    genmaster --workspace ~/caffeine-review/genmaster run apply --id 3f2937f06bb57b5f
 ```
 
-Check `Sending`, then the `To` and `Sends` lines, as you did
+Check `Rows`, then the `Sends` and `To` lines, as you did
 [for the first rows](try.md#preview).
 
 > [!IMPORTANT]
@@ -32,17 +37,17 @@ Check `Sending`, then the `To` and `Sends` lines, as you did
 genmaster run apply --id 3f2937f06bb57b5f --yes
 ```
 
-A panel counts the rows while they are sent. The result ends the step:
+The screen counts the rows while they are sent. The result ends the step:
 
 ```console
 $ genmaster run apply --id 3f2937f06bb57b5f --yes
 [...]
-◆ GenMaster · Apply Result
+  ✓ All 12 rows have a response.
 
 ▶ Run
-  Rows   completed 12
-  State  complete
-  Run    v2-production-20261223-175940
+  Rows    ✓ completed 12
+  State   complete
+  Name    v2-production-20261223-175940
 [...]
 ```
 
@@ -89,8 +94,8 @@ Press **Ctrl-C once**. GenMaster sends nothing new, waits for the requests alrea
 their responses. The rest stay pending.
 
 ```console
-⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending. Ctrl-C now quits
-without their responses.
+  ⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending. Ctrl-C now quits
+    without their responses.
 ```
 
 From another terminal, `run stop` does the same and returns when the run has finished stopping.
@@ -131,19 +136,18 @@ If you had not labelled your run, `genmaster run list review` shows its name.
 
 ```console
 $ genmaster run status review v2-production-20261223-183446
+❯ GenMaster.  Run status
+  ⚠ 6 rows have a response, 2 failed, and 4 have not been sent.
 [...]
-  State            needs_resolution
-  Execution mode   sync
-  Local execution  no
+▶ Run
+  Rows                  ✓ completed 6   ✗ failed_request 2   ○ pending 4
+  State                 needs_resolution
 [...]
-# Jobs
-  completed       6
-  failed_request  2
-  pending         4
+  Local execution       no
 [...]
 ```
 
-`Local execution  no` means that nothing is sending the run. The state is `needs_resolution` if
+`no` beside `Local execution` means that nothing is sending the run. The state is `needs_resolution` if
 any failed row has no chosen response, and `incomplete` if rows are only pending. To see what
 happened to one interrupted row, and whether it may have cost money, inspect it by its job ID:
 
@@ -158,8 +162,9 @@ The preview you applied before the crash is used up, so its ID sends nothing mor
 ```console
 $ genmaster run resume review v2-production-20261223-183446 --scope pending --dry-run
 [...]
-  Sending          4 pending rows of v2-production-20261223-183446
+  Rows             4 pending rows
                    jobs 0009–0012
+[...]
   Possibly billed  0 of 4 rows may already have cost money
 [...]
 ```
@@ -174,11 +179,12 @@ rows that had failed before the crash.
 ```console
 $ genmaster run resume review v2-production-20261223-183446 --dry-run
 [...]
-  Sending          6 unfinished rows of v2-production-20261223-183446
+  Rows             6 unfinished rows
                    jobs 0007–0012
+[...]
   Possibly billed  2 of 6 rows may already have cost money
 [...]
-genmaster --workspace ~/caffeine-review/genmaster run apply --id cbf4a659ec6c6c9e
+    genmaster --workspace ~/caffeine-review/genmaster run apply --id cbf4a659ec6c6c9e
 ```
 
 > [!IMPORTANT]

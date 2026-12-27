@@ -79,8 +79,9 @@ class RunProgressRenderer:
         self._current_run_name = context.run_name
         self._current_log_path = context.log_path
         self._total_jobs = context.total_jobs
-        # Set once a drain starts; requests already in flight keep reporting after it.
-        self._stopping_inflight: int | None = None
+        # Set once a drain starts. The event's own count is of that instant: a row may be on its
+        # way just after it, or not go out at all, so the notice counts the active rows.
+        self._stopping = False
         self._waiting: str | None = None
         self._waits = 0
         # The monitor reports failures itself; log lines go to the run's log file only.
@@ -97,6 +98,7 @@ class RunProgressRenderer:
             return self
         self._entered = True
         self._quiet_console.__enter__()
+        page.view_is_open(self.close)
         self._start_live()
         return self
 
@@ -116,7 +118,7 @@ class RunProgressRenderer:
         # any of our locks. They only leave a value for the drawing thread, or write at once.
         if event.kind == "run_stopping":
             self.latest_event = event
-            self._stopping_inflight = event.inflight_jobs or 0
+            self._stopping = True
             if self._live is None:
                 os.write(1, f"  finishing {event.inflight_jobs} in-flight requests\n".encode())
             return
@@ -238,8 +240,8 @@ class RunProgressRenderer:
                 ("", self._counts(done, total)),
             ],
         )
-        if self._stopping_inflight is not None:
-            part.note(_stopped_line(self._stopping_inflight, over=self._closed), "warning")
+        if self._stopping:
+            part.note(_stopped_line(len(self._active), over=self._closed), "warning")
         part.lines("Run", "Needs attention", self._attention_lines())
         part.lines("Run", "Recent activity", [self._activity_line(e) for e in self._activity])
         return part.facts("Files", [("Log", self._current_log_path or context.log_path)])

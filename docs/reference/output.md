@@ -45,6 +45,9 @@ Output is human readable by default, and is meant for a person. A script should 
 genmaster --output jsonl run status PROJECT RUN
 ```
 
+Human screens may change between versions. They use colours that suit a dark or a light background, which GenMaster asks the
+terminal for. Set `NO_COLOR` to have none. A pipe never gets any.
+
 JSON records and human screens, including errors, go to stdout. Log lines during a run in
 JSONL mode go to stderr, as do usage errors. Help, version, shell completion and usage
 errors are plain text even with `--output jsonl`.

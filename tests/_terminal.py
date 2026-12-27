@@ -96,6 +96,7 @@ class Terminal:
     asked: int = 0
     status: int | None = None
     _answer_at: float | None = None
+    _positions: int = 0
 
     def __enter__(self) -> Terminal:
         self._master, child = os.openpty()
@@ -137,6 +138,10 @@ class Terminal:
         except OSError:  # Linux says so when the program has gone.
             return False
         self.output += piece
+        # Prompts ask where the cursor is; the first column of the first line will do.
+        for _ in range(self.output.count(b"\x1b[6n") - self._positions):
+            self._positions += 1
+            self.press(b"\x1b[1;1R")
         while self.output.count(ASKS_BACKGROUND) > self.asked:
             self.asked += 1
             self.press(self.typed_meanwhile)

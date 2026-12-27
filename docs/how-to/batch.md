@@ -24,26 +24,29 @@ Preview. This sends nothing:
 genmaster run start review --recipe v2 --batch --dry-run
 ```
 
-The preview says `Sending 12 of 12 rows from source.csv` and `as one Gemini batch`. If that is what
+The preview's `Rows` line says `all 12, from source.csv` and `as one Gemini batch`. If that is what
 you want, apply the ID it prints. The command returns once the batch is submitted:
 
 ```console
 $ genmaster run apply --id b687c36f7c5152fc --yes
 [...]
-▶ Batch
+  The rows are with Google as one batch, and no response is saved yet.
+
+▶ Run
+  Rows            ○ pending 12
   State           submitted
-  Name            genmaster:v2-production-20261223-164440:cfc0c908524b4085962c6b8bdcfe867f
+  Name            v2-production-20261223-164440
+  Batch           submitted
+  Batch name      genmaster:v2-production-20261223-164440:cfc0c908524b4085962c6b8bdcfe867f
   Provider state  JobState.JOB_STATE_PENDING
   Submitted jobs  12
   Uncertain       no
-  Last error      –
-
-→ Next steps
-  Collect the batch
+[...]
+→ Collect the batch
     genmaster run batch-collect review v2-production-20261223-164440 --wait
 ```
 
-`Name` is what Google's console calls the batch. The command exits 1 when Google refuses the batch,
+`Batch name` is what Google's console calls the batch. The command exits 1 when Google refuses the batch,
 or when it is not known whether it arrived. It still prints the result, so read `State`. A row that
 GenMaster cannot prepare, for example because an attached file is missing, becomes `failed_request`
 and is left out of the batch. If no row can be prepared, the command fails and no batch is made. The
@@ -70,14 +73,18 @@ attention. It waits longer between attempts after a passing error. If the submis
 
 ```console
 $ genmaster run batch-collect review v2-production-20261223-164440 --wait
-Batch poll: submitted (JobState.JOB_STATE_RUNNING)
-Batch poll: collected (JobState.JOB_STATE_SUCCEEDED)
+❯ GenMaster.  Batch collection
+  Asking for the batch until it ends. Ctrl-C stops the asking, and the batch goes on.
+  Batch poll: submitted (JobState.JOB_STATE_PENDING)
+  Batch poll: collected (JobState.JOB_STATE_SUCCEEDED)
+
+  ✓ All 12 rows have a response.
 [...]
-▶ Batch
-  State  collected
-  Name   genmaster:v2-production-20261223-164440:cfc0c908524b4085962c6b8bdcfe867f
-  Wait   collected
-  Note   –
+  Batch                 collected
+  Batch name
+    genmaster:v2-production-20261223-164440:cfc0c908524b4085962c6b8bdcfe867f
+  Batch wait            collected
+[...]
 ```
 
 Add `--timeout-minutes 60` to stop waiting after an hour. Collecting never submits
@@ -108,14 +115,12 @@ Ctrl-C during submission says what it left behind, and exits with status 1:
 ```console
 $ genmaster run apply --id c355c775311b0097 --yes
 [...]
-⚠ Stopped while the batch was being submitted. It may exist at the provider, carry on
-running and be billed; GenMaster cannot cancel it. Its name there is
-genmaster:v2-production-20261223-164515:bf33263475e54337bbeecc3a926fc014.
+  ✗ Stopped while the batch was being submitted. It may exist at the provider, carry on
+    running and be billed; GenMaster cannot cancel it. Its name there is
+    genmaster:v2-production-20261223-164515:bf33263475e54337bbeecc3a926fc014.
 
-→ Next steps
-  Run:
+→ Collect the batch
     genmaster run batch-collect review v2-production-20261223-164515 --wait
-[...]
 ```
 
 Ctrl-C during `--wait` prints nothing and exits with status 130. Closing the terminal
@@ -123,7 +128,7 @@ ends the process with no message. In all cases, `run status` shows the state you
 
 ## Read the state
 
-`run status` and `run batch-collect` show the state under `Batch`. While it is `preparing`,
+`run status` and `run batch-collect` show the state beside `Batch`. While it is `preparing`,
 `prepared`, `submitting`, `submitted`, `submission_unknown`, `collecting` or
 `collection_failed`, the batch holds the run's rows. You cannot accept, skip or export them, and
 `--allow-partial` does not change that. A resume is refused too, except to continue a `preparing` or
@@ -139,7 +144,7 @@ Find the state that `batch-collect` or `run status` shows:
 - [`collection_failed`](#collection-failed): the result file was rejected.
 - [`failed`, `cancelled` or `expired`](#failed-cancelled-or-expired): the batch ended without
   results.
-- [A `404` under `Note`](#the-provider-no-longer-finds-the-batch): Google no longer finds it.
+- [A `404` beside `Batch note`](#the-provider-no-longer-finds-the-batch): Google no longer finds it.
 
 ### Submission failed
 
@@ -167,7 +172,7 @@ looks for the batch by its name, and if it finds exactly one, the state returns 
 `submitted`.
 
 If it finds none, that does not prove none exists. Look in Google's console for the name before
-you do anything else. `run status` and `batch-collect` print it beside `Name`.
+you do anything else. `run status` and `batch-collect` print it beside `Batch name`.
 
 If there is no such batch, you may [abandon it](#abandon-a-batch). If GenMaster finds more
 than one batch with that name, it cannot choose and abandoning is refused.
@@ -177,15 +182,18 @@ than one batch with that name, it cannot choose and abandoning is refused.
 `collection_failed` means the batch finished, but GenMaster could not save all its responses. Usually
 it rejected the result file as a whole and saved none. If it stopped partway, for example because the
 disk was full, the rows it saved keep the status they got. Run `batch-collect` again. It saves the rest
-from the file it already has, and downloads the file again only if that fails. `Note` gives the reason:
+from the file it already has, and downloads the file again only if that fails. `Batch note` gives the reason:
 
 ```console
 $ genmaster run batch-collect review v2-production-20261223-164513
+❯ GenMaster.  Batch collection
+  ⚠ The batch's result file could not be used.
 [...]
-▶ Batch
-  State  collection_failed
-  Name   genmaster:v2-production-20261223-164513:918492eebec341f4b24b8a647ee0838b
-  Note   Batch result line 3 is blank.
+  Batch                 collection_failed
+  Batch name
+    genmaster:v2-production-20261223-164513:918492eebec341f4b24b8a647ee0838b
+  Batch note            Batch result line 3 is blank.
+[...]
 ```
 
 The downloaded file is kept as `batch/batch_results.jsonl` in the run folder, unless it was
@@ -206,7 +214,7 @@ result file.
 
 ### The provider no longer finds the batch
 
-`batch-collect` shows a `404` under `Note`, the state stays `submitted`, and `--wait` ends
+`batch-collect` shows a `404` beside `Batch note`, the state stays `submitted`, and `--wait` ends
 with `permanent_failure`. Check that you are using the key that submitted the batch, and
 look for it in Google's console. If it is there, collect again with the right key. If it is gone,
 you may [abandon it](#abandon-a-batch).

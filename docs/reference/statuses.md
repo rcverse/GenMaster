@@ -81,8 +81,8 @@ After you accept a failed response, the job keeps its failed status, and so does
 whose rerun failed. Both have a chosen response, so neither keeps the run from being `complete`.
 
 A sample run has a next action only while it is running. A run with every job skipped has none,
-because there is nothing to send and an export would hold no response. The screen then shows `–`, and
-`next_action` is null.
+because there is nothing to send and an export would hold no response. The screen then names it under
+`Not set`, and `next_action` is null.
 
 ### Next actions
 
