@@ -1,0 +1,68 @@
+"""Where words start: now, one edge, two edges. Mock-ups on several screens. grid_look.py"""
+from pathlib import Path
+import re
+src = (Path(__file__).parent / "ask_look2.py.txt").read_text()
+head, tail = src.split("class S:")[0], src[src.index("def html("):src.index("with sync_playwright() as pw:")]
+exec(head); exec(tail)
+class G:
+    """mark: the column of marks; text: of words; both for what stands under a heading."""
+    def __init__(s, kind): s.k, s.o = kind, []; s.mk, s.tx = {"now": (2, 4), "one": (0, 2), "two": (2, 4)}[kind]; s.col = 10
+    def put(s, t=""): s.o.append(t); return s
+    def body(s, mark, words): return s.put(" " * s.mk + (mark or " ") + " " * (s.tx - s.mk - 1) + words)
+    def title(s, icon, name, *says):
+        s.put(f"[b #ee7800]❯[/] [b]GenMaster[/][b #ee7800].[/]  [bar] {icon} {name} [/]").put()
+        for t in says: s.say(t)
+        return s
+    def say(s, t):
+        m = re.match(r"(\[\w+\])?([⚠✓✗]) (.*)", t)
+        if s.k == "now": return s.put("  " + t)
+        return s.body((m[1] or "") + m[2] + "[/]", (m[1] or "") + m[3]) if m else s.body("", t)
+    def head(s, icon, name): return s.put().put(f"[b sky]{icon} {name}[/]")
+    def fact(s, label, value):
+        if s.k == "now": return s.put(f"  [lab]{label:<{max(len(label), 9)}}  [/]{value}")
+        return s.body("", f"[lab]{label:<{s.col}}  [/]{value}")
+    def done(s, label, value, more=""):
+        s.body("[leaf]✓[/]", f"[lab]{label:<10}  [/][b]{value}[/]")
+        return s.body("", " " * 12 + f"[lab]{more}[/]") if more else s
+    def ask(s, q, step="", keys=""):
+        s.put().body("[b sky]?[/]", f"[b]{q}[/]" + (f"   [lab]{step}[/]" if step else ""))
+        return s.body("", f"[lab]{keys}[/]") if keys else s
+    def menu(s, rows, at, tick=None):
+        s.put(); now = s.k == "now"; mk, tx = (4, 6) if now else (s.mk, s.tx)
+        w = max(len(a) for a, b in rows if b or not now) + 3
+        wide = 74 if now else max(len(a.ljust(w) + b) if b else len(a) for a, b in rows) + 4 + (4 if tick else 0)
+        for i, (a, b) in enumerate(rows):
+            box = "" if tick is None else ("[x] " if i in tick else "[ ] ").replace("[", "\\["); n = len(box.replace("\\", ""))
+            words = a.ljust(w) if b else a
+            s.put(" " * mk + (f"[bar]› {box}{words}{b}" + " " * (wide - 2 - n - len(words) - len(b)) + "[/]" if i == at else f"  {box}{words}[lab]{b}[/]"))
+        return s
+    def cmd(s, why, line): return s.body("", why).put(" " * (4 if s.k != "two" else 6) + f"[teal]{line}[/]")
+def first(s):
+    s.title("⚙", "Setup", "[b]Six questions, then a preview of your first five rows.[/]", "Setup sends nothing.").put()
+    s.fact("Workspace", "~/caffeine-review/genmaster").head("▤", "Data")
+    return s.ask("Where is your data?", "1 of 6", "↑↓ to move, Enter to choose.").menu([("abstracts.csv", ""), ("A folder", "one row for each file in it"), ("Enter another path", "")], 0)
+def fifth(s):
+    s.title("⚙", "Setup", "[b]Six questions, then a preview of your first five rows.[/]", "Setup sends nothing.").put()
+    s.fact("Workspace", "~/caffeine-review/genmaster").head("▤", "Data").done("File", "abstracts.csv", "12 rows, with the columns id, title, abstract")
+    s.head("◉", "Recipe").done("Prompt", "screen-v2.txt").done("Columns", "title, abstract").done("Comes back", "Structured output, schema.json").head("⇄", "Model")
+    return s.ask("Which model should answer?", "5 of 6", "↑↓ to move, Enter to choose.").menu([("Google Gemini", "needs a key"), ("OpenAI", "needs a key"), ("A model on this computer", "such as one in Ollama; no key"), ("Another service", "that takes OpenAI's format")], 0)
+def ticks(s):
+    s.title("⚙", "Setup", "[b]Six questions, then a preview of your first five rows.[/]").head("◉", "Recipe").done("Prompt", "screen-v2.txt")
+    return s.ask("Which columns should the model read?", "3 of 6", "Space to tick, Enter to accept.").menu([("id", "e.g. 1"), ("title", "e.g. Caffeine and working memory"), ("abstract", "e.g. 240 adults received 200 mg")], 2, {1, 2})
+def result(s):
+    s.title("▶", "Run result", "[sand]⚠ 2 rows have a response, 2 failed, and 8 have not been sent.")
+    s.head("▶", "Run").fact("Rows", "[leaf]✓ completed 2[/]   [red]✗ failed_request 2[/]   ○ pending 8").fact("State", "needs_resolution").fact("Name", "v2-production-20261227-103044")
+    return s.head("→", "Next").cmd("Review the failed rows", "genmaster run resolve review v2-production-20261227-103044")
+def preview(s):
+    s.title("▶", "Run preview", "[b]5 of 12 rows would be sent to Gemini. Nothing has been sent.[/]").head("▤", "Data").fact("Rows", "the first 5 of 12, from source.csv").fact("Sends", "columns title, abstract · no files")
+    s.head("⇄", "Model").fact("To", "gemini · gemini-3.8-flash").fact("Key", "[leaf]✓ GEMINI_API_KEY found in the project's .env[/]")
+    return s.ask("Apply this saved plan and send its data? (y/N)")
+import types
+def go(br, name, t, cells): shot(br, name, t, cells)
+S = G
+with sync_playwright() as pw:
+    br = pw.chromium.launch(channel="chrome")
+    for t in T:
+        go(br, "grid-choice", t, [("Now", "now", first), ("G1 · one edge: marks in the margin, all words on one line", "one", first), ("G2 · two edges: headings, and everything under them", "two", first), ("G1 · later in setup", "one", fifth), ("G2 · later in setup", "two", fifth), ("Now · later in setup", "now", fifth)])
+        go(br, "grid-screens", t, [("G1 · ticking", "one", ticks), ("G2 · ticking", "two", ticks), ("G1 · a preview that asks", "one", preview), ("G2 · a preview that asks", "two", preview), ("G1 · a result", "one", result), ("G2 · a result", "two", result)])
+    br.close()
