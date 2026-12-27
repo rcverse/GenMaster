@@ -46,7 +46,8 @@ genmaster --output jsonl run status PROJECT RUN
 ```
 
 Human screens may change between versions. They use colours that suit a dark or a light background, which GenMaster asks the
-terminal for. Set `NO_COLOR` to have none. A pipe never gets any.
+terminal for. Where it cannot ask, as on many Linux systems, they are the terminal's own basic colours.
+Set `NO_COLOR` to have none. A pipe never gets any.
 
 JSON records and human screens, including errors, go to stdout. Log lines during a run in
 JSONL mode go to stderr, as do usage errors. Help, version, shell completion and usage

@@ -249,6 +249,8 @@ def ioctl(fd, request, *rest):
         raise PermissionError(1, "Operation not permitted")
     return real(fd, request, *rest)
 colours.fcntl.ioctl = ioctl
+# A sandbox refuses only when it is tried; a system that says so before is not asked at all.
+colours._keys_can_be_put_back = lambda: True
 """
     code = PATIENT + refuse + SETTINGS + """
 before = settings()

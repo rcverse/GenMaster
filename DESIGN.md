@@ -365,8 +365,9 @@ Values and sentences keep the terminal's own text colour. Daidai is the chevron 
 No text is dim. A colour or a mark never says something alone: the words are always there.
 
 The dark colours are made for #5e5f66, a dark theme behind a see-through window, because a terminal reports its theme and not what
-the eye sees. GenMaster asks the terminal for its background once, just before the first colour. Without an answer, or with fewer than
-256 colours, it uses the terminal's own basic colours. `NO_COLOR`, a pipe and `TERM=dumb` get none.
+the eye sees. GenMaster asks the terminal for its background once, just before the first colour. Without an answer, with fewer than
+256 colours, or on a system that lets no program put back a key typed meanwhile, as many Linux systems, it uses the terminal's own
+basic colours. `NO_COLOR`, a pipe and `TERM=dumb` get none.
 
 ### The running job
 One region is redrawn: the sentence, the bar and counts, what needs attention, recent rows and the log. Only one thread draws, so a
