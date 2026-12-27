@@ -194,7 +194,7 @@ def test_row_data_cannot_send_codes_or_pass_for_genmasters_words(capture: Captur
     assert not any(ord(c) < 32 and c != "\n" or 127 <= ord(c) < 160 for c in output)
     for line in output.splitlines():
         if "Saved." in line:
-            assert line.startswith("  │ ") or line.startswith("              ")
+            assert line.startswith(("  │ ", "  Last error  ok "))
 
 
 def test_wide_letters_are_measured_as_the_terminal_shows_them(capture: Capture) -> None:

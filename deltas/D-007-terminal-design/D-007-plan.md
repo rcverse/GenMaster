@@ -23,9 +23,10 @@
   `tests/e2e/test_guided_prompts.py` — red on a second title and on a prompt colour outside the palette
 - [x] T7 The help's lists of commands show whole sentences — serves 12 · boundary: `cli/app.py`, `cli/commands/` (the group
   class) · check: `tests/cli/test_cli_tree_v020.py` — red on a sentence that ends in "..."
-- [ ] T8 Real screens of every command are held to the rules at 80 and 50 columns — serves 1–6, 11, 13 · boundary:
-  `tests/e2e/test_screens.py` · check: itself — red on a planted broken path, a second title, an extra blank line, and on a
-  command that has no screen there
+- [x] T8 Real screens of every command are held to the rules at 80 and 50 columns — serves 1–6, 11, 13 · boundary:
+  `tests/e2e/test_screens.py`, what it finds in `cli/page.py` and `cli/views.py`, and the error that `run resolve` cut at its
+  first colon (`app/resolution.py`, since 0.1.0) · check: itself — red on a planted broken path, a second title, an extra
+  blank line, and on a command that has no screen there
 
   review T8: Codex, as someone who would be charged by mistake — can any screen ask for approval with a fact missing or
   untrue, can a key typed early answer the wrong question, or can row data pass for GenMaster's own words?

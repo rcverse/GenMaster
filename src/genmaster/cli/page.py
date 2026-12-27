@@ -183,8 +183,18 @@ def from_home(text: str) -> str:
     return re.sub(rf"(?<![\w/.~-]){re.escape(home)}(?![\w.-])", "~", text)
 
 
+def flat(text: str) -> str:
+    """Text from outside, such as a provider's message, on one line, so it cannot look like ours."""
+    return " ".join(text.split())
+
+
+def _is_whole(word: str) -> bool:
+    """A path, an address or a name with hyphens is there to be copied."""
+    return "/" in word or bool(re.search(r"[!-~]-[!-~]", word) and word.isascii())
+
+
 def _wrap(text: Text, room: int) -> Lines:
-    """Break at spaces. A word with a slash is a path or an address, and stays whole."""
+    """Break at spaces. Only a long word that nobody copies is broken inside."""
     plain = text.plain
     for name in _whole:
         plain = plain.replace(name, name.replace(" ", "\0"))
@@ -197,7 +207,7 @@ def _wrap(text: Text, room: int) -> Lines:
             begin, at, used = last, last, 0
             continue
         size, gap = cell_len(word[0]), first - at
-        whole = size <= room or "/" in word[0]
+        whole = size <= room or _is_whole(word[0])
         if used and whole and used + gap + size > room:
             lines.append(text[begin:at])
             begin, used, gap = first, 0, 0
@@ -226,7 +236,7 @@ def _hang(lead: Text, text: Text, room: int) -> Lines:
 def _message(text: Text | str, room: int, *, lead: Text | str = "  ", style: str = "") -> Lines:
     """A sentence of ours. Each `genmaster ...` command in it gets a line of its own."""
     if isinstance(text, str):
-        text = Text(printable(text), style=style)
+        text = Text(re.sub(r"\n\s*\n", "\n", printable(text)), style=style)
     lead = Text(lead) if isinstance(lead, str) else lead
     lines: Lines = []
 
@@ -470,7 +480,11 @@ def _fact(label: str, value: Value, column: int, room: int) -> Lines:
         value = Text.assemble(
             (_words(value.old), "gm.label"), " → ", (_words(value.new), "gm.success")
         )
-    text = value if isinstance(value, Text) else Text(from_home(printable(_words(value))))
+    text = value if isinstance(value, Text) else Text(from_home(printable(flat(_words(value)))))
+    longest = max((cell_len(word) for word in text.plain.split() if _is_whole(word)), default=0)
+    if indent + longest > room:
+        # Under its label it has more room, and copies whole.
+        return [*(above or [Text(f"  {label}", "gm.label")]), *_hang(Text("    "), text, room)]
     return [*above, *_hang(lead, text, room)]
 
 
@@ -527,10 +541,9 @@ def _passages(passages: Sequence[Passage], room: int) -> Lines:
     for index, passage in enumerate(passages):
         if index and (passage.text is not None or passages[index - 1].text is not None):
             lines.append(Text())
-        note = f"  {printable(passage.note)}" if passage.note else ""
-        lines += _hang(
-            Text("  "), Text.assemble((printable(passage.label), "gm.label"), note), room
-        )
+        note = f" · {printable(passage.note)}" if passage.note else ""
+        label = Text.assemble((printable(passage.label), "gm.label"), note)
+        lines += _hang(Text("  "), label, room)
         for line in printable(passage.text).split("\n") if passage.text is not None else ():
             pieces = _wrap(Text(line), max(20, room - 4))
             lines += [Text.assemble(("  │ ", "gm.label"), piece) for piece in pieces]

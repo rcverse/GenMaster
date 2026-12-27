@@ -753,7 +753,8 @@ def _render_shown_request(part: Page, shown: ShownRequest) -> None:
         warning = f"This row will fail without being sent. {shown.problem}"
     elif shown.blank_columns:
         warning = f"Blank in this row: {_listed(shown.blank_columns)}"
-    part.quote("Data", title, passages, warning=warning)
+    # After the facts, so that these stay beside the line that asks for approval.
+    part.quote("Run", title, passages, warning=warning)
 
 
 def _schema_lines(schema: dict[str, Any]) -> list[str]:
@@ -772,7 +773,7 @@ def _schema_lines(schema: dict[str, Any]) -> list[str]:
 
 
 def _flat(text: str) -> str:
-    return " ".join(text.split()) or "(blank)"
+    return page.flat(text) or "(blank)"
 
 
 # Cards on one screen, and source columns on one card.
@@ -1601,7 +1602,7 @@ def _attempts(
             _attempt_extraction_detail(attempt),
             attempt.validation_error or "",
         ]
-        lines.append("\n".join(filter(None, (detail.strip() for detail in details))))
+        lines.append("\n".join(filter(None, map(page.flat, details))))
     part.lines("Run", "Attempts", lines or ["none"])
 
 
@@ -1666,7 +1667,7 @@ def _render_inspection(part: Page, value: runs.RunInspectionResult) -> None:
     part.lines(
         "Run",
         "Jobs needing attention",
-        [f"{job.job_id}: {job.status} · {job.last_error or 'no error'}"
+        [f"{job.job_id}: {job.status} · {page.flat(job.last_error or 'no error')}"
          for job in inspection.notable_jobs],
     )
     rendered_categories: set[str] = set()
@@ -1709,7 +1710,7 @@ def _render_resolution(part: Page, value: resolution.RunResolutionView) -> None:
             [f"{category.label}: {len(category.job_ids)}" for category in value.categories],
         )
     if value.skipped_reasons:
-        part.lines("Run", "Skipped jobs", value.skipped_reasons)
+        part.lines("Run", "Skipped jobs", [page.flat(reason) for reason in value.skipped_reasons])
 
 
 def _render_resolution_job(part: Page, value: resolution.ResolutionJobView) -> None:

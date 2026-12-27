@@ -83,9 +83,9 @@ def test_a_shown_request_names_each_prompt_part_and_its_own_columns(tmp_path, ki
         app, ['--workspace', str(tmp_path / 'genmaster'), *args, '--dry-run', '--show-row', '1'],
         env={'COLUMNS': '200', 'TERM': 'dumb'})
     assert shown.exit_code == 0, shown.output
-    request = [' '.join(line.split()) for line in shown.stdout.split('▤ Request')[1].splitlines()]
-    assert 'System prompt from policy, title' in request
-    assert 'User prompt from title' in request
+    request = [' '.join(line.split()) for line in shown.stdout.split('▶ Request')[1].splitlines()]
+    assert 'System prompt · from policy, title' in request
+    assert 'User prompt · from title' in request
 
 
 def test_a_recipe_folder_copied_by_hand_still_shows_its_request(tmp_path):
@@ -101,7 +101,7 @@ def test_a_recipe_folder_copied_by_hand_still_shows_its_request(tmp_path):
     shown = CliRunner().invoke(app, ['--workspace', str(tmp_path / 'genmaster'), *args],
                                env={'COLUMNS': '200', 'TERM': 'dumb'})
     assert shown.exit_code == 0, shown.output
-    assert 'User prompt from title' in ' '.join(shown.stdout.split())
+    assert 'User prompt · from title' in ' '.join(shown.stdout.split())
     [request] = plan(invoke(tmp_path, *args))['shown_requests']
     assert set(request) == {
         'row', 'source_row', 'row_count', 'recipe_name', 'instructions', 'message',
