@@ -7,7 +7,7 @@ import hashlib
 import io
 from collections import Counter
 from pathlib import Path
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, TextIO
 
 from genmaster.errors import PromptValidationError
 from genmaster.io import atomic_write_text
@@ -16,9 +16,16 @@ from genmaster.io import atomic_write_text
 csv.field_size_limit(2**31 - 1)
 
 
-def _read_csv_header_row(path: Path) -> List[str]:
+def _open_csv(path: Path, content: bytes | None) -> TextIO:
+    """The file as text, or these bytes of it when it was read already."""
+
+    stream = path.open("rb") if content is None else io.BytesIO(content)
+    return io.TextIOWrapper(stream, newline="", encoding="utf-8-sig")
+
+
+def _read_csv_header_row(path: Path, content: bytes | None) -> List[str]:
     try:
-        with path.open(newline="", encoding="utf-8-sig") as handle:
+        with _open_csv(path, content) as handle:
             reader = csv.reader(handle)
             header_row = next(reader, None)
     except UnicodeDecodeError as exc:
@@ -37,18 +44,18 @@ def _read_csv_header_row(path: Path) -> List[str]:
     return header_row
 
 
-def read_csv_headers(path: Path) -> List[str]:
+def read_csv_headers(path: Path, content: bytes | None = None) -> List[str]:
     """Read CSV headers in file order."""
 
-    return _read_csv_header_row(path)
+    return _read_csv_header_row(path, content)
 
 
-def load_source_rows(path: Path) -> List[Dict[str, str]]:
+def load_source_rows(path: Path, content: bytes | None = None) -> List[Dict[str, str]]:
     """Load source CSV rows as dictionaries."""
 
-    headers = read_csv_headers(path)
+    headers = read_csv_headers(path, content)
     try:
-        with path.open(newline="", encoding="utf-8-sig") as handle:
+        with _open_csv(path, content) as handle:
             reader = csv.DictReader(handle)
             rows: List[Dict[str, str]] = []
             for row_number, row in enumerate(reader, start=2):

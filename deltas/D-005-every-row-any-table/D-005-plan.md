@@ -51,7 +51,7 @@
   red on an edit that is undone during the copy
   - review T7-3: an auditor of paid requests — can a run now send something other than what was approved, send it twice, or
     lose the record of it?
-- [ ] T16 What a run is made from is read once, compared with the approval, and kept where git ignores it (third review 1, 2,
+- [x] T16 What a run is made from is read once, compared with the approval, and kept where git ignores it (third review 1, 2,
   3, 7, 10) — serves 14 and the brief's "what is sent stays as it is" · boundary: one-shot planning and creation, run
   creation, `read_comma_table` · check: `pytest tests/e2e/test_approved_rows.py` — red on a file that is another one for a
   single read, a prompt named `recipe.yaml`, a linked recipe that is edited or refused, and a hard exit that leaves rows

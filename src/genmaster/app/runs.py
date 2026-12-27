@@ -324,7 +324,8 @@ class WrapperRunPlan:
     content: TableContent | None = field(
         default=None, repr=False, compare=False, metadata={"screen_only": True}
     )
-    # The prompt and schema files as they were read for this preview.
+    # The data, prompt and schema files as they were read for this preview. The approval is
+    # compared with these bytes, and the project is made from them.
     approved_files: dict[Path, bytes] = field(
         default_factory=dict, repr=False, compare=False, metadata={"screen_only": True}
     )
@@ -2570,15 +2571,24 @@ def _prepare_run_execution(
 
 
 def _one_shot_intent(plan: WrapperRunPlan) -> str:
+    """The identity of what this plan would send, from the bytes that it holds."""
+
+    files = plan.approved_files
     return run_service.fingerprint_intent(
         {
             "invocation": plan.creation_invocation,
-            "source": plan.source_csv.read_bytes().hex(),
-            "prompts": [path.read_bytes().hex() for path in plan.prompt_paths],
-            "schema": plan.schema_path.read_bytes().hex() if plan.schema_path else None,
+            "source": files[plan.source_csv].hex(),
+            "prompts": [files[path].hex() for path in plan.prompt_paths],
+            "schema": files[plan.schema_path].hex() if plan.schema_path else None,
             "parameter_contract_version": run_service.CURRENT_PARAMETER_CONTRACT_VERSION,
         }
     )
+
+
+def _read_again(plan: WrapperRunPlan) -> WrapperRunPlan:
+    """The same plan with the user's files as they are at this moment."""
+
+    return replace(plan, approved_files={path: path.read_bytes() for path in plan.approved_files})
 
 
 def _existing_creation(plan: ProductionRunPlan | WrapperRunPlan, *, scope: str) -> Path | None:
@@ -2813,9 +2823,14 @@ def plan_one_shot(request: OneShotRunRequest) -> WrapperRunPlan:
         table=table.found,
         content=table,
         approved_files={
-            path: path.read_bytes()
-            for path in [*definition.prompt_paths, definition.schema_path]
-            if path is not None
+            # The bytes that the rows came from. An Excel or semicolon file is held to its rows
+            # by the table's digest.
+            request.data_path: table.comma_csv or request.data_path.read_bytes(),
+            **{
+                path: path.read_bytes()
+                for path in [*definition.prompt_paths, definition.schema_path]
+                if path is not None
+            },
         },
         unsendable_rows=sending.unsendable,
         definition=definition,
@@ -2937,7 +2952,11 @@ def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
     assert plan.definition is not None
     workspace_root = plan.project_root.parent.parent
     try:
-        with tempfile.TemporaryDirectory(prefix=".genmaster-one-shot-", dir=workspace_root) as made:
+        # In a folder that the workspace's .gitignore covers, for what a crash would leave.
+        ensure_workspace_gitignore(plan.project_root)
+        ignored = workspace_root / "plans"
+        ignored.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".genmaster-one-shot-", dir=ignored) as made:
             private = Path(made)
             files = {}
             for number, (path, content) in enumerate(plan.approved_files.items()):
@@ -2986,12 +3005,11 @@ def _materialize_one_shot(plan: WrapperRunPlan) -> Path:
                     still_approved=plans.still_approved(
                         plan.approval,
                         lambda _, arguments: _one_shot_intent(
-                            replace(plan, creation_invocation=arguments)
+                            replace(_read_again(plan), creation_invocation=arguments)
                         ),
                     ),
                 )
             )
-            ensure_workspace_gitignore(plan.project_root)
             try:
                 # Takes the place of the reserved folder, which has to be empty still.
                 os.rename(private / "projects" / plan.project_name, plan.project_root)
@@ -3026,7 +3044,7 @@ def _execute_one_shot(
     try:
         if plan.plan_id is not None:
             with local_mutation_lock(plan.project_root.parent.parent / ".genmaster.lock"):
-                if _one_shot_intent(plan) != plan.creation_intent_fingerprint:
+                if _one_shot_intent(_read_again(plan)) != plan.creation_intent_fingerprint:
                     raise ValueError(
                         "Creation intent changed after planning; preview the current "
                         "inputs before starting."

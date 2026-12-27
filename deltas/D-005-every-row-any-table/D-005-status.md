@@ -28,3 +28,4 @@ D-005-every-row-any-table · opened 2026-12-26
 - 2026-12-27 · waits: the repairs of the late review (T15) have not been read by a second reviewer — the owner allowed one full review and one more, and both are used
 - 2026-12-27 · ruled: does the second reviewer read the repairs of the late review (T15) — "yes", a third Codex review, gpt-6.3-astra, high, limited to `bf5d3a7` → review T7-3 in the plan
 - 2026-12-27 · review: T7-3 — Codex, gpt-6.3-astra, high — 10 must-fix, taken in as T16 to T18: no approved preview was sent twice; a file that changes for one reading, a linked recipe and a replaced run could still send what was not approved
+- 2026-12-27 · settled: a preview from 0.5.0 of a recipe that has a linked folder of prompts, or a prompt file that is itself called `recipe.yaml`, has to be made again — its record left out which text would be sent

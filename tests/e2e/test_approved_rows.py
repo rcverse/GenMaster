@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import io
 import json
+import os
+import subprocess
+import sys
 import threading
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +36,33 @@ def _plan(operator: Operator, *command: object) -> dict[str, Any]:
 
 def _apply(operator: Operator, plan: dict[str, Any]) -> dict[str, Any]:
     return operator.data("run", "apply", "--id", plan["plan_id"], "--yes")
+
+
+_COMMANDS = {
+    "start": ["run", "start", "demo"],
+    "sample": ["sample", "run", "demo", "--sample-set", "s", "--recipe", "summary"],
+}
+
+
+def _recipe_and_plan(
+    operator: Operator, command: str, *, prompt: str = "system_prompt.txt"
+) -> tuple[Path, dict[str, Any]]:
+    """A project with one row, its recipe's folder, and a saved preview of this command."""
+    root = operator.project("demo", [["title"], ["ROW-approved"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("sample-set", "create", "demo", "s", "--rows", "1")
+    recipe = root / "recipes/summary"
+    if prompt != "system_prompt.txt":
+        folder = recipe / prompt.split("/")[0]
+        if folder.name == "current":
+            (recipe / "v1").mkdir()
+            folder.symlink_to(recipe / "v1")
+        else:
+            folder.mkdir()
+        (recipe / "system_prompt.txt").rename(recipe / prompt)
+        config = recipe / "recipe.yaml"
+        config.write_text(config.read_text().replace("system_prompt.txt", prompt))
+    return recipe, _plan(operator, *_COMMANDS[command])
 
 
 def _edit_forecast(operator: Operator, plan: dict[str, Any], table: object) -> None:
@@ -65,8 +94,7 @@ def test_a_one_shot_is_out_of_reach_once_its_approval_was_checked(
     assert _apply(operator, plan)["run"]["job_counts"] == {"completed": 1}
     [call] = fake_provider.CALLS
     assert "Summarise the row." in json.dumps(call) and "ROW-approved" in json.dumps(call)
-    left = [item.name for item in operator.workspace.iterdir() if "one-shot" in item.name]
-    assert left == []
+    assert list(operator.workspace.rglob("*one-shot*")) == []
 
 
 @pytest.mark.parametrize("command", ["start", "sample"])
@@ -88,14 +116,13 @@ def test_an_edit_that_is_undone_during_the_copy_is_refused(
     plan = _plan(operator, *(start if command == "start" else sample))
     copied = service._private_inputs
 
-    @contextmanager
-    def edited_while_copying(project_root: Path) -> Iterator[Any]:
+    def edited_while_copying(*args: Any) -> Any:
         path = root / file
         before = path.read_bytes()
         path.write_text(content)
-        with copied(project_root) as inputs:
-            path.write_bytes(before)
-            yield inputs
+        inputs = copied(*args)
+        path.write_bytes(before)
+        return inputs
 
     monkeypatch.setattr(service, "_private_inputs", edited_while_copying)
     refused = _apply(operator, plan)
@@ -124,6 +151,163 @@ def test_an_edit_after_the_copy_does_not_reach_the_run(
     assert "code" not in _apply(operator, plan)
     [call] = fake_provider.CALLS
     assert "Summarise the row." in json.dumps(call) and "ROW-approved" in json.dumps(call)
+
+
+@pytest.mark.parametrize("file", ["data.csv", "instructions.txt", "schema.json"])
+def test_a_one_shot_sends_the_reading_its_approval_was_compared_with(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, file: str
+) -> None:
+    """Whichever single reading of a file differs, what differs is not sent."""
+    data = operator.write("data.csv", "title\nROW-approved\n")
+    schema = {
+        "type": "object",
+        "properties": {"approved": {"type": "string"}},
+        "required": ["approved"],
+        "additionalProperties": False,
+    }
+    options = operator.recipe_options("title", schema=schema)
+    command = ["run", "one-shot", "--data", data, "--recipe-name", "x", *options]
+    target, swapped = operator.root / file, operator.root / "swapped"
+    text = target.read_text()
+    swapped.write_text(text.replace("approved", "OTHER").replace("Summarise", "UNAPPROVED"))
+    open_file, reads = io.open, 0
+
+    def opened(name: Any, *args: Any, **kwargs: Any) -> Any:
+        nonlocal reads
+        reads += str(name) == str(target)
+        differs = str(name) == str(target) and reads == number
+        return open_file(swapped if differs else name, *args, **kwargs)
+
+    for number in range(1, 30):
+        plan = _plan(operator, *command)
+        reads = 0
+        with monkeypatch.context() as patch:
+            patch.setattr(io, "open", opened)
+            _apply(operator, plan)
+        sent = json.dumps(fake_provider.CALLS)
+        assert "OTHER" not in sent and "UNAPPROVED" not in sent, f"reading {number} of {file}"
+        if reads < number:
+            break
+    assert 1 < number < 29 and fake_provider.CALLS
+
+
+@pytest.mark.parametrize("command", ["start", "sample"])
+def test_a_prompt_named_like_the_configuration_is_part_of_the_approval(
+    operator: Operator, command: str
+) -> None:
+    recipe, plan = _recipe_and_plan(operator, command, prompt="instructions/recipe.yaml")
+    (recipe / "instructions/recipe.yaml").write_text("UNAPPROVED")
+    assert "changed" in _apply(operator, plan)["message"]
+    assert fake_provider.CALLS == []
+
+
+@pytest.mark.parametrize("command", ["start", "sample"])
+def test_a_linked_folder_of_prompts_that_leads_elsewhere_is_refused(
+    operator: Operator, command: str
+) -> None:
+    recipe, plan = _recipe_and_plan(operator, command, prompt="current/prompt.txt")
+    (recipe / "v2").mkdir()
+    (recipe / "v2/prompt.txt").write_text("Summarise the row.")
+    plan = _plan(operator, *_COMMANDS[command])
+    (recipe / "current").unlink()
+    (recipe / "current").symlink_to(recipe / "v2")
+    assert "changed" in _apply(operator, plan)["message"]
+    assert fake_provider.CALLS == []
+
+
+@pytest.mark.parametrize("command", ["start", "sample"])
+@pytest.mark.parametrize("linked", ["recipe.yaml", "system_prompt.txt", "current/prompt.txt"])
+def test_a_recipe_kept_with_links_is_sent_as_approved(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, command: str, linked: str
+) -> None:
+    if linked == "current/prompt.txt":
+        recipe, plan = _recipe_and_plan(operator, command, prompt=linked)
+        target = recipe / "v1/prompt.txt"
+    else:
+        recipe, _ = _recipe_and_plan(operator, command)
+        target = recipe / "kept.txt"
+        (recipe / linked).rename(target)
+        (recipe / linked).symlink_to(target)
+        plan = _plan(operator, *_COMMANDS[command])
+    freeze = service._freeze_run
+
+    def edited_first(*args: Any) -> Path:
+        text = target.read_text()
+        target.write_text(text.replace("model: stub", "model: OTHER").replace("Summarise", "BAD"))
+        return freeze(*args)
+
+    monkeypatch.setattr(service, "_freeze_run", edited_first)
+    assert "code" not in _apply(operator, plan)
+    [call] = fake_provider.CALLS
+    assert call["model"] == "stub" and "Summarise the row." in json.dumps(call)
+
+
+def test_what_a_link_out_of_the_project_leads_to_is_never_changed(operator: Operator) -> None:
+    recipe, _ = _recipe_and_plan(operator, "start")
+    theirs = operator.root / "theirs"
+    theirs.mkdir()
+    (theirs / "kept.txt").write_text("theirs")
+    (theirs / "link.txt").symlink_to(theirs / "kept.txt")
+    (recipe.parent / "borrowed").symlink_to(theirs)
+    (recipe / "notes").symlink_to(theirs)
+    (recipe / "note.txt").symlink_to(theirs / "link.txt")
+    run = service.create_run(service.RunCreateRequest(
+        project_root=recipe.parents[1], recipe_name="summary", run_type="production",
+        run_name="r", sample_set_name=None,
+    ))
+    assert run.stat().st_mode & 0o777 == 0o700
+    assert (theirs / "link.txt").is_symlink() and (theirs / "kept.txt").read_text() == "theirs"
+    assert (recipe.parent / "borrowed").is_symlink() and (recipe / "notes").is_symlink()
+
+
+@pytest.mark.parametrize("command", ["start", "sample"])
+def test_a_project_whose_inputs_cannot_be_written_is_sent(operator: Operator, command: str) -> None:
+    recipe, plan = _recipe_and_plan(operator, command)
+    inputs = recipe.parents[1] / "inputs"
+    mode = inputs.stat().st_mode
+    inputs.chmod(0o555)
+    try:
+        assert "code" not in _apply(operator, plan)
+    finally:
+        inputs.chmod(mode)
+    assert len(fake_provider.CALLS) == 1
+
+
+@pytest.mark.parametrize("command", ["one-shot", "start"])
+@pytest.mark.parametrize("moment", ["_freeze_run", "_copy_recipe_assets", "rename"])
+def test_a_hard_exit_leaves_no_rows_where_git_sees_them(
+    operator: Operator, command: str, moment: str
+) -> None:
+    subprocess.run(["git", "init", "-q", operator.workspace], check=True)
+    if command == "start":
+        _, plan = _recipe_and_plan(operator, command)
+    else:
+        data = operator.write("data.csv", "title\nROW-approved\n")
+        plan = _plan(operator, *_one_shot(operator, data))
+    where = "service.os" if moment == "rename" else "service"
+    program = (
+        "import os, sys\n"
+        "from genmaster.cli.app import main\n"
+        "from genmaster.runs import service\n"
+        f"{where}.{moment} = lambda *args, **kwargs: os._exit(73)\n"
+        "main()\n"
+    )
+    ended = subprocess.run(
+        [sys.executable, "-c", program, "--workspace", operator.workspace, "run", "apply",
+         "--id", plan["plan_id"], "--yes"],
+        capture_output=True, env={**os.environ, "TEST_KEY": "dummy"},
+    )
+    assert ended.returncode == 73, ended.stderr
+    left = [item for item in operator.workspace.rglob("*") if item.is_file()]
+    assert any(b"ROW-approved" in item.read_bytes() for item in left)
+    seen = subprocess.run(
+        ["git", "-C", operator.workspace, "ls-files", "--others", "--exclude-standard"],
+        capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    assert ".gitignore" in seen
+    assert not any(b"ROW-approved" in (operator.workspace / name).read_bytes() for name in seen)
+    projects = [item["project_name"] for item in operator.data("project", "list")]
+    assert all(operator.data("run", "list", name) == [] for name in projects)
 
 
 @pytest.mark.parametrize("moment", ["create_source_project", "create_recipe"])

@@ -96,10 +96,11 @@ def read_table(path: Path, *, sheet: str | None = None) -> TableContent:
 
 
 def _read_delimited(path: Path) -> TableContent:
+    content = path.read_bytes()
     try:
-        text = path.read_bytes().decode("utf-8").lstrip("\ufeff")
+        text = content.decode("utf-8").lstrip("\ufeff")
     except UnicodeDecodeError:
-        return read_comma_table(path)  # Which refuses the file, and says why.
+        return read_comma_table(path, content)  # Which refuses the file, and says why.
     faults: list[tuple[Separator, _QuoteError]] = []
     for name, character in _SEPARATORS.items():
         try:
@@ -112,7 +113,7 @@ def _read_delimited(path: Path) -> TableContent:
         if len({len(line) for line in lines}) != 1 or len(lines[0]) == 1:
             continue
         if name == "comma":
-            return read_comma_table(path)
+            return read_comma_table(path, content)
         # As in a workbook: a byte order mark inside the first heading's quotation marks.
         headers = [lines[0][0].lstrip("\ufeff"), *lines[0][1:]]
         _refuse_duplicates(headers, path.name)
@@ -124,17 +125,21 @@ def _read_delimited(path: Path) -> TableContent:
             raise ValueError(f"{path.name}: {fault}")
     if (row := _row_that_never_closes(text)) is not None:
         raise ValueError(f"{path.name}: {_QuoteError(row, 1, never_closed=True)}")
-    return read_comma_table(path)
+    return read_comma_table(path, content)
 
 
-def read_comma_table(path: Path) -> TableContent:
-    """Read a CSV as comma separated, whatever it looks like: how 0.5.0 read every file."""
+def read_comma_table(path: Path, content: bytes | None = None) -> TableContent:
+    """Read a CSV as comma separated, whatever it looks like: how 0.5.0 read every file.
 
-    headers = read_csv_headers(path)
-    rows = load_source_rows(path)
+    The rows come from the bytes that are kept, also when the file changes meanwhile.
+    """
+
+    content = path.read_bytes() if content is None else content
+    headers = read_csv_headers(path, content)
+    rows = load_source_rows(path, content)
     separator: Separator | None = "comma" if len(headers) > 1 else None
     return TableContent(
-        SourceTable(len(rows), len(headers), separator), headers, rows, comma_csv=path.read_bytes()
+        SourceTable(len(rows), len(headers), separator), headers, rows, comma_csv=content
     )
 
 

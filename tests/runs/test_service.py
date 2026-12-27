@@ -360,7 +360,7 @@ def test_create_run_failure_does_not_publish_partial_workspace(
 
     assert not project_paths.run_root("summary-production-publication-failure").exists()
     assert sorted(path.name for path in project_paths.runs_dir.iterdir()) == []
-    assert not any(path.name.startswith(".genmaster-run-") for path in project_root.iterdir())
+    assert not list(project_root.rglob(".genmaster-*"))
 
 
 def test_create_run_failure_preserves_existing_destination(
@@ -411,7 +411,7 @@ def test_create_run_staging_is_invisible_to_run_readers_before_publication(
     inspected: list[tuple[Path, Path]] = []
 
     def inspect_before_publication(source: Path, destination: Path) -> None:
-        assert source.parent == project_root
+        assert source.parent.parent == project_paths.runs_dir
         assert destination == project_paths.run_root("summary-production-paused")
         assert list_run_roots(project_root, run_type="production") == []
         assert _recent_runs(project_root, run_type="production") == []
