@@ -311,4 +311,4 @@ environment may already be found, and a preview's `credential_source` says so.
 
 Done when the user has agreed the row, the key column, the columns sent, the response shape and
 the run settings; the recipe exists; a preview reports `credential_configured: true` from a key
-the user entered themselves; and `GENMASTER.md` records it all.
+the user entered themselves, or from `not_needed`; and `GENMASTER.md` records it all.

@@ -37,7 +37,7 @@
   the phone — serves 14, 15, 16 · boundary: `site/`, `DESIGN.md`, `pyproject.toml` links · check: `site/build.py`, and
   measurements in Chrome at 1280 and 390 pixels with and without animation — red on an opening more than a third taller
   without animation, and on text wider than a 390-pixel screen
-- [ ] T8 The agent's short way in — serves 17 · boundary: `src/genmaster/skills/`, `docs/for-agents.md`,
+- [x] T8 The agent's short way in — serves 17 · boundary: `src/genmaster/skills/`, `docs/for-agents.md`,
   `docs/how-to/agent.md`, the skill's tests · check: `uv run pytest -q tests/test_skill_content.py` and the skill read
   against contract 17 line by line — red on a permission that the short way skips
 - [ ] T9 The proof the brief names — serves the brief's "How you will be shown" · boundary: evidence in the delta's

@@ -31,6 +31,7 @@ When setup is only inferred, ask before making that check.
 |---|---|---|
 | `GENMASTER.md` exists and the user asks for a distinct task | Read [intake.md](references/intake.md), follow New task and send the Plan card | The user agrees a separate task folder and fresh reading permission |
 | `GENMASTER.md` exists and the user is returning to its task or unfinished setup | Read Current and its step's reference, including setup for an unfinished setup step; check the recorded executable and local state | The user's reply settles any decision still owed; recorded agreements retain their scope |
+| The user is new to GenMaster and has a table waiting: no project here, and no pipeline to adopt | Read [first-task.md](references/first-task.md) and ask its first open question | The user answers it, or asks for the fuller way in `intake.md` |
 | Setup is needed or unknown, or the user asks for setup or an explanation | Read [setup.md](references/setup.md) and follow its welcome and local-check guidance | The user answers the first open setup decision |
 | GenMaster is set up and the task has no work record | Read [intake.md](references/intake.md), choose Start or Adopt and send the Plan card | The user agrees the folder and the scope of reading |
 
@@ -39,8 +40,9 @@ read-only software check. Installation, folder choice, data reading and sending 
 require their own agreement.
 Carry forward the user's actual agreements and act within their scope.
 
-With a task waiting, onboarding ends after agreeing its folder. Intake then agrees that
-task's provider and key. Standalone onboarding continues to a three-row connection trial
+With a task waiting, `first-task.md` covers installation, the task and its key, and ends at the Send
+card. When the user prefers the fuller way, onboarding ends after agreeing the folder, and intake then
+agrees that task's provider and key. Standalone onboarding continues to a three-row connection trial
 and its receipt. The reading order is the route above, its reference, then the agreed action.
 
 ## Ask before you look at the data, and again before anything is sent

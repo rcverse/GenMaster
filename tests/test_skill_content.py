@@ -23,7 +23,8 @@ from genmaster.types import JobStatus, ResumeScope
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "src/genmaster/skills/genmaster"
 REFERENCES = [
-    "setup", "intake", "stages", "recovery", "handback", "conversation", "send", "request-design",
+    "first-task", "setup", "intake", "stages", "recovery", "handback", "conversation", "send",
+    "request-design",
 ]
 GLOBAL_OPTIONS_WITH_VALUE = {"--workspace", "--output"}
 GLOBAL_FLAGS = {"--no-input"}
@@ -143,7 +144,9 @@ def test_every_state_word_the_skill_uses_is_a_real_state() -> None:
     # Backticked snake_case words that are field, format, schema or tool names, not states.
     names = {
         "plan_id", "next_action", "next_steps", "credential_configured",
-        "credential_source", "run_state",
+        "credential_source", "not_needed", "run_state",
+        # The columns of a list of answers.
+        "answer", "reason",
         "run_name", "replay_counts", "evidence_warning", "empty_target_reason", "data",
         "plan", "run", "strict_schema", "required", "type", "enum", "description", "false",
         "not", "nohup", "gemini", "openai", "default", "customized", "operational_error",
@@ -760,3 +763,30 @@ def test_send_discloses_attachment_timing_and_recipe_level_forecasts() -> None:
     ):
         assert fact in send
     assert "the exact fields each request carries" not in send
+
+
+def test_a_newcomer_with_a_table_gets_a_short_way_that_keeps_every_permission() -> None:
+    skill = (SKILL_DIR / "SKILL.md").read_text()
+    routes = _section(skill, "## Choose the next conversation")
+    # It comes before the longer onboarding, or the first matching route would be that one.
+    assert routes.index("references/first-task.md") < routes.index("references/setup.md")
+    text = _normalized(SKILL_DIR / "references/first-task.md")
+
+    asked = ["Your table", "Your prompt", "Columns to send", "What comes back", "The model",
+             "The key"]
+    positions = [text.index(f"**{question}**") for question in asked]
+    assert positions == sorted(positions)
+    for line in ("one question at a time", "app's own choice menu", '"(recommended)"',
+                 "Skip what the user has already told you",
+                 # The three permissions, each asked for by itself.
+                 "ask to install it", "Ask for the reading permission before you open the table",
+                 "Only an explicit yes to that card sends the five rows",
+                 "A yes to one is never a yes to another",
+                 "Never ask for it in the chat", "--limit 5 --dry-run",
+                 # What a local model keeps private, and what it does not.
+                 "What you read still goes to your own provider",
+                 "If the user has no table yet"):
+        assert line in text, line
+    # The preview comes before the Send card, and nothing here sends.
+    assert text.index("--limit 5 --dry-run") < text.index("show the Send card")
+    assert "run apply" not in text and "--yes" not in text
