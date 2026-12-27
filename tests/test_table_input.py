@@ -139,17 +139,26 @@ def test_the_first_day_of_a_workbook_that_counts_from_1904_is_a_date(tmp_path: P
     assert rows[1]["day"] == "1904-01-02"
 
 
-# The first two differ only in what was typed, and the library reads one text for both.
-WRITTEN = ["a_x005F_x000D_b", "a_x000D_b", "_x005F_x000D_ then _x000D_, _xZZZZ_"]
-MEANT = ["a_x000D_b", "a\rb", "_x000D_ then \r, _xZZZZ_"]
-
-
 @pytest.mark.parametrize("shared", [True, False])
-def test_a_typed_escape_is_not_a_carriage_return(tmp_path: Path, shared: bool) -> None:
+@pytest.mark.parametrize(
+    ("written", "meant"),
+    [
+        # In each file the first two differ in what was typed, and the library reads one text
+        # for both. In the second file it leaves no trace that anything was escaped.
+        (
+            ["a_x005F_x000D_b", "a_x000D_b", "_x005F_x000D_ then _x000D_, _xZZZZ_"],
+            ["a_x000D_b", "a\rb", "_x000D_ then \r, _xZZZZ_"],
+        ),
+        (["a_x005F_x005F_b", "a_b", "plain"], ["a_x005F_b", "a_b", "plain"]),
+    ],
+)
+def test_a_typed_escape_is_kept_as_it_was_typed(
+    tmp_path: Path, written: list[str], meant: list[str], shared: bool
+) -> None:
     path = _book(tmp_path / "e.xlsx", Data=[["a", "b", "c"], ["TEXT0", "TEXT1", "TEXT2"]])
     sheet = "xl/worksheets/sheet1.xml"
     if not shared:
-        _edit(path, sheet, {f"TEXT{index}": text for index, text in enumerate(WRITTEN)})
+        _edit(path, sheet, {f"TEXT{index}": text for index, text in enumerate(written)})
     else:
         # Excel keeps the texts apart from the cells; the library writes them into the cells.
         _edit(path, sheet, {
@@ -160,11 +169,11 @@ def test_a_typed_escape_is_not_a_carriage_return(tmp_path: Path, shared: bool) -
         _edit(path, "[Content_Types].xml", {
             "</Types>": f'<Override PartName="/xl/sharedStrings.xml" ContentType="{kind}"/></Types>'
         })
-        items = "".join(f"<si><t>{text}</t></si>" for text in WRITTEN)
+        items = "".join(f"<si><t>{text}</t></si>" for text in written)
         space = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
         with zipfile.ZipFile(path, "a") as archive:
             archive.writestr("xl/sharedStrings.xml", f'<sst xmlns="{space}">{items}</sst>')
-    assert list(read_table(path).rows[0].values()) == MEANT
+    assert list(read_table(path).rows[0].values()) == meant
 
 
 def test_a_blank_cell_with_a_format_is_no_formula(tmp_path: Path) -> None:

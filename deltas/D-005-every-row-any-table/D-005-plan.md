@@ -60,7 +60,7 @@
   run lock in `runs/execute.py` and `runs/batch.py`, plan evidence, resume, project creation · check: `pytest
   tests/e2e/test_approved_rows.py` — red on a replaced run that gets the first command's rows, or a failed `project
   create` that deletes a paid run
-- [ ] T18 Two different Excel texts stay two (third review 8) — serves 8 · boundary: `table_input.py` · check: `pytest
+- [x] T18 Two different Excel texts stay two (third review 8) — serves 8 · boundary: `table_input.py` · check: `pytest
   tests/test_table_input.py` — red on `a_x005F_b` read as `a_b`
 - [x] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
   to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on

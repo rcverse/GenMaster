@@ -194,10 +194,7 @@ def _read_workbook(path: Path, sheet: str | None) -> TableContent:
     where = f"Sheet {chosen.title!r} of {path.name}"
     if any(cell.value is None for cell in _cells(chosen).values()):
         _refuse_unsaved_formulas(path, chosen.title, where)
-    escaped = any(
-        isinstance(cell.value, str) and "_x" in cell.value for cell in _cells(chosen).values()
-    )
-    unescaped = _unescaped_texts(path, chosen.title) if escaped else {}
+    unescaped = _unescaped_texts(path, chosen.title)
     cells = {
         position: text
         for position, cell in _cells(chosen).items()
@@ -348,13 +345,14 @@ def _unescaped_texts(path: Path, sheet: str) -> dict[str, str]:
     """What the person typed in each cell whose text the workbook had to escape, by address.
 
     A workbook writes a carriage return as _x000D_, and a typed "_x000D_" as _x005F_x000D_. The
-    library makes the same text of both, so its text cannot say which one a cell holds.
+    library makes the same text of both, so its text cannot say which one a cell holds, nor
+    whether anything was escaped.
     """
     from openpyxl.cell.text import Text
 
     archive, part, shared = _workbook_parts(path, sheet)
     with archive:
-        if shared is None:
+        if shared is None or b"_x" not in archive.read(shared):
             return {}
         written = [
             cast(Any, Text).from_tree(element).content
