@@ -128,7 +128,8 @@ def test_export_builds_do_not_grow_per_job(tmp_path, monkeypatch, record_propert
             output = write_export(root, format="jsonl").path
         rows = [json.loads(line) for line in output.read_text().splitlines()]
         assert rows == [
-            {"title": f"Row {i}", "Summary": f"{i + 1:04d}"} for i in range(size)
+            {"title": f"Row {i}", "Summary": f"{i + 1:04d}", "genmaster_status": "completed"}
+            for i in range(size)
         ]
         counts.append(len(builds))
     record_property("snapshot_builds", counts)

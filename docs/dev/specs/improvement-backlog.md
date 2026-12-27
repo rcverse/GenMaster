@@ -5,18 +5,9 @@ own approval. Its test is in `PRODUCT.md`: research needs it, and someone sortin
 without learning a research term. The owner holds the original, with its comparison of other tools. The behaviour
 named here was tried on 0.5.0 on 26 December 2026.
 
-D-001 to D-003 made the process trustworthy: what is sent, what is read, what it may cost. These items are about
-the answers and the files.
-
-## In D-005
-
-- **G1. Keep every row in the finished file.** Three rows with one skipped gave a file of two, reported as `Partial no`
-  and `complete`. A status column for skipped rows was dropped on 25 December as a new feature; the owner reversed
-  that on 26 December.
-- **G2. Read Excel and semicolon files.** `.xlsx` is refused. A semicolon file is accepted without a warning as one
-  column, or refused with "extra values".
-- **G3. Remove false alarms and dead ends.** A dated version of the same model counts as a mismatch, a run is not
-  named as its preview said, and some remedies print `PROJECT RUN`.
+D-001 to D-003 made the process trustworthy: what is sent, what is read, what it may cost. D-005 did G1 to G3: every
+row stays in the exported file, and Excel, semicolon and tab files can be brought in. The items left are mostly about
+checking the answers.
 
 ## Next
 

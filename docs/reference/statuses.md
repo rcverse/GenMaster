@@ -62,7 +62,7 @@ again, skip it, or correct the recipe and start a new run: see
 ### `skipped`
 
 A person left the row out with [`run skip`](../commands/run.md#genmaster-run-skip), and gave a
-reason. It is left out of the export. Skipping sends nothing, though an earlier attempt at the row
+reason. The export keeps the row, without a response. Skipping sends nothing, though an earlier attempt at the row
 may have cost money. A resume does not select it unless you add `--rerun-resolved`. To bring back
 a response it already has, see [`run accept`](../commands/run.md#genmaster-run-accept).
 
@@ -81,7 +81,7 @@ After you accept a failed response, the job keeps its failed status, and so does
 whose rerun failed. Both have a chosen response, so neither keeps the run from being `complete`.
 
 A sample run has a next action only while it is running. A run with every job skipped has none,
-because there is nothing to send and an export would hold no rows. The screen then shows `–`, and
+because there is nothing to send and an export would hold no response. The screen then shows `–`, and
 `next_action` is null.
 
 ### Next actions

@@ -62,7 +62,7 @@ def test_the_remedy_for_a_refused_control_can_be_run_as_written(operator: Operat
         operator.cli("recipe", "update", "demo", "summary", "--media-resolution", "high").output
     )
 
-    assert "genmaster recipe update PROJECT NAME --api-format FORMAT --model MODEL" in refused
+    assert "recipe update demo summary --api-format FORMAT --model MODEL" in refused
     assert "--api-key-env VARIABLE" in refused
     assert "--clear-base-url" in refused
 
@@ -84,8 +84,12 @@ def sending_run(operator: Operator) -> Iterator[Path]:
         deadline = time.monotonic() + 20
         while len(fake_provider.CALLS) < 3 and time.monotonic() < deadline:
             time.sleep(0.05)
-        time.sleep(0.5)
         [run] = [path for path in (root / "runs").iterdir() if path.is_dir()]
+        # The stand-in has answered the first row; a busy computer can take a while to save it.
+        counts: dict[str, int] = {}
+        while counts.get("completed") != 1 and time.monotonic() < deadline:
+            time.sleep(0.05)
+            counts = operator.data("run", "status", "demo", run.name)["summary"]["job_counts"]
         yield run
     finally:
         sending.kill()

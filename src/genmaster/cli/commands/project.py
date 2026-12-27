@@ -9,10 +9,12 @@ import typer
 
 from genmaster.app import projects
 from genmaster.cli.commands._shared import (
+    SHEET,
     CommandOutput,
     app_call,
     invocation_context,
     require_permission,
+    with_sheet,
 )
 from genmaster.cli.results import CancelledResult
 
@@ -33,7 +35,10 @@ def create(
         None,
         "--data",
         metavar="PATH",
-        help="Existing CSV file or directory source; choose exactly one source mode.",
+        help=(
+            "Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one "
+            "source mode."
+        ),
     ),
     column: list[str] | None = typer.Option(
         None,
@@ -57,13 +62,15 @@ def create(
         "--recursive",
         help="Include nested files; valid only when --data names a directory.",
     ),
+    sheet: str | None = SHEET,
 ) -> None:
     """Create a project and source; exactly one of --data, --column, or --empty-source."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.create")
-    result = app_call(
+    result = with_sheet(
         output,
-        lambda: projects.create_project(
+        sheet,
+        lambda sheet: projects.create_project(
             projects.CreateProjectRequest(
                 workspace_root=context.workspace_root,
                 project_name=name,
@@ -71,6 +78,7 @@ def create(
                 columns=column,
                 empty_source=empty_source,
                 recursive=recursive,
+                sheet=sheet,
             )
         ),
     )

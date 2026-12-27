@@ -71,10 +71,10 @@ prints. Log lines go to stderr and are not shown.
 ```console
 $ ./screen.sh
 {"run_state":"complete","job_counts":{"completed":3}}
-id,title,response_text
-P1,Tides,summary::role
-P2,Moss,summary::role
-P3,Lichen,summary::role
+id,title,response_text,genmaster_status
+P1,Tides,summary::role,completed
+P2,Moss,summary::role,completed
+P3,Lichen,summary::role,completed
 ```
 
 `summary::role` is the stand-in's scripted response. When the stand-in rejects one row, the

@@ -13,11 +13,13 @@ from genmaster.app.recipes import RecipeDefinition
 from genmaster.cli import interaction
 from genmaster.cli.commands import _recipe_options as recipe_options
 from genmaster.cli.commands._shared import (
+    SHEET,
     SHOW_ROW,
     CommandOutput,
     app_call,
     invocation_context,
     require_permission,
+    with_sheet,
 )
 from genmaster.cli.progress import ProgressDisplayContext, RunProgressRenderer
 from genmaster.cli.results import DryRunResult, ExecutionCancelledResult, TerminalResult
@@ -253,9 +255,10 @@ def one_shot(
     data: Path = typer.Option(
         ...,
         "--data",
-        metavar="CSV",
-        help="CSV source to run; normal project/run artifacts are still created.",
+        metavar="FILE",
+        help="Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created.",
     ),
+    sheet: str | None = SHEET,
     recipe_name: str = typer.Option(
         ..., "--recipe-name", metavar="NAME", help="Name for the generated recipe."
     ),
@@ -305,7 +308,7 @@ def one_shot(
     ),
     show_row: str | None = SHOW_ROW,
 ) -> None:
-    """Run one CSV while creating normal project, recipe, run, job, and attempt artifacts."""
+    """Run one table while creating normal project, recipe, run, job, and attempt artifacts."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.one-shot")
     request = runs.OneShotRunRequest(
@@ -345,7 +348,9 @@ def one_shot(
             or {},
         ),
     )
-    plan = app_call(output, lambda: runs.plan_one_shot(request))
+    plan = with_sheet(
+        output, sheet, lambda sheet: runs.plan_one_shot(replace(request, sheet=sheet))
+    )
     shown = output.shown_requests(plan, show_row)
     if dry_run:
         plan = output.save_preview(plan)
@@ -399,7 +404,10 @@ def list_runs(
     context = invocation_context(ctx)
     output = CommandOutput(context, "run.list")
     result = app_call(output, lambda: runs.list_runs(context.workspace_root, project))
-    output.collection(list(result), title="GenMaster · Runs")
+    empty = "No runs yet."
+    if not result and (samples := runs.count_sample_runs(context.workspace_root, project)):
+        empty = f"No full runs yet. {samples} sample {'run' if samples == 1 else 'runs'}."
+    output.collection(list(result), title="GenMaster · Runs", empty=empty)
 
 
 @run_app.command(epilog="\b\nExamples:\n  genmaster run status demo run-20260830")
@@ -775,9 +783,14 @@ def export(
         False,
         "--allow-partial",
         help=(
-            "Export while rows are pending or failed, leaving them out. Without it, a terminal "
-            "asks and a script is refused."
+            "Export while rows are pending or failed; the file says so on each of them. Without "
+            "it, a terminal asks and a script is refused."
         ),
+    ),
+    answered_only: bool = typer.Option(
+        False,
+        "--answered-only",
+        help="Write only the rows that have a response, and no genmaster_status column.",
     ),
     source_column: list[str] | None = typer.Option(
         None, "--source-column", metavar="COLUMN", help="Repeatable source column to include."
@@ -822,6 +835,7 @@ def export(
         display_names,
         save_override,
         format.value,
+        answered_only,
     )
     try:
         result = runs.export_run(request)
@@ -830,8 +844,9 @@ def export(
             output.fail(error)
         counts = error.details
         if not typer.confirm(
-            f"Export {counts['export_ready_jobs']} of {counts['required_jobs']} rows? "
-            f"{counts['pending_jobs']} pending and {counts['failed_jobs']} failed are left out.",
+            f"{counts['export_ready_jobs']} of {counts['required_jobs']} rows have a response; "
+            f"{counts['pending_jobs']} are pending and {counts['failed_jobs']} failed. "
+            f"Export {'only the rows with a response' if answered_only else 'every row'}?",
             default=False,
         ):
             output.result(ExecutionCancelledResult(), title="GenMaster · Export")

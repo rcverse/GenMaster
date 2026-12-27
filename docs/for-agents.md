@@ -9,7 +9,7 @@ judge the fit from what the user tells you.
 
 ## 1. Check the fit
 
-GenMaster applies one set of instructions to every row of a CSV, each row on its own. Typical
+GenMaster applies one set of instructions to every row of a table, each row on its own. Typical
 uses are classifying, coding, extracting, summarising or generating across hundreds or thousands
 of records (survey answers, interview segments, abstracts, documents, images). It sends one
 request per row through Gemini or an endpoint that documents OpenAI Responses or Chat
@@ -40,7 +40,7 @@ If the user supplied a `.whl` installation file (a Python wheel) instead, open i
 `genmaster/skills/genmaster/SKILL.md` inside it without installing the package. Read the
 references it selects from `genmaster/skills/genmaster/references/` in that same archive.
 Python's standard-library `zipfile` can read these members. This is package inspection;
-task CSVs, codebooks, documents and outputs wait for the protocol's reading question.
+task tables, codebooks, documents and outputs wait for the protocol's reading question.
 
 Once GenMaster is installed, `genmaster skill --print` prints the copy that ships with the
 installed CLI, and the skill's version check tells you which copy to follow.

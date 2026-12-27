@@ -35,13 +35,6 @@ Finding IDs refer to `docs/dev/reviews/2026-12-06-release-audit/04-adjudication.
 history; each entry below stands on its own. Open items from the release itself are in
 [release-follow-ups.md](release-follow-ups.md).
 
-- **C4 — remedies with placeholders.** Some remedies print `PROJECT RUN` where the names are
-  known, and do not carry the `--workspace` the user passed. The refused partial export does both
-  (`app/runs.py`) and shows the way. Due when a remedy with a placeholder is next edited.
-- **A7 — a partial export marks nothing.** A partial export writes only rows with an
-  exportable answer (6 rows gave 4), with no marker for the rest. An optional status column
-  would let a user who joins on their key see why a row is blank. The README's export and
-  join description belongs to the release documentation rewrite.
 - **A5 — no source refresh.** A project's source is copied to `inputs/source.csv` at
   creation; `project update` and `project configure` have no source option, so corrected
   data needs a new project. A refresh command is a separate product decision; the release
@@ -60,6 +53,11 @@ The owner ruled on 2026-12-26 that both wait. Neither sends or charges for anyth
   at the moment a saved preview is applied at the prompt, its row stays behind as the screen said. Previewing
   that ID again repeats the saved preview, which does not list the row; `run status` counts it as failed. The
   repair adds what was shown to the record of the approval. Due when a user meets it.
+
+## Deferred from D-005
+
+- **`.xls` and `.ods` files, Google Sheets links, and CSV files that are not UTF-8** are refused with what to do
+  instead. Due when a user asks for one of them.
 
 ## Evaluation limits to carry into the next evaluation
 

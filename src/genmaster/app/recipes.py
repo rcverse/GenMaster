@@ -79,7 +79,7 @@ def recipe_upsert(definition: RecipeDefinition, recipe_name: str) -> RecipeUpser
 
 
 def admit_recipe(
-    definition: RecipeDefinition, recipe_name: str, source_csv: Path,
+    definition: RecipeDefinition, recipe_name: str, headers: list[str],
     *, provider_options_remedy: str = "",
 ) -> RecipeConfig:
     """Use the save owner's pure admission before a project exists."""
@@ -95,7 +95,7 @@ def admit_recipe(
         if hasattr(definition, name) and name != "model"
     }, model=resolve_authoring_model(definition.api_format, definition.model))
     return admit_recipe_configuration(
-        source_csv=source_csv, request=recipe_upsert(definition, recipe_name),
+        headers=headers, request=recipe_upsert(definition, recipe_name),
         generation=generation, attachment_path_fields=definition.attachment_path_fields,
         provider_options_field=definition.provider_options_field,
         provider_options_remedy=provider_options_remedy,

@@ -365,7 +365,9 @@ Package map: `cli -> app -> project/runs/providers`.
 
 ## Attachments
 
-- One CSV source kind. Every row assembles freely: fields or none, attachments or none.
+- One source kind: a table. `table_input.py` turns a user's `.xlsx`, semicolon or tab file into the
+  project's comma CSV when the project is made, and every later step reads that copy with
+  `csv_input.py`. Every row assembles freely: fields or none, attachments or none.
   Attachments are on when a recipe names one or more columns of file paths
   (`attachment_path_fields`, a list); a blank cell in any attachment column means
   "no attachment for that column on this row", not an error. A row left with neither, from a

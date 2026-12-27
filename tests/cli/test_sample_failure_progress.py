@@ -83,13 +83,14 @@ def test_a_failed_sample_is_readable_by_status_and_inspect_and_names_the_resampl
     assert summary["job_counts"] == {"completed": 2, "failed_request": 1}
     assert summary["next_action"] is None
 
-    resample = "genmaster sample run demo --sample-set trial --recipe summary --dry-run"
+    resample = "sample run demo --sample-set trial --recipe summary --dry-run"
     for target in ([], ["--job", job_id]):
         inspected = cli("run", "inspect", "demo", run_name, *target)
         assert inspected.exit_code == 0, inspected.stdout
         inspection = json.loads(inspected.stdout)["data"]["inspection"]
         assert inspection["run_type"] == "sample"
-        assert inspection["next_steps"] == [resample]
+        [step] = inspection["next_steps"]
+        assert step.startswith("genmaster --workspace ") and step.endswith(resample)
         human = CliRunner().invoke(
             app, ["--workspace", str(workspace), "run", "inspect", "demo", run_name, *target],
             env={"COLUMNS": "200"},
@@ -107,6 +108,7 @@ def test_a_failed_sample_is_readable_by_status_and_inspect_and_names_the_resampl
         assert result.exit_code == 1, (refused, result.stdout)
         message = json.loads(result.stdout.splitlines()[-1])["data"]["message"]
         assert message.startswith(f"Run '{run_name}' is a sample run. "), refused
-        assert "run inspect --answers" in message and "comparison workbook" in message, message
+        assert f"run inspect demo {run_name} --answers" in message, message
+        assert "comparison workbook" in message, message
         assert "run status" in message and "run inspect" in message, message
         assert "sample run" in message and "--dry-run" in message, message

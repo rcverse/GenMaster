@@ -207,14 +207,17 @@ def test_export_requires_allow_partial_for_failed_validation_without_prior_outpu
     assert sheet is not None
 
     rows_by_title = {
-        sheet.cell(row, 1).value: sheet.cell(row, 2).value
-        for row in range(2, sheet.max_row + 1)
+        title: (summary, status)
+        for title, summary, *_, status in sheet.iter_rows(min_row=2, values_only=True)
     }
 
-    assert rows_by_title == {"Beta": "Short beta"}
+    assert rows_by_title == {
+        "Alpha": (None, "failed_validation"),
+        "Beta": ("Short beta", "completed"),
+    }
 
 
-def test_skipped_job_is_excluded_from_export_and_export_status(tmp_path: Path) -> None:
+def test_skipped_job_keeps_its_row_without_its_response_and_is_not_required(tmp_path: Path) -> None:
     from genmaster.runs.execute import execute_run, skip_run_job
     from genmaster.runs.export import load_export_status, write_export
 
@@ -243,10 +246,10 @@ def test_skipped_job_is_excluded_from_export_and_export_status(tmp_path: Path) -
     assert export_status["partial"] is False
     assert sheet is not None
     rows_by_title = {
-        sheet.cell(row, 1).value: sheet.cell(row, 2).value
-        for row in range(2, sheet.max_row + 1)
+        title: (summary, status)
+        for title, summary, *_, status in sheet.iter_rows(min_row=2, values_only=True)
     }
-    assert rows_by_title == {"Alpha": "Short alpha"}
+    assert rows_by_title == {"Alpha": ("Short alpha", "completed"), "Beta": (None, "skipped")}
 
 
 def test_export_requires_partial_confirmation_when_jobs_failed_or_pending(

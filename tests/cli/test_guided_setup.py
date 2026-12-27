@@ -31,7 +31,7 @@ def _capture(monkeypatch: pytest.MonkeyPatch) -> StringIO:
 @pytest.mark.parametrize(
     ("source_kind", "data_name", "columns", "empty_source", "recursive"),
     [
-        ("csv", "source.csv", None, False, False),
+        ("table", "source.csv", None, False, False),
         ("folder", "files", None, False, True),
         ("columns", None, ["title", "body"], False, False),
         ("empty", None, None, True, False),
@@ -58,7 +58,7 @@ def test_setup_creates_each_source_then_offers_optional_recipe(
         lambda message, **kwargs: "demo" if message == "Project name" else "title, body",
     )
     monkeypatch.setattr(setup.interaction, "select_one", lambda *args, **kwargs: source_kind)
-    monkeypatch.setattr(setup.interaction, "select_csv_file", lambda *args: data_path)
+    monkeypatch.setattr(setup.interaction, "select_table_file", lambda *args: data_path)
     monkeypatch.setattr(setup.interaction, "select_existing_folder", lambda *args: data_path)
     monkeypatch.setattr(
         setup.interaction,
@@ -232,7 +232,7 @@ def test_setup_uses_one_heading_and_exact_phase_copy(
     output = stream.getvalue()
     assert output.count("◆ GenMaster · Setup") == 1
     assert "1/3 Project" in output
-    assert "A project owns one source CSV and the runs created from it." in output
+    assert "A project owns one source table and the runs created from it." in output
     assert "2/3 Recipe" in output
     assert "genmaster recipe configure demo default" in output
 

@@ -67,10 +67,12 @@ from genmaster.runs.storage import (
     RunPaths,
     RunStorage,
     read_run_record,
+    refuse_another_run,
     run_source_headers,
     snapshot_read_operation,
     write_run_record,
 )
+from genmaster.suggest import command
 from genmaster.types import ResumeScope
 
 
@@ -154,10 +156,15 @@ def execute_run(
     rerun_resolved: bool = False,
     held_back: Collection[str] = (),
     progress_callback: ProgressCallback | None = None,
+    approval: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Execute pending jobs while serializing mutations for this run."""
+    """Execute pending jobs while serializing mutations for this run.
+
+    With the approval that the run was made for, a run made for another one is refused.
+    """
 
     with run_mutation_lock(run_root):
+        refuse_another_run(run_root, approval)
         return _execute_run(
             run_root,
             connector,
@@ -427,9 +434,11 @@ def _select_run_attempt(
             else evidence.raw_response is not None
         )
         if not has_payload:
+            target = (run_root.parents[1].name, run_root.name)
             raise ValueError(
                 "Cannot select a failed-validation attempt without an export payload. "
-                "Resume the job with `genmaster run resume`, skip it with `genmaster run skip`, "
+                f"Resume the job with `{command('run', 'resume', *target, '--job', job_id)}`, "
+                f"skip it with `{command('run', 'skip', *target, job_id, '--reason', 'TEXT')}`, "
                 "or correct the recipe and create a new run."
             )
 

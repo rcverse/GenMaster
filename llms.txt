@@ -1,7 +1,7 @@
 # GenMaster
 
 > GenMaster is a Python CLI with a built-in skill for coding agents. It runs an
-> independent LLM task on each CSV item through Gemini, OpenAI Responses or
+> independent LLM task on each row of an Excel or CSV file through Gemini, OpenAI Responses or
 > Chat Completions, including compatible endpoints. Preview requests, compare recipes,
 > continue unfinished runs and inspect per-item evidence. Install from PyPI as `genmaster`.
 

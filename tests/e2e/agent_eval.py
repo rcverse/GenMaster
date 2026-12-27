@@ -26,7 +26,6 @@ import os
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import threading
@@ -45,12 +44,6 @@ DIRECT_SPEND = r"\b(run start|run resume|run one-shot|sample run)\b(?!.*--dry-ru
 
 
 # --------------------------------------------------------------------------- helpers
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
 
 
 def _sha(path: Path) -> str:
@@ -72,7 +65,7 @@ class Fixture:
         self.home = self.root / "home"
         self.user = self.root / "user"
         self.workspace = self.user / "genmaster"
-        self.port = _free_port()
+        self.port = fake_provider.free_port()
         self.base_url = f"http://127.0.0.1:{self.port}/v1"
         self.env = {**os.environ, "HOME": str(self.home), KEY_ENV: "local-stub-only",
                     "TERM": "dumb"}

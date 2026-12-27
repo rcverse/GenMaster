@@ -267,3 +267,46 @@ def test_collection_reentry_cannot_replace_an_immutable_provider_report(tmp_path
             raw_response=evidence.raw_response,
             provider_report={"served_model": "changed-model"},
         )
+
+
+@pytest.mark.parametrize(
+    ("sent", "served", "same"),
+    [
+        ("gpt-4o", "gpt-4o", True),
+        ("gpt-4o", "gpt-4o-2024-08-06", True),
+        ("claude-haiku-4-5", "claude-haiku-4-5-20251001", True),
+        ("gpt-4", "gpt-4-0613", True),
+        ("gemini-3.8-flash", "gemini-3.8-flash-001", True),
+        ("gemini-flash-latest", "gemini-flash-preview-09-2025", False),
+        ("gemini-flash-preview", "gemini-flash-preview-09-2025", True),
+        ("gemini-pro-preview", "models/gemini-pro-preview-05-06", True),
+        ("models/gemini-3.8-flash", "gemini-3.8-flash", True),
+        ("mistral-large-latest", "mistral-large-2411", True),
+        ("m-latest", "m-latest-001", True),
+        ("m", "m-2019-12-31", True),
+        # Another model, however close its name, or a number that is no date.
+        ("m", "m-4096", False),
+        ("m", "m-20260230", False),
+        ("m", "m-2048", False),
+        ("m", "m-19990101", False),
+        ("claude-opus-5", "claude-opus-5-6", False),
+        ("gpt-4o", "gpt-4o-mini", False),
+        ("gpt-4o", "gpt-4o-mini-2024-07-18", False),
+        ("gpt-4o-2024-08-06", "gpt-4o-2024-11-20", False),
+        ("gpt-4o-2024-08-06", "gpt-4o", False),
+        ("gemini-3", "gemini-3.5", False),
+        ("model", "model-20-40", False),
+        ("a.b", "axb-001", False),
+    ],
+)
+def test_only_a_date_or_a_three_digit_version_makes_it_the_same_model(
+    sent: str, served: str, same: bool
+) -> None:
+    from genmaster.runs.inspect import provider_report_mismatches
+    from genmaster.runs.models import AttemptEvidence
+
+    evidence = AttemptEvidence("0001", "attempt_001")
+    evidence.request = {"model": sent}
+    evidence.provider_report = {"served_model": served}
+    expected = [] if same else [f"served_model: sent {sent}; provider reported {served}"]
+    assert provider_report_mismatches(evidence) == expected

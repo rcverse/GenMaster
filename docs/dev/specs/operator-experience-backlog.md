@@ -34,12 +34,6 @@ Two principles follow, both proposals:
 
 ## Findings
 
-### Problems that appear after approval
-
-- **Rows without a usable response.** Skipped rows are dropped from an export while the run counts as
-  complete. This extends A7 in [deferred-work.md](deferred-work.md), which covers partial
-  exports.
-
 ### The first recipe costs too much attention
 
 - Guided setup asked 27 questions in the recorded session, and several concern settings that
@@ -67,8 +61,8 @@ Two principles follow, both proposals:
    passes the skill tests on a copy and has not been tried with an agent.
 3. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
    "change other settings" question.
-4. **Smaller items:** a status column for rows without a usable response; fewer empty lines in
-   `recipe.yaml`; the default model (`gemini-3.8-flash` today).
+4. **Smaller items:** fewer empty lines in `recipe.yaml`; the default model (`gemini-3.8-flash`
+   today).
 
 ## Decisions
 

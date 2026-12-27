@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from genmaster.suggest import command
+
 
 class GenMasterError(Exception):
     """Base class for GenMaster errors."""
@@ -34,14 +36,15 @@ class UnknownRunError(RunResolutionError):
 class RunTypeMismatchError(RunResolutionError):
     """Raised when a requested run exists but is not production."""
 
-    def __init__(self, *, run_name: str, run_type: str) -> None:
+    def __init__(self, *, project_name: str, run_name: str, run_type: str) -> None:
         self.run_name = run_name
         self.run_type = run_type
         super().__init__(
             f"Run '{run_name}' is a {run_type} run. Only run status and run inspect read sample "
-            "runs. Read its responses with run inspect --answers, or in the comparison workbook "
-            "if you compared recipes. To retry its rows, preview a new sample with sample run "
-            "--dry-run."
+            "runs. Read its responses with "
+            f"`{command('run', 'inspect', project_name, run_name, '--answers')}`, or in the "
+            "comparison workbook if you compared recipes. To retry its rows, preview a new sample "
+            "with `sample run --dry-run`."
         )
 
 
@@ -227,7 +230,7 @@ class BatchOwnershipError(GenMasterError, ValueError):
         self.batch_state = batch_state
         super().__init__(
             f"Run {run_name!r} has an active or uncertain batch in state {batch_state!r}. "
-            f"Check it with `genmaster run batch-collect {project_name} {run_name}` first."
+            f"Check it with `{command('run', 'batch-collect', project_name, run_name)}` first."
         )
 
 

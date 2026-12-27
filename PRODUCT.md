@@ -28,8 +28,9 @@ They arrive by one of two routes, and both are first-class:
 ## Product Purpose
 
 GenMaster is a Python CLI with a built-in skill for coding agents. It applies one set of
-instructions to every row of a CSV, each row on its own, through the user's own model
-provider, and exports the results to Excel, CSV or JSONL so they join back to the user's data.
+instructions to every row of an Excel or CSV file, each row on its own, through the user's own model
+provider, and exports every row with its response and status to Excel, CSV or JSONL, so the results join
+back to the user's data.
 
 The skill helps the user and their agent settle the prompt, the response format, the
 acceptance criteria and permission to send data or spend money. The CLI implements preview,
@@ -70,8 +71,9 @@ Public surfaces:
 
 ## Capabilities and Constraints
 
-- Inputs: CSV rows, optionally with file attachments by absolute path (PDFs, images, audio), or a
-  folder of files, which becomes a CSV with one row for each file.
+- Inputs: one sheet of an `.xlsx` file or a CSV separated by commas, semicolons or tabs, optionally with
+  file attachments by absolute path (PDFs, images, audio); or a folder of files, with one row for each
+  file. The project keeps its own copy as a comma separated CSV.
 - API formats: `gemini`, `openai-responses`, `openai-chat`. Gemini also supports asynchronous
   provider batch.
 - Responses: free text, or structured output validated against a JSON schema.

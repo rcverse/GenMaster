@@ -91,8 +91,7 @@ genmaster setup
 <!-- /cli -->
 
 **Result.** A project and, if you wish, a first recipe and the project's key. Setup ends by
-printing a preview command for 20 rows. That command leaves out `--workspace`, so add it if you
-gave it to `setup`. Setup does not make the recipe the project's default.
+printing a preview command for 20 rows, with the `--workspace` you gave. Setup does not make the recipe the project's default.
 
 Run it in the folder that holds your files. With `--no-input`, `--output jsonl` or no terminal it
 fails. Use [`project create`](project.md#genmaster-project-create) and
@@ -101,9 +100,10 @@ fails. Use [`project create`](project.md#genmaster-project-create) and
 It asks about the project first:
 
 1. `Project name`
-2. `Source type`: CSV file, Folder, Named columns or Empty source
+2. `Source type`: Table, Folder, Named columns or Empty source
 3. One of these, by source type:
-   - `Source CSV`, from the `.csv` files in the current folder or another path
+   - `Source file`, from the Excel and CSV files in the current folder or another path, then `Sheet` when
+     several sheets hold data
    - `Source folder`, then `Include subfolders?`, which defaults to no
    - `Column names`, separated by commas
    - nothing, for an empty source

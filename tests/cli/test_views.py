@@ -924,7 +924,7 @@ def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatc
     render_result(
         runs.ExportResult(
             "demo", "run-1", Path("/runs/run-1/exports/x.xlsx"), False, {"completed": 12},
-            "complete", "export",
+            "complete", "export", 12, 0, {}, {"completed": 12}, "genmaster_status",
         ),
         title="Export Result",
     )
@@ -935,7 +935,8 @@ def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatc
     export_part = output.split("Export Result", 1)[1]
     assert "Next action" not in export_part
     assert "# Jobs" not in export_part
-    assert " ".join(export_part.split()).count("Rows completed 12") == 1
+    assert " ".join(export_part.split()).count("Rows 12 rows written: 12 with a response") == 1
+    assert "Status column" not in export_part
 
 
 def test_run_result_leads_with_counts_and_names_the_next_command(monkeypatch) -> None:

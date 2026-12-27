@@ -16,7 +16,7 @@ metadata:
 
 # GenMaster
 
-GenMaster applies one prompt to each CSV row and keeps frozen inputs, responses and
+GenMaster applies one prompt to each row of a table and keeps frozen inputs, responses and
 attempt evidence in a resumable run. Your work is to agree what each row means, keep the
 user in control of their data and spending, and hand back a result they can use.
 

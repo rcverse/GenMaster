@@ -137,8 +137,8 @@ genmaster run skip review screening 0007 \
   --reason "Response outside the three choices; screen by hand"
 ```
 
-A skip happens at once, with no confirmation, and needs a reason. A skipped row is left out of the
-export, so note which rows you must handle by hand.
+A skip happens at once, with no confirmation, and needs a reason. In the export the row stays, with
+the status `skipped` and no response, so you can find the rows you must handle by hand.
 
 If the row already has a response you can accept, `run accept` brings it back and costs nothing. The
 skip prints that command. Otherwise you have to send the row again with `--job 0007
