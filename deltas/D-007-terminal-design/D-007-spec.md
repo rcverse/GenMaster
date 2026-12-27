@@ -8,8 +8,11 @@ written design. Newcomers meet them right after D-006's setup.
 ## The brief
 
 **What you will get**
-- Every screen follows one layout: a title, one sentence that says what happened or would happen, one list of facts in
-  one column, then what to do next. A command prints one title, where it prints up to three today.
+- Every screen follows one layout: a title, one sentence that says what happened or would happen, the facts, then what to do
+  next. A command prints one title, where it prints up to three today.
+- The facts are sorted by what they are about, under the same headings and icons on every screen, in the same order: ▤ Data,
+  ◉ Recipe, ⇄ Model, ▶ Run, ▣ Files, → Next. A screen shows only the ones it needs, and a short one, such as an error, has none
+  but the last. Counts of rows have marks: ✓ completed, ✗ failed, ○ waiting.
 - Every colour can be read on your Ghostty: at least 4.5 to 1 on the grey that its see-through background makes, where
   today's have 1.4 to 2.3. A light background gets colours of its own. The questions use the same colours.
 - A long path is shown from `~` and stays in one piece, so that it can be copied. Today it is cut in the middle of a word.
@@ -39,9 +42,10 @@ written design. Newcomers meet them right after D-006's setup.
 **Your calls**
 1. Which layout: A, today's sections tidied; B, the answer first; or C, section names in a side column? — I recommend B. One
    sentence answers "what happened?", and one list is quicker to scan than sections of two lines. A changes least and keeps
-   the many headings. C is shortest, and has too little room in a narrow window. Shown: `look.py`.
+   the many headings. C is shortest, and has too little room in a narrow window. Shown: `look.py`. **Ruled:** "B but with some
+   of A's clarity with icons and structurality (info classification)". Shown again as `look.py d`.
 2. May the Chinese translation (D-004) wait until this is accepted too? — I recommend yes: this changes the recorded screens on
-   15 pages. The other answer translates them twice.
+   15 pages. The other answer translates them twice. **Ruled:** "D004 can wait".
 
 ## The working contract
 
@@ -49,7 +53,9 @@ written design. Newcomers meet them right after D-006's setup.
 1. One command prints one title. A plan followed by its result, or by the monitor, reads as one page; a later part has no
    second product title. An error that comes first has its own title.
 2. Under the title stands one sentence that is true for the state shown. A failure has ✗ and a warning has ⚠, in words too.
-3. Facts of one screen share one label column. A value wraps under itself. Lists of records, answers, comparisons and tables
+3. Facts stand under the brief's headings, in its order, and each icon has one meaning everywhere. All facts of one screen
+   share one label column, across its headings. A screen with up to four facts needs no heading over them. A value wraps
+   under itself. Lists of records, answers, comparisons and tables
    follow the same grid.
 4. One blank line opens each section, and none stands elsewhere, except in quoted content.
 5. A path under the home folder starts with `~`. A path or a command never gets a line break or indentation inside it from
