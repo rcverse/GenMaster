@@ -80,8 +80,12 @@ live provider.
 
 ## Deferred from D-006
 
-- **The terminal's colours are hard to read on some backgrounds.** They are six fixed greyish values (`PALETTE` in
-  `cli/present.py`), and the question prompts have fixed colours of their own. On a grey see-through background
-  (`#5e5f66`) their contrast is 1.4 to 2.3, and errors are the worst. The owner ruled on 2026-12-27 that this becomes
-  D-007, modelled on envctl: it asks the terminal for its background, has one palette for dark and one for light, and
-  falls back to the terminal's basic colours. Due right after D-006 merges.
+- **The terminal screens need one design: colour, alignment, structure and layout.** The owner ruled on 2026-12-27 that
+  this becomes D-007, with envctl as the reference. Due right after D-006 merges.
+  - Colour, as measured: six fixed greyish values (`PALETTE` in `cli/present.py`), and fixed colours of their own in the
+    question prompts. On a grey see-through background (`#5e5f66`) their contrast is 1.4 to 2.3, and errors are the
+    worst. envctl asks the terminal for its background, has one palette for dark and one for light, and falls back to
+    the terminal's basic colours.
+  - Layout: envctl's `docs/design.md`, "Design grammar", has one page per run that owns the title, the blank lines, the
+    columns and the wrapping, and tests that hold real screens to those rules at 80 and 44 columns. `DESIGN.md` here has
+    no rules for the terminal.
