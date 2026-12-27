@@ -52,6 +52,8 @@ _STATUS_MARKS = {
     "skipped": ("⊘", "gm.label"),
 }
 _FEW_FACTS = 4
+# Labels take at least this much, so that values start in one place on most screens.
+_LABELS = 10
 _NARROWEST = 40
 
 
@@ -119,9 +121,9 @@ _console: Console | None = None
 _titled = False
 # The first answer after facts opens a section; the next ones join it.
 _after_facts = False
-# The answers of one flow share a label column, which cannot be measured before they are given.
-_ANSWER_LABELS = 21
-_answer_labels = _ANSWER_LABELS
+# The longest label of a guided command. Its answers cannot be measured before they are given, and
+# they share one column with the facts on its page.
+_guided_labels = 0
 # Ends a view that is being redrawn, so that what is shown next stands under it.
 _end_view: Callable[[], None] | None = None
 _whole: tuple[str, ...] = ()
@@ -131,10 +133,10 @@ _warned = 0
 
 def start() -> None:
     """A command begins: its first part gets the title."""
-    global _console, _titled, _after_facts, _end_view, _whole, _answer_labels, _warned
+    global _console, _titled, _after_facts, _end_view, _whole, _guided_labels, _warned
     _warned = 0
     _console, _titled, _after_facts, _end_view, _whole = None, False, False, None, ()
-    _answer_labels = _ANSWER_LABELS
+    _guided_labels = 0
 
 
 def view_is_open(end: Callable[[], None]) -> None:
@@ -236,6 +238,11 @@ def from_home(text: str) -> str:
 
 def flat(text: str) -> str:
     """Text from outside, such as a provider's message, on one line, so it cannot look like ours."""
+    return " ".join(text.split())
+
+
+def _one_line(text: str) -> str:
+    """The same for a fact or a label, which can hold a name whose spaces matter."""
     return re.sub(r"[^\S ]+", " ", text).strip()
 
 
@@ -337,7 +344,7 @@ def _command(line: str, indent: int = 4) -> Text:
 
 
 def _heading(icon: str, title: str, detail: str, room: int) -> Lines:
-    title, detail = flat(title), flat(detail)
+    title, detail = _one_line(title), _one_line(detail)
     name = Text.assemble((title, "gm.heading"), (f" · {detail}" if detail else "", "gm.choice"))
     return _hang(Text(f"{icon} ", "gm.choice"), name, room)
 
@@ -404,7 +411,7 @@ class Page:
         section = self._section(kind, title)
         for row in rows:
             line = Marked("•", "gm.label", row) if isinstance(row, str) else row
-            lead = Text.assemble("  ", (line.mark, line.style), " " if line.mark else "")
+            lead = Text.assemble((line.mark, line.style), " " if line.mark else "  ")
             text = Text(from_home(printable(line.text)))
             section.body.append(lambda room, lead=lead, text=text: _hang(lead, text, room))
         return self
@@ -422,7 +429,7 @@ class Page:
         if warning:
             section.body.append(
                 lambda room: _message(
-                    warning, room, lead=Text("  ⚠ ", "gm.warning"), style="gm.warning"
+                    warning, room, lead=Text("⚠ ", "gm.warning"), style="gm.warning"
                 )
             )
         section.body.append(lambda room: _passages(passages, room))
@@ -513,7 +520,7 @@ def title_line(title: str) -> Text:
 
 def _sentence(message: str, tone: Tone, room: int, *, strong: bool = True) -> Lines:
     colour = "" if tone == "plain" else f"gm.{tone}"
-    lines = _message(message, room, lead=Text(f"  {MARKS[tone]}", colour), style=colour)
+    lines = _message(message, room, lead=Text(MARKS[tone] or "  ", colour), style=colour)
     if strong:
         for line in lines:
             line.stylize("bold")
@@ -531,11 +538,12 @@ def _lowered(label: str) -> str:
 def _label_column(labels: Sequence[str], room: int) -> int:
     """One width for the page's labels. A longer label stands on a line of its own."""
     longest = max(22, room // 3)
-    return max((size for label in labels if (size := cell_len(label)) <= longest), default=0)
+    sizes = [size for label in labels if (size := cell_len(label)) <= longest]
+    return max([_LABELS, min(_guided_labels, longest), *sizes])
 
 
 def _fact(label: str, value: Value, column: int, room: int, mark: Text | str = "  ") -> Lines:
-    label = printable(flat(label))
+    label = printable(_one_line(label))
     fits = cell_len(label) <= column
     lead = Text.assemble(mark)
     indent = lead.cell_len + column + 2
@@ -565,7 +573,7 @@ def _fact(label: str, value: Value, column: int, room: int, mark: Text | str = "
     if isinstance(value, Text):
         text = _clean(value)
     else:
-        text = Text(from_home(printable(flat(_words(value)))))
+        text = Text(from_home(printable(_one_line(_words(value)))))
     words = _joined(text.plain).split(" ")
     longest = max((cell_len(word) for word in words if _is_whole(word)), default=0)
     if indent + longest > room:
@@ -603,7 +611,7 @@ def _steps(title: str, steps: Sequence[str | NextStep], room: int) -> Lines:
 
 
 def _card(card: Card, room: int) -> Lines:
-    indent = len(card.label) + 2
+    indent = len(card.label) + 4
     space = max(20, room - indent)
     headline = _wrap(Text(printable(card.headline)), space)
     shown = headline[: card.MAX_HEADLINE_LINES]
@@ -613,7 +621,7 @@ def _card(card: Card, room: int) -> Lines:
     lines = []
     for index, piece in enumerate(shown):
         piece.stylize(card.headline_style)
-        label = (f"{card.label}  ", "gm.label") if not index else " " * indent
+        label = (f"  {card.label}  ", "gm.label") if not index else " " * indent
         lines.append(Text.assemble(label, piece))
     for line in card.lines:
         text = Text(printable(line))
@@ -628,12 +636,12 @@ def _passages(passages: Sequence[Passage], room: int) -> Lines:
         if index and (passage.text is not None or passages[index - 1].text is not None):
             lines.append(Text())
         # The user's names stand here without a bar, so they stay on one line of ours.
-        note = f" · {printable(flat(passage.note))}" if passage.note else ""
-        label = Text.assemble((printable(flat(passage.label)), "gm.label"), note)
+        note = f" · {printable(_one_line(passage.note))}" if passage.note else ""
+        label = Text.assemble((printable(_one_line(passage.label)), "gm.label"), note)
         lines += _hang(Text("  "), label, room)
         for line in printable(passage.text).split("\n") if passage.text is not None else ():
-            pieces = _wrap(Text(line), max(20, room - 4))
-            lines += [Text.assemble(("  │ ", "gm.label"), piece) for piece in pieces]
+            pieces = _wrap(Text(line), max(20, room - 2))
+            lines += [Text.assemble(("│ ", "gm.label"), piece) for piece in pieces]
     return lines
 
 
@@ -641,9 +649,9 @@ def _passages(passages: Sequence[Passage], room: int) -> Lines:
 
 
 def answers_beside(longest: int) -> None:
-    """The longest label among the answers that follow, so that they share one column."""
-    global _answer_labels
-    _answer_labels = longest
+    """Say this first in a command that asks: how long the labels on its page can be."""
+    global _guided_labels
+    _guided_labels = longest
 
 
 def heading(kind: Kind) -> None:
@@ -658,19 +666,19 @@ def answer(label: str, value: str, note: str = "") -> None:
     global _after_facts
     lines: Lines = [Text()] if _after_facts else []
     _after_facts = False
-    mark, room = Text("  ✓ ", "gm.success"), width()
-    value = from_home(printable(flat(value)))
-    if cell_len(label) <= _answer_labels:
-        column = min(_answer_labels, max(22, room // 3))
+    mark, room = Text("✓ ", "gm.success"), width()
+    value = from_home(printable(_one_line(value)))
+    column = _label_column([], room)
+    if cell_len(label) <= column:
         lines += _fact(label, Text(value, "gm.strong"), column, room, mark)
         indent = mark.cell_len + column + 2
     else:
         # A question in a sentence keeps its words.
-        asked = Text.assemble((printable(flat(label)), "gm.label"), "  ", (value, "gm.strong"))
+        asked = Text.assemble((printable(_one_line(label)), "gm.label"), "  ", (value, "gm.strong"))
         lines += _hang(mark, asked, room)
         indent = mark.cell_len
     if note:
-        lines += _hang(Text(" " * indent), Text(printable(flat(note)), "gm.label"), room)
+        lines += _hang(Text(" " * indent), Text(printable(_one_line(note)), "gm.label"), room)
     put(lines)
 
 
@@ -691,7 +699,7 @@ def list_in_full(names: Iterable[tuple[int, str]]) -> None:
 def warn(message: str) -> None:
     """One warning. It stands under an answer, or apart from the facts before it."""
     global _after_facts, _warned
-    lines = _message(message, width(), lead=Text("  ⚠ ", "gm.warning"), style="gm.warning")
+    lines = _message(message, width(), lead=Text("⚠ ", "gm.warning"), style="gm.warning")
     put([Text(), *lines] if _after_facts else lines)
     _after_facts, _warned = False, sum(1 + (line.cell_len - 1) // width() for line in lines)
 
@@ -703,7 +711,7 @@ def lines_to_keep() -> int:
 
 def folded(message: str, room: int) -> str:
     """A question's text, broken under itself for a prompt that would break it anywhere."""
-    return "\n    ".join(line.plain for line in _wrap(Text(printable(message)), max(20, room)))
+    return "\n  ".join(line.plain for line in _wrap(Text(printable(message)), max(20, room)))
 
 
 def confirm(question: str) -> bool:
@@ -713,7 +721,7 @@ def confirm(question: str) -> bool:
     """
     global _after_facts
     assert _titled, "a question before its page"
-    lines = [Text(), *_hang(Text("  ? ", "gm.choice"), Text(question, "gm.strong"), width())]
+    lines = [Text(), *_hang(Text("? ", "gm.choice"), Text(question, "gm.strong"), width())]
     colours.settle()
     _after_facts = False
     with console().capture() as asked:

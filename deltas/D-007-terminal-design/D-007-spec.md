@@ -79,11 +79,12 @@ written design. Newcomers meet them right after D-006's setup.
    typed ahead reach the question they were typed for, except one pressed in the instant of asking where the system refuses to
    put it back; that key is dropped, and never answers anything. The question's bytes never show, and never enter piped output.
 9. `NO_COLOR`, `TERM=dumb`, a pipe and `--output jsonl` behave as today. No meaning rests on colour or a mark alone.
-10. The questions use the palette and stand on the grid: headings at column 0; facts, `?` and answers at column 2; choices and
-    typed text at column 4. Every question has the same parts in one order: the question, its step, the keys, then the choices
+10. Marks stand in the margin, column 0: icons, `?`, `›`, ✓, ⚠, ✗ and the bar of a quotation. All words start at column 2, and only
+    a command to copy stands at column 4. Labels take at least ten columns, so values start in one place on most screens. The
+    questions use the palette and the same grid. Every question has the same parts in one order: the question, its step, the keys, then the choices
     or the place to type; a yes or no stays on one line. In setup and in a new recipe it stands under the heading of the fact it
-    asks for. An answered question goes, and its answer stays as a fact, ✓ with a short label, in one column. A bar marks
-    the choice that Enter takes.
+    asks for. An answered question goes, and its answer stays as a fact, ✓ with a short label, in one column. A bar as wide
+    as the list marks the choice that Enter takes.
 11. The monitor has the title, the sentence, the bar and counts, what needs attention, recent rows and the log. Retry notices and
     a stop with Ctrl-C leave one whole frame. What Ctrl-C does stays.
 12. Command lists in help show the whole first sentence, wrapped. Help stays plain text otherwise.

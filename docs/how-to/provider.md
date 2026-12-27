@@ -34,8 +34,8 @@ A preview then shows whether a key was found. This recorded one found it in the 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
 [...]
-  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
-  Key       ✓ GEMINI_API_KEY found in your environment
+  To          gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key         ✓ GEMINI_API_KEY found in your environment
 [...]
 ```
 
@@ -117,11 +117,11 @@ $ genmaster recipe update review other --max-output-tokens 500
 [...]
 $ genmaster run start review --recipe other --limit 3 --dry-run
 [...]
-  To        openai-chat · stub-model · http://127.0.0.1:8870/v1
+  To          openai-chat · stub-model · http://127.0.0.1:8870/v1
 [...]
-  Request   max_tokens=500
+  Request     max_tokens=500
 [...]
-  Settings  5 at a time · up to 3 retries · max output tokens 500
+  Settings    5 at a time · up to 3 retries · max output tokens 500
 [...]
 ```
 

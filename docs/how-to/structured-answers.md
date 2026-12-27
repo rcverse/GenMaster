@@ -141,8 +141,8 @@ for it. A response cut off by a length limit fails too. `genmaster run inspect P
 the reason:
 
 ```console
-  • 0007: failed_validation · Structured output failed schema validation: 'probably' is
-    not one of ['include', 'exclude', 'maybe'] (path: decision)
+• 0007: failed_validation · Structured output failed schema validation: 'probably' is not
+  one of ['include', 'exclude', 'maybe'] (path: decision)
 ```
 
 - You cannot accept structured output that failed. [Deal with failed rows](failures.md) shows

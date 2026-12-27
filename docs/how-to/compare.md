@@ -34,8 +34,8 @@ $ genmaster sample run review --sample-set pilot --recipe v1 --recipe v2 --dry-r
   8 rows, with each of 2 recipes, would be sent to 127.0.0.1:8797. Nothing has been sent.
 
 ▤ Data
-  Rows      8 rows of sample set pilot to 2 recipes (16 requests)
-            then a workbook comparing v1, v2
+  Rows        8 rows of sample set pilot to 2 recipes (16 requests)
+              then a workbook comparing v1, v2
 [...]
 ```
 
@@ -54,7 +54,7 @@ genmaster run apply --id d78c5d9b1d4173d1 --yes
 ```
 
 ```console
-  ✓ With 2 recipes: all 16 rows have a response.
+✓ With 2 recipes: all 16 rows have a response.
 
 ▤ Data
   Project     review

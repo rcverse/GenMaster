@@ -34,17 +34,17 @@ Then preview. It sends nothing, counts the rows for each recipe and describes ea
 $ genmaster run start mixed --recipe summary --dry-run
 ❯ GenMaster.  ▶ Run preview
 
-  ⚠ 4 requests would be sent to 127.0.0.1:8870, and 1 row would fail without being sent.
-    Nothing has been sent.
+⚠ 4 requests would be sent to 127.0.0.1:8870, and 1 row would fail without being sent.
+  Nothing has been sent.
 
 ▤ Data
-  Rows       all 5, from source.csv
-             recipe chosen per row by column recipe; blank cells use summary
-             summary: 3 rows (0 named)
-             nosuch: 1 row (1 named), no such recipe
-             reviews: 1 row (1 named)
-  Will fail  1 row, without being sent
-             0004: the project has no recipe named nosuch
+  Rows        all 5, from source.csv
+              recipe chosen per row by column recipe; blank cells use summary
+              summary: 3 rows (0 named)
+              nosuch: 1 row (1 named), no such recipe
+              reviews: 1 row (1 named)
+  Will fail   1 row, without being sent
+              0004: the project has no recipe named nosuch
 [...]
 ```
 

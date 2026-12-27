@@ -52,21 +52,21 @@ $ genmaster setup
   5 of 12 rows would be sent to localhost:11434. Nothing has been sent.
 
 ▤ Data
-  Rows      the first 5 of 12, from source.csv
-  Sends     columns title, abstract · no files
+  Rows        the first 5 of 12, from source.csv
+  Sends       columns title, abstract · no files
 
 ◉ Recipe · default
-  Prompt    system_prompt.txt
-  Response  structured output, checked against the schema
+  Prompt      system_prompt.txt
+  Response    structured output, checked against the schema
 
 ⇄ Model
-  To        openai-chat · qwen3.5:2b · http://localhost:11434/v1
-  Key       none needed for an address on this computer
-  Request   reasoning_effort=none, response_format=json_schema (schema: schema.json)
+  To          openai-chat · qwen3.5:2b · http://localhost:11434/v1
+  Key         none needed for an address on this computer
+  Request     reasoning_effort=none, response_format=json_schema (schema: schema.json)
 [...]
-  Settings  1 at a time · up to 3 retries · thinking none
+  Settings    1 at a time · up to 3 retries · thinking none
 
-  ✓ Saved. Nothing has been sent.
+✓ Saved. Nothing has been sent.
 [...]
 ```
 

@@ -16,6 +16,7 @@ def configure_project(
     context: InvocationContext, project: str, *, section: str | None = None
 ) -> None:
     """Edit exactly one project configuration section, then exit."""
+    page.answers_beside(len("Default sample set"))
     view = projects.show_project(context.workspace_root, project)
     current = f"The settings of project {view.project_name}, as they are."
     render_result(view, title="Project settings", said=(current, "plain"))

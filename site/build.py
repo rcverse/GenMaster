@@ -175,12 +175,12 @@ def jobs(name, question, n):
 
 BAR = "━" * 24
 assert "✓ Saved. Nothing has been sent." in SETUP and "✓ Key         to be stored in this project as GEMINI_API_KEY" in SETUP and re.search(r"✓ Model +gemini-helium", SETUP)
-assert f"run apply --id {REC['setup_plan']}" in SETUP.replace("\n", "") and "decision  exclude 3 · include 2" in REC["look"]
+assert f"run apply --id {REC['setup_plan']}" in SETUP.replace("\n", "") and re.search(r"decision +exclude 3 · include 2", REC["look"])
 
 
 def read_beside(n):
     """The first n responses as run inspect --answers prints them: the response, then the row's title."""
-    found = re.findall(r"^(\d{4})  (\S+) · (.+)\n +(.+)$", tidy("look"), flags=re.M)[:n]
+    found = re.findall(r"^ +(\d{4})  (\S+) · (.+)\n +(.+)$", tidy("look"), flags=re.M)[:n]
     assert len(found) == n
     return "".join(f'<span class="ln"><span class="q">{job}</span>  <span class="ans">{answer}</span> · {esc(reason.strip())}\n      {esc(title.strip())}</span>' for job, answer, reason, title in found)
 

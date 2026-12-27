@@ -28,7 +28,7 @@ from genmaster.cli.page import Marked, Page
 
 _WIDEST_BAR = 60
 # The count beside the bar, such as " 1000 / 1000", and the label column before it.
-_BESIDE_BAR = 26
+_BESIDE_BAR = 29
 _NARROWEST_BAR = 10
 
 _RUN_HEADINGS: dict[str, str] = {
@@ -148,7 +148,7 @@ class RunProgressRenderer:
             os.write(
                 1,
                 (
-                    f"{cursor}\n  ⚠ Run cancelled by user. "
+                    f"{cursor}\n⚠ Run cancelled by user. "
                     "Unfinished dispatched requests remain uncertain.\n"
                 ).encode(),
             )

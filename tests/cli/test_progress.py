@@ -363,7 +363,7 @@ def test_a_second_ctrl_c_leaves_one_whole_frame_too() -> None:
     assert terminal.status == 1
     assert text.count("GenMaster. ▶ Production run") == 1
     assert "Stopped: finishing 1 request already sent;" in text
-    assert lines[-2] == "" and lines[-1].startswith("  ⚠ Run cancelled by user.")
+    assert lines[-2] == "" and lines[-1].startswith("⚠ Run cancelled by user.")
     assert terminal.output.rindex(b"\x1b[?25h") > terminal.output.rindex(b"\x1b[?25l")
 
 
@@ -392,7 +392,7 @@ def test_wrapped_failure_and_log_lines_keep_their_indent() -> None:
 
     lines = stream.getvalue().splitlines()
     start = next(i for i, line in enumerate(lines) if "job 0001 failed" in line)
-    assert lines[start + 1].startswith("    ")
+    assert lines[start].startswith("✗ job") and lines[start + 1].startswith("  ")
     # The path is one line of output, however narrow the terminal is.
     assert f"  {log_path}" in lines
 

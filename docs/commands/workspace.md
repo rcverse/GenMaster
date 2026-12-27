@@ -287,8 +287,8 @@ $ genmaster workspace
 
   The workspace holds 1 project.
 
-  Projects  1
-  Folder    ~/caffeine-review/genmaster
+  Projects    1
+  Folder      ~/caffeine-review/genmaster
 ```
 
 With `--output jsonl` the fields are `workspace_root`, `exists`, `project_count` and

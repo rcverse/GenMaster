@@ -15,12 +15,12 @@ genmaster project create review --data abstracts.csv
 ```console
 ❯ GenMaster.  ▤ Project created
 
-  ✓ Project review is ready.
+✓ Project review is ready.
 
-  Project  review
-  Found    12 rows, 3 columns, separated by commas
-  Folder   ~/caffeine-review/genmaster/projects/review
-  Source   ~/caffeine-review/genmaster/projects/review/inputs/source.csv
+  Project     review
+  Found       12 rows, 3 columns, separated by commas
+  Folder      ~/caffeine-review/genmaster/projects/review
+  Source      ~/caffeine-review/genmaster/projects/review/inputs/source.csv
 ```
 
 Check that `Found` gives the rows and columns you expect.

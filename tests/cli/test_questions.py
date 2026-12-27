@@ -53,21 +53,21 @@ def test_a_question_stands_apart_and_its_answer_becomes_a_fact(width: int) -> No
 
     # The question, its step and its keys, then the choices in two columns.
     assert menu[4:9] == [
-        "◉ Recipe", "", "  ? What should come back?   1 of 3",
-        "    ↑↓ to move, Enter to choose.", "",
+        "◉ Recipe", "", "? What should come back?   1 of 3",
+        "  ↑↓ to move, Enter to choose.", "",
     ]
-    assert menu[9].startswith("    › Free text") and menu[10].startswith("      Structured output")
+    assert menu[9].startswith("› Free text") and menu[10].startswith("  Structured output")
     assert menu[9].index("as the") == menu[10].index("the columns")
     # Why an answer is refused stands with its question.
-    asked = refused.index("  ? Which model?")
+    asked = refused.index("? Which model?")
     assert refused[asked - 1 : asked + 5] == [
-        "", "  ? Which model?", "    Enter to accept.", "    ⚠ Name one.", "", "    ›",
+        "", "? Which model?", "  Enter to accept.", "⚠ Name one.", "", "›",
     ]
-    assert "sk-hidden" not in terminal.text and any(line == "    ›" for line in key)
+    assert "sk-hidden" not in terminal.text and any(line == "›" for line in key)
     # Nothing is left of a question but its answer, and the answers share one column.
     assert lines[4:8] == [
-        "◉ Recipe", "  ✓ Comes back  Structured output", "  ✓ Model       a-model",
-        "  ✓ Key         typed, and not shown",
+        "◉ Recipe", "✓ Comes back  Structured output", "✓ Model       a-model",
+        "✓ Key         typed, and not shown",
     ]
     end = " ".join(" ".join(lines[8:]).split())
     assert end == "✓ Save this setup, with every answer that you gave to the questions above? Yes"
@@ -86,15 +86,15 @@ def test_the_bar_has_no_hole_and_ends_inside_the_window(
         kind, "Which?", choices, step="", keys="Enter.", ticks=kind == "checkbox"
     )
     control = prompt.content_control
-    starts = set()
+    starts, ends = set(), set()
     for row in control.choices:
         # A search marks the letters that it found.
         row = {**row, **({"indices": [0, 1]} if kind == "fuzzy" else {})}
-        margin, *bar = control._get_hover_text(row)
-        assert margin == ("", "    ")
+        bar = control._get_hover_text(row)
         assert all("class:here" in style for style, text in bar if text), bar
         shown = "".join(text for _, text in bar)
-        assert cell_len(shown) == min(74, width - 5) and shown.startswith("› ")
+        ends.add(cell_len(shown))
+        assert shown.startswith("› ")
         assert ("[x] " in shown) == (kind == "checkbox")
         plain = control._get_normal_text(row)
         assert "".join(text for _, text in plain).split() == [*shown.replace("› ", "").split()]
@@ -102,6 +102,11 @@ def test_the_bar_has_no_hole_and_ends_inside_the_window(
         if (at := shown.find("about")) >= 0:
             starts.add(cell_len(shown[:at]))
     assert len(starts) == 1, "descriptions share one column"
+    # The bar ends in one place: just beyond the widest choice, and before the window's edge.
+    drawn = [control._get_normal_text(row) for row in control.choices]
+    widest = max(cell_len("".join(text for _, text in row)) for row in drawn)
+    [end] = ends
+    assert widest <= end <= min(widest + 1, width - 1, 78)
 
 
 @pytest.mark.parametrize(
@@ -162,6 +167,16 @@ def test_command_lists_say_whole_sentences(name: str, width: int) -> None:
         assert f"{child_name} {first}" in words
 
 
+def test_the_bar_is_no_wider_than_a_short_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("genmaster.cli.page.width", lambda: 80)
+    choices = [interaction.ChoiceItem("a", "A folder", "one row"), interaction.ChoiceItem("b", "B")]
+    prompt: Any = interaction._list("select", "Which?", choices, step="", keys="Enter.")
+    control = prompt.content_control
+    for row in control.choices:
+        bar = "".join(text for _, text in control._get_hover_text(row))
+        assert cell_len(bar) == len("› A folder   one row "), repr(bar)
+
+
 def test_a_search_reads_the_part_of_a_name_that_the_list_cuts(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -208,4 +223,4 @@ page.answer("File", "good.json")
         assert any("Which file?" in line for line in window)
         assert sum("file-" in line for line in window) >= 3
         # The refused choice never got a mark.
-        assert [line for line in left if "✓" in line] == ["  ✓ File                   good.json"]
+        assert [line for line in left if "✓" in line] == ["✓ File        good.json"]

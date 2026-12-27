@@ -420,7 +420,7 @@ def _preview_values(header: str, preview_rows: Sequence[dict[str, str]]) -> str:
 
 # --- How a question looks: DESIGN.md, "The terminal" ---------------------------------------------
 
-_WIDEST_BAR = 74
+_WIDEST_BAR = 78
 _BESIDE_NAME = "   "
 _FEWEST_ROWS = 3
 
@@ -452,7 +452,11 @@ def _told_apart(choices: Sequence[ChoiceItem], *, ticks: bool = False) -> Sequen
 
 def _room(ticks: bool) -> int:
     """What a choice has for its name and its description."""
-    return _bar_width() - (6 if ticks else 2)
+    return min(_WIDEST_BAR, page.width() - 1) - _before_name(ticks)
+
+
+def _before_name(ticks: bool) -> int:
+    return len("› [x] ") if ticks else len("› ")
 
 
 def until_accepted(ask: Callable[[], Any], check: Callable[[Any], Any]) -> Any:
@@ -474,16 +478,16 @@ def _answered(message: str, fact: str | None, answer: str) -> None:
 
 def _question(kind: str, message: str, *, step: str = "", keys: str = "") -> dict[str, str]:
     """The parts of a question, in their order, with the empty line that sets it apart."""
-    room = page.width() - 5
+    room = page.width() - 3
     # A yes or no is given behind the question.
     asked = page.folded(message, room - (len(" (y/N) ") if kind == "confirm" else 0))
-    parts = {"qmark": "\n  ?", "message": asked}
+    parts = {"qmark": "\n?", "message": asked}
     told = ""
     if step:
         beside = cell_len(asked.rsplit("\n", 1)[-1]) + 3 + cell_len(step) <= room
-        told = f"  {step}" if beside else f"\n    {step}"
+        told = f"  {step}" if beside else f"\n  {step}"
     if keys:
-        told += f"\n    {page.folded(keys, room)}"
+        told += f"\n  {page.folded(keys, room)}"
     return {**parts, "instruction": told} if told else parts
 
 
@@ -496,18 +500,18 @@ def _typed(
     if isinstance(prompt, InputPrompt):
         session = prompt._session
         session.message = lambda: _place_to_type(parts, session.default_buffer.validation_error)
-        session.prompt_continuation = " " * 6
+        session.prompt_continuation = " " * 2
     return prompt
 
 
 def _place_to_type(parts: dict[str, str], error: ValidationError | None) -> FormattedText:
-    why = page.folded(error.why, page.width() - 7) if isinstance(error, Refusal) else ""
+    why = page.folded(error.why, page.width() - 5) if isinstance(error, Refusal) else ""
     return FormattedText([
         ("class:questionmark", parts["qmark"]),
         ("class:question", f" {parts['message']}"),
         ("class:instruction", f" {parts['instruction']}"),
-        ("class:warning", f"\n    ⚠ {why}" if why else ""),
-        ("class:questionmark", "\n\n    › "),
+        ("class:warning", f"\n⚠ {why}" if why else ""),
+        ("class:questionmark", "\n\n› "),
     ])
 
 
@@ -526,9 +530,12 @@ def _list(
     parts["instruction"] += "\n"
     above = sum(part.count("\n") for part in parts.values()) + 1
     names = _names(choices, ticks=ticks)
+    # The bar is a little wider than the widest choice, and never wraps.
+    widest = max(cell_len(name) for name, _ in names) + 1
+    bar = min(widest, _room(ticks)) + _before_name(ticks)
     if kind == "fuzzy":
         above += 1
-        options["prompt"] = "    Search:"
+        options["prompt"] = "  Search:"
     else:
         options["show_cursor"] = False
     prompt = _made(
@@ -544,8 +551,8 @@ def _list(
     if isinstance(prompt, BaseListPrompt):
         control = cast(Any, prompt.content_control)
         beside = {choice.value: at for choice, (_, at) in zip(choices, names, strict=True)}
-        control._get_hover_text = lambda row: _row(control, row, beside, ticks=ticks, here=True)
-        control._get_normal_text = lambda row: _row(control, row, beside, ticks=ticks, here=False)
+        control._get_hover_text = lambda row: _row(control, row, beside, ticks=ticks, bar=bar)
+        control._get_normal_text = lambda row: _row(control, row, beside, ticks=ticks)
     return prompt
 
 
@@ -553,9 +560,9 @@ def _names(choices: Sequence[ChoiceItem], *, ticks: bool) -> list[tuple[str, int
     """Each choice on one line, and where its description begins. A search reads all of it."""
     room = _room(ticks)
     labels = [page.named(choice.label) for choice in choices]
-    described = [cell_len(name) for name, choice in zip(labels, choices, strict=True)
-                 if choice.description]
-    column = min(max(described, default=0), room * 3 // 5)
+    # Descriptions stand beyond every name, unless one name is so long that it would leave no room.
+    most = room * 3 // 5
+    column = max((size for name in labels if (size := cell_len(name)) <= most), default=most)
     names = []
     for label, choice in zip(labels, choices, strict=True):
         name, at = label, len(label)
@@ -569,16 +576,13 @@ def _names(choices: Sequence[ChoiceItem], *, ticks: bool) -> list[tuple[str, int
     return names
 
 
-def _bar_width() -> int:
-    return min(_WIDEST_BAR, page.width() - 5)
-
-
 def _row(
-    control: Any, row: dict[str, Any], beside: dict[str, int], *, ticks: bool, here: bool
+    control: Any, row: dict[str, Any], beside: dict[str, int], *, ticks: bool, bar: int = 0
 ) -> list[tuple[str, str]]:
     """One choice. A bar as wide as the list marks the one that Enter takes."""
+    here = bar > 0
     ground = "class:here" if here else ""
-    drawn = [("", "    "), (ground, "› " if here else "  ")]
+    drawn = [(ground, "› " if here else "  ")]
     if ticks:
         # A search answers with copies of the choices, and the ticks stay on the first ones.
         ticked = control.choices[row["index"]] if "index" in row else row
@@ -592,8 +596,8 @@ def _row(
         style = ground or ("class:instruction" if index >= beside[row["value"]] else "")
         drawn.append((f"{style} class:found" if index in found else style, character))
     if here:
-        used = sum(cell_len(text) for _, text in drawn) - 4
-        drawn.append((ground, " " * (_bar_width() - used)))
+        used = sum(cell_len(text) for _, text in drawn)
+        drawn.append((ground, " " * (bar - used)))
     return drawn
 
 

@@ -105,10 +105,10 @@ def test_select_one_returns_selected_value_and_formats_choices(
 
     assert result == "detailed"
     assert captured["message"] == "Choose a prompt recipe"
-    assert captured["instruction"] == "\n    Use arrows ↑↓ to move, Enter to choose.\n"
+    assert captured["instruction"] == "\n  Use arrows ↑↓ to move, Enter to choose.\n"
     assert [choice.value for choice in captured["choices"]] == ["concise", "detailed"]
     assert [choice.name for choice in captured["choices"]] == [
-        "Concise   short summary",
+        "Concise    short summary",
         "Detailed",
     ]
 

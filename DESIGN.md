@@ -314,12 +314,12 @@ error. Without colour there is no bar, and the icon and the words stay.
 ```text
 ❯ GenMaster.  ▶ Run result
 
-  ⚠ 2 rows have a response, 2 failed, and 8 have not been sent.
+⚠ 2 rows have a response, 2 failed, and 8 have not been sent.
 
 ▶ Run
-  Rows   ✓ completed 2   ✗ failed_request 2   ○ pending 8
-  State  needs_resolution
-  Name   v2-production-20261227-103044
+  Rows        ✓ completed 2   ✗ failed_request 2   ○ pending 8
+  State       needs_resolution
+  Name        v2-production-20261227-103044
 
 → Next
   Review the failed rows
@@ -346,9 +346,11 @@ An icon means its heading everywhere. A list, such as the rows that need attenti
 is about.
 
 ### Grid
-- Icons and the title's chevron stand at column 0. Text, labels, marks and `?` stand at column 2. Commands, choices and typed
-  text stand at column 4.
-- All facts of one part share one label column. A value wraps under itself.
+- Marks stand in the margin, column 0: the title's chevron, icons, `?`, `›`, ✓, ⚠, ✗, bullets and the bar of a quotation.
+- All words start at one edge, column 2: sentences, headings, labels, questions, keys, choices and typed text. Only a command to copy
+  is one step further in, at column 4.
+- All facts of one part share one label column. It is at least ten wide, so values start at column 14 on most screens. A command
+  that asks says how long its labels can be, and its whole page keeps that column. A value wraps under itself.
 - One blank line stands under the title, and opens a section or a later part. Quoted data keeps its own.
 - Settings that are not set share one line, `Not set`. A value that matters when it is missing, such as a key, keeps its row.
 - Paths start at `~`. Paths, commands, names and addresses are never broken by GenMaster, so that they copy whole.
@@ -359,18 +361,19 @@ A question asks for a fact, so in setup and in a new recipe it stands under the 
 ```text
 ⇄ Model
 
-  ? Which model should answer?   5 of 6
-    ↑↓ to move, Enter to choose.
+? Which model should answer?   5 of 6
+  ↑↓ to move, Enter to choose.
 
-    › Google Gemini              needs a key
-      OpenAI                     needs a key
-      A model on this computer   such as one in Ollama; no key
-      Another service            that takes OpenAI's format
+› Google Gemini              needs a key
+  OpenAI                     needs a key
+  A model on this computer   such as one in Ollama; no key
+  Another service            that takes OpenAI's format
 ```
 
 - Every question has the same parts in the same order: the question in bold, its step where the steps are counted, the keys, one
   blank line, then the choices or the place to type. A yes or no stays on one line.
-- Choices stand in two columns: the name, and what it means in the colour of labels. The bar marks the one that Enter takes.
+- Choices stand in two columns: the name, and what it means in the colour of labels. The bar marks the one that Enter takes. It is
+  as wide as the list, and no wider.
 - Why an answer is refused stands under the keys.
 - An answered question goes, and its answer stays as a fact: ✓, a short label and the answer in bold. The answers of one command
   share a column. A question that is a whole sentence keeps its words. An answer that is refused gets no ✓. A key is never shown.

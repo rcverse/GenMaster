@@ -19,6 +19,7 @@ D-007-terminal-design · opened 2026-12-27
 - 2026-12-27 · review: T13 — Codex, gpt-6.2-sol — someone in a hurry: 4 must-fix, repaired (two columns whose names differ only in spaces looked the same up to the approval; a search missed the part of a name that the list cuts; in a low window the list pushed out why an answer was refused; a new recipe marked a broken schema ✓ and refused it only at the end). Each has a test that is red on the code before. The reply stays off GitHub until the owner has read it
 - 2026-12-27 · settled: a name with spaces that a reader could miss stands in “quotes”, in the questions and on every screen; a new recipe refuses an unusable prompt or schema file at its question
 - 2026-12-27 · ruled: at the try-out of A1, "better, but alignment/indenttion feels somewhat awkward" → acceptance not given; the grid is drawn again (`grid_look.py.txt`). Cause: words start at four places (columns 2, 4 and 6, and values where each part puts them), and the bar runs far past the choices · open: one edge (G1) or two (G2)
+- 2026-12-27 · ruled: "g1" → contract 3 and 10, T14: marks in the margin, all words on one edge, values in one place, a bar as wide as its list · open: none
 
 notes: `python look.py.txt d` in this folder is the look that the owner approved, and `palette.py.txt` made its colours. `screens.py.txt WIDTH`
 prints today's real screens against the demo's stand-in, for the "before". Seen in it: a run whose requests are retried leaves broken

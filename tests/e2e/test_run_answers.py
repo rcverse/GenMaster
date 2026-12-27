@@ -69,11 +69,11 @@ def test_the_screen_shows_cards(operator: Operator, screened: Path) -> None:
     assert "3 of 6 rows have a usable response" in shown
     assert "exclude 2 · include 1" in shown
     lines = [line.rstrip() for line in shown.splitlines()]
-    card = lines.index("0002  exclude · Animal study.")
-    assert lines[card + 1:card + 3] == ["      ROW-2", "      (blank)"]
-    assert "0004  [failed_validation]" in lines
-    assert "0005  [failed_request]" in lines
-    assert "0006  [skipped]" in lines
+    card = lines.index("  0002  exclude · Animal study.")
+    assert lines[card + 1:card + 3] == ["        ROW-2", "        (blank)"]
+    assert "  0004  [failed_validation]" in lines
+    assert "  0005  [failed_request]" in lines
+    assert "  0006  [skipped]" in lines
     assert "abstract 1 line two" in shown
 
 

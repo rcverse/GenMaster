@@ -79,7 +79,7 @@ $ genmaster run batch-collect review v2-production-20261223-164440 --wait
   Batch poll: submitted (JobState.JOB_STATE_PENDING)
   Batch poll: collected (JobState.JOB_STATE_SUCCEEDED)
 
-  ✓ All 12 rows have a response.
+✓ All 12 rows have a response.
 [...]
   Batch                 collected
   Batch name
@@ -116,9 +116,9 @@ Ctrl-C during submission says what it left behind, and exits with status 1:
 ```console
 $ genmaster run apply --id c355c775311b0097 --yes
 [...]
-  ✗ Stopped while the batch was being submitted. It may exist at the provider, carry on
-    running and be billed; GenMaster cannot cancel it. Its name there is
-    genmaster:v2-production-20261223-164515:bf33263475e54337bbeecc3a926fc014.
+✗ Stopped while the batch was being submitted. It may exist at the provider, carry on
+  running and be billed; GenMaster cannot cancel it. Its name there is
+  genmaster:v2-production-20261223-164515:bf33263475e54337bbeecc3a926fc014.
 
 → Collect the batch
     genmaster run batch-collect review v2-production-20261223-164515 --wait
@@ -189,7 +189,7 @@ from the file it already has, and downloads the file again only if that fails. `
 $ genmaster run batch-collect review v2-production-20261223-164513
 ❯ GenMaster.  ▶ Batch collection
 
-  ⚠ The batch's result file could not be used.
+⚠ The batch's result file could not be used.
 [...]
   Batch                 collection_failed
   Batch name

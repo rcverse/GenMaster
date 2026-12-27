@@ -43,12 +43,12 @@ The screen counts the rows while they are sent. The result ends the step:
 ```console
 $ genmaster run apply --id 3f2937f06bb57b5f --yes
 [...]
-  ✓ All 12 rows have a response.
+✓ All 12 rows have a response.
 
 ▶ Run
-  Rows    ✓ completed 12
-  State   complete
-  Name    v2-production-20261223-175940
+  Rows        ✓ completed 12
+  State       complete
+  Name        v2-production-20261223-175940
 [...]
 ```
 
@@ -95,8 +95,8 @@ Press **Ctrl-C once**. GenMaster sends nothing new, waits for the requests alrea
 their responses. The rest stay pending.
 
 ```console
-  ⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending. Ctrl-C now quits
-    without their responses.
+⚠ Stopped: finishing 2 requests already sent; unsent rows stay pending. Ctrl-C now quits
+  without their responses.
 ```
 
 From another terminal, `run stop` does the same and returns when the run has finished stopping.
@@ -139,7 +139,7 @@ If you had not labelled your run, `genmaster run list review` shows its name.
 $ genmaster run status review v2-production-20261223-183446
 ❯ GenMaster.  ▶ Run status
 
-  ⚠ 6 rows have a response, 2 failed, and 4 have not been sent.
+⚠ 6 rows have a response, 2 failed, and 4 have not been sent.
 [...]
 ▶ Run
   Rows                  ✓ completed 6   ✗ failed_request 2   ○ pending 4

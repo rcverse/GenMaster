@@ -31,6 +31,7 @@ _JOB_ACTION_LABELS = {
 
 
 def resolve_run(context: InvocationContext, project: str, run_selector: str | None) -> None:
+    page.answers_beside(len("Batch owns jobs"))
     Page("Run resolve", f"Settle the rows of a run of project {project}, before an export.").show()
     run = run_selector or _select_run(context, project)
     if run is None:

@@ -3,10 +3,10 @@
   "project": "project create caffeine-review --data abstracts.csv",
   "recipe": "recipe create caffeine-review paper-screener --prompt-mode default --prompt-instructions prompt.txt --field title --field abstract --structured-output --schema schema.json --api-format gemini --model gemini-helium --api-key-env GEMINI_API_KEY",
   "preview": "run start caffeine-review --recipe paper-screener --limit 4 --dry-run",
-  "apply": "run apply --id 301b2f2dc1401a49 --yes",
-  "rest": "run resume caffeine-review paper-screener-production-20261227-140425 --scope pending --dry-run",
-  "apply_rest": "run apply --id d3a0b7fab210141e --yes",
-  "export": "run export caffeine-review paper-screener-production-20261227-140425"
+  "apply": "run apply --id 05346156c0e61ca7 --yes",
+  "rest": "run resume caffeine-review paper-screener-production-20261227-150217 --scope pending --dry-run",
+  "apply_rest": "run apply --id dab52f2013b5f185 --yes",
+  "export": "run export caffeine-review paper-screener-production-20261227-150217"
  },
  "project": [
   {
@@ -15,8 +15,8 @@
    "event": "result",
    "data": {
     "project_name": "caffeine-review",
-    "project_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review",
-    "source_file": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/inputs/source.csv",
+    "project_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review",
+    "source_file": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/inputs/source.csv",
     "scanned_file_count": null,
     "hidden_file_count": null,
     "table": {
@@ -40,11 +40,11 @@
    "data": {
     "project_name": "caffeine-review",
     "recipe_name": "paper-screener",
-    "recipe_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/recipes/paper-screener",
+    "recipe_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/recipes/paper-screener",
     "config": {
      "recipe": {
       "name": "paper-screener",
-      "created_at": "2026-12-27T14:04:25.001460Z"
+      "created_at": "2026-12-27T15:02:16.537089Z"
      },
      "input": {
       "selected_fields": [
@@ -68,7 +68,7 @@
      "generation": {
       "api_format": "gemini",
       "model": "gemini-helium",
-      "base_url": "http://127.0.0.1:65417",
+      "base_url": "http://127.0.0.1:58923",
       "api_key_env": "GEMINI_API_KEY",
       "max_output_tokens": null,
       "thinking_level": null,
@@ -92,16 +92,16 @@
    "command": "run.start",
    "event": "plan",
    "data": {
-    "project_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review",
+    "project_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review",
     "project_name": "caffeine-review",
     "source_file": "source.csv",
     "recipe_name": "paper-screener",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_name": "paper-screener-production-20261227-150217",
     "label": null,
     "row_count": 12,
     "structured_output": true,
     "schema_mode": "schema-in-request",
-    "artifact_destination": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs",
+    "artifact_destination": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs",
     "resolution_message": "Using requested recipe 'paper-screener'.",
     "recipe_field": null,
     "job_limit": 4,
@@ -113,7 +113,7 @@
       "generation": {
        "api_format": "gemini",
        "model": "gemini-helium",
-       "base_url": "http://127.0.0.1:65417",
+       "base_url": "http://127.0.0.1:58923",
        "api_key_env": "GEMINI_API_KEY",
        "max_output_tokens": null,
        "thinking_level": null,
@@ -161,7 +161,7 @@
      "paper-screener": {
       "api_format": "gemini",
       "model": "gemini-helium",
-      "base_url": "http://127.0.0.1:65417",
+      "base_url": "http://127.0.0.1:58923",
       "api_key_env": "GEMINI_API_KEY",
       "max_output_tokens": null,
       "thinking_level": null,
@@ -175,7 +175,7 @@
     "attachment_forecasts": {
      "paper-screener": null
     },
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "batch_requested": false,
     "batch_eligible": true,
     "creation_intent_fingerprint": null,
@@ -184,21 +184,21 @@
     "unsendable_rows": [],
     "missing_keys_outside_send": {},
     "applied": false,
-    "plan_id": "301b2f2dc1401a49",
-    "plan_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/plans/301b2f2dc1401a49.jsonl",
-    "execution_line": "genmaster --workspace /tmp/gm-page-xeupzos9/caffeine-review/genmaster run apply --id 301b2f2dc1401a49 --yes",
+    "plan_id": "05346156c0e61ca7",
+    "plan_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/plans/05346156c0e61ca7.jsonl",
+    "execution_line": "genmaster --workspace /tmp/gm-page-jl259tls/caffeine-review/genmaster run apply --id 05346156c0e61ca7 --yes",
     "approval": {
      "plan_id": null,
      "route": "pending",
      "command": "run.start",
      "arguments": {
-      "workspace_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster",
+      "workspace_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster",
       "project_name": "caffeine-review",
       "recipe_name": "paper-screener",
       "limit": 4,
       "batch": false
      },
-     "intent_fingerprint": "c705074d6449e6adc9f5b4af422ec1e67f5cc027b99f36a799f43aa1cd7ed6e6"
+     "intent_fingerprint": "1dd425820883c3459e7c25e72dede723be4bd19a00d5fd527f59135572f7c745"
     }
    }
   },
@@ -211,23 +211,23 @@
    }
   }
  ],
- "plan_id": "301b2f2dc1401a49",
+ "plan_id": "05346156c0e61ca7",
  "apply": [
   {
    "protocol": "genmaster/v3",
    "command": "run.apply",
    "event": "plan",
    "data": {
-    "project_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review",
+    "project_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review",
     "project_name": "caffeine-review",
     "source_file": "source.csv",
     "recipe_name": "paper-screener",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_name": "paper-screener-production-20261227-150217",
     "label": null,
     "row_count": 12,
     "structured_output": true,
     "schema_mode": "schema-in-request",
-    "artifact_destination": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs",
+    "artifact_destination": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs",
     "resolution_message": "Using requested recipe 'paper-screener'.",
     "recipe_field": null,
     "job_limit": 4,
@@ -239,7 +239,7 @@
       "generation": {
        "api_format": "gemini",
        "model": "gemini-helium",
-       "base_url": "http://127.0.0.1:65417",
+       "base_url": "http://127.0.0.1:58923",
        "api_key_env": "GEMINI_API_KEY",
        "max_output_tokens": null,
        "thinking_level": null,
@@ -287,7 +287,7 @@
      "paper-screener": {
       "api_format": "gemini",
       "model": "gemini-helium",
-      "base_url": "http://127.0.0.1:65417",
+      "base_url": "http://127.0.0.1:58923",
       "api_key_env": "GEMINI_API_KEY",
       "max_output_tokens": null,
       "thinking_level": null,
@@ -301,12 +301,12 @@
     "attachment_forecasts": {
      "paper-screener": null
     },
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "batch_requested": false,
     "batch_eligible": true,
-    "creation_intent_fingerprint": "4b9e51f8e55bdf20872da04d16ed4132cb2563629f1886ba50566b787be87550",
+    "creation_intent_fingerprint": "ce90ac73c48fba6830975ce44a406c49a6d4c2d90f61dbe7538ddb8dcfa4fc75",
     "creation_invocation": {
-     "workspace_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster",
+     "workspace_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster",
      "project_name": "caffeine-review",
      "recipe_name": "paper-screener",
      "limit": 4,
@@ -316,21 +316,21 @@
     "unsendable_rows": [],
     "missing_keys_outside_send": {},
     "applied": false,
-    "plan_id": "301b2f2dc1401a49",
-    "plan_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/plans/301b2f2dc1401a49.jsonl",
-    "execution_line": "genmaster --workspace /tmp/gm-page-xeupzos9/caffeine-review/genmaster run apply --id 301b2f2dc1401a49 --yes",
+    "plan_id": "05346156c0e61ca7",
+    "plan_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/plans/05346156c0e61ca7.jsonl",
+    "execution_line": "genmaster --workspace /tmp/gm-page-jl259tls/caffeine-review/genmaster run apply --id 05346156c0e61ca7 --yes",
     "approval": {
-     "plan_id": "301b2f2dc1401a49",
+     "plan_id": "05346156c0e61ca7",
      "route": "plan",
      "command": "run.start",
      "arguments": {
-      "workspace_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster",
+      "workspace_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster",
       "project_name": "caffeine-review",
       "recipe_name": "paper-screener",
       "limit": 4,
       "batch": false
      },
-     "intent_fingerprint": "c705074d6449e6adc9f5b4af422ec1e67f5cc027b99f36a799f43aa1cd7ed6e6"
+     "intent_fingerprint": "1dd425820883c3459e7c25e72dede723be4bd19a00d5fd527f59135572f7c745"
     }
    }
   },
@@ -340,17 +340,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 0,
     "job_id": "0001",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:25.703815Z",
+    "observed_at": "2026-12-27T15:02:17.770496Z",
     "inflight_jobs": null
    }
   },
@@ -360,17 +360,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 0,
     "job_id": "0002",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:25.704684Z",
+    "observed_at": "2026-12-27T15:02:17.771571Z",
     "inflight_jobs": null
    }
   },
@@ -380,17 +380,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 0,
     "job_id": "0003",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:25.705528Z",
+    "observed_at": "2026-12-27T15:02:17.773852Z",
     "inflight_jobs": null
    }
   },
@@ -400,17 +400,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 0,
     "job_id": "0004",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:25.707052Z",
+    "observed_at": "2026-12-27T15:02:17.774814Z",
     "inflight_jobs": null
    }
   },
@@ -420,17 +420,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 1,
-    "job_id": "0001",
+    "job_id": "0003",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.057659Z",
+    "observed_at": "2026-12-27T15:02:18.230122Z",
     "inflight_jobs": null
    }
   },
@@ -440,17 +440,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 2,
     "job_id": "0002",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.059942Z",
+    "observed_at": "2026-12-27T15:02:18.234838Z",
     "inflight_jobs": null
    }
   },
@@ -460,17 +460,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 3,
-    "job_id": "0003",
+    "job_id": "0001",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.060716Z",
+    "observed_at": "2026-12-27T15:02:18.236373Z",
     "inflight_jobs": null
    }
   },
@@ -480,17 +480,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "production",
     "total_jobs": 4,
     "completed_jobs": 4,
     "job_id": "0004",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.061405Z",
+    "observed_at": "2026-12-27T15:02:18.237290Z",
     "inflight_jobs": null
    }
   },
@@ -500,9 +500,9 @@
    "event": "result",
    "data": {
     "project_name": "caffeine-review",
-    "run_name": "paper-screener-production-20261227-140425",
-    "run_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "run_name": "paper-screener-production-20261227-150217",
+    "run_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_counts": {
      "completed": 4,
      "pending": 8
@@ -529,10 +529,10 @@
    "command": "run.resume",
    "event": "plan",
    "data": {
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "recipe_name": "paper-screener",
-    "resolution_message": "Using requested production run 'paper-screener-production-20261227-140425'.",
+    "resolution_message": "Using requested production run 'paper-screener-production-20261227-150217'.",
     "scope": "pending",
     "limit": null,
     "target_job_ids": [
@@ -549,150 +549,7 @@
      "paper-screener": {
       "api_format": "gemini",
       "model": "gemini-helium",
-      "base_url": "http://127.0.0.1:65417",
-      "api_key_env": "GEMINI_API_KEY",
-      "max_output_tokens": null,
-      "thinking_level": null,
-      "media_resolution": null,
-      "concurrency": 5,
-      "retry_count": 3,
-      "strict_schema": false,
-      "extra_body": {}
-     }
-    },
-    "structured_outputs": {
-     "paper-screener": true
-    },
-    "attachment_path_fields": {
-     "paper-screener": []
-    },
-    "attachment_forecasts": {
-     "paper-screener": null
-    },
-    "credential_configured": {
-     "paper-screener": true
-    },
-    "credential_source": {
-     "paper-screener": "environment"
-    },
-    "credential_checked": true,
-    "prompt_mode": {
-     "paper-screener": "default"
-    },
-    "selected_fields": {
-     "paper-screener": [
-      "title",
-      "abstract"
-     ]
-    },
-    "prompt_roles": {
-     "paper-screener": {
-      "instructions": {
-       "file": "system_prompt.txt",
-       "fields": []
-      },
-      "user": {
-       "file": null,
-       "fields": [
-        "title",
-        "abstract"
-       ]
-      },
-      "schema_block": null
-     }
-    },
-    "provider_options_field": {
-     "paper-screener": null
-    },
-    "request_fields": {
-     "paper-screener": [
-      "response_format=json (schema: schema.json)",
-      "store=false"
-     ]
-    },
-    "schema_warnings": {
-     "paper-screener": []
-    },
-    "job_counts": {
-     "completed": 4,
-     "pending": 8
-    },
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
-    "rerun_resolved": false,
-    "timeout_seconds": null,
-    "possibly_billed_count": 0,
-    "failure_reason_counts": {},
-    "replay_counts": {
-     "completed": 0,
-     "skipped": 0,
-     "failed": 0
-    },
-    "empty_target_reason": null,
-    "batch_action": null,
-    "expected_batch_state": null,
-    "abandonment_attestation": null,
-    "batch_display_name": null,
-    "batch_requested": false,
-    "unsendable_rows": [],
-    "missing_keys_outside_send": {},
-    "applied": false,
-    "plan_id": "d3a0b7fab210141e",
-    "plan_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/plans/d3a0b7fab210141e.jsonl",
-    "execution_line": "genmaster --workspace /tmp/gm-page-xeupzos9/caffeine-review/genmaster run apply --id d3a0b7fab210141e --yes",
-    "approval": {
-     "plan_id": null,
-     "route": "pending",
-     "command": "run.resume",
-     "arguments": {
-      "workspace_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster",
-      "project_name": "caffeine-review",
-      "run_selector": "paper-screener-production-20261227-140425",
-      "abandon_batch": false,
-      "scope": "pending",
-      "limit": null,
-      "job_ids": null,
-      "rerun_resolved": false
-     },
-     "intent_fingerprint": "193f2e3e71eaae444bd1eafec1cb9066919238a602e8f4480a8a4319c7a3c579"
-    }
-   }
-  },
-  {
-   "protocol": "genmaster/v3",
-   "command": "run.resume",
-   "event": "result",
-   "data": {
-    "executed": false
-   }
-  }
- ],
- "apply_rest": [
-  {
-   "protocol": "genmaster/v3",
-   "command": "run.apply",
-   "event": "plan",
-   "data": {
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
-    "recipe_name": "paper-screener",
-    "resolution_message": "Using requested production run 'paper-screener-production-20261227-140425'.",
-    "scope": "pending",
-    "limit": null,
-    "target_job_ids": [
-     "0005",
-     "0006",
-     "0007",
-     "0008",
-     "0009",
-     "0010",
-     "0011",
-     "0012"
-    ],
-    "generations": {
-     "paper-screener": {
-      "api_format": "gemini",
-      "model": "gemini-helium",
-      "base_url": "http://127.0.0.1:65417",
+      "base_url": "http://127.0.0.1:58923",
       "api_key_env": "GEMINI_API_KEY",
       "max_output_tokens": null,
       "thinking_level": null,
@@ -760,7 +617,7 @@
      "pending": 8,
      "completed": 4
     },
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "rerun_resolved": false,
     "timeout_seconds": null,
     "possibly_billed_count": 0,
@@ -779,24 +636,167 @@
     "unsendable_rows": [],
     "missing_keys_outside_send": {},
     "applied": false,
-    "plan_id": "d3a0b7fab210141e",
-    "plan_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/plans/d3a0b7fab210141e.jsonl",
-    "execution_line": "genmaster --workspace /tmp/gm-page-xeupzos9/caffeine-review/genmaster run apply --id d3a0b7fab210141e --yes",
+    "plan_id": "dab52f2013b5f185",
+    "plan_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/plans/dab52f2013b5f185.jsonl",
+    "execution_line": "genmaster --workspace /tmp/gm-page-jl259tls/caffeine-review/genmaster run apply --id dab52f2013b5f185 --yes",
     "approval": {
-     "plan_id": "d3a0b7fab210141e",
-     "route": "plan",
+     "plan_id": null,
+     "route": "pending",
      "command": "run.resume",
      "arguments": {
-      "workspace_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster",
+      "workspace_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster",
       "project_name": "caffeine-review",
-      "run_selector": "paper-screener-production-20261227-140425",
+      "run_selector": "paper-screener-production-20261227-150217",
       "abandon_batch": false,
       "scope": "pending",
       "limit": null,
       "job_ids": null,
       "rerun_resolved": false
      },
-     "intent_fingerprint": "193f2e3e71eaae444bd1eafec1cb9066919238a602e8f4480a8a4319c7a3c579"
+     "intent_fingerprint": "6859d044cd6d83bd36705d9848c5e87929001562d82ca8fab98d768236072490"
+    }
+   }
+  },
+  {
+   "protocol": "genmaster/v3",
+   "command": "run.resume",
+   "event": "result",
+   "data": {
+    "executed": false
+   }
+  }
+ ],
+ "apply_rest": [
+  {
+   "protocol": "genmaster/v3",
+   "command": "run.apply",
+   "event": "plan",
+   "data": {
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
+    "recipe_name": "paper-screener",
+    "resolution_message": "Using requested production run 'paper-screener-production-20261227-150217'.",
+    "scope": "pending",
+    "limit": null,
+    "target_job_ids": [
+     "0005",
+     "0006",
+     "0007",
+     "0008",
+     "0009",
+     "0010",
+     "0011",
+     "0012"
+    ],
+    "generations": {
+     "paper-screener": {
+      "api_format": "gemini",
+      "model": "gemini-helium",
+      "base_url": "http://127.0.0.1:58923",
+      "api_key_env": "GEMINI_API_KEY",
+      "max_output_tokens": null,
+      "thinking_level": null,
+      "media_resolution": null,
+      "concurrency": 5,
+      "retry_count": 3,
+      "strict_schema": false,
+      "extra_body": {}
+     }
+    },
+    "structured_outputs": {
+     "paper-screener": true
+    },
+    "attachment_path_fields": {
+     "paper-screener": []
+    },
+    "attachment_forecasts": {
+     "paper-screener": null
+    },
+    "credential_configured": {
+     "paper-screener": true
+    },
+    "credential_source": {
+     "paper-screener": "environment"
+    },
+    "credential_checked": true,
+    "prompt_mode": {
+     "paper-screener": "default"
+    },
+    "selected_fields": {
+     "paper-screener": [
+      "title",
+      "abstract"
+     ]
+    },
+    "prompt_roles": {
+     "paper-screener": {
+      "instructions": {
+       "file": "system_prompt.txt",
+       "fields": []
+      },
+      "user": {
+       "file": null,
+       "fields": [
+        "title",
+        "abstract"
+       ]
+      },
+      "schema_block": null
+     }
+    },
+    "provider_options_field": {
+     "paper-screener": null
+    },
+    "request_fields": {
+     "paper-screener": [
+      "response_format=json (schema: schema.json)",
+      "store=false"
+     ]
+    },
+    "schema_warnings": {
+     "paper-screener": []
+    },
+    "job_counts": {
+     "completed": 4,
+     "pending": 8
+    },
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
+    "rerun_resolved": false,
+    "timeout_seconds": null,
+    "possibly_billed_count": 0,
+    "failure_reason_counts": {},
+    "replay_counts": {
+     "completed": 0,
+     "skipped": 0,
+     "failed": 0
+    },
+    "empty_target_reason": null,
+    "batch_action": null,
+    "expected_batch_state": null,
+    "abandonment_attestation": null,
+    "batch_display_name": null,
+    "batch_requested": false,
+    "unsendable_rows": [],
+    "missing_keys_outside_send": {},
+    "applied": false,
+    "plan_id": "dab52f2013b5f185",
+    "plan_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/plans/dab52f2013b5f185.jsonl",
+    "execution_line": "genmaster --workspace /tmp/gm-page-jl259tls/caffeine-review/genmaster run apply --id dab52f2013b5f185 --yes",
+    "approval": {
+     "plan_id": "dab52f2013b5f185",
+     "route": "plan",
+     "command": "run.resume",
+     "arguments": {
+      "workspace_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster",
+      "project_name": "caffeine-review",
+      "run_selector": "paper-screener-production-20261227-150217",
+      "abandon_batch": false,
+      "scope": "pending",
+      "limit": null,
+      "job_ids": null,
+      "rerun_resolved": false
+     },
+     "intent_fingerprint": "6859d044cd6d83bd36705d9848c5e87929001562d82ca8fab98d768236072490"
     }
    }
   },
@@ -806,17 +806,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 0,
     "job_id": "0005",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.738940Z",
+    "observed_at": "2026-12-27T15:02:19.288479Z",
     "inflight_jobs": null
    }
   },
@@ -826,17 +826,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 0,
     "job_id": "0006",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.739629Z",
+    "observed_at": "2026-12-27T15:02:19.290663Z",
     "inflight_jobs": null
    }
   },
@@ -846,17 +846,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 0,
     "job_id": "0007",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.740379Z",
+    "observed_at": "2026-12-27T15:02:19.292052Z",
     "inflight_jobs": null
    }
   },
@@ -866,17 +866,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 0,
     "job_id": "0008",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.741203Z",
+    "observed_at": "2026-12-27T15:02:19.293365Z",
     "inflight_jobs": null
    }
   },
@@ -886,17 +886,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 0,
     "job_id": "0009",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:26.742039Z",
+    "observed_at": "2026-12-27T15:02:19.294657Z",
     "inflight_jobs": null
    }
   },
@@ -906,17 +906,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 1,
-    "job_id": "0005",
+    "job_id": "0008",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.033729Z",
+    "observed_at": "2026-12-27T15:02:19.812350Z",
     "inflight_jobs": null
    }
   },
@@ -926,17 +926,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 1,
     "job_id": "0010",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.034687Z",
+    "observed_at": "2026-12-27T15:02:19.814022Z",
     "inflight_jobs": null
    }
   },
@@ -946,17 +946,37 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 2,
-    "job_id": "0008",
+    "job_id": "0007",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.035464Z",
+    "observed_at": "2026-12-27T15:02:19.816845Z",
+    "inflight_jobs": null
+   }
+  },
+  {
+   "protocol": "genmaster/v3",
+   "command": "run.apply",
+   "event": "progress",
+   "data": {
+    "kind": "job_started",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
+    "run_type": "resume",
+    "total_jobs": 8,
+    "completed_jobs": 2,
+    "job_id": "0011",
+    "failure_detail": null,
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
+    "job_status": "pending",
+    "operational_error": null,
+    "observed_at": "2026-12-27T15:02:19.818686Z",
     "inflight_jobs": null
    }
   },
@@ -966,17 +986,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 3,
-    "job_id": "0007",
+    "job_id": "0005",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.036277Z",
+    "observed_at": "2026-12-27T15:02:19.819771Z",
     "inflight_jobs": null
    }
   },
@@ -986,37 +1006,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
-    "run_type": "resume",
-    "total_jobs": 8,
-    "completed_jobs": 3,
-    "job_id": "0011",
-    "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
-    "job_status": "pending",
-    "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.036932Z",
-    "inflight_jobs": null
-   }
-  },
-  {
-   "protocol": "genmaster/v3",
-   "command": "run.apply",
-   "event": "progress",
-   "data": {
-    "kind": "job_started",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 3,
     "job_id": "0012",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.037671Z",
+    "observed_at": "2026-12-27T15:02:19.822004Z",
     "inflight_jobs": null
    }
   },
@@ -1026,17 +1026,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 4,
     "job_id": "0006",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.038504Z",
+    "observed_at": "2026-12-27T15:02:19.823049Z",
     "inflight_jobs": null
    }
   },
@@ -1046,17 +1046,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 5,
     "job_id": "0009",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.039318Z",
+    "observed_at": "2026-12-27T15:02:19.824325Z",
     "inflight_jobs": null
    }
   },
@@ -1066,17 +1066,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 6,
-    "job_id": "0010",
+    "job_id": "0011",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.057969Z",
+    "observed_at": "2026-12-27T15:02:19.870406Z",
     "inflight_jobs": null
    }
   },
@@ -1086,17 +1086,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 7,
-    "job_id": "0011",
+    "job_id": "0010",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.066588Z",
+    "observed_at": "2026-12-27T15:02:19.871652Z",
     "inflight_jobs": null
    }
   },
@@ -1106,17 +1106,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_root": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "run_name": "paper-screener-production-20261227-150217",
     "run_type": "resume",
     "total_jobs": 8,
     "completed_jobs": 8,
     "job_id": "0012",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:27.069841Z",
+    "observed_at": "2026-12-27T15:02:19.873712Z",
     "inflight_jobs": null
    }
   },
@@ -1126,7 +1126,7 @@
    "event": "result",
    "data": {
     "project_name": "caffeine-review",
-    "run_name": "paper-screener-production-20261227-140425",
+    "run_name": "paper-screener-production-20261227-150217",
     "processed_job_ids": [
      "0005",
      "0006",
@@ -1142,8 +1142,8 @@
     },
     "run_state": "complete",
     "next_action": "export",
-    "run_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425",
-    "log_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/run.log",
+    "run_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217",
+    "log_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/run.log",
     "empty_target_reason": null,
     "executed": true,
     "batch_action": null,
@@ -1160,8 +1160,8 @@
    "event": "result",
    "data": {
     "project_name": "caffeine-review",
-    "run_name": "paper-screener-production-20261227-140425",
-    "export_path": "/tmp/gm-page-xeupzos9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140425/exports/paper-screener-production-20261227-140425-export-20261227-140427.xlsx",
+    "run_name": "paper-screener-production-20261227-150217",
+    "export_path": "/tmp/gm-page-jl259tls/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150217/exports/paper-screener-production-20261227-150217-export-20261227-150220.xlsx",
     "partial": false,
     "job_counts": {
      "completed": 12
@@ -1183,7 +1183,7 @@
   }
  ],
  "trouble": {
-  "run": "paper-screener-production-20261227-140428",
+  "run": "paper-screener-production-20261227-150222",
   "stopped": [
    {
     "protocol": "genmaster/v3",
@@ -1192,7 +1192,7 @@
     "data": {
      "summary": {
       "project_name": "caffeine-review",
-      "run_name": "paper-screener-production-20261227-140428",
+      "run_name": "paper-screener-production-20261227-150222",
       "label": null,
       "run_type": "production",
       "recipe_name": "paper-screener",
@@ -1205,8 +1205,8 @@
       },
       "run_state": "needs_resolution",
       "next_action": "resolve",
-      "run_path": "/tmp/gm-page-33846svg/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140428",
-      "log_path": "/tmp/gm-page-33846svg/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140428/run.log",
+      "run_path": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150222",
+      "log_path": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150222/run.log",
       "batch_state": null,
       "execution_mode": "sync",
       "liveness": {
@@ -1219,16 +1219,16 @@
        "command": null
       },
       "approval": {
-       "approved_at": "2026-12-27T14:04:28.294880Z",
+       "approved_at": "2026-12-27T15:02:22.099741Z",
        "arguments": {
         "batch": false,
         "limit": null,
         "project_name": "caffeine-review",
         "recipe_name": "paper-screener",
-        "workspace_root": "/tmp/gm-page-33846svg/caffeine-review/genmaster"
+        "workspace_root": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster"
        },
        "command": "run.start",
-       "intent_fingerprint": "013a527125e476e29e8706f9dd969f2124ea29f54d1d21c9e34dc223e0825f8c",
+       "intent_fingerprint": "f8c33c1106e7ec8aac8514732570f65c262e944532260ccfb86bd68d10b14880",
        "plan_id": null,
        "route": "yes"
       },
@@ -1270,7 +1270,7 @@
       "unresolved_failed_jobs": 2,
       "earlier_answer_job_ids": []
      },
-     "resolution_message": "Using requested production run 'paper-screener-production-20261227-140428'.",
+     "resolution_message": "Using requested production run 'paper-screener-production-20261227-150222'.",
      "reconciliation": {
       "manifest": null,
       "reconciled": false,
@@ -1287,10 +1287,10 @@
     "command": "run.resume",
     "event": "plan",
     "data": {
-     "run_root": "/tmp/gm-page-33846svg/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140428",
-     "run_name": "paper-screener-production-20261227-140428",
+     "run_root": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150222",
+     "run_name": "paper-screener-production-20261227-150222",
      "recipe_name": "paper-screener",
-     "resolution_message": "Using requested production run 'paper-screener-production-20261227-140428'.",
+     "resolution_message": "Using requested production run 'paper-screener-production-20261227-150222'.",
      "scope": "unfinished",
      "limit": null,
      "target_job_ids": [
@@ -1303,7 +1303,7 @@
       "paper-screener": {
        "api_format": "gemini",
        "model": "gemini-helium",
-       "base_url": "http://127.0.0.1:65417",
+       "base_url": "http://127.0.0.1:58923",
        "api_key_env": "GEMINI_API_KEY",
        "max_output_tokens": null,
        "thinking_level": null,
@@ -1368,12 +1368,12 @@
       "paper-screener": []
      },
      "job_counts": {
+      "failed_validation": 1,
       "completed": 8,
-      "failed_request": 1,
       "pending": 2,
-      "failed_validation": 1
+      "failed_request": 1
      },
-     "log_path": "/tmp/gm-page-33846svg/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140428/run.log",
+     "log_path": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150222/run.log",
      "rerun_resolved": false,
      "timeout_seconds": null,
      "possibly_billed_count": 2,
@@ -1395,24 +1395,24 @@
      "unsendable_rows": [],
      "missing_keys_outside_send": {},
      "applied": false,
-     "plan_id": "a8f96e8ce0c0ed4e",
-     "plan_path": "/tmp/gm-page-33846svg/caffeine-review/genmaster/plans/a8f96e8ce0c0ed4e.jsonl",
-     "execution_line": "genmaster --workspace /tmp/gm-page-33846svg/caffeine-review/genmaster run apply --id a8f96e8ce0c0ed4e --yes",
+     "plan_id": "3ad9bd9bfdfd1e8f",
+     "plan_path": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster/plans/3ad9bd9bfdfd1e8f.jsonl",
+     "execution_line": "genmaster --workspace /tmp/gm-page-whxz9xuo/caffeine-review/genmaster run apply --id 3ad9bd9bfdfd1e8f --yes",
      "approval": {
       "plan_id": null,
       "route": "pending",
       "command": "run.resume",
       "arguments": {
-       "workspace_root": "/tmp/gm-page-33846svg/caffeine-review/genmaster",
+       "workspace_root": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster",
        "project_name": "caffeine-review",
-       "run_selector": "paper-screener-production-20261227-140428",
+       "run_selector": "paper-screener-production-20261227-150222",
        "abandon_batch": false,
        "scope": "unfinished",
        "limit": null,
        "job_ids": null,
        "rerun_resolved": false
       },
-      "intent_fingerprint": "b39e5cc6648fde62a6b6a8fdc7140eb91c9d4c1959275b371ad787a0a972d8c2"
+      "intent_fingerprint": "23a0bbd821d2dd6fd5701b3500443682b72463f64901efcc6a74c511e89c5124"
      }
     }
    },
@@ -1433,7 +1433,7 @@
     "data": {
      "summary": {
       "project_name": "caffeine-review",
-      "run_name": "paper-screener-production-20261227-140428",
+      "run_name": "paper-screener-production-20261227-150222",
       "label": null,
       "run_type": "production",
       "recipe_name": "paper-screener",
@@ -1443,8 +1443,8 @@
       },
       "run_state": "complete",
       "next_action": "export",
-      "run_path": "/tmp/gm-page-33846svg/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140428",
-      "log_path": "/tmp/gm-page-33846svg/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-140428/run.log",
+      "run_path": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150222",
+      "log_path": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-production-20261227-150222/run.log",
       "batch_state": null,
       "execution_mode": "sync",
       "liveness": {
@@ -1457,36 +1457,36 @@
        "command": null
       },
       "approval": {
-       "approved_at": "2026-12-27T14:04:28.294880Z",
+       "approved_at": "2026-12-27T15:02:22.099741Z",
        "arguments": {
         "batch": false,
         "limit": null,
         "project_name": "caffeine-review",
         "recipe_name": "paper-screener",
-        "workspace_root": "/tmp/gm-page-33846svg/caffeine-review/genmaster"
+        "workspace_root": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster"
        },
        "command": "run.start",
-       "intent_fingerprint": "013a527125e476e29e8706f9dd969f2124ea29f54d1d21c9e34dc223e0825f8c",
+       "intent_fingerprint": "f8c33c1106e7ec8aac8514732570f65c262e944532260ccfb86bd68d10b14880",
        "plan_id": null,
        "route": "yes"
       },
       "approval_history": [
        {
-        "plan_id": "a8f96e8ce0c0ed4e",
+        "plan_id": "3ad9bd9bfdfd1e8f",
         "route": "plan",
         "command": "run.resume",
         "arguments": {
-         "workspace_root": "/tmp/gm-page-33846svg/caffeine-review/genmaster",
+         "workspace_root": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster",
          "project_name": "caffeine-review",
-         "run_selector": "paper-screener-production-20261227-140428",
+         "run_selector": "paper-screener-production-20261227-150222",
          "abandon_batch": false,
          "scope": "unfinished",
          "limit": null,
          "job_ids": null,
          "rerun_resolved": false
         },
-        "intent_fingerprint": "b39e5cc6648fde62a6b6a8fdc7140eb91c9d4c1959275b371ad787a0a972d8c2",
-        "approved_at": "2026-12-27T14:04:36.731722Z"
+        "intent_fingerprint": "23a0bbd821d2dd6fd5701b3500443682b72463f64901efcc6a74c511e89c5124",
+        "approved_at": "2026-12-27T15:02:30.816163Z"
        }
       ],
       "evidence_warning": null,
@@ -1526,7 +1526,7 @@
       "unresolved_failed_jobs": 0,
       "earlier_answer_job_ids": []
      },
-     "resolution_message": "Using requested production run 'paper-screener-production-20261227-140428'.",
+     "resolution_message": "Using requested production run 'paper-screener-production-20261227-150222'.",
      "reconciliation": {
       "manifest": null,
       "reconciled": false,
@@ -1539,20 +1539,20 @@
   ],
   "manifest": {
    "approval": {
-    "approved_at": "2026-12-27T14:04:28.294880Z",
+    "approved_at": "2026-12-27T15:02:22.099741Z",
     "arguments": {
      "batch": false,
      "limit": null,
      "project_name": "caffeine-review",
      "recipe_name": "paper-screener",
-     "workspace_root": "/tmp/gm-page-33846svg/caffeine-review/genmaster"
+     "workspace_root": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster"
     },
     "command": "run.start",
-    "intent_fingerprint": "013a527125e476e29e8706f9dd969f2124ea29f54d1d21c9e34dc223e0825f8c",
+    "intent_fingerprint": "f8c33c1106e7ec8aac8514732570f65c262e944532260ccfb86bd68d10b14880",
     "plan_id": null,
     "route": "yes"
    },
-   "created_at": "2026-12-27T14:04:28.307933Z",
+   "created_at": "2026-12-27T15:02:22.127971Z",
    "creation_intent_fingerprint": null,
    "execution_mode": "sync",
    "execution_stop": null,
@@ -1561,7 +1561,7 @@
    "plan_id": null,
    "recipe_name": "paper-screener",
    "recipe_names": [],
-   "run_name": "paper-screener-production-20261227-140428",
+   "run_name": "paper-screener-production-20261227-150222",
    "run_type": "production",
    "sample_set_name": null,
    "source_file": "source.csv",
@@ -1587,18 +1587,18 @@
    {
     "seq": 1,
     "event": "execution_started",
-    "recorded_at": "2026-12-27T14:04:28.323814Z",
+    "recorded_at": "2026-12-27T15:02:22.162689Z",
     "job_id": null,
     "attempt_id": null,
     "data": {
-     "at": "2026-12-27T14:04:28.323021Z",
-     "execution_fingerprint": "9482f1a07b328d620c329b959270f4f54a09d04e7a3d6657ac12657ada9172d9"
+     "at": "2026-12-27T15:02:22.160695Z",
+     "execution_fingerprint": "d47d1f0c82d00997715502b46346299a461939fa6f3a45f6cbaa4604bc24a1c9"
     }
    },
    {
     "seq": 2,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:28.326278Z",
+    "recorded_at": "2026-12-27T15:02:22.169015Z",
     "job_id": "0001",
     "attempt_id": "attempt_001",
     "data": {}
@@ -1606,7 +1606,7 @@
    {
     "seq": 4,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:28.326613Z",
+    "recorded_at": "2026-12-27T15:02:22.170064Z",
     "job_id": "0001",
     "attempt_id": "attempt_001",
     "data": {
@@ -1616,7 +1616,7 @@
    {
     "seq": 5,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:28.855398Z",
+    "recorded_at": "2026-12-27T15:02:22.829792Z",
     "job_id": "0001",
     "attempt_id": "attempt_001",
     "data": {
@@ -1640,7 +1640,7 @@
    {
     "seq": 6,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:28.857950Z",
+    "recorded_at": "2026-12-27T15:02:22.833005Z",
     "job_id": "0001",
     "attempt_id": "attempt_001",
     "data": {
@@ -1666,7 +1666,7 @@
    {
     "seq": 7,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:28.862674Z",
+    "recorded_at": "2026-12-27T15:02:22.835333Z",
     "job_id": "0002",
     "attempt_id": "attempt_001",
     "data": {}
@@ -1674,7 +1674,7 @@
    {
     "seq": 9,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:28.863720Z",
+    "recorded_at": "2026-12-27T15:02:22.835855Z",
     "job_id": "0002",
     "attempt_id": "attempt_001",
     "data": {
@@ -1684,7 +1684,7 @@
    {
     "seq": 10,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:29.147972Z",
+    "recorded_at": "2026-12-27T15:02:23.107185Z",
     "job_id": "0002",
     "attempt_id": "attempt_001",
     "data": {
@@ -1708,7 +1708,7 @@
    {
     "seq": 11,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:29.150369Z",
+    "recorded_at": "2026-12-27T15:02:23.109758Z",
     "job_id": "0002",
     "attempt_id": "attempt_001",
     "data": {
@@ -1734,7 +1734,7 @@
    {
     "seq": 12,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:29.155670Z",
+    "recorded_at": "2026-12-27T15:02:23.111689Z",
     "job_id": "0003",
     "attempt_id": "attempt_001",
     "data": {}
@@ -1742,7 +1742,7 @@
    {
     "seq": 14,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:29.156950Z",
+    "recorded_at": "2026-12-27T15:02:23.115578Z",
     "job_id": "0003",
     "attempt_id": "attempt_001",
     "data": {
@@ -1752,7 +1752,7 @@
    {
     "seq": 15,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:29.436343Z",
+    "recorded_at": "2026-12-27T15:02:23.382114Z",
     "job_id": "0003",
     "attempt_id": "attempt_001",
     "data": {
@@ -1776,7 +1776,7 @@
    {
     "seq": 16,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:29.438514Z",
+    "recorded_at": "2026-12-27T15:02:23.382927Z",
     "job_id": "0003",
     "attempt_id": "attempt_001",
     "data": {
@@ -1802,7 +1802,7 @@
    {
     "seq": 17,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:29.443273Z",
+    "recorded_at": "2026-12-27T15:02:23.384766Z",
     "job_id": "0004",
     "attempt_id": "attempt_001",
     "data": {}
@@ -1810,7 +1810,7 @@
    {
     "seq": 19,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:29.444554Z",
+    "recorded_at": "2026-12-27T15:02:23.385140Z",
     "job_id": "0004",
     "attempt_id": "attempt_001",
     "data": {
@@ -1820,7 +1820,7 @@
    {
     "seq": 20,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:30.733150Z",
+    "recorded_at": "2026-12-27T15:02:24.659529Z",
     "job_id": "0004",
     "attempt_id": "attempt_001",
     "data": {
@@ -1835,7 +1835,7 @@
        "dispatch_certainty": "response_received",
        "retry_safety": "bounded_retry",
        "project": "caffeine-review",
-       "run": "paper-screener-production-20261227-140428",
+       "run": "paper-screener-production-20261227-150222",
        "job": "0004",
        "attempt": "attempt_001",
        "job_ids": [],
@@ -1852,7 +1852,7 @@
    {
     "seq": 21,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:31.027797Z",
+    "recorded_at": "2026-12-27T15:02:24.923010Z",
     "job_id": "0004",
     "attempt_id": "attempt_001",
     "data": {
@@ -1876,7 +1876,7 @@
    {
     "seq": 22,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:31.031111Z",
+    "recorded_at": "2026-12-27T15:02:24.923641Z",
     "job_id": "0004",
     "attempt_id": "attempt_001",
     "data": {
@@ -1902,7 +1902,7 @@
    {
     "seq": 23,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:31.039479Z",
+    "recorded_at": "2026-12-27T15:02:24.925257Z",
     "job_id": "0005",
     "attempt_id": "attempt_001",
     "data": {}
@@ -1910,7 +1910,7 @@
    {
     "seq": 25,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:31.040900Z",
+    "recorded_at": "2026-12-27T15:02:24.925660Z",
     "job_id": "0005",
     "attempt_id": "attempt_001",
     "data": {
@@ -1920,7 +1920,7 @@
    {
     "seq": 26,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:31.315317Z",
+    "recorded_at": "2026-12-27T15:02:25.195031Z",
     "job_id": "0005",
     "attempt_id": "attempt_001",
     "data": {
@@ -1944,7 +1944,7 @@
    {
     "seq": 27,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:31.316785Z",
+    "recorded_at": "2026-12-27T15:02:25.195745Z",
     "job_id": "0005",
     "attempt_id": "attempt_001",
     "data": {
@@ -1970,7 +1970,7 @@
    {
     "seq": 28,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:31.321161Z",
+    "recorded_at": "2026-12-27T15:02:25.197376Z",
     "job_id": "0006",
     "attempt_id": "attempt_001",
     "data": {}
@@ -1978,7 +1978,7 @@
    {
     "seq": 30,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:31.322149Z",
+    "recorded_at": "2026-12-27T15:02:25.197775Z",
     "job_id": "0006",
     "attempt_id": "attempt_001",
     "data": {
@@ -1988,7 +1988,7 @@
    {
     "seq": 31,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:31.594886Z",
+    "recorded_at": "2026-12-27T15:02:25.463004Z",
     "job_id": "0006",
     "attempt_id": "attempt_001",
     "data": {
@@ -2012,7 +2012,7 @@
    {
     "seq": 32,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:31.596719Z",
+    "recorded_at": "2026-12-27T15:02:25.463785Z",
     "job_id": "0006",
     "attempt_id": "attempt_001",
     "data": {
@@ -2035,7 +2035,7 @@
    {
     "seq": 33,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:31.601352Z",
+    "recorded_at": "2026-12-27T15:02:25.465514Z",
     "job_id": "0007",
     "attempt_id": "attempt_001",
     "data": {}
@@ -2043,7 +2043,7 @@
    {
     "seq": 35,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:31.602240Z",
+    "recorded_at": "2026-12-27T15:02:25.465953Z",
     "job_id": "0007",
     "attempt_id": "attempt_001",
     "data": {
@@ -2053,7 +2053,7 @@
    {
     "seq": 36,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:31.872798Z",
+    "recorded_at": "2026-12-27T15:02:25.729341Z",
     "job_id": "0007",
     "attempt_id": "attempt_001",
     "data": {
@@ -2077,7 +2077,7 @@
    {
     "seq": 37,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:31.874518Z",
+    "recorded_at": "2026-12-27T15:02:25.730084Z",
     "job_id": "0007",
     "attempt_id": "attempt_001",
     "data": {
@@ -2103,7 +2103,7 @@
    {
     "seq": 38,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:31.878915Z",
+    "recorded_at": "2026-12-27T15:02:25.732607Z",
     "job_id": "0008",
     "attempt_id": "attempt_001",
     "data": {}
@@ -2111,7 +2111,7 @@
    {
     "seq": 40,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:31.879912Z",
+    "recorded_at": "2026-12-27T15:02:25.733322Z",
     "job_id": "0008",
     "attempt_id": "attempt_001",
     "data": {
@@ -2121,7 +2121,7 @@
    {
     "seq": 41,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:32.152600Z",
+    "recorded_at": "2026-12-27T15:02:26.003546Z",
     "job_id": "0008",
     "attempt_id": "attempt_001",
     "data": {
@@ -2145,7 +2145,7 @@
    {
     "seq": 42,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:32.154034Z",
+    "recorded_at": "2026-12-27T15:02:26.004871Z",
     "job_id": "0008",
     "attempt_id": "attempt_001",
     "data": {
@@ -2171,7 +2171,7 @@
    {
     "seq": 43,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:32.158192Z",
+    "recorded_at": "2026-12-27T15:02:26.006920Z",
     "job_id": "0009",
     "attempt_id": "attempt_001",
     "data": {}
@@ -2179,7 +2179,7 @@
    {
     "seq": 45,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:32.159318Z",
+    "recorded_at": "2026-12-27T15:02:26.007386Z",
     "job_id": "0009",
     "attempt_id": "attempt_001",
     "data": {
@@ -2189,7 +2189,7 @@
    {
     "seq": 46,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:32.440945Z",
+    "recorded_at": "2026-12-27T15:02:26.269640Z",
     "job_id": "0009",
     "attempt_id": "attempt_001",
     "data": {
@@ -2204,7 +2204,7 @@
        "dispatch_certainty": "unknown",
        "retry_safety": "requires_approval",
        "project": "caffeine-review",
-       "run": "paper-screener-production-20261227-140428",
+       "run": "paper-screener-production-20261227-150222",
        "job": "0009",
        "attempt": "attempt_001",
        "job_ids": [],
@@ -2221,7 +2221,7 @@
    {
     "seq": 47,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:32.446380Z",
+    "recorded_at": "2026-12-27T15:02:26.271341Z",
     "job_id": "0010",
     "attempt_id": "attempt_001",
     "data": {}
@@ -2229,7 +2229,7 @@
    {
     "seq": 49,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:32.447573Z",
+    "recorded_at": "2026-12-27T15:02:26.271826Z",
     "job_id": "0010",
     "attempt_id": "attempt_001",
     "data": {
@@ -2239,7 +2239,7 @@
    {
     "seq": 50,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:35.744687Z",
+    "recorded_at": "2026-12-27T15:02:29.539132Z",
     "job_id": "0010",
     "attempt_id": "attempt_001",
     "data": {
@@ -2263,7 +2263,7 @@
    {
     "seq": 51,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:35.746835Z",
+    "recorded_at": "2026-12-27T15:02:29.539768Z",
     "job_id": "0010",
     "attempt_id": "attempt_001",
     "data": {
@@ -2289,7 +2289,7 @@
    {
     "seq": 52,
     "event": "execution_finished",
-    "recorded_at": "2026-12-27T14:04:35.749750Z",
+    "recorded_at": "2026-12-27T15:02:29.540703Z",
     "job_id": null,
     "attempt_id": null,
     "data": {
@@ -2299,33 +2299,33 @@
    {
     "seq": 53,
     "event": "approval_recorded",
-    "recorded_at": "2026-12-27T14:04:36.732815Z",
+    "recorded_at": "2026-12-27T15:02:30.817468Z",
     "job_id": null,
     "attempt_id": null,
     "data": {
      "approval": {
-      "plan_id": "a8f96e8ce0c0ed4e",
+      "plan_id": "3ad9bd9bfdfd1e8f",
       "route": "plan",
       "command": "run.resume",
       "arguments": {
-       "workspace_root": "/tmp/gm-page-33846svg/caffeine-review/genmaster",
+       "workspace_root": "/tmp/gm-page-whxz9xuo/caffeine-review/genmaster",
        "project_name": "caffeine-review",
-       "run_selector": "paper-screener-production-20261227-140428",
+       "run_selector": "paper-screener-production-20261227-150222",
        "abandon_batch": false,
        "scope": "unfinished",
        "limit": null,
        "job_ids": null,
        "rerun_resolved": false
       },
-      "intent_fingerprint": "b39e5cc6648fde62a6b6a8fdc7140eb91c9d4c1959275b371ad787a0a972d8c2",
-      "approved_at": "2026-12-27T14:04:36.731722Z"
+      "intent_fingerprint": "23a0bbd821d2dd6fd5701b3500443682b72463f64901efcc6a74c511e89c5124",
+      "approved_at": "2026-12-27T15:02:30.816163Z"
      }
     }
    },
    {
     "seq": 54,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:36.748731Z",
+    "recorded_at": "2026-12-27T15:02:30.837317Z",
     "job_id": "0006",
     "attempt_id": "attempt_002",
     "data": {}
@@ -2333,7 +2333,7 @@
    {
     "seq": 56,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:36.749131Z",
+    "recorded_at": "2026-12-27T15:02:30.837776Z",
     "job_id": "0006",
     "attempt_id": "attempt_002",
     "data": {
@@ -2343,7 +2343,7 @@
    {
     "seq": 57,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:37.271409Z",
+    "recorded_at": "2026-12-27T15:02:31.396663Z",
     "job_id": "0006",
     "attempt_id": "attempt_002",
     "data": {
@@ -2367,7 +2367,7 @@
    {
     "seq": 58,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:37.273858Z",
+    "recorded_at": "2026-12-27T15:02:31.397329Z",
     "job_id": "0006",
     "attempt_id": "attempt_002",
     "data": {
@@ -2393,7 +2393,7 @@
    {
     "seq": 59,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:37.278604Z",
+    "recorded_at": "2026-12-27T15:02:31.399037Z",
     "job_id": "0009",
     "attempt_id": "attempt_002",
     "data": {}
@@ -2401,7 +2401,7 @@
    {
     "seq": 61,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:37.280057Z",
+    "recorded_at": "2026-12-27T15:02:31.399460Z",
     "job_id": "0009",
     "attempt_id": "attempt_002",
     "data": {
@@ -2411,7 +2411,7 @@
    {
     "seq": 62,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:37.564025Z",
+    "recorded_at": "2026-12-27T15:02:31.664028Z",
     "job_id": "0009",
     "attempt_id": "attempt_002",
     "data": {
@@ -2435,7 +2435,7 @@
    {
     "seq": 63,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:37.566234Z",
+    "recorded_at": "2026-12-27T15:02:31.664876Z",
     "job_id": "0009",
     "attempt_id": "attempt_002",
     "data": {
@@ -2461,7 +2461,7 @@
    {
     "seq": 64,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:37.571062Z",
+    "recorded_at": "2026-12-27T15:02:31.666786Z",
     "job_id": "0011",
     "attempt_id": "attempt_001",
     "data": {}
@@ -2469,7 +2469,7 @@
    {
     "seq": 66,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:37.572120Z",
+    "recorded_at": "2026-12-27T15:02:31.667255Z",
     "job_id": "0011",
     "attempt_id": "attempt_001",
     "data": {
@@ -2479,7 +2479,7 @@
    {
     "seq": 67,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:37.851179Z",
+    "recorded_at": "2026-12-27T15:02:31.930997Z",
     "job_id": "0011",
     "attempt_id": "attempt_001",
     "data": {
@@ -2503,7 +2503,7 @@
    {
     "seq": 68,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:37.853634Z",
+    "recorded_at": "2026-12-27T15:02:31.931815Z",
     "job_id": "0011",
     "attempt_id": "attempt_001",
     "data": {
@@ -2529,7 +2529,7 @@
    {
     "seq": 69,
     "event": "attempt_allocated",
-    "recorded_at": "2026-12-27T14:04:37.858253Z",
+    "recorded_at": "2026-12-27T15:02:31.933692Z",
     "job_id": "0012",
     "attempt_id": "attempt_001",
     "data": {}
@@ -2537,7 +2537,7 @@
    {
     "seq": 71,
     "event": "dispatched",
-    "recorded_at": "2026-12-27T14:04:37.859298Z",
+    "recorded_at": "2026-12-27T15:02:31.934222Z",
     "job_id": "0012",
     "attempt_id": "attempt_001",
     "data": {
@@ -2547,7 +2547,7 @@
    {
     "seq": 72,
     "event": "response_received",
-    "recorded_at": "2026-12-27T14:04:38.140757Z",
+    "recorded_at": "2026-12-27T15:02:32.205526Z",
     "job_id": "0012",
     "attempt_id": "attempt_001",
     "data": {
@@ -2571,7 +2571,7 @@
    {
     "seq": 73,
     "event": "finished",
-    "recorded_at": "2026-12-27T14:04:38.143037Z",
+    "recorded_at": "2026-12-27T15:02:32.206319Z",
     "job_id": "0012",
     "attempt_id": "attempt_001",
     "data": {
@@ -2597,7 +2597,7 @@
    {
     "seq": 74,
     "event": "execution_finished",
-    "recorded_at": "2026-12-27T14:04:38.146385Z",
+    "recorded_at": "2026-12-27T15:02:32.207724Z",
     "job_id": null,
     "attempt_id": null,
     "data": {
@@ -2613,7 +2613,7 @@
    "command": "sample.run",
    "event": "plan",
    "data": {
-    "project_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review",
+    "project_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review",
     "project_name": "caffeine-review",
     "source_file": "source.csv",
     "sample_set_name": "all",
@@ -2627,7 +2627,7 @@
       "generation": {
        "api_format": "gemini",
        "model": "gemini-helium",
-       "base_url": "http://127.0.0.1:65417",
+       "base_url": "http://127.0.0.1:58923",
        "api_key_env": "GEMINI_API_KEY",
        "max_output_tokens": null,
        "thinking_level": null,
@@ -2675,7 +2675,7 @@
       "generation": {
        "api_format": "gemini",
        "model": "gemini-helium",
-       "base_url": "http://127.0.0.1:65417",
+       "base_url": "http://127.0.0.1:58923",
        "api_key_env": "GEMINI_API_KEY",
        "max_output_tokens": null,
        "thinking_level": null,
@@ -2720,8 +2720,8 @@
      }
     ],
     "planned_run_names": {
-     "paper-screener": "paper-screener-sample-20261227-140439-853210",
-     "stricter-screener": "stricter-screener-sample-20261227-140439-853210"
+     "paper-screener": "paper-screener-sample-20261227-150235-190971",
+     "stricter-screener": "stricter-screener-sample-20261227-150235-190971"
     },
     "selected_row_count": 12,
     "total_jobs": 24,
@@ -2729,8 +2729,8 @@
      "paper-screener": true,
      "stricter-screener": true
     },
-    "compare_destination": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/compare",
-    "run_artifacts_destination": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs",
+    "compare_destination": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/compare",
+    "run_artifacts_destination": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs",
     "sample_set_message": "Using requested sample set 'all'.",
     "recipe_message": null,
     "unsendable_rows": [],
@@ -2743,7 +2743,7 @@
      "route": "pending",
      "command": "sample.run",
      "arguments": {
-      "workspace_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster",
+      "workspace_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster",
       "project_name": "caffeine-review",
       "sample_set_name": "all",
       "recipe_names": [
@@ -2751,7 +2751,7 @@
        "stricter-screener"
       ]
      },
-     "intent_fingerprint": "a91ed6e49cf05bda6d12f4f16c3a481564546b63920b5370391aa6b0edb6131c"
+     "intent_fingerprint": "b6e84c1f989f15e9f91118e2b53ee9ff4b30ebc29587968d17c0a4aed58f1c14"
     }
    }
   },
@@ -2761,17 +2761,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 0,
     "job_id": "0001",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:39.907099Z",
+    "observed_at": "2026-12-27T15:02:35.289274Z",
     "inflight_jobs": null
    }
   },
@@ -2781,17 +2781,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 0,
     "job_id": "0002",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:39.907818Z",
+    "observed_at": "2026-12-27T15:02:35.290353Z",
     "inflight_jobs": null
    }
   },
@@ -2801,17 +2801,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 0,
     "job_id": "0003",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:39.908521Z",
+    "observed_at": "2026-12-27T15:02:35.291946Z",
     "inflight_jobs": null
    }
   },
@@ -2821,17 +2821,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 0,
     "job_id": "0004",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:39.909359Z",
+    "observed_at": "2026-12-27T15:02:35.292866Z",
     "inflight_jobs": null
    }
   },
@@ -2841,17 +2841,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 0,
     "job_id": "0005",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:39.910111Z",
+    "observed_at": "2026-12-27T15:02:35.293581Z",
     "inflight_jobs": null
    }
   },
@@ -2861,17 +2861,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 1,
-    "job_id": "0002",
+    "job_id": "0001",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.201395Z",
+    "observed_at": "2026-12-27T15:02:35.707861Z",
     "inflight_jobs": null
    }
   },
@@ -2881,17 +2881,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 1,
     "job_id": "0006",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.202521Z",
+    "observed_at": "2026-12-27T15:02:35.709428Z",
     "inflight_jobs": null
    }
   },
@@ -2901,17 +2901,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 2,
-    "job_id": "0003",
+    "job_id": "0005",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.204876Z",
+    "observed_at": "2026-12-27T15:02:35.712914Z",
     "inflight_jobs": null
    }
   },
@@ -2921,17 +2921,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 2,
     "job_id": "0007",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.205598Z",
+    "observed_at": "2026-12-27T15:02:35.713889Z",
     "inflight_jobs": null
    }
   },
@@ -2941,17 +2941,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 3,
-    "job_id": "0001",
+    "job_id": "0002",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.206249Z",
+    "observed_at": "2026-12-27T15:02:35.714759Z",
     "inflight_jobs": null
    }
   },
@@ -2961,17 +2961,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 3,
     "job_id": "0008",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.207169Z",
+    "observed_at": "2026-12-27T15:02:35.715645Z",
     "inflight_jobs": null
    }
   },
@@ -2981,17 +2981,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 4,
-    "job_id": "0005",
+    "job_id": "0004",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.207853Z",
+    "observed_at": "2026-12-27T15:02:35.716429Z",
     "inflight_jobs": null
    }
   },
@@ -3001,17 +3001,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 5,
-    "job_id": "0004",
+    "job_id": "0003",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.208570Z",
+    "observed_at": "2026-12-27T15:02:35.717240Z",
     "inflight_jobs": null
    }
   },
@@ -3021,17 +3021,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 5,
     "job_id": "0009",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.209318Z",
+    "observed_at": "2026-12-27T15:02:35.717961Z",
     "inflight_jobs": null
    }
   },
@@ -3041,17 +3041,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 5,
     "job_id": "0010",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.210050Z",
+    "observed_at": "2026-12-27T15:02:35.718905Z",
     "inflight_jobs": null
    }
   },
@@ -3061,17 +3061,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 6,
-    "job_id": "0007",
+    "job_id": "0006",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.236944Z",
+    "observed_at": "2026-12-27T15:02:35.765981Z",
     "inflight_jobs": null
    }
   },
@@ -3081,17 +3081,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 6,
     "job_id": "0011",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.237823Z",
+    "observed_at": "2026-12-27T15:02:35.766806Z",
     "inflight_jobs": null
    }
   },
@@ -3101,17 +3101,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 7,
-    "job_id": "0006",
+    "job_id": "0007",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.238438Z",
+    "observed_at": "2026-12-27T15:02:35.775340Z",
     "inflight_jobs": null
    }
   },
@@ -3121,17 +3121,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 7,
     "job_id": "0012",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.239343Z",
+    "observed_at": "2026-12-27T15:02:35.778620Z",
     "inflight_jobs": null
    }
   },
@@ -3141,17 +3141,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 8,
     "job_id": "0008",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.259184Z",
+    "observed_at": "2026-12-27T15:02:35.779610Z",
     "inflight_jobs": null
    }
   },
@@ -3161,17 +3161,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 9,
-    "job_id": "0010",
+    "job_id": "0009",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.260998Z",
+    "observed_at": "2026-12-27T15:02:35.780446Z",
     "inflight_jobs": null
    }
   },
@@ -3181,17 +3181,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 10,
-    "job_id": "0009",
+    "job_id": "0010",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.269732Z",
+    "observed_at": "2026-12-27T15:02:35.782027Z",
     "inflight_jobs": null
    }
   },
@@ -3201,17 +3201,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 11,
     "job_id": "0011",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.277901Z",
+    "observed_at": "2026-12-27T15:02:35.799386Z",
     "inflight_jobs": null
    }
   },
@@ -3221,17 +3221,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-    "run_name": "paper-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+    "run_name": "paper-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 12,
     "job_id": "0012",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.280704Z",
+    "observed_at": "2026-12-27T15:02:35.802324Z",
     "inflight_jobs": null
    }
   },
@@ -3241,17 +3241,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 12,
     "job_id": "0001",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.300570Z",
+    "observed_at": "2026-12-27T15:02:35.826553Z",
     "inflight_jobs": null
    }
   },
@@ -3261,17 +3261,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 12,
     "job_id": "0002",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.301265Z",
+    "observed_at": "2026-12-27T15:02:35.827607Z",
     "inflight_jobs": null
    }
   },
@@ -3281,17 +3281,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 12,
     "job_id": "0003",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.301959Z",
+    "observed_at": "2026-12-27T15:02:35.828377Z",
     "inflight_jobs": null
    }
   },
@@ -3301,17 +3301,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 12,
     "job_id": "0004",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.302862Z",
+    "observed_at": "2026-12-27T15:02:35.829166Z",
     "inflight_jobs": null
    }
   },
@@ -3321,17 +3321,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 12,
     "job_id": "0005",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.303598Z",
+    "observed_at": "2026-12-27T15:02:35.830047Z",
     "inflight_jobs": null
    }
   },
@@ -3341,17 +3341,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 13,
     "job_id": "0001",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.348500Z",
+    "observed_at": "2026-12-27T15:02:35.881323Z",
     "inflight_jobs": null
    }
   },
@@ -3361,17 +3361,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 13,
     "job_id": "0006",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.349272Z",
+    "observed_at": "2026-12-27T15:02:35.882205Z",
     "inflight_jobs": null
    }
   },
@@ -3381,17 +3381,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 14,
-    "job_id": "0002",
+    "job_id": "0003",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.350364Z",
+    "observed_at": "2026-12-27T15:02:35.882905Z",
     "inflight_jobs": null
    }
   },
@@ -3401,17 +3401,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 14,
     "job_id": "0007",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.351095Z",
+    "observed_at": "2026-12-27T15:02:35.884002Z",
     "inflight_jobs": null
    }
   },
@@ -3421,17 +3421,37 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 15,
-    "job_id": "0003",
+    "job_id": "0002",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.351748Z",
+    "observed_at": "2026-12-27T15:02:35.884770Z",
+    "inflight_jobs": null
+   }
+  },
+  {
+   "protocol": "genmaster/v3",
+   "command": "sample.run",
+   "event": "progress",
+   "data": {
+    "kind": "job_started",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
+    "run_type": "sample",
+    "total_jobs": 24,
+    "completed_jobs": 15,
+    "job_id": "0008",
+    "failure_detail": null,
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
+    "job_status": "pending",
+    "operational_error": null,
+    "observed_at": "2026-12-27T15:02:35.885539Z",
     "inflight_jobs": null
    }
   },
@@ -3441,57 +3461,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 16,
     "job_id": "0004",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.352458Z",
-    "inflight_jobs": null
-   }
-  },
-  {
-   "protocol": "genmaster/v3",
-   "command": "sample.run",
-   "event": "progress",
-   "data": {
-    "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
-    "run_type": "sample",
-    "total_jobs": 24,
-    "completed_jobs": 16,
-    "job_id": "0008",
-    "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
-    "job_status": "pending",
-    "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.353151Z",
-    "inflight_jobs": null
-   }
-  },
-  {
-   "protocol": "genmaster/v3",
-   "command": "sample.run",
-   "event": "progress",
-   "data": {
-    "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
-    "run_type": "sample",
-    "total_jobs": 24,
-    "completed_jobs": 16,
-    "job_id": "0009",
-    "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
-    "job_status": "pending",
-    "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.353797Z",
+    "observed_at": "2026-12-27T15:02:35.886237Z",
     "inflight_jobs": null
    }
   },
@@ -3501,17 +3481,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 17,
     "job_id": "0005",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.354598Z",
+    "observed_at": "2026-12-27T15:02:35.886916Z",
     "inflight_jobs": null
    }
   },
@@ -3521,17 +3501,37 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
+    "run_type": "sample",
+    "total_jobs": 24,
+    "completed_jobs": 17,
+    "job_id": "0009",
+    "failure_detail": null,
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
+    "job_status": "pending",
+    "operational_error": null,
+    "observed_at": "2026-12-27T15:02:35.887684Z",
+    "inflight_jobs": null
+   }
+  },
+  {
+   "protocol": "genmaster/v3",
+   "command": "sample.run",
+   "event": "progress",
+   "data": {
+    "kind": "job_started",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 17,
     "job_id": "0010",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.355463Z",
+    "observed_at": "2026-12-27T15:02:35.888377Z",
     "inflight_jobs": null
    }
   },
@@ -3541,17 +3541,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 18,
-    "job_id": "0006",
+    "job_id": "0007",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.394014Z",
+    "observed_at": "2026-12-27T15:02:35.932708Z",
     "inflight_jobs": null
    }
   },
@@ -3561,17 +3561,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 18,
     "job_id": "0011",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.396668Z",
+    "observed_at": "2026-12-27T15:02:35.933446Z",
     "inflight_jobs": null
    }
   },
@@ -3581,17 +3581,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 19,
-    "job_id": "0007",
+    "job_id": "0006",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.397355Z",
+    "observed_at": "2026-12-27T15:02:35.941246Z",
     "inflight_jobs": null
    }
   },
@@ -3601,17 +3601,17 @@
    "event": "progress",
    "data": {
     "kind": "job_started",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 19,
     "job_id": "0012",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "pending",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.397991Z",
+    "observed_at": "2026-12-27T15:02:35.942189Z",
     "inflight_jobs": null
    }
   },
@@ -3621,17 +3621,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 20,
     "job_id": "0008",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.399199Z",
+    "observed_at": "2026-12-27T15:02:35.953256Z",
     "inflight_jobs": null
    }
   },
@@ -3641,17 +3641,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 21,
     "job_id": "0009",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.400421Z",
+    "observed_at": "2026-12-27T15:02:35.954552Z",
     "inflight_jobs": null
    }
   },
@@ -3661,17 +3661,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 22,
     "job_id": "0010",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.401234Z",
+    "observed_at": "2026-12-27T15:02:35.955372Z",
     "inflight_jobs": null
    }
   },
@@ -3681,17 +3681,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 23,
-    "job_id": "0011",
+    "job_id": "0012",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.418726Z",
+    "observed_at": "2026-12-27T15:02:35.974512Z",
     "inflight_jobs": null
    }
   },
@@ -3701,17 +3701,17 @@
    "event": "progress",
    "data": {
     "kind": "job_completed",
-    "run_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-    "run_name": "stricter-screener-sample-20261227-140439-853210",
+    "run_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+    "run_name": "stricter-screener-sample-20261227-150235-190971",
     "run_type": "sample",
     "total_jobs": 24,
     "completed_jobs": 24,
-    "job_id": "0012",
+    "job_id": "0011",
     "failure_detail": null,
-    "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+    "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
     "job_status": "completed",
     "operational_error": null,
-    "observed_at": "2026-12-27T14:04:40.421448Z",
+    "observed_at": "2026-12-27T15:02:35.978810Z",
     "inflight_jobs": null
    }
   },
@@ -3724,30 +3724,30 @@
     "sample_set_name": "all",
     "runs": [
      {
-      "run_name": "paper-screener-sample-20261227-140439-853210",
+      "run_name": "paper-screener-sample-20261227-150235-190971",
       "recipe_name": "paper-screener",
       "selected_row_count": 12,
       "job_counts": {
        "completed": 12
       },
-      "run_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210",
-      "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-140439-853210/run.log",
+      "run_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971",
+      "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/paper-screener-sample-20261227-150235-190971/run.log",
       "execution_stop": null
      },
      {
-      "run_name": "stricter-screener-sample-20261227-140439-853210",
+      "run_name": "stricter-screener-sample-20261227-150235-190971",
       "recipe_name": "stricter-screener",
       "selected_row_count": 12,
       "job_counts": {
        "completed": 12
       },
-      "run_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210",
-      "log_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-140439-853210/run.log",
+      "run_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971",
+      "log_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/runs/stricter-screener-sample-20261227-150235-190971/run.log",
       "execution_stop": null
      }
     ],
-    "comparison_root": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/compare/20261227-140440",
-    "comparison_path": "/tmp/gm-page-1r521evu/caffeine-review/genmaster/projects/caffeine-review/compare/20261227-140440/comparison.xlsx",
+    "comparison_root": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/compare/20261227-150235",
+    "comparison_path": "/tmp/gm-page-4tzturf9/caffeine-review/genmaster/projects/caffeine-review/compare/20261227-150235/comparison.xlsx",
     "request_reused": false,
     "shortened_cells": 0,
     "cleaned_cells": 0
@@ -3884,15 +3884,15 @@
    "recipe": "--prompt-mode default --prompt-instructions prompt.txt --field title --field abstract --no-structured-output",
    "sent": [
     {
-     "paper": "8",
+     "paper": "1",
      "file": false,
      "payload": {
       "model": "gemini-helium",
-      "input": "<TITLE>\nCaffeine and attention in shift workers\n</TITLE>\n\n<ABSTRACT>\n1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.\n</ABSTRACT>",
+      "input": "<TITLE>\nCaffeine and working memory: an RCT\n</TITLE>\n\n<ABSTRACT>\n240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffeine improved n-back accuracy by 6%.\n</ABSTRACT>",
       "store": false,
       "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
      },
-     "answer": "Maybe. The abstract mentions no control group."
+     "answer": "Include. Adults took caffeine or a placebo."
     },
     {
      "paper": "3",
@@ -3906,15 +3906,15 @@
      "answer": "Exclude. The participants were rats."
     },
     {
-     "paper": "1",
+     "paper": "8",
      "file": false,
      "payload": {
       "model": "gemini-helium",
-      "input": "<TITLE>\nCaffeine and working memory: an RCT\n</TITLE>\n\n<ABSTRACT>\n240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffeine improved n-back accuracy by 6%.\n</ABSTRACT>",
+      "input": "<TITLE>\nCaffeine and attention in shift workers\n</TITLE>\n\n<ABSTRACT>\n1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.\n</ABSTRACT>",
       "store": false,
       "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
      },
-     "answer": "Include. Adults took caffeine or a placebo."
+     "answer": "Maybe. The abstract mentions no control group."
     }
    ],
    "rows": [
@@ -3938,7 +3938,7 @@
      "id": "8",
      "title": "Caffeine and attention in shift workers",
      "abstract": "1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.",
-     "paper": "/tmp/gm-page-5lu_2klh/steps/papers/08-shift-workers.pdf",
+     "paper": "/tmp/gm-page-mduu0aqg/steps/papers/08-shift-workers.pdf",
      "response_text": "Maybe. The abstract mentions no control group.",
      "genmaster_status": "completed"
     }
@@ -3949,17 +3949,6 @@
    "recipe": "--prompt-mode default --prompt-instructions prompt.txt --field title --field abstract --attachment-field paper --no-structured-output",
    "sent": [
     {
-     "paper": "3",
-     "file": false,
-     "payload": {
-      "model": "gemini-helium",
-      "input": "<TITLE>\nEspresso and maze performance in rats\n</TITLE>\n\n<ABSTRACT>\nRats given espresso-equivalent doses completed the maze 12% faster than controls. Two rats requested oat milk.\n</ABSTRACT>",
-      "store": false,
-      "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
-     },
-     "answer": "Exclude. The participants were rats."
-    },
-    {
      "paper": "1",
      "file": false,
      "payload": {
@@ -3969,6 +3958,17 @@
       "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
      },
      "answer": "Include. Adults took caffeine or a placebo."
+    },
+    {
+     "paper": "3",
+     "file": false,
+     "payload": {
+      "model": "gemini-helium",
+      "input": "<TITLE>\nEspresso and maze performance in rats\n</TITLE>\n\n<ABSTRACT>\nRats given espresso-equivalent doses completed the maze 12% faster than controls. Two rats requested oat milk.\n</ABSTRACT>",
+      "store": false,
+      "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
+     },
+     "answer": "Exclude. The participants were rats."
     },
     {
      "paper": "8",
@@ -3985,7 +3985,7 @@
          {
           "mime_type": "application/pdf",
           "type": "document",
-          "uri": "http://127.0.0.1:65417/files/one"
+          "uri": "http://127.0.0.1:58923/files/one"
          }
         ],
         "type": "user_input"
@@ -4018,7 +4018,7 @@
      "id": "8",
      "title": "Caffeine and attention in shift workers",
      "abstract": "1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.",
-     "paper": "/tmp/gm-page-5lu_2klh/steps/papers/08-shift-workers.pdf",
+     "paper": "/tmp/gm-page-mduu0aqg/steps/papers/08-shift-workers.pdf",
      "response_text": "Include. The full paper has a no-caffeine group.",
      "genmaster_status": "completed"
     }
@@ -4028,6 +4028,44 @@
    "name": "schema",
    "recipe": "--prompt-mode default --prompt-instructions prompt.txt --field title --field abstract --attachment-field paper --structured-output --schema schema.json",
    "sent": [
+    {
+     "paper": "1",
+     "file": false,
+     "payload": {
+      "model": "gemini-helium",
+      "input": "<TITLE>\nCaffeine and working memory: an RCT\n</TITLE>\n\n<ABSTRACT>\n240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffeine improved n-back accuracy by 6%.\n</ABSTRACT>",
+      "response_format": [
+       {
+        "mime_type": "application/json",
+        "schema": {
+         "type": "object",
+         "properties": {
+          "decision": {
+           "type": "string",
+           "enum": [
+            "include",
+            "exclude",
+            "maybe"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "decision",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "type": "text"
+       }
+      ],
+      "store": false,
+      "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
+     },
+     "answer": "{\"decision\": \"include\", \"reason\": \"Adult caffeine trial.\"}"
+    },
     {
      "paper": "3",
      "file": false,
@@ -4081,7 +4119,7 @@
          {
           "mime_type": "application/pdf",
           "type": "document",
-          "uri": "http://127.0.0.1:65417/files/one"
+          "uri": "http://127.0.0.1:58923/files/one"
          }
         ],
         "type": "user_input"
@@ -4118,13 +4156,66 @@
       "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
      },
      "answer": "{\"decision\": \"include\", \"reason\": \"The paper has a no-caffeine comparison group.\"}"
+    }
+   ],
+   "rows": [
+    {
+     "id": "1",
+     "title": "Caffeine and working memory: an RCT",
+     "abstract": "240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffeine improved n-back accuracy by 6%.",
+     "paper": "",
+     "decision": "include",
+     "reason": "Adult caffeine trial.",
+     "genmaster_status": "completed"
     },
     {
-     "paper": "1",
-     "file": false,
+     "id": "3",
+     "title": "Espresso and maze performance in rats",
+     "abstract": "Rats given espresso-equivalent doses completed the maze 12% faster than controls. Two rats requested oat milk.",
+     "paper": "",
+     "decision": "exclude",
+     "reason": "Animal study.",
+     "genmaster_status": "completed"
+    },
+    {
+     "id": "8",
+     "title": "Caffeine and attention in shift workers",
+     "abstract": "1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.",
+     "paper": "/tmp/gm-page-mduu0aqg/steps/papers/08-shift-workers.pdf",
+     "decision": "include",
+     "reason": "The paper has a no-caffeine comparison group.",
+     "genmaster_status": "completed"
+    }
+   ]
+  },
+  {
+   "name": "template",
+   "recipe": "--prompt-mode customized --prompt-user prompt.txt --field title --field abstract --attachment-field paper --structured-output --schema schema.json --thinking-level high --extra-body {\"service_tier\": \"priority\"}",
+   "sent": [
+    {
+     "paper": "8",
+     "file": true,
      "payload": {
       "model": "gemini-helium",
-      "input": "<TITLE>\nCaffeine and working memory: an RCT\n</TITLE>\n\n<ABSTRACT>\n240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffeine improved n-back accuracy by 6%.\n</ABSTRACT>",
+      "generation_config": {
+       "thinking_level": "high"
+      },
+      "input": [
+       {
+        "content": [
+         {
+          "text": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\n\nTitle: Caffeine and attention in shift workers\nAbstract: 1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.\n\nIf the paper can't settle it, answer maybe.\n",
+          "type": "text"
+         },
+         {
+          "mime_type": "application/pdf",
+          "type": "document",
+          "uri": "http://127.0.0.1:58923/files/one"
+         }
+        ],
+        "type": "user_input"
+       }
+      ],
       "response_format": [
        {
         "mime_type": "application/json",
@@ -4152,46 +4243,11 @@
         "type": "text"
        }
       ],
-      "store": false,
-      "system_instruction": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\nDecide include, exclude or maybe, and give a reason of at most eight words."
+      "service_tier": "priority",
+      "store": false
      },
-     "answer": "{\"decision\": \"include\", \"reason\": \"Adult caffeine trial.\"}"
-    }
-   ],
-   "rows": [
-    {
-     "id": "1",
-     "title": "Caffeine and working memory: an RCT",
-     "abstract": "240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffeine improved n-back accuracy by 6%.",
-     "paper": "",
-     "decision": "include",
-     "reason": "Adult caffeine trial.",
-     "genmaster_status": "completed"
+     "answer": "{\"decision\": \"include\", \"reason\": \"The paper has a no-caffeine comparison group.\"}"
     },
-    {
-     "id": "3",
-     "title": "Espresso and maze performance in rats",
-     "abstract": "Rats given espresso-equivalent doses completed the maze 12% faster than controls. Two rats requested oat milk.",
-     "paper": "",
-     "decision": "exclude",
-     "reason": "Animal study.",
-     "genmaster_status": "completed"
-    },
-    {
-     "id": "8",
-     "title": "Caffeine and attention in shift workers",
-     "abstract": "1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.",
-     "paper": "/tmp/gm-page-5lu_2klh/steps/papers/08-shift-workers.pdf",
-     "decision": "include",
-     "reason": "The paper has a no-caffeine comparison group.",
-     "genmaster_status": "completed"
-    }
-   ]
-  },
-  {
-   "name": "template",
-   "recipe": "--prompt-mode customized --prompt-user prompt.txt --field title --field abstract --attachment-field paper --structured-output --schema schema.json --thinking-level high --extra-body {\"service_tier\": \"priority\"}",
-   "sent": [
     {
      "paper": "1",
      "file": false,
@@ -4273,62 +4329,6 @@
       "store": false
      },
      "answer": "{\"decision\": \"exclude\", \"reason\": \"Animal study.\"}"
-    },
-    {
-     "paper": "8",
-     "file": true,
-     "payload": {
-      "model": "gemini-helium",
-      "generation_config": {
-       "thinking_level": "high"
-      },
-      "input": [
-       {
-        "content": [
-         {
-          "text": "Screen each study for a systematic review of caffeine and cognitive performance in adults.\n\nTitle: Caffeine and attention in shift workers\nAbstract: 1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.\n\nIf the paper can't settle it, answer maybe.\n",
-          "type": "text"
-         },
-         {
-          "mime_type": "application/pdf",
-          "type": "document",
-          "uri": "http://127.0.0.1:65417/files/one"
-         }
-        ],
-        "type": "user_input"
-       }
-      ],
-      "response_format": [
-       {
-        "mime_type": "application/json",
-        "schema": {
-         "type": "object",
-         "properties": {
-          "decision": {
-           "type": "string",
-           "enum": [
-            "include",
-            "exclude",
-            "maybe"
-           ]
-          },
-          "reason": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "decision",
-          "reason"
-         ],
-         "additionalProperties": false
-        },
-        "type": "text"
-       }
-      ],
-      "service_tier": "priority",
-      "store": false
-     },
-     "answer": "{\"decision\": \"include\", \"reason\": \"The paper has a no-caffeine comparison group.\"}"
     }
    ],
    "rows": [
@@ -4354,7 +4354,7 @@
      "id": "8",
      "title": "Caffeine and attention in shift workers",
      "abstract": "1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.",
-     "paper": "/tmp/gm-page-5lu_2klh/steps/papers/08-shift-workers.pdf",
+     "paper": "/tmp/gm-page-mduu0aqg/steps/papers/08-shift-workers.pdf",
      "decision": "include",
      "reason": "The paper has a no-caffeine comparison group.",
      "genmaster_status": "completed"
@@ -4383,7 +4383,7 @@
          {
           "mime_type": "application/pdf",
           "type": "document",
-          "uri": "http://127.0.0.1:65417/files/one"
+          "uri": "http://127.0.0.1:58923/files/one"
          }
         ],
         "type": "user_input"
@@ -4523,7 +4523,7 @@
      "id": "8",
      "title": "Caffeine and attention in shift workers",
      "abstract": "1,204 shift workers were followed for two years. Higher caffeine intake predicted fewer attention lapses on night shifts.",
-     "paper": "/tmp/gm-page-fp1t4xja/mixed/papers/08-shift-workers.pdf",
+     "paper": "/tmp/gm-page-17v_qoge/mixed/papers/08-shift-workers.pdf",
      "recipe": "full-paper-screener",
      "decision": "include",
      "reason": "The paper has a no-caffeine comparison group.",
@@ -4531,15 +4531,15 @@
     }
    ],
    "project": {
-    "project.yaml": "project:\n  name: caffeine-review\n  created_at: '2026-12-27T14:04:46.201077Z'\n  source_file: source.csv\n  default_recipe: paper-screener\n  recipe_field: recipe\n  default_sample_set:\nexport:\n  source_columns: []\n  generated_columns: []\n  column_order: []\n  display_names: {}\nlogging:\n  console_level: INFO\n  file_level: DEBUG\n  file_path: run.log\n"
+    "project.yaml": "project:\n  name: caffeine-review\n  created_at: '2026-12-27T15:02:43.330281Z'\n  source_file: source.csv\n  default_recipe: paper-screener\n  recipe_field: recipe\n  default_sample_set:\nexport:\n  source_columns: []\n  generated_columns: []\n  column_order: []\n  display_names: {}\nlogging:\n  console_level: INFO\n  file_level: DEBUG\n  file_path: run.log\n"
    }
   }
  ],
- "one_recipe": "❯ GenMaster.   ◉ Recipe\n\n  A new recipe paper-screener for project caffeine-review. Nothing is saved before the\n  end.\n\n◉ Recipe\n  ✓ Prompt mode            Default\n  ✓ Prompt file            prompt.txt\n  ✓ Add user suffix file?  No\n  ✓ Columns to send        title, abstract\n  ✓ Attachment columns     none\n  ✓ Extra settings column  None\n  ✓ Customize generation settings?  Yes\n  ✓ API format             Gemini\n  ✓ Structured output      No\n\n⇄ Model\n  ✓ Model                  gemini-helium\n  ✓ Base URL               the service's own\n  ✓ Max output tokens      Clear\n  ✓ Thinking level         Use model default\n  ✓ Media resolution       Use model default\n  ✓ Concurrency            5\n  ✓ Retry count            3\n  ✓ Seconds to wait for each response  120\n  ✓ API key variable       GEMINI_API_KEY\n\n  Recipe paper-screener, before it is saved.\n\n▤ Data\n  Project                 caffeine-review\n  Columns to send         title, abstract\n\n◉ Recipe · paper-screener\n  Prompt mode             default\n  Prompt file             prompt.txt\n  Columns in message      title, abstract\n  Structured output       no\n\n⇄ Model\n  API format              gemini\n  Model                   gemini-helium\n  API key variable        GEMINI_API_KEY\n\n▶ Run\n  Concurrency             5\n  Retries                 3\n  Wait for each response  120 s\n\n  Not set                 attachment columns, extra settings column, columns in prompt,\n                          user suffix, schema, strict schema, base URL, max output tokens,\n                          thinking level, media resolution, extra settings\n\n  ✓ Save this recipe?      Yes\n\n  ✓ Recipe paper-screener is saved in project caffeine-review.\n\n▤ Data\n  Project                 caffeine-review\n  Columns to send         title, abstract\n\n◉ Recipe\n  Name                    paper-screener\n  Prompt mode             default\n  Prompt file             system_prompt.txt\n  Structured output       no\n  Assets                  system_prompt.txt\n\n⇄ Model\n  API format              gemini\n  Model                   gemini-helium\n  API key variable        GEMINI_API_KEY\n\n▶ Run\n  Concurrency             5\n  Retries                 3\n  Wait for each response  120 s\n\n  Not set                 attachment columns, extra settings column, user suffix, schema,\n                          strict schema, base URL, max output tokens, thinking level,\n                          media resolution, extra settings",
- "setup": "❯ GenMaster.   ⚙ Setup\n\n  Six questions, then a preview of your first five rows.\n  Setup sends nothing.\n\n  Workspace\n    /tmp/gm-page-mgowo7xf/caffeine-rev\niew/genmaster\n\n▤ Data\n  ✓ File        abstracts.csv\n                12 rows, with the columns id, title, abstract\n\n◉ Recipe\n  ✓ Prompt      prompt.txt\n  ✓ Columns     title, abstract\n  ✓ Comes back  Structured output, schema.json\n\n⇄ Model\n  ✓ Service     Google Gemini\n  ✓ Model       gemini-helium\n  ✓ Key         to be stored in this project as GEMINI_API_KEY\n\n  Nothing is saved yet.\n  Setup would save your answers above. The names and the pace are GenMaster's own choice.\n\n▶ Run\n  Project  abstracts\n  Recipe   default\n  Speed    5 at a time\n  Retries  up to 3, only when it is safe\n  Waits    up to 120 seconds for a response\n\n→ Not asked here\n  To change any of this later, or to use a template\n    genmaster recipe configure abstracts default\n  For an empty table or one with named columns\n    genmaster project create --help\n\n  ✓ Save this setup?  Yes\n\n  5 of 12 rows would be sent to 127.0.0.1:65417. Nothing has been sent.\n\n▤ Data\n  Rows      the first 5 of 12, from source.csv\n  Sends     columns title, abstract · no files\n\n◉ Recipe · default\n  Prompt    system_prompt.txt\n  Response  structured output, checked against the schema\n\n⇄ Model\n  To        gemini · gemini-helium · http://127.0.0.1:65417\n  Key       ✓ GEMINI_API_KEY found in the project's .env\n  Request   response_format=json (schema: schema.json), store=false\n\n▶ Run\n  Name      default-production-20261227-140502 (new)\n  Settings  5 at a time · up to 3 retries\n\n  ✓ Saved. Nothing has been sent.\n\n→ Send these 5 rows\n  To send these 5 rows to Google Gemini, run this. Your provider may charge for them.\n    genmaster --workspace /tmp/gm-page\n-mgowo7xf/caffeine-review/genmaster run apply --id e0a0985306acf193",
- "setup_plan": "e0a0985306acf193",
- "pilot": "❯ GenMaster.   ▶ Saved preview\n\n  5 of 12 rows would be sent to 127.0.0.1:65417. Nothing has been sent.\n\n▤ Data\n  Rows      the first 5 of 12, from source.csv\n  Sends     columns title, abstract · no files\n\n◉ Recipe · default\n  Prompt    system_prompt.txt\n  Response  structured output, checked against the schema\n\n⇄ Model\n  To        gemini · gemini-helium · http://127.0.0.1:65417\n  Key       ✓ GEMINI_API_KEY found in the project's .env\n  Request   response_format=json (schema: schema.json), store=false\n\n▶ Run\n  Name      default-production-20261227-140502 (new)\n  Settings  5 at a time · up to 3 retries\n\n  ? Apply this saved plan and send its data? (y/N) y\n\n  5 of 5 rows are done.\n\n▶ Run\n  Project  abstracts\n  Recipe   default\n  Name     default-production-20261227-140502\n  Rows     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 / 5\n           ✓ 5 succeeded   ✗ 0 failed   ↻ 0 active   ○ 0 queued\n\n▶ Recent activity\n  ✓ job 0003 completed\n  ✓ job 0002 completed\n  ✓ job 0001 completed\n  ✓ job 0004 completed\n  ✓ job 0005 completed\n\n▣ Files\n  /tmp/gm-page-mgowo7xf/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-140502/run.log\n\n  ✓ 5 rows have a response and 7 have not been sent.\n\n▶ Run\n  Rows    ✓ completed 5   ○ pending 7\n  State   incomplete\n  Name    default-production-20261227-140502\n\n▣ Files\n  /tmp/gm-page-mgowo7xf/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-140502\n  /tmp/gm-page-mgowo7xf/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-140502/run.log\n\n→ Next\n  Read the responses\n    genmaster run inspect abstracts default-production-20261227-140502 --answers\n  Preview the rows not yet sent\n    genmaster run resume abstracts default-production-20261227-140502 --dry-run",
- "look": "❯ GenMaster.   ▶ Responses\n\n  ✓ 5 of 12 rows have a usable response.\n  Run default-production-20261227-140502.\n  7 rows have not been sent yet.\n\n▤ How the responses fall\n  decision  exclude 3 · include 2\n\n0001  include · Adult RCT with placebo.\n      Caffeine and working memory: an RCT\n      240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffe…\n\n0002  exclude · A study of one person.\n      Coffee and a PhD: a seven-year self-study (n = 1)\n      The author recorded daily coffee intake and pages written from first year to submis…\n\n0003  exclude · Animal study.\n      Espresso and maze performance in rats\n      Rats given espresso-equivalent doses completed the maze 12% faster than controls. T…\n\n0004  include · Adult trial with placebo.\n      Caffeine and reaction time (p = 0.051)\n      18 adults completed a reaction-time task after caffeine or placebo. Caffeine shorte…\n\n0005  exclude · A review, not a study.\n      A systematic review of systematic reviews\n      We reviewed 31 systematic reviews. They agree that more reviews are needed.",
- "finish": "❯ GenMaster.   ▶ Resume preview\n\n  7 rows would be sent to 127.0.0.1:65417. Nothing new has been sent.\n\n▤ Data\n  Rows             7 pending rows\n                   jobs 0006–0012\n  Sends            columns title, abstract · no files\n\n◉ Recipe · default\n  Prompt           system_prompt.txt\n  Response         structured output, checked against the schema\n\n⇄ Model\n  To               gemini · gemini-helium · http://127.0.0.1:65417\n  Key              ✓ GEMINI_API_KEY found in the project's .env\n  Request          response_format=json (schema: schema.json), store=false\n\n▶ Run\n  Name             default-production-20261227-140502\n  Possibly billed  0 of 7 rows may already have cost money\n  Run so far       ✓ completed 5   ○ pending 7\n  Settings         5 at a time · up to 3 retries\n\n  ? Resume 7 jobs? 0 jobs may already have cost money. (y/N) y\n\n  7 of 7 rows are done.\n\n▶ Run\n  Project  abstracts\n  Recipe   default\n  Name     default-production-20261227-140502\n  Rows     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7 / 7\n           ✓ 7 succeeded   ✗ 0 failed   ↻ 0 active   ○ 0 queued\n\n▶ Recent activity\n  ✓ job 0008 completed\n  ✓ job 0006 completed\n  ✓ job 0009 completed\n  ✓ job 0011 completed\n  ✓ job 0012 completed\n\n▣ Files\n  /tmp/gm-page-mgowo7xf/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-140502/run.log\n\n  ✓ All 12 rows have a response.\n\n▶ Run\n  Rows    ✓ completed 12\n  State   complete\n  Name    default-production-20261227-140502\n\n▣ Files\n  /tmp/gm-page-mgowo7xf/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-140502\n  /tmp/gm-page-mgowo7xf/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-140502/run.log\n\n→ Next\n  Read the responses\n    genmaster run inspect abstracts default-production-20261227-140502 --answers\n  Export the responses\n    genmaster run export abstracts default-production-20261227-140502",
- "save": "❯ GenMaster.   ▣ Export result\n\n  ✓ 12 rows written, 12 of them with a response.\n\n▤ Data\n  Project  abstracts\n  Rows     12 rows written: 12 with a response\n\n▶ Run\n  Name     default-production-20261227-140502\n  State    complete\n  Partial  no\n\n▣ Files\n  /tmp/gm-page-mgowo7xf/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-140502/exports/default-pro\nduction-20261227-140502-export-20261227-140504.xlsx"
+ "one_recipe": "❯ GenMaster.   ◉ Recipe\n\n  A new recipe paper-screener for project caffeine-review. Nothing is saved before the\n  end.\n\n◉ Recipe\n✓ Prompt mode             Default\n✓ Prompt file             prompt.txt\n✓ Add user suffix file?   No\n✓ Columns to send         title, abstract\n✓ Attachment columns      None\n✓ Extra settings column   None\n✓ Customized settings     Yes\n✓ API format              Gemini\n✓ Structured output       No\n\n⇄ Model\n✓ Model                   gemini-helium\n✓ Base URL                the service's own\n✓ Max output tokens       Not set\n✓ Thinking level          Use model default\n✓ Media resolution        Use model default\n✓ Concurrency             5\n✓ Retry count             3\n✓ Seconds to wait         120\n✓ API key variable        GEMINI_API_KEY\n\n  Recipe paper-screener, before it is saved.\n\n▤ Data\n  Project                 caffeine-review\n  Columns to send         title, abstract\n\n◉ Recipe · paper-screener\n  Prompt mode             default\n  Prompt file             prompt.txt\n  Columns in message      title, abstract\n  Structured output       no\n\n⇄ Model\n  API format              gemini\n  Model                   gemini-helium\n  API key variable        GEMINI_API_KEY\n\n▶ Run\n  Concurrency             5\n  Retries                 3\n  Wait for each response  120 s\n\n  Not set                 attachment columns, extra settings column, columns in prompt,\n                          user suffix, schema, strict schema, base URL, max output tokens,\n                          thinking level, media resolution, extra settings\n\n✓ Save this recipe?       Yes\n\n✓ Recipe paper-screener is saved in project caffeine-review.\n\n▤ Data\n  Project                 caffeine-review\n  Columns to send         title, abstract\n\n◉ Recipe\n  Name                    paper-screener\n  Prompt mode             default\n  Prompt file             system_prompt.txt\n  Structured output       no\n  Assets                  system_prompt.txt\n\n⇄ Model\n  API format              gemini\n  Model                   gemini-helium\n  API key variable        GEMINI_API_KEY\n\n▶ Run\n  Concurrency             5\n  Retries                 3\n  Wait for each response  120 s\n\n  Not set                 attachment columns, extra settings column, user suffix, schema,\n                          strict schema, base URL, max output tokens, thinking level,\n                          media resolution, extra settings",
+ "setup": "❯ GenMaster.   ⚙ Setup\n\n  Six questions, then a preview of your first five rows.\n  Setup sends nothing.\n\n  Workspace\n    /tmp/gm-page-7cecazea/caffeine-rev\niew/genmaster\n\n▤ Data\n✓ File        abstracts.csv\n              12 rows, with the columns id, title, abstract\n\n◉ Recipe\n✓ Prompt      prompt.txt\n✓ Columns     title, abstract\n✓ Comes back  Structured output, schema.json\n\n⇄ Model\n✓ Service     Google Gemini\n✓ Model       gemini-helium\n✓ Key         to be stored in this project as GEMINI_API_KEY\n\n  Nothing is saved yet.\n  Setup would save your answers above. The names and the pace are GenMaster's own choice.\n\n▶ Run\n  Project     abstracts\n  Recipe      default\n  Speed       5 at a time\n  Retries     up to 3, only when it is safe\n  Waits       up to 120 seconds for a response\n\n→ Not asked here\n  To change any of this later, or to use a template\n    genmaster recipe configure abstracts default\n  For an empty table or one with named columns\n    genmaster project create --help\n\n✓ Save this setup?  Yes\n\n  5 of 12 rows would be sent to 127.0.0.1:58923. Nothing has been sent.\n\n▤ Data\n  Rows        the first 5 of 12, from source.csv\n  Sends       columns title, abstract · no files\n\n◉ Recipe · default\n  Prompt      system_prompt.txt\n  Response    structured output, checked against the schema\n\n⇄ Model\n  To          gemini · gemini-helium · http://127.0.0.1:58923\n  Key         ✓ GEMINI_API_KEY found in the project's .env\n  Request     response_format=json (schema: schema.json), store=false\n\n▶ Run\n  Name        default-production-20261227-150259 (new)\n  Settings    5 at a time · up to 3 retries\n\n✓ Saved. Nothing has been sent.\n\n→ Send these 5 rows\n  To send these 5 rows to Google Gemini, run this. Your provider may charge for them.\n    genmaster --workspace /tmp/gm-page\n-7cecazea/caffeine-review/genmaster run apply --id bd96a0197770f817",
+ "setup_plan": "bd96a0197770f817",
+ "pilot": "❯ GenMaster.   ▶ Saved preview\n\n  5 of 12 rows would be sent to 127.0.0.1:58923. Nothing has been sent.\n\n▤ Data\n  Rows        the first 5 of 12, from source.csv\n  Sends       columns title, abstract · no files\n\n◉ Recipe · default\n  Prompt      system_prompt.txt\n  Response    structured output, checked against the schema\n\n⇄ Model\n  To          gemini · gemini-helium · http://127.0.0.1:58923\n  Key         ✓ GEMINI_API_KEY found in the project's .env\n  Request     response_format=json (schema: schema.json), store=false\n\n▶ Run\n  Name        default-production-20261227-150259 (new)\n  Settings    5 at a time · up to 3 retries\n\n? Apply this saved plan and send its data? (y/N) y\n\n  5 of 5 rows are done.\n\n▶ Run\n  Project     abstracts\n  Recipe      default\n  Name        default-production-20261227-150259\n  Rows        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 / 5\n              ✓ 5 succeeded   ✗ 0 failed   ↻ 0 active   ○ 0 queued\n\n▶ Recent activity\n✓ job 0002 completed\n✓ job 0005 completed\n✓ job 0001 completed\n✓ job 0004 completed\n✓ job 0003 completed\n\n▣ Files\n  /tmp/gm-page-7cecazea/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-150259/run.log\n\n✓ 5 rows have a response and 7 have not been sent.\n\n▶ Run\n  Rows        ✓ completed 5   ○ pending 7\n  State       incomplete\n  Name        default-production-20261227-150259\n\n▣ Files\n  /tmp/gm-page-7cecazea/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-150259\n  /tmp/gm-page-7cecazea/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-150259/run.log\n\n→ Next\n  Read the responses\n    genmaster run inspect abstracts default-production-20261227-150259 --answers\n  Preview the rows not yet sent\n    genmaster run resume abstracts default-production-20261227-150259 --dry-run",
+ "look": "❯ GenMaster.   ▶ Responses\n\n✓ 5 of 12 rows have a usable response.\n  Run default-production-20261227-150259.\n  7 rows have not been sent yet.\n\n▤ How the responses fall\n  decision    exclude 3 · include 2\n\n  0001  include · Adult RCT with placebo.\n        Caffeine and working memory: an RCT\n        240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caf…\n\n  0002  exclude · A study of one person.\n        Coffee and a PhD: a seven-year self-study (n = 1)\n        The author recorded daily coffee intake and pages written from first year to subm…\n\n  0003  exclude · Animal study.\n        Espresso and maze performance in rats\n        Rats given espresso-equivalent doses completed the maze 12% faster than controls.…\n\n  0004  include · Adult trial with placebo.\n        Caffeine and reaction time (p = 0.051)\n        18 adults completed a reaction-time task after caffeine or placebo. Caffeine shor…\n\n  0005  exclude · A review, not a study.\n        A systematic review of systematic reviews\n        We reviewed 31 systematic reviews. They agree that more reviews are needed.",
+ "finish": "❯ GenMaster.   ▶ Resume preview\n\n  7 rows would be sent to 127.0.0.1:58923. Nothing new has been sent.\n\n▤ Data\n  Rows             7 pending rows\n                   jobs 0006–0012\n  Sends            columns title, abstract · no files\n\n◉ Recipe · default\n  Prompt           system_prompt.txt\n  Response         structured output, checked against the schema\n\n⇄ Model\n  To               gemini · gemini-helium · http://127.0.0.1:58923\n  Key              ✓ GEMINI_API_KEY found in the project's .env\n  Request          response_format=json (schema: schema.json), store=false\n\n▶ Run\n  Name             default-production-20261227-150259\n  Possibly billed  0 of 7 rows may already have cost money\n  Run so far       ✓ completed 5   ○ pending 7\n  Settings         5 at a time · up to 3 retries\n\n? Resume 7 jobs? 0 jobs may already have cost money. (y/N) y\n\n  7 of 7 rows are done.\n\n▶ Run\n  Project     abstracts\n  Recipe      default\n  Name        default-production-20261227-150259\n  Rows        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7 / 7\n              ✓ 7 succeeded   ✗ 0 failed   ↻ 0 active   ○ 0 queued\n\n▶ Recent activity\n✓ job 0007 completed\n✓ job 0010 completed\n✓ job 0009 completed\n✓ job 0011 completed\n✓ job 0012 completed\n\n▣ Files\n  /tmp/gm-page-7cecazea/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-150259/run.log\n\n✓ All 12 rows have a response.\n\n▶ Run\n  Rows        ✓ completed 12\n  State       complete\n  Name        default-production-20261227-150259\n\n▣ Files\n  /tmp/gm-page-7cecazea/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-150259\n  /tmp/gm-page-7cecazea/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-150259/run.log\n\n→ Next\n  Read the responses\n    genmaster run inspect abstracts default-production-20261227-150259 --answers\n  Export the responses\n    genmaster run export abstracts default-production-20261227-150259",
+ "save": "❯ GenMaster.   ▣ Export result\n\n✓ 12 rows written, 12 of them with a response.\n\n▤ Data\n  Project     abstracts\n  Rows        12 rows written: 12 with a response\n\n▶ Run\n  Name        default-production-20261227-150259\n  State       complete\n  Partial     no\n\n▣ Files\n  /tmp/gm-page-7cecazea/caffeine-revie\nw/genmaster/projects/abstracts/runs/default-production-20261227-150259/exports/default-pro\nduction-20261227-150259-export-20261227-150313.xlsx"
 }

@@ -31,7 +31,6 @@ def run_setup(context: InvocationContext) -> None:
     Page("Setup", "Six questions, then a preview of your first five rows.").note(
         "Setup sends nothing."
     ).facts("Files", [("Workspace", context.workspace_root)]).show()
-    page.answers_beside(len("Comes back"))
     projects.refuse_lookalike_workspace(context.workspace_root)
     try:
         choices = _ask(context.workspace_root)

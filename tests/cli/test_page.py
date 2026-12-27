@@ -48,17 +48,17 @@ def test_a_page_reads_title_sentence_facts_in_order_then_what_to_do(capture: Cap
   4 of 12 rows would be sent to Gemini. Nothing has been sent.
 
 ▤ Data
-  Rows      the first 4 of 12, from source.csv
+  Rows        the first 4 of 12, from source.csv
 
 ◉ Recipe · v2
-  Response  free text
+  Response    free text
 
 ⇄ Model
-  To        gemini · flash
+  To          gemini · flash
 
 ▶ Run
-  Name      v2-1 (new)
-  Settings  5 at a time
+  Name        v2-1 (new)
+  Settings    5 at a time
 
 → Send exactly this
   Spending requires approval.
@@ -71,7 +71,7 @@ def test_a_later_part_joins_the_page_without_a_title(capture: Capture) -> None:
     Page("Run preview", "Nothing has been sent.").show()
     Page("Run result", "4 rows have a response.", "success").show()
     assert stream.getvalue() == (
-        "❯ GenMaster.  ▶ Run preview\n\n  Nothing has been sent.\n\n  ✓ 4 rows have a response.\n"
+        "❯ GenMaster.  ▶ Run preview\n\n  Nothing has been sent.\n\n✓ 4 rows have a response.\n"
     )
     page.start()
     capture(80)
@@ -83,7 +83,7 @@ def test_up_to_four_facts_stand_without_headings(capture: Capture) -> None:
     Page("Workspace", "It holds 2 projects.").facts("Files", [("Folder", Path("/w"))]).facts(
         "Data", [("Projects", 2)]
     ).show()
-    assert stream.getvalue().splitlines()[3:] == ["", "  Projects  2", "  Folder    /w"]
+    assert stream.getvalue().splitlines()[3:] == ["", "  Projects    2", "  Folder      /w"]
 
 
 def test_paths_under_files_stand_whole_and_from_the_home_folder(
@@ -136,8 +136,8 @@ def test_a_label_too_long_for_the_column_does_not_move_it(capture: Capture) -> N
     question = "How often did you drink coffee in the last seven days?"
     Page("Responses", "2.").facts("Data", [(question, "daily 2"), ("sex", "f 1")]).show()
     lines = stream.getvalue().splitlines()
-    assert lines[-1] == "  sex  f 1"
-    assert lines[-2] == "       daily 2"
+    assert lines[-1] == "  sex         f 1"
+    assert lines[-2] == "              daily 2"
     assert max(map(len, lines)) <= 50
 
 
@@ -148,9 +148,9 @@ def test_settings_that_are_not_set_take_one_line(capture: Capture) -> None:
     ).facts("Model", [("Base URL", None), ("Thinking level", None)]).show()
     assert stream.getvalue().splitlines()[3:] == [
         "",
-        "  Prompt   p.txt",
+        "  Prompt      p.txt",
         "",
-        "  Not set  user suffix, schema, base URL, thinking level",
+        "  Not set     user suffix, schema, base URL, thinking level",
     ]
 
 
@@ -158,12 +158,14 @@ def test_counts_have_marks_and_a_count_is_never_split(capture: Capture) -> None:
     rows = {"pending": 8, "completed": 2, "failed_request": 2}
     stream = capture(80)
     Page("Run result", "x").facts("Run", [("Rows", counts(rows))]).show()
-    assert "  Rows  ✓ completed 2   ✗ failed_request 2   ○ pending 8\n" in stream.getvalue()
+    assert "  Rows        ✓ completed 2   ✗ failed_request 2   ○ pending 8\n" in stream.getvalue()
     page.start()
     narrow = capture(40)
     Page("Run result", "x").facts("Run", [("Rows", counts(rows))]).show()
-    assert narrow.getvalue().splitlines()[-2:] == [
-        "  Rows  ✓ completed 2", "        ✗ failed_request 2   ○ pending 8"
+    assert narrow.getvalue().splitlines()[-3:] == [
+        "  Rows        ✓ completed 2",
+        "              ✗ failed_request 2",
+        "              ○ pending 8",
     ]
 
 
@@ -196,7 +198,7 @@ def test_row_data_cannot_send_codes_or_pass_for_genmasters_words(capture: Captur
     assert not any(ord(c) < 32 and c != "\n" or 127 <= ord(c) < 160 for c in output)
     for line in output.splitlines():
         if "Saved." in line:
-            assert line.startswith(("  │ ", "  Last error  ok "))
+            assert line.startswith(("│ ", "  Last error  ok "))
 
 
 def test_names_from_outside_stay_on_the_line_of_their_label(capture: Capture) -> None:
@@ -254,27 +256,28 @@ def test_answers_are_facts_in_one_column(capture: Capture, width: int) -> None:
     page.answer("Comes back", "Free text")
     page.answer("Include its subfolders?", "Yes")
     lines = stream.getvalue().splitlines()
-    assert lines[4:7] == ["  Workspace  /w", "", "▤ Data"]
+    assert lines[4:7] == ["  Workspace   /w", "", "▤ Data"]
     assert "" not in lines[7 : lines.index("◉ Recipe") - 1]
     assert "\x1b" not in stream.getvalue()
-    answers = [line for line in lines if line.startswith("  ✓ ")]
-    assert [line[4:14].strip() for line in answers[:3]] == ["File", "Prompt", "Comes back"]
-    assert all(line[14:16] == "  " and line[16] != " " for line in answers[:3])
+    answers = [line for line in lines if line.startswith("✓ ")]
+    assert [line[2:12].strip() for line in answers[:3]] == ["File", "Prompt", "Comes back"]
+    assert all(line[12:14] == "  " and line[14] != " " for line in answers[:3])
     wrapped = [line for line in lines[7:] if line.startswith("     ")]
-    assert wrapped and all(line.startswith(" " * 16) and line[16] != " " for line in wrapped)
-    assert answers[3] == "  ✓ Include its subfolders?  Yes"
+    assert wrapped and all(line.startswith(" " * 14) and line[14] != " " for line in wrapped)
+    assert answers[3] == "✓ Include its subfolders?  Yes"
     assert max(map(len, lines)) <= width
 
 
 def test_the_first_answer_or_warning_after_facts_stands_apart(capture: Capture) -> None:
     stream = capture(80)
+    page.answers_beside(len("Default sample set"))
     Page("Project settings", "As they are.").facts("Data", [("Rows", 1)]).show()
     page.answer("Settings", "Logging")
     page.answer("To change", "None")
     page.warn("Nothing changed.")
     assert stream.getvalue().splitlines()[4:] == [
-        "  Rows  1", "", "  ✓ Settings               Logging",
-        "  ✓ To change              None", "  ⚠ Nothing changed.",
+        "  Rows                1", "", "✓ Settings            Logging",
+        "✓ To change           None", "⚠ Nothing changed.",
     ]
 
 

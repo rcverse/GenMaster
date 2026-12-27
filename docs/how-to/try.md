@@ -15,21 +15,21 @@ $ genmaster run start review --recipe v2 --limit 4 --dry-run
   4 of 12 rows would be sent to 127.0.0.1:8797. Nothing has been sent.
 
 ▤ Data
-  Rows      the first 4 of 12, from source.csv
-  Sends     columns title, abstract · no files
+  Rows        the first 4 of 12, from source.csv
+  Sends       columns title, abstract · no files
 
 ◉ Recipe · v2
-  Prompt    system_prompt.txt
-  Response  structured output, checked against the schema
+  Prompt      system_prompt.txt
+  Response    structured output, checked against the schema
 
 ⇄ Model
-  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
-  Key       ✓ GEMINI_API_KEY found in your environment
-  Request   response_format=json (schema: schema.json), store=false
+  To          gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key         ✓ GEMINI_API_KEY found in your environment
+  Request     response_format=json (schema: schema.json), store=false
 
 ▶ Run
-  Name      v2-production-20261223-175940 (new)
-  Settings  2 at a time · up to 3 retries
+  Name        v2-production-20261223-175940 (new)
+  Settings    2 at a time · up to 3 retries
 
 → Send exactly this
   Spending requires the user's approval of this plan.
@@ -64,12 +64,12 @@ genmaster run apply --id 595409038cdc9f45 --yes
 The screen counts the rows while they are sent. Then you get the result:
 
 ```console
-  ✓ 4 rows have a response and 8 have not been sent.
+✓ 4 rows have a response and 8 have not been sent.
 
 ▶ Run
-  Rows    ✓ completed 4   ○ pending 8
-  State   incomplete
-  Name    v2-production-20261223-175940
+  Rows        ✓ completed 4   ○ pending 8
+  State       incomplete
+  Name        v2-production-20261223-175940
 [...]
 → Next
   Read the responses
@@ -101,28 +101,28 @@ genmaster run label review v2-production-20261223-175940 screening
 $ genmaster run inspect review screening --answers
 ❯ GenMaster.  ▶ Responses
 
-  ✓ 4 of 12 rows have a usable response.
+✓ 4 of 12 rows have a usable response.
   Run v2-production-20261223-175940.
   8 rows have not been sent yet.
 
 ▤ How the responses fall
-  decision  include 2 · exclude 2
+  decision    include 2 · exclude 2
 
-0001  include · Adult RCT with placebo.
-      Caffeine and working memory: an RCT
-      240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caffe…
+  0001  include · Adult RCT with placebo.
+        Caffeine and working memory: an RCT
+        240 adults received 200 mg of caffeine or a placebo in a double-blind design. Caf…
 
-0002  exclude · A study of one person.
-      Coffee and a PhD: a seven-year self-study (n = 1)
-      The author recorded daily coffee intake and pages written from first year to submis…
+  0002  exclude · A study of one person.
+        Coffee and a PhD: a seven-year self-study (n = 1)
+        The author recorded daily coffee intake and pages written from first year to subm…
 
-0003  exclude · Animal study.
-      Espresso and maze performance in rats
-      Rats given espresso-equivalent doses completed the maze 12% faster than controls. T…
+  0003  exclude · Animal study.
+        Espresso and maze performance in rats
+        Rats given espresso-equivalent doses completed the maze 12% faster than controls.…
 
-0004  include · Adult trial with placebo.
-      Caffeine and reaction time (p = 0.051)
-      18 adults completed a reaction-time task after caffeine or placebo. Caffeine shorte…
+  0004  include · Adult trial with placebo.
+        Caffeine and reaction time (p = 0.051)
+        18 adults completed a reaction-time task after caffeine or placebo. Caffeine shor…
 ```
 
 Read each response against its row. GenMaster can check that a response has the right shape. It
@@ -164,23 +164,23 @@ $ genmaster run start review --recipe v2 --dry-run --show-row 2
 [...]
 ▶ Request · row 0002 of 12, as v2 would send it
   Prompt
-  │ Screen each study for a systematic review of caffeine and cognitive performance in
-  │ adults.
+│ Screen each study for a systematic review of caffeine and cognitive performance in
+│ adults.
   [...]
 
   Message · from title, abstract
-  │ <TITLE>
-  │ Coffee and a PhD: a seven-year self-study (n = 1)
-  │ </TITLE>
-  │
-  │ <ABSTRACT>
-  │ The author recorded daily coffee intake and pages written from first year to
-  │ submission (n = 1). Productivity peaked at cup five and collapsed at cup six.
-  │ </ABSTRACT>
+│ <TITLE>
+│ Coffee and a PhD: a seven-year self-study (n = 1)
+│ </TITLE>
+│
+│ <ABSTRACT>
+│ The author recorded daily coffee intake and pages written from first year to submission
+│ (n = 1). Productivity peaked at cup five and collapsed at cup six.
+│ </ABSTRACT>
 
   Response must match · the schema, in the request
-  │ decision: include | exclude | maybe
-  │ reason: string
+│ decision: include | exclude | maybe
+│ reason: string
 
   Files · none
   Not sent · id

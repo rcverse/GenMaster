@@ -10,16 +10,16 @@ nothing and costs nothing.
 $ genmaster run export review screening
 ❯ GenMaster.  ▣ Export result
 
-  ✓ 12 rows written, 12 of them with a response.
+✓ 12 rows written, 12 of them with a response.
 
 ▤ Data
-  Project  review
-  Rows     12 rows written: 12 with a response
+  Project     review
+  Rows        12 rows written: 12 with a response
 
 ▶ Run
-  Name     v2-production-20261223-175940
-  State    complete
-  Partial  no
+  Name        v2-production-20261223-175940
+  State       complete
+  Partial     no
 
 ▣ Files
   ~/caffeine-review/genmaster/projects/review/runs/v2-production-20261223-175940/exports/v2-production-20261223-175940-export-20261223-175946.xlsx
@@ -142,7 +142,7 @@ asks whether to export. Where it cannot ask, it refuses:
 $ genmaster run export review v2-production-20261223-175940
 ❯ GenMaster.  ✗ Error
 
-  ✗ Partial export detected (pending=8, failed=0). Re-run with --allow-partial.
+✗ Partial export detected (pending=8, failed=0). Re-run with --allow-partial.
 [...]
 ```
 

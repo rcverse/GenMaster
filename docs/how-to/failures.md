@@ -22,15 +22,15 @@ failures in a row](run.md#when-ten-rows-fail-in-a-row).
 $ genmaster run inspect review screening
 ❯ GenMaster.  ▶ Run inspection
 
-  ⚠ 8 rows have a response and 4 failed.
+⚠ 8 rows have a response and 4 failed.
 [...]
 ▶ Jobs needing attention
-  • 0003: failed_request · Provider request failed during chat completion. API format:
-    openai-chat. Model: stub-model. Base URL: http://127.0.0.1:8830/v1. Job: 0003.
-    Provider message: Error code: 429 - Rate limit reached
+• 0003: failed_request · Provider request failed during chat completion. API format:
+  openai-chat. Model: stub-model. Base URL: http://127.0.0.1:8830/v1. Job: 0003. Provider
+  message: Error code: 429 - Rate limit reached
 [...]
-  • 0007: failed_validation · Structured output failed schema validation: 'probably' is
-    not one of ['include', 'exclude', 'maybe'] (path: decision)
+• 0007: failed_validation · Structured output failed schema validation: 'probably' is not
+  one of ['include', 'exclude', 'maybe'] (path: decision)
 [...]
 ```
 

@@ -421,7 +421,7 @@ def test_names_that_differ_only_in_what_is_hard_to_see_are_told_apart_to_the_end
         fake_provider.CALLS.clear()
         column = [DOWN * number + SPACE + ENTER]
         result = answer([ENTER, *TYPED, *column, *FREE_TEXT, *_local(operator), "y"], "setup")
-        assert f"  ✓ Columns     {shown}\n" in result.output
+        assert f"✓ Columns     {shown}\n" in result.output
         assert re.search(rf"^  Sends +columns {re.escape(shown)} · no files$", result.output, re.M)
         operator.data(*_apply_command(result)[3:], "--yes")
         assert f"ROW-{number + 1}" in json.dumps(fake_provider.CALLS)

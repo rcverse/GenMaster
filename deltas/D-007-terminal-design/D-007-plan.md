@@ -48,6 +48,14 @@
   review T13: Codex, as someone who answers a guided flow in a hurry — can an answer that was refused or cancelled look accepted,
   can a fact, a warning or a cost be missed because the question went, or does a screen differ from what is saved or sent?
 
+- [x] T14 One edge: marks in the margin, all words at one column, values in one place, a bar as wide as its list — serves 3, 10, 16 ·
+  boundary: `cli/page.py`, `cli/interaction.py`, `cli/progress.py`, their tests, `DESIGN.md`, `docs/`, `README.md`, `site/` · check:
+  `tests/e2e/test_screens.py` over every command, `tests/cli/test_questions.py`, `scripts/doc_screens.py` — red on words that
+  start at another column, and on a bar wider than its list
+
+  review T14: Codex, as someone who answers a guided flow in a hurry — with every mark in the margin, can text from outside pass
+  for GenMaster's own, or can a heading, a question, an answer and a warning be taken for one another?
+
   poke: setup and one run in the owner's own Ghostty, against a stand-in — do the colours and the layout read well?
 
 Not in tasks: the terminal clips under `demo/` wait for the release, by `demo/README.md`'s rule.

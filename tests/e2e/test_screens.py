@@ -65,27 +65,32 @@ def check_screen(output: str, width: int, home: Path) -> None:
     assert lines.pop() == "" and lines[-1], "ends with one line break"
     opened = re.match(rf"❯ GenMaster\.  [{ICONS}⚙✗] \S", lines[0])
     assert opened, "opens with the title and its icon"
-    ours = [line for line in lines if not line.startswith("  │")]
+    ours = [line for line in lines if not line.startswith("│")]
     assert sum(line.startswith("❯") for line in ours) == 1, "one title"
-    assert not lines[1] and re.match(r"  \S", lines[2]), "a sentence stands under the title"
+    assert not lines[1] and re.match(r"[ ✓⚠✗] \S", lines[2]), "a sentence stands under the title"
     assert not re.search(r"[\x00-\x09\x0b-\x1f\x7f-\x9f]", output), "no control code"
 
     part: list[str] = []
     for index, line in enumerate(lines):
-        assert line == line.rstrip() or line.startswith("  │"), f"space at the end: {line!r}"
+        assert line == line.rstrip() or line.startswith("│"), f"space at the end: {line!r}"
         # A path, a command or one long name is left to the terminal, so that it copies whole.
         whole = re.search(r"(?:^| )(?:\S*/\S+|genmaster )", line) or line.count(" ") == 4
         assert cell_len(line) <= width or whole, f"too wide: {line!r}"
+        # Marks stand in the margin, words at one edge, and a command one step in. A value, a
+        # wrapped line and a card's text stand under the words above them.
+        margin = re.match(rf"(?:[{ICONS}❯?›│•↻○+✓⚠✗] |  )(?:\S|  +\S|$)", line)
+        assert margin or not line or line == "│" or whole or lines[index - 1].count("/") > 1, (
+            f"stands on no edge: {line!r}")
         if line.startswith("  ") and "genmaster " not in line:
             assert str(home) not in line, f"a path is not shown from ~: {line!r}"
         if line:
             continue
         following = lines[index + 1]
         assert following, "two blank lines"
-        opens = following[0] in ICONS or re.match(r"\d{4}  |  \S", following)
+        opens = following[0] in ICONS or re.match(r"[ ?✓⚠✗] \S", following)
         assert opens, f"a blank line opens nothing: {following!r}"
         block = lines[index + 1 : _next_blank(lines, index + 1)]
-        if block[0].startswith("  ") and not re.match(r"  \S.*?\S  +\S", block[0]):
+        if block[0][0] in " ✓⚠✗" and not re.match(r"[ ✓] \S.*?\S  +\S", block[0]):
             if block[-1].endswith("."):  # A sentence: a later part of the page begins.
                 _check_part(part)
                 part = []
@@ -121,7 +126,7 @@ def test_a_question_comes_after_what_it_is_about(
         )
         assert result.exit_code == 0, result.output
         lines = result.output.splitlines()
-        asked = next(index for index, line in enumerate(lines) if line.startswith("  ? "))
+        asked = next(index for index, line in enumerate(lines) if line.startswith("? "))
         assert asked > 3 and lines[asked - 1] == "", f"{words}\n{result.output}"
         assert "Cancelled — nothing was" in lines[-1]
         check_screen(result.output, width, home)
@@ -149,8 +154,9 @@ def _check_part(lines: list[str]) -> None:
     columns = {
         found.end()
         for line in lines
-        if not line[2:].startswith((*MARKS, "│"))
-        and (found := re.match(r"  \S(?:\S| (?! ))*  +(?=\S)", line))
+        # A row's card has its ID there, and a question in a sentence keeps its words.
+        if not re.match(r"  \d{4}  |✓ .*\?  ", line)
+        and (found := re.match(r"[ ✓] \S(?:\S| (?! ))*  +(?=\S)", line))
     }
     assert len(columns) <= 1, f"values start in columns {sorted(columns)}"
 
@@ -364,6 +370,7 @@ def _page(*lines: str) -> str:
         (_page("▶ Run", "  Name  x", "  State   y"), "values start in columns"),
         (_page("▶ Run", "  Name  " + "word " * 12 + "x"), "too wide"),
         (_page("▶ Run", "  /home/ana/x"), "not shown from ~"),
+        (_page("▶ Run", "   Name  x"), "stands on no edge"),
     ],
 )
 def test_the_rules_notice_a_broken_screen(broken: str, why: str) -> None:

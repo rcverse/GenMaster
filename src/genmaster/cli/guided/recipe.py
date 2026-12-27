@@ -211,6 +211,7 @@ def collect_recipe_request(
 
 def configure_recipe(context: InvocationContext, project: str, name: str) -> None:
     """Create a missing recipe or edit one selected section."""
+    page.answers_beside(len("Wait for each response"))
     try:
         form = recipes.load_recipe_form_context(context.workspace_root, project, name)
     except AppError as error:
@@ -457,6 +458,7 @@ def _generation_updates(current):
                 else interaction.input_number(
                     labels[field], default=old, minimum=0 if field == "retry_count" else 1,
                     maximum=recipes.MAX_TIMEOUT_SECONDS if field == "timeout_seconds" else None,
+                    fact="Seconds to wait" if field == "timeout_seconds" else None,
                 )
             )
         elif field == "api_key_env":
