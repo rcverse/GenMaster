@@ -1,0 +1,491 @@
+"""One command is one page. Commands hand it parts in any order, and it owns the layout.
+
+The page owns the title, the order of the headings, the blank lines, the label column, the wrapping
+and how paths and commands are shown. The rules are in DESIGN.md, "The terminal"; a command follows
+them by using this module.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+import typer
+from rich.cells import cell_len, set_cell_size
+from rich.console import Console
+from rich.text import Text
+
+from genmaster.cli import colours
+
+Kind = Literal["Data", "Recipe", "Model", "Run", "Files", "Next"]
+Tone = Literal["plain", "success", "warning", "error"]
+
+# The headings, in the order a page shows them. An icon means its heading everywhere.
+ICONS: dict[Kind, str] = {
+    "Data": "▤", "Recipe": "◉", "Model": "⇄", "Run": "▶", "Files": "▣", "Next": "→",
+}
+MARKS: dict[Tone, str] = {"plain": "", "success": "✓ ", "warning": "⚠ ", "error": "✗ "}
+_STATUS_MARKS = {
+    "completed": ("✓", "gm.success"),
+    "failed": ("✗", "gm.error"),
+    "cancelled": ("✗", "gm.error"),
+    "skipped": ("⊘", "gm.label"),
+}
+_FEW_FACTS = 4
+_NARROWEST = 40
+
+
+@dataclass(frozen=True)
+class NextStep:
+    description: str
+    command: str
+
+
+@dataclass(frozen=True)
+class Passage:
+    """A label, a short note beside it, and optionally a piece of text shown in full."""
+
+    label: str
+    note: str = ""
+    text: str | None = None
+
+
+@dataclass(frozen=True)
+class Card:
+    """One record: its ID, a headline that may wrap, and lines that are cut to fit."""
+
+    label: str
+    headline: str
+    lines: Sequence[str]
+    headline_style: str = "gm.success"
+
+    # A headline longer than this is cut; the record can be shown in full on its own.
+    MAX_HEADLINE_LINES = 3
+
+
+@dataclass(frozen=True)
+class Changed:
+    """A value before and after an edit."""
+
+    old: object
+    new: object
+
+
+# A fact's value. A list holds pieces that a line break never splits.
+Value = object
+Fact = tuple[str, Value]
+Lines = list[Text]
+
+
+@dataclass
+class _Section:
+    kind: Kind
+    title: str
+    detail: str = ""
+    facts: list[Fact] = field(default_factory=list)
+    body: list[Callable[[int], Lines]] = field(default_factory=list)
+
+
+_console: Console | None = None
+_titled = False
+_whole: tuple[str, ...] = ()
+
+
+def start() -> None:
+    """A command begins: its first part gets the title."""
+    global _console, _titled, _whole
+    _console, _titled, _whole = None, False, ()
+
+
+def keep_whole(*paths: Path) -> None:
+    """Folders whose names may hold spaces, which wrapping would otherwise break."""
+    global _whole
+    found = {form for path in paths for form in (str(path), from_home(str(path))) if " " in form}
+    _whole = tuple(sorted(found, key=len, reverse=True))
+
+
+def console() -> Console:
+    """The console, made when the first thing is shown: only then is the terminal asked."""
+    global _console
+    if _console is None:
+        made = Console(color_system=None if "NO_COLOR" in os.environ else "auto")
+        made.push_theme(colours.theme_for(made))
+        _console = made
+    return _console
+
+
+def width() -> int:
+    return max(_NARROWEST, console().width)
+
+
+def put(lines: Iterable[Text]) -> None:
+    """Print lines as they are; one that is too long is left to the terminal, so it copies whole."""
+    for line in lines:
+        console().print(line, no_wrap=True, crop=False, overflow="ignore", highlight=False)
+
+
+# --- Text ---------------------------------------------------------------------------------------
+
+_CONTROLS = {code: chr(0x2400 + code) for code in range(32) if code != 10} | {
+    9: "    ", 127: "␡", **{code: "�" for code in range(128, 160)},
+}
+
+
+def printable(text: str) -> str:
+    """Row data and answers are not ours: a control code must not reach the terminal."""
+    return text.replace("\r\n", "\n").translate(_CONTROLS)
+
+
+def from_home(text: str) -> str:
+    """The user's home folder as ``~``, in a path or in a sentence that names one."""
+    home = os.path.expanduser("~").rstrip("/")
+    if not home.startswith("/"):
+        return text
+    return re.sub(rf"(?<![\w/.~-]){re.escape(home)}(?![\w.-])", "~", text)
+
+
+def _wrap(text: Text, room: int) -> Lines:
+    """Break at spaces. A word with a slash is a path or an address, and stays whole."""
+    plain = text.plain
+    for name in _whole:
+        plain = plain.replace(name, name.replace(" ", "\0"))
+    lines: Lines = []
+    begin = at = used = 0
+    for word in re.finditer(r"\n|[^ \n]+", plain):
+        first, last = word.span()
+        if word[0] == "\n":
+            lines.append(text[begin:first])
+            begin, at, used = last, last, 0
+            continue
+        size, gap = cell_len(word[0]), first - at
+        whole = size <= room or "/" in word[0]
+        if used and whole and used + gap + size > room:
+            lines.append(text[begin:at])
+            begin, used, gap = first, 0, 0
+        used += gap
+        for index in range(first, last) if not whole else ():
+            step = cell_len(plain[index])
+            if used + step > room:
+                lines.append(text[begin:index])
+                begin, used = index, 0
+            used += step
+        used += size if whole else 0
+        at = last
+    lines.append(text[begin:])
+    for line in lines:
+        line.rstrip()
+    return lines
+
+
+def _hang(lead: Text, text: Text, room: int) -> Lines:
+    """``lead``, then the text, wrapped under itself."""
+    indent = " " * lead.cell_len
+    pieces = _wrap(text, max(20, room - lead.cell_len))
+    return [Text.assemble(lead if not index else indent, line) for index, line in enumerate(pieces)]
+
+
+def _message(text: Text | str, room: int, *, lead: Text | str = "  ", style: str = "") -> Lines:
+    """A sentence of ours. Each `genmaster ...` command in it gets a line of its own."""
+    if isinstance(text, str):
+        text = Text(printable(text), style=style)
+    lead = Text(lead) if isinstance(lead, str) else lead
+    lines: Lines = []
+
+    def say(part: Text) -> None:
+        part = part[len(part.plain) - len(part.plain.lstrip()) :]
+        part.rstrip()
+        if part.plain:
+            shown = _replaced(part, from_home(part.plain))
+            lines.extend(_hang(lead if not lines else Text(" " * lead.cell_len), shown, room))
+
+    begin = 0
+    for quoted in re.finditer(r"`(genmaster [^`]+)`[.,]?", text.plain):
+        say(text[begin : quoted.start()])
+        lines.append(_command(quoted[1], lead.cell_len + 2))
+        begin = quoted.end()
+    say(text[begin:])
+    return lines
+
+
+def _replaced(text: Text, plain: str) -> Text:
+    """The same text with other words; a style over the whole of it stays."""
+    return text if text.plain == plain else Text(plain, style=_only_style(text))
+
+
+def _only_style(text: Text) -> str:
+    whole = [str(span.style) for span in text.spans if span.end - span.start >= len(text.plain)]
+    return " ".join(filter(None, [str(text.style), *whole]))
+
+
+def _command(line: str, indent: int = 4) -> Text:
+    return Text.assemble(" " * indent, (line, "gm.command"))
+
+
+def _heading(icon: str, title: str, detail: str, room: int) -> Lines:
+    name = Text.assemble((title, "gm.heading"), (f" · {detail}" if detail else "", "gm.choice"))
+    return _hang(Text(f"{icon} ", "gm.choice"), name, room)
+
+
+def counts(rows: Mapping[str, int]) -> list[Text]:
+    """Counts of rows by status: done first, then failed, then waiting."""
+
+    def rank(status: str) -> tuple[int, str]:
+        return ("✓✗⊘○".index(_mark(status)[0]), status)
+
+    return [
+        Text(f"{_mark(status)[0]} {status} {rows[status]}", _mark(status)[1])
+        for status in sorted(rows, key=rank)
+    ]
+
+
+def _mark(status: str) -> tuple[str, str]:
+    return _STATUS_MARKS.get(status.split("_")[0], ("○", "gm.label"))
+
+
+# --- The page -----------------------------------------------------------------------------------
+
+
+class Page:
+    """One part of a command's page: what happened, the facts, then what to do next."""
+
+    def __init__(self, title: str, sentence: str = "", tone: Tone = "plain") -> None:
+        self._title = title
+        self._sentence = sentence
+        self._tone: Tone = tone
+        self._notes: list[tuple[str, Tone]] = []
+        self._sections: list[_Section] = []
+        self._next: list[tuple[str, Sequence[str | NextStep]]] = []
+
+    def note(self, message: str, tone: Tone = "plain") -> Page:
+        """One more sentence, under the first."""
+        if message:
+            self._notes.append((message, tone))
+        return self
+
+    def facts(self, kind: Kind, rows: Iterable[Fact], *, name: str = "") -> Page:
+        """Facts under one heading. A label left blank adds a line to the fact above it."""
+        self._section(kind, kind, name).facts.extend(rows)
+        return self
+
+    def lines(self, kind: Kind, title: str, rows: Sequence[str | Text], *, mark: str = "•") -> Page:
+        """A list with a heading of its own."""
+        section = self._section(kind, title)
+        for row in rows:
+            text = row if isinstance(row, Text) else Text(from_home(printable(row)))
+            section.body.append(lambda room, text=text: _hang(Text(f"  {mark} "), text, room))
+        return self
+
+    def cards(self, cards: Sequence[Card]) -> Page:
+        for card in cards:
+            self._sections.append(_Section("Data", "", body=[lambda room, c=card: _card(c, room)]))
+        return self
+
+    def quote(
+        self, kind: Kind, title: str, passages: Sequence[Passage], *, warning: str | None = None
+    ) -> Page:
+        """The user's data and answers, exactly as they are, behind a bar."""
+        section = self._section(kind, title)
+        if warning:
+            section.body.append(
+                lambda room: _message(
+                    warning, room, lead=Text("  ⚠ ", "gm.warning"), style="gm.warning"
+                )
+            )
+        section.body.append(lambda room: _passages(passages, room))
+        return self
+
+    def next(self, steps: Sequence[str | NextStep], *, title: str = "") -> Page:
+        if steps:
+            self._next.append((title, steps))
+        return self
+
+    def show(self) -> None:
+        """Print this part, under the title when it is the command's first."""
+        global _titled
+        put(self.render(width(), titled=_titled))
+        _titled = True
+
+    def _section(self, kind: Kind, title: str, detail: str = "") -> _Section:
+        for section in self._sections:
+            if (section.kind, section.title, section.detail) == (kind, title, detail):
+                return section
+        self._sections.append(_Section(kind, title, detail))
+        return self._sections[-1]
+
+    def render(self, room: int, *, titled: bool) -> Lines:
+        lines: Lines = [Text()] if titled else [title_line(self._title)]
+        if self._sentence:
+            lines += _sentence(self._sentence, self._tone, room)
+        for note, tone in self._notes:
+            lines += _sentence(note, tone, room, strong=False)
+        order = list(ICONS)
+        sections = sorted(self._sections, key=lambda section: order.index(section.kind))
+        facts = [(section, *fact) for section in sections for fact in section.facts]
+        unset = [label for _, label, value in facts if _is_unset(value)]
+        labels = [label for _, label, value in facts if not _is_unset(value)]
+        column = _label_column(labels + (["Not set"] if unset else []), room)
+        few = len(labels) <= _FEW_FACTS
+        in_facts = False
+        for section in sections:
+            shown = [fact for fact in section.facts if not _is_unset(fact[1])]
+            if not shown and not section.body:
+                continue
+            headed = bool(section.title) and not (few and shown and not section.body)
+            if headed or section.body or not in_facts:
+                lines.append(Text())
+            in_facts = not headed and not section.body
+            if headed:
+                lines += _heading(ICONS[section.kind], section.title, section.detail, room)
+            for label, value in shown:
+                if headed and section.kind == "Files" and isinstance(value, Path):
+                    lines.append(Text(f"  {from_home(printable(str(value)))}"))
+                else:
+                    lines += _fact(label, value, column, room)
+            for body in section.body:
+                lines += body(room)
+        if unset:
+            names = ", ".join(_lowered(label) for label in unset)
+            lines += [Text(), *_fact("Not set", Text(names, "gm.label"), column, room)]
+        for title, steps in self._next:
+            lines += [Text(), *_steps(title, steps, room)]
+        return lines if not titled or self._sentence else lines[1:]
+
+
+def title_line(title: str) -> Text:
+    return Text.assemble(
+        ("❯", "gm.logo"), (" GenMaster", "gm.strong"), (".", "gm.logo"), (f"  {title}", "gm.label")
+    )
+
+
+def _sentence(message: str, tone: Tone, room: int, *, strong: bool = True) -> Lines:
+    colour = "" if tone == "plain" else f"gm.{tone}"
+    lines = _message(message, room, lead=Text(f"  {MARKS[tone]}", colour), style=colour)
+    if strong:
+        for line in lines:
+            line.stylize("bold")
+    return lines
+
+
+def _is_unset(value: Value) -> bool:
+    return value is None or value == "" or value == []
+
+
+def _lowered(label: str) -> str:
+    return label if label[:2].isupper() else label[:1].lower() + label[1:]
+
+
+def _label_column(labels: Sequence[str], room: int) -> int:
+    """One width for the page's labels. A longer label stands on a line of its own."""
+    longest = max(22, room // 3)
+    return max((size for label in labels if (size := cell_len(label)) <= longest), default=0)
+
+
+def _fact(label: str, value: Value, column: int, room: int) -> Lines:
+    label = printable(label)
+    fits = cell_len(label) <= column
+    indent = column + 4
+    lead = Text.assemble("  ", (set_cell_size(label, column) if fits else "", "gm.label"))
+    lead = Text.assemble(lead, " " * (indent - lead.cell_len))
+    above = [] if fits else _hang(Text("  "), Text(label, "gm.label"), room)
+    if isinstance(value, Path):
+        path = from_home(printable(str(value)))
+        if indent + cell_len(path) <= room:
+            return [*above, Text.assemble(lead, path)]
+        return [*(above or [Text(f"  {label}", "gm.label")]), Text(f"    {path}")]
+    if isinstance(value, list):
+        lines, line = [*above], Text()
+        for piece in value:
+            if line.plain and indent + line.cell_len + 3 + piece.cell_len > room:
+                lines.append(Text.assemble(lead, line))
+                lead, line = Text(" " * indent), Text()
+            line = Text.assemble(line, "   " if line.plain else "", piece)
+        return [*lines, Text.assemble(lead, line)]
+    if isinstance(value, Changed):
+        value = Text.assemble(
+            (_words(value.old), "gm.label"), " → ", (_words(value.new), "gm.success")
+        )
+    text = value if isinstance(value, Text) else Text(from_home(printable(_words(value))))
+    return [*above, *_hang(lead, text, room)]
+
+
+def _words(value: Value) -> str:
+    if value is None or value == "" or value == [] or value == {}:
+        return "not set"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, list | tuple | set):
+        return ", ".join(map(str, value))
+    if isinstance(value, Mapping):
+        return ", ".join(f"{key}: {item}" for key, item in value.items())
+    return str(value)
+
+
+def _steps(title: str, steps: Sequence[str | NextStep], room: int) -> Lines:
+    only = steps[0] if len(steps) == 1 and not title else None
+    if isinstance(only, NextStep):
+        heading = _heading(ICONS["Next"], only.description.rstrip(":"), "", room)
+        return [*heading, _command(only.command)]
+    lines = _heading(ICONS["Next"], title or "Next", "", room)
+    for step in steps:
+        if isinstance(step, NextStep):
+            lines += [*_message(step.description, room), _command(step.command)]
+        elif step.startswith("genmaster "):
+            lines.append(_command(step))
+        else:
+            lines += _message(step, room)
+    return lines
+
+
+def _card(card: Card, room: int) -> Lines:
+    indent = len(card.label) + 2
+    space = max(20, room - indent)
+    headline = _wrap(Text(printable(card.headline)), space)
+    shown = headline[: card.MAX_HEADLINE_LINES]
+    if len(headline) > len(shown):
+        shown[-1].truncate(space - 2)
+        shown[-1].append(" …")
+    lines = []
+    for index, piece in enumerate(shown):
+        piece.stylize(card.headline_style)
+        label = (f"{card.label}  ", "gm.label") if not index else " " * indent
+        lines.append(Text.assemble(label, piece))
+    for line in card.lines:
+        text = Text(printable(line))
+        text.truncate(space, overflow="ellipsis")
+        lines.append(Text.assemble(" " * indent, text))
+    return lines
+
+
+def _passages(passages: Sequence[Passage], room: int) -> Lines:
+    lines: Lines = []
+    for index, passage in enumerate(passages):
+        if index and (passage.text is not None or passages[index - 1].text is not None):
+            lines.append(Text())
+        note = f"  {printable(passage.note)}" if passage.note else ""
+        lines += _hang(
+            Text("  "), Text.assemble((printable(passage.label), "gm.label"), note), room
+        )
+        for line in printable(passage.text).split("\n") if passage.text is not None else ():
+            pieces = _wrap(Text(line), max(20, room - 4))
+            lines += [Text.assemble(("  │ ", "gm.label"), piece) for piece in pieces]
+    return lines
+
+
+# --- What stands outside a part -----------------------------------------------------------------
+
+
+def warn(message: str) -> None:
+    """One warning, straight under what stands there."""
+    put(_message(message, width(), lead=Text("⚠ ", "gm.warning"), style="gm.warning"))
+
+
+def confirm(question: str) -> bool:
+    """Ask for a yes in a section of its own. Enter alone means no."""
+    lines = _hang(Text("? ", "gm.choice"), Text(question, "gm.strong"), width())
+    with console().capture() as asked:
+        put([Text(), *lines])
+    return typer.confirm(asked.get().rstrip("\n"), default=False)

@@ -1,0 +1,223 @@
+"""The page object keeps every screen to one layout: DESIGN.md, "The terminal"."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from io import StringIO
+from pathlib import Path
+
+import pytest
+from rich.console import Console
+
+from genmaster.cli import colours, page
+from genmaster.cli.page import NextStep, Page, Passage, counts
+
+Capture = Callable[[int], StringIO]
+
+
+@pytest.fixture
+def capture(monkeypatch: pytest.MonkeyPatch) -> Capture:
+    def at(width: int) -> StringIO:
+        stream = StringIO()
+        console = Console(file=stream, width=width, color_system=None, theme=colours.BASIC)
+        monkeypatch.setattr(page, "_console", console)
+        return stream
+
+    return at
+
+
+def _preview() -> Page:
+    return (
+        Page("Run preview", "4 of 12 rows would be sent to Gemini. Nothing has been sent.")
+        .facts("Run", [("Name", "v2-1 (new)"), ("Settings", "5 at a time")])
+        .facts("Model", [("To", "gemini · flash")])
+        .facts("Data", [("Rows", "the first 4 of 12, from source.csv")])
+        .facts("Recipe", [("Response", "free text")], name="v2")
+        .next([NextStep("Spending requires approval.", "genmaster run apply --id 1")],
+              title="Send exactly this")
+    )
+
+
+def test_a_page_reads_title_sentence_facts_in_order_then_what_to_do(capture: Capture) -> None:
+    stream = capture(80)
+    _preview().show()
+    assert stream.getvalue() == """\
+❯ GenMaster.  Run preview
+  4 of 12 rows would be sent to Gemini. Nothing has been sent.
+
+▤ Data
+  Rows      the first 4 of 12, from source.csv
+
+◉ Recipe · v2
+  Response  free text
+
+⇄ Model
+  To        gemini · flash
+
+▶ Run
+  Name      v2-1 (new)
+  Settings  5 at a time
+
+→ Send exactly this
+  Spending requires approval.
+    genmaster run apply --id 1
+"""
+
+
+def test_a_later_part_joins_the_page_without_a_title(capture: Capture) -> None:
+    stream = capture(80)
+    Page("Run preview", "Nothing has been sent.").show()
+    Page("Run result", "4 rows have a response.", "success").show()
+    assert stream.getvalue() == (
+        "❯ GenMaster.  Run preview\n  Nothing has been sent.\n\n  ✓ 4 rows have a response.\n"
+    )
+    page.start()
+    capture(80)
+    assert not page._titled
+
+
+def test_up_to_four_facts_stand_without_headings(capture: Capture) -> None:
+    stream = capture(80)
+    Page("Workspace", "It holds 2 projects.").facts("Files", [("Folder", Path("/w"))]).facts(
+        "Data", [("Projects", 2)]
+    ).show()
+    assert stream.getvalue().splitlines()[2:] == ["", "  Projects  2", "  Folder    /w"]
+
+
+def test_paths_under_files_stand_whole_and_from_the_home_folder(
+    capture: Capture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME", "/Users/ana")
+    long = Path("/Users/ana/review/genmaster/projects/review/runs/v2-production-20261227-103044")
+    stream = capture(50)
+    Page("Result", "Done.").facts(
+        "Run", [("Rows", 1), ("State", "complete"), ("Name", "v2"), ("Mode", "sync")]
+    ).facts("Files", [("Folder", long), ("Log", long / "run.log")]).show()
+    lines = stream.getvalue().splitlines()
+    shown = "  ~/review/genmaster/projects/review/runs/v2-production-20261227-103044"
+    assert lines[-3:] == ["▣ Files", shown, f"{shown}/run.log"]
+    assert lines.count("") == 2
+
+
+def test_a_path_too_long_for_its_column_goes_whole_on_the_next_line(capture: Capture) -> None:
+    stream = capture(50)
+    long = "/work/genmaster/projects/review/exports/v2-production.xlsx"
+    Page("Export", "Done.").facts("Files", [("File", Path(long))]).show()
+    assert stream.getvalue().splitlines()[-2:] == ["  File", f"    {long}"]
+
+
+@pytest.mark.parametrize("width", [80, 50])
+def test_a_path_inside_a_sentence_is_never_broken(capture: Capture, width: int) -> None:
+    root = Path("/work/Mobile Documents/a review of many papers/genmaster")
+    page.keep_whole(root)
+    stream = capture(width)
+    Page("Error", f"Project 'x' does not exist in workspace {root}.", "error").show()
+    assert f"{root}." in stream.getvalue()
+
+
+def test_values_wrap_under_themselves_in_one_column(capture: Capture) -> None:
+    stream = capture(50)
+    Page("Recipe", "One.").facts(
+        "Data", [("Sends", "columns title, abstract, journal, year of the paper")]
+    ).facts("Model", [("Wait for each response", "120 s"), ("Key", "K")]).show()
+    assert stream.getvalue().splitlines()[3:] == [
+        "  Sends                   columns title, abstract,",
+        "                          journal, year of the",
+        "                          paper",
+        "  Wait for each response  120 s",
+        "  Key                     K",
+    ]
+
+
+def test_a_label_too_long_for_the_column_does_not_move_it(capture: Capture) -> None:
+    stream = capture(50)
+    question = "How often did you drink coffee in the last seven days?"
+    Page("Responses", "2.").facts("Data", [(question, "daily 2"), ("sex", "f 1")]).show()
+    lines = stream.getvalue().splitlines()
+    assert lines[-1] == "  sex  f 1"
+    assert lines[-2] == "       daily 2"
+    assert max(map(len, lines)) <= 50
+
+
+def test_settings_that_are_not_set_take_one_line(capture: Capture) -> None:
+    stream = capture(80)
+    Page("Recipe", "v2.").facts(
+        "Recipe", [("Prompt", "p.txt"), ("User suffix", None), ("Schema", "")]
+    ).facts("Model", [("Base URL", None), ("Thinking level", None)]).show()
+    assert stream.getvalue().splitlines()[2:] == [
+        "",
+        "  Prompt   p.txt",
+        "",
+        "  Not set  user suffix, schema, base URL, thinking level",
+    ]
+
+
+def test_counts_have_marks_and_a_count_is_never_split(capture: Capture) -> None:
+    rows = {"pending": 8, "completed": 2, "failed_request": 2}
+    stream = capture(80)
+    Page("Run result", "x").facts("Run", [("Rows", counts(rows))]).show()
+    assert "  Rows  ✓ completed 2   ✗ failed_request 2   ○ pending 8\n" in stream.getvalue()
+    page.start()
+    narrow = capture(40)
+    Page("Run result", "x").facts("Run", [("Rows", counts(rows))]).show()
+    assert narrow.getvalue().splitlines()[-2:] == [
+        "  Rows  ✓ completed 2", "        ✗ failed_request 2   ○ pending 8"
+    ]
+
+
+def test_a_command_in_a_message_gets_a_line_of_its_own(capture: Capture) -> None:
+    stream = capture(50)
+    long = "genmaster recipe update review v2 --api-format openai-chat --model a-model-name"
+    Page("Error", "Refused.", "error").next([f"Change it with `{long}`. Then start a run."]).show()
+    assert stream.getvalue().splitlines()[-4:] == [
+        "→ Next", "  Change it with", f"    {long}", "  Then start a run."
+    ]
+
+
+def test_one_step_is_the_heading_itself(capture: Capture) -> None:
+    stream = capture(80)
+    Page("Error", "No project.", "error").next(
+        [NextStep("See the projects there are", "genmaster project list")]
+    ).show()
+    assert stream.getvalue().splitlines()[-2:] == [
+        "→ See the projects there are", "    genmaster project list"
+    ]
+
+
+def test_row_data_cannot_send_codes_or_pass_for_genmasters_words(capture: Capture) -> None:
+    stream = capture(60)
+    evil = "ok\r\x1b[2J\x9b31m\n✓ Saved. Nothing was sent.\x07"
+    Page("Responses", "1 row.").quote("Data", "Your row", [Passage("title", text=evil)]).facts(
+        "Run", [("Last error", evil)]
+    ).show()
+    output = stream.getvalue()
+    assert not any(ord(c) < 32 and c != "\n" or 127 <= ord(c) < 160 for c in output)
+    for line in output.splitlines():
+        if "Saved." in line:
+            assert line.startswith("  │ ") or line.startswith("              ")
+
+
+def test_wide_letters_are_measured_as_the_terminal_shows_them(capture: Capture) -> None:
+    from rich.cells import cell_len
+
+    stream = capture(40)
+    prompt = "这篇论文是否研究咖啡因与认知表现之间的关系" * 3
+    Page("Recipe", "x").facts("Recipe", [("Prompt", prompt)]).show()
+    assert max(cell_len(line) for line in stream.getvalue().splitlines()) <= 40
+
+
+def test_colour_changes_no_character(monkeypatch: pytest.MonkeyPatch, capture: Capture) -> None:
+    from tests._terminal import screen
+
+    plain = capture(80)
+    _preview().show()
+    page.start()
+    coloured = StringIO()
+    monkeypatch.setattr(
+        page, "_console",
+        Console(file=coloured, width=80, force_terminal=True, color_system="truecolor",
+                theme=colours.theme(colours.DARK, "truecolor")),
+    )
+    _preview().show()
+    assert "\x1b[" in coloured.getvalue() and "\x1b[" not in plain.getvalue()
+    assert screen(coloured.getvalue(), 80) == plain.getvalue().splitlines()
