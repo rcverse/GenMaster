@@ -49,6 +49,19 @@
   it is complete (late review 1 to 4, 6 to 10) — serves 8, 10, 11, 13, 14 · boundary: run creation, one-shot creation,
   names, plan evidence, `table_input.py` · check: `pytest tests/e2e/test_approved_rows.py tests/test_table_input.py` —
   red on an edit that is undone during the copy
+  - review T7-3: an auditor of paid requests — can a run now send something other than what was approved, send it twice, or
+    lose the record of it?
+- [ ] T16 What a run is made from is read once, compared with the approval, and kept where git ignores it (third review 1, 2,
+  3, 7, 10) — serves 14 and the brief's "what is sent stays as it is" · boundary: one-shot planning and creation, run
+  creation, `read_comma_table` · check: `pytest tests/e2e/test_approved_rows.py` — red on a file that is another one for a
+  single read, a prompt named `recipe.yaml`, a linked recipe that is edited or refused, and a hard exit that leaves rows
+  where git sees them
+- [ ] T17 A send, a record and a cleanup keep to the run they belong to (third review 4, 5, 6, 9) — serves 14 · boundary: the
+  run lock in `runs/execute.py` and `runs/batch.py`, plan evidence, resume, project creation · check: `pytest
+  tests/e2e/test_approved_rows.py` — red on a replaced run that gets the first command's rows, or a failed `project
+  create` that deletes a paid run
+- [ ] T18 Two different Excel texts stay two (third review 8) — serves 8 · boundary: `table_input.py` · check: `pytest
+  tests/test_table_input.py` — red on `a_x005F_b` read as `a_b`
 - [x] T10 A table is refused, or read as its program meant it: quotes, times, formulas, escapes, hidden sheets (review 16
   to 21) — serves 8, 9, 10 · boundary: `table_input.py` and its page · check: `pytest tests/test_table_input.py` — red on
   a row swallowed by an open quotation mark
