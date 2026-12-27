@@ -11,10 +11,14 @@ model, and ends without an answer.
 - `genmaster setup` asks a newcomer six things, some with a short follow-up: the table, the prompt, the columns, what
   should come back, the model, the key. It chooses the rest and shows what it chose. It ends with the exact preview of
   the first five rows and one command to paste, which sends them. Setup itself sends nothing.
-- The prompt can be typed there. No file has to be made first.
+- A newcomer who works through a coding agent gets the same short way in the conversation: the same six things, asked
+  one at a time with choices to pick from, then the preview of the first five rows of their own table. The agent still
+  asks before it reads the data and before anything is sent.
+- The prompt can be typed in setup. No file has to be made first.
 - "One answer from a list", such as `include, exclude, maybe`, works without a JSON Schema file. An answer outside the
   list is marked as failed.
-- A model on your own computer, such as one in Ollama, works without a key, and one short page shows how.
+- A model on your own computer, such as one in Ollama, works without a key. One short page shows how, what it is good
+  for, and what can still leave the computer.
 - The home page keeps its headline, "Batch LLM jobs without writing another script". The text under it, and the README's
   opening, add what sets GenMaster apart: you see what will be sent before you pay, and every row comes back with its
   answer or the reason it has none. Both say why not to just ask an agent.
@@ -24,6 +28,9 @@ model, and ends without an answer.
 
 **What it will not do**
 - Setup sends nothing, as today. Sending stays a separate command that you give yourself.
+- The agent's rules about reading data, spending money and handling keys stay as strict as they are.
+- GenMaster does not promise that data stays on the computer. It says which address the rows go to. What a coding agent
+  reads, and what Ollama does with its own cloud models, are outside its control.
 - Every other command, every script, and projects made before keep working as they are.
 - Setup no longer asks about rarer choices: named columns, an empty table, templates, speed and retries. The commands for
   them stay, and setup says where they are.
@@ -36,6 +43,7 @@ model, and ends without an answer.
 - The same walk with a real model in Ollama on this Mac: real answers, no key, no cost.
 - The home page before and after, on a computer and a phone, with and without animation.
 - Setup stopped at each question: nothing sent, and what was saved is named.
+- A conversation with a real coding agent, from "help me sort this table" to five answers, before and after.
 
 **Your calls**
 1. Which opening for the home page: the present one; "Ask one question of every row in your table"; or "Every row gets an
@@ -49,6 +57,10 @@ model, and ends without an answer.
    `qwen3.5:2b`, a 2.7 GB download of the 7.6 GB free. The other answer is a page about Ollama that nobody has tried.
 5. A line about where GenMaster came from? — **Ruled:** no line.
 6. May I set the website link, the description and the topics on the GitHub page? — **Ruled:** later.
+
+7. May I test the agent's way with a real coding agent, once before and once after? It uses some of your subscription. — I
+   recommend yes, because the skill's text has never been tried on a newcomer's way in. The other answer checks the text
+   alone.
 
 ## The working contract
 
@@ -65,7 +77,8 @@ model, and ends without an answer.
    model is always asked; Gemini's default is offered.
 7. A recipe whose address is on this computer needs no key: authoring, preview, setup, start, resume and one-shot accept
    it, the preview says that none is needed, and a key that is named and set is still used. Any other address needs a key
-   as today. No key from the shell is sent to a local address unless the recipe names it.
+   as today. No key from the shell is sent to a local address unless the recipe names it. Screens name the address and
+   never say that data stays on the computer.
 8. After saving, setup makes the ordinary saved preview of the first five rows, or of all when there are fewer, shows it,
    and prints the one command that applies it. It says that this command sends the rows and may cost money. With no key
    found, it says so and prints the command that stores one. The result of that apply names the command that shows the
@@ -73,8 +86,10 @@ model, and ends without an answer.
 9. For a folder, each file is attached and no column question is asked.
 10. Setup makes its recipe the project's default.
 11. The message about a missing key reads as a sentence.
-12. A page on local models has the exact address and settings, tried with Ollama itself, and says that small models may
-    follow the answer format less well. The tutorial can be finished with it.
+12. A page on local models has the exact address and settings, tried with Ollama itself. It says what a small model suits
+    and what it does not, that small models may follow the answer format less well, that a coding agent sends what it
+    reads to its own provider, and that Ollama can run cloud models through the same local address, with the setting that
+    turns them off. The tutorial can be finished with it.
 13. The README has the quick way in its first screen of commands, and shows `run one-shot`. The tutorial starts with it.
 14. The home page keeps its headline and the crossed-out script names. The text under it makes only claims the product
     keeps. Its terminal
@@ -82,7 +97,12 @@ model, and ends without an answer.
     at 390 pixels no text is cut off.
 15. The home page and README answer "why not just ask my agent".
 16. The package's homepage is the website. The change reaches PyPI with the next release.
-17. The skill, the reference pages and `docs/commands/workspace.md` describe setup and keyless local addresses as they are.
+17. The skill has a short way in for a newcomer with a waiting table: the same six things, one question at a time, each
+    with choices and a recommended one, using the app's own choice menu where there is one. What the user has already said
+    is not asked again. It ends at the Send card for the first five rows of their table. The separate permissions to
+    install, to read and to send stay. It offers a model on this computer, and says that this keeps rows private only
+    if the agent does not read them. A user without a table can start with the tutorial's.
+18. The reference pages and `docs/commands/workspace.md` describe setup and keyless local addresses as they are.
 
 ### Decisions
 1. Setup ends in the ordinary saved preview, so the consent and the records are the same as anywhere, and sending keeps
