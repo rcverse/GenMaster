@@ -51,7 +51,7 @@ written design. Newcomers meet them right after D-006's setup.
    15 pages. The other answer translates them twice. **Ruled:** "D004 can wait".
 3. Which form of the brand's colours on a dark background: a little lighter, or exact? — I recommend lighter. Exact, they have
    2.6 to 3.8 to 1 on your grey, and the labels and failures are the weakest. Asked after the owner's "lgtm, but colour needs
-   somethought - we have our accent colour and plattes?" Shown: `look.py d` and `look.py d exact`.
+   somethought - we have our accent colour and plattes?" Shown: `look.py d` and `look.py d exact`. **Ruled:** "lighter is better".
 
 ## The working contract
 
