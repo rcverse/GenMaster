@@ -96,6 +96,22 @@ def workspace_run_roots(workspace: Path) -> list[Path]:
     return sorted(path.parent for path in workspace.glob("projects/*/runs/*/run.json"))
 
 
+def refuse_another_run(run_root: Path, approval: dict[str, Any] | None) -> None:
+    """Hold a send to the run that was made for it; the caller holds the run's lock.
+
+    Between a run's creation and that lock, a reset can remove it and another command can take
+    its name.
+    """
+    if approval is None:
+        return
+    published = RunPaths.for_root(run_root).manifest_file.is_file()
+    if not published or read_run_record(run_root).get("approval") != approval:
+        raise ValueError(
+            f"The run {run_root.name} was removed or replaced by another while this command was "
+            "starting, so nothing was sent. Preview again with --dry-run."
+        )
+
+
 def default_log_path(run_root: Path) -> Path:
     return run_root / "run.log"
 

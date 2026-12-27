@@ -94,6 +94,8 @@ class ProjectScaffoldRequest:
     project_name: str
     fieldnames: list[str]
     rows: list[dict[str, str]]
+    # The user's comma CSV, which is kept byte for byte in place of the rows.
+    source_csv: bytes | None = None
 
 
 def scaffold_project(request: ProjectScaffoldRequest) -> None:
@@ -112,11 +114,15 @@ def scaffold_project(request: ProjectScaffoldRequest) -> None:
     _create_project_directories(project_paths)
     ensure_workspace_gitignore(project_paths.root)
     try:
-        write_source_rows(
-            project_paths.source_csv,
-            request.rows,
-            fieldnames=request.fieldnames,
-        )
+        if request.source_csv is not None:
+            project_paths.source_csv.write_bytes(request.source_csv)
+        else:
+            write_source_rows(
+                project_paths.source_csv,
+                request.rows,
+                fieldnames=request.fieldnames,
+            )
+        # Last, because other commands can use the project once this file is there.
         atomic_write_yaml(
             project_paths.project_file,
             ProjectConfig(

@@ -67,6 +67,7 @@ from genmaster.runs.storage import (
     RunPaths,
     RunStorage,
     read_run_record,
+    refuse_another_run,
     run_source_headers,
     snapshot_read_operation,
     write_run_record,
@@ -155,10 +156,15 @@ def execute_run(
     rerun_resolved: bool = False,
     held_back: Collection[str] = (),
     progress_callback: ProgressCallback | None = None,
+    approval: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Execute pending jobs while serializing mutations for this run."""
+    """Execute pending jobs while serializing mutations for this run.
+
+    With the approval that the run was made for, a run made for another one is refused.
+    """
 
     with run_mutation_lock(run_root):
+        refuse_another_run(run_root, approval)
         return _execute_run(
             run_root,
             connector,

@@ -1375,6 +1375,7 @@ def execute_project_run(
         run_root,
         connector,
         job_ids=job_ids,
+        approval=plan.approval,
         held_back=plans.held_back(plan),
         progress_callback=progress_callback,
     )
@@ -1479,6 +1480,7 @@ def execute_project_batch_run(
             run_root,
             _as_batch_connector(connector_factory(run_manifest.recipe_name)),
             held_back=plans.held_back(plan),
+            approval=plan.approval,
         )
     return BatchRunSubmission(
         run_root=run_root,
@@ -3084,6 +3086,7 @@ def _execute_one_shot(
                     run_root,
                     _as_batch_connector(connector(manifest.recipe_name)),
                     held_back=plans.held_back(plan),
+                    approval=plan.approval,
                 )
             processed = [request.job_id for request in submission.manifest.requests]
             processed.extend(
@@ -3099,6 +3102,7 @@ def _execute_one_shot(
                 connector,
                 job_ids=job_ids,
                 held_back=plans.held_back(plan),
+                approval=plan.approval,
                 progress_callback=callback,
             )
             processed = [
@@ -3879,8 +3883,14 @@ def execute_resume(plan: ResumeRunPlan, progress_callback=None) -> ResumeRunResu
                         project_root=plan.run_root.parents[1],
                         operation="resume jobs",
                     )
-                trace = plans.consume(request.workspace_root, plan.approval, [plan.run_root])
+                # The run's own record comes first: whoever asks in between finds the approval
+                # there, and so does a replay after a crash.
+                trace = plans.trace(plan.approval, [plan.run_root])
                 plans.append_run_approval(plan.run_root, trace)
+                route = plan.approval.get("application_route", "yes")
+                plans.consume(
+                    request.workspace_root, {**trace, "application_route": route}, [plan.run_root]
+                )
                 return _execute_resume(plan, progress_callback, caller_locked=True)
     except _EXPECTED_OPERATION_ERRORS as exc:
         raise _expected_app_error(exc, project=request.project_name, run=plan.run_name) from exc

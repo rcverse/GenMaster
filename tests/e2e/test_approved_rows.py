@@ -17,6 +17,7 @@ from openpyxl import Workbook
 
 from genmaster.app import plans, runs, samples
 from genmaster.runs import service
+from genmaster.runs.batch import submit_batch_run
 from genmaster.runs.storage import read_run_record
 from genmaster.table_input import read_comma_table
 from tests.e2e import fake_provider
@@ -531,4 +532,94 @@ def test_an_interrupted_sample_does_not_show_another_samples_runs(
     replayed = _apply(operator, lost)
     assert "belongs to another preview" in replayed["message"]
     assert _apply(operator, next_one)["runs"][0]["run_name"] == applied["runs"][0]["run_name"]
+    assert len(fake_provider.CALLS) == 2
+
+
+@pytest.mark.parametrize("command", ["start", "sample"])
+def test_a_run_that_was_replaced_gets_no_rows_from_the_first_command(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    monkeypatch.setattr(runs, "utc_timestamp", lambda: "20261227-010000")
+    monkeypatch.setattr(samples, "_name_timestamp", lambda: "20261227-010000")
+    recipe, first = _recipe_and_plan(operator, command)
+    module: Any = runs if command == "start" else samples
+    prepare = module._prepare_run_execution
+
+    def replaced(run_root: Path, **kwargs: Any) -> Any:
+        monkeypatch.setattr(module, "_prepare_run_execution", prepare)
+        operator.ok("project", "reset", "demo", "--force")
+        (recipe.parents[1] / "inputs/source.csv").write_text("title\nROW-pilot\nROW-PRIVATE\n")
+        second = _plan(operator, "run", "start", "demo", "--limit", "1")
+        applied = Path(_apply(operator, second)["run_path"])
+        if applied != run_root:
+            applied.rename(run_root)
+        return prepare(run_root, **kwargs)
+
+    monkeypatch.setattr(module, "_prepare_run_execution", replaced)
+    assert "replaced by another" in _apply(operator, first)["message"]
+    [call] = fake_provider.CALLS
+    assert "ROW-pilot" in json.dumps(call)
+
+
+def test_a_batch_is_not_submitted_for_a_run_that_was_replaced(operator: Operator) -> None:
+    _, plan = _recipe_and_plan(operator, "start")
+    run_root = Path(_apply(operator, plan)["run_path"])
+    connector: Any = None
+    with pytest.raises(ValueError, match="replaced by another"):
+        submit_batch_run(run_root, connector, approval={"plan_id": "first"})
+
+
+def test_a_project_that_cannot_be_kept_never_appears(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = operator.write("data.csv", "title\nROW-1\n")
+    project = operator.workspace / "projects/demo"
+    write_bytes, seen = Path.write_bytes, []
+
+    def disk_full(path: Path, content: bytes) -> int:
+        if "source.csv" in path.name:
+            seen.append((project / "project.yaml").exists())
+            raise OSError("disk full")
+        return write_bytes(path, content)
+
+    monkeypatch.setattr(Path, "write_bytes", disk_full)
+    assert operator.cli("project", "create", "demo", "--data", data).exit_code != 0
+    assert seen == [False] and not project.exists()
+
+
+def test_a_resume_that_is_being_applied_is_not_called_unsent(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    operator.project("demo", [["title"], ["ROW-1"], ["ROW-2"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    run = _apply(operator, _plan(operator, "run", "start", "demo", "--limit", "1"))["run_name"]
+    resume = _plan(operator, "run", "resume", "demo", run)
+    answers = []
+
+    def between(step: Any) -> Any:
+        def stepped(*args: Any) -> Any:
+            result = step(*args)
+            with monkeypatch.context() as patch:
+                patch.undo()
+                answers.append(operator.data("run", "apply", "--id", resume["plan_id"]))
+            return result
+        return stepped
+
+    for name in ("consume", "append_run_approval"):
+        monkeypatch.setattr(plans, name, between(getattr(plans, name)))
+    assert "code" not in _apply(operator, resume)
+    assert [answer.get("run_name") for answer in answers] == [run, run]
+    assert len(fake_provider.CALLS) == 2
+
+
+def test_a_sample_record_that_names_one_folder_twice_is_not_two_runs(operator: Operator) -> None:
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "other")
+    operator.ok("sample-set", "create", "demo", "s", "--rows", "1")
+    plan = _plan(operator, *_COMMANDS["sample"], "--recipe", "other")
+    first, second = (Path(item["run_path"]) for item in _apply(operator, plan)["runs"])
+    second.rename(second.with_name("moved"))
+    second.symlink_to(first)
+    assert "two runs in one folder" in _apply(operator, plan)["message"]
     assert len(fake_provider.CALLS) == 2

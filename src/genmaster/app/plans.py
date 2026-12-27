@@ -438,6 +438,14 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                     "that run belongs to another preview. This one has no run of its own to show. "
                     "Preview again with --dry-run."
                 )
+    folders = [Path(root).stat() for root in trace["run_roots"]]
+    if len({(folder.st_dev, folder.st_ino) for folder in folders}) < len(folders):
+        # 0.5.0 took two spellings of one name for two names, and stopped at the second run.
+        raise ValueError(
+            f"Preview {plan_id!r} is recorded as applied to two runs in one folder, "
+            f"{trace['run_roots'][0]}, so it was not finished. Look at the run that is there, then "
+            "preview again with --dry-run."
+        )
     return trace
 
 

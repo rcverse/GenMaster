@@ -729,8 +729,10 @@ def test_execute_sample_run_aggregates_progress_across_recipes(
     monkeypatch.setattr(app_runs, "configure_logging", lambda run_root: None)
     _patch_provider_connector(monkeypatch)
 
-    def fake_execute_run(run_root, connector, *, held_back, progress_callback=None) -> None:
-        del connector, held_back
+    def fake_execute_run(
+        run_root, connector, *, held_back, approval, progress_callback=None
+    ) -> None:
+        del connector, held_back, approval
         if progress_callback is None:
             return
         run_name = run_root.name

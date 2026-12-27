@@ -334,16 +334,11 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
                 project_name=project_name,
                 fieldnames=fieldnames,
                 rows=rows,
+                source_csv=comma_csv,
             )
         )
-        if comma_csv is not None:
-            ProjectPaths.for_root(project_root).source_csv.write_bytes(comma_csv)
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
-    except Exception:
-        if project_root.exists():
-            rmtree(project_root)
-        raise
 
     return ProjectResult(
         project_name=project_name,

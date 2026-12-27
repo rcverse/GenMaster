@@ -7,6 +7,7 @@ import json
 from collections.abc import Collection
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from genmaster.errors import (
@@ -61,7 +62,13 @@ from genmaster.runs.state import (
     load_job_manifests,
     recover_incomplete_attempts,
 )
-from genmaster.runs.storage import RunPaths, RunStorage, read_run_record, write_run_record
+from genmaster.runs.storage import (
+    RunPaths,
+    RunStorage,
+    read_run_record,
+    refuse_another_run,
+    write_run_record,
+)
 from genmaster.schema import (
     load_and_validate_schema,
     load_json_schema,
@@ -89,14 +96,17 @@ def submit_batch_run(
     connector: BatchProviderConnector,
     *,
     held_back: Collection[str] = (),
+    approval: dict[str, Any] | None = None,
 ) -> BatchSubmissionResult:
     """Prepare and submit one durable provider batch.
 
     The run mutation lock covers the entire operation.  In particular, the intent
     manifest is written before the connector can upload an attachment or JSONL file.
+    With the approval that the run was made for, a run made for another one is refused.
     """
 
     with run_mutation_lock(run_root):
+        refuse_another_run(run_root, approval)
         return _submit_batch_run(run_root, connector, held_back=held_back)
 
 

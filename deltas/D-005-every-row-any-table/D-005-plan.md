@@ -56,7 +56,7 @@
   creation, `read_comma_table` · check: `pytest tests/e2e/test_approved_rows.py` — red on a file that is another one for a
   single read, a prompt named `recipe.yaml`, a linked recipe that is edited or refused, and a hard exit that leaves rows
   where git sees them
-- [ ] T17 A send, a record and a cleanup keep to the run they belong to (third review 4, 5, 6, 9) — serves 14 · boundary: the
+- [x] T17 A send, a record and a cleanup keep to the run they belong to (third review 4, 5, 6, 9) — serves 14 · boundary: the
   run lock in `runs/execute.py` and `runs/batch.py`, plan evidence, resume, project creation · check: `pytest
   tests/e2e/test_approved_rows.py` — red on a replaced run that gets the first command's rows, or a failed `project
   create` that deletes a paid run

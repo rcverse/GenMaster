@@ -582,6 +582,7 @@ def _execute_sample_run(
             run_root,
             connector,
             held_back=plans.held_back(plan, recipe.recipe_name),
+            approval=plan.approval,
             progress_callback=callback,
         )
 
