@@ -18,7 +18,7 @@ ROOT, OUT = HERE.parent, HERE / "public"
 REC = json.loads((HERE / "data/recorded.json").read_text())
 COMMANDS = REC["commands"]
 MODEL = "gemini-helium"
-NAMES = {"caffeine-review", "paper-screener", "screening", "abstracts.csv", "prompt.txt", "schema.json"}
+NAMES = {"caffeine-review", "abstracts", "paper-screener", "screening", "abstracts.csv", "prompt.txt", "schema.json"}
 
 
 def esc(text):
@@ -132,7 +132,7 @@ def tidy(name):
     return re.sub(r" · http://127\S+", "", text)
 
 
-SETUP, SIMPLE = tidy("setup"), tidy("setup_simple")
+SETUP, SIMPLE = tidy("setup"), tidy("one_recipe")
 
 
 def ask(prompt, answer, check=None, session=None):
@@ -166,18 +166,27 @@ def jobs(name, question, n):
 
 
 BAR = "━" * 24
-assert "✓ Setup complete" in SETUP and "? GEMINI_API_KEY ********" in SETUP and re.search(r"Model +gemini-helium", SETUP)
-look = "".join(f"<tr><td>{r['id']}</td><td>{esc(r['title'])}</td><td>{r['decision']}</td><td>{esc(r['reason'])}</td></tr>" for r in REC["look_rows"])
+assert "✓ Saved. Nothing has been sent." in SETUP and "add it later) ********" in SETUP and re.search(r"Google Gemini · gemini-helium", SETUP)
+assert f"run apply --id {REC['setup_plan']}" in SETUP and "answer  exclude 3 · include 2" in REC["look"]
+
+
+def read_beside(n):
+    """The first n responses as run inspect --answers prints them: the response, then the row's title."""
+    found = re.findall(r"^(\d{4})  (\S+) · (.+)\n +(.+)$", tidy("look"), flags=re.M)[:n]
+    assert len(found) == n
+    return "".join(f'<span class="ln"><span class="q">{job}</span>  <span class="ans">{answer}</span> · {esc(reason.strip())}\n      {esc(title.strip())}</span>' for job, answer, reason, title in found)
+
+
 SESSION = [
-    [note("Point GenMaster at your spreadsheet"), typed("setup"), ask("Project name", "caffeine-review"), ask("Source file", "abstracts.csv")],
-    [note("Set up a recipe, and add your key"), ask("Recipe name", "paper-screener"), ask("Prompt file", "prompt.txt"), ask("Choose the columns to send", "title, abstract", "['title"),
-     ask("Structured output?", "Yes"), ask("Schema file", "schema.json"), '<span class="ln ask"><span class="ok">?</span> Model <span class="ans">gemini-helium</span></span>',
-     ask("Store an API key for this project now?", "Yes"), ask("GEMINI_API_KEY", "********"), '<span class="ln ok">✓ Setup complete</span>'],
-    [note("Try four papers. It shows what it will send, then asks"), typed("run start caffeine-review --limit 4"), printed("pilot", "Sending", "To", "Key", "Sends"), jobs("pilot", "Run 4 jobs? [y/N]", 4)],
-    [note("Save those four responses, and read them beside your data"), typed("run export caffeine-review screening --allow-partial --answered-only --format csv"), printed("look", "Rows"),
-     f'<span class="ln sheeted"><table><thead><tr><th>id</th><th>title</th><th>decision</th><th>reason</th></tr></thead><tbody>{look}</tbody></table></span>'],
-    [note("Send the rest. The first four aren’t sent again"), typed("run resume caffeine-review screening --scope pending"), printed("finish", "Sending", "Possibly billed"), jobs("finish", "Resume 8 jobs? 0 jobs may already have cost money. [y/N]", 8),
-     note("Save everything as an Excel file"), typed("run export caffeine-review screening"), printed("save", "Rows", "State")],
+    [note("Answer six questions. First, your spreadsheet"), typed("setup"), ask("1. Your data", "abstracts.csv")],
+    [note("Then your prompt, what comes back, and your key"), ask("2. Your prompt", "Use a text file"), ask("   Prompt file", "prompt.txt"), ask("3. Which columns should the model read?", "title, abstract"),
+     ask("4. What should come back?", "One answer from a list"), '<span class="ln ask"><span class="ok">?</span>    The answers <span class="ans">include, exclude, maybe</span></span>', ask("   Ask for a short reason too?", "Yes"),
+     ask("5. Which model?", "Google Gemini"), '<span class="ln ask"><span class="ok">?</span>    Model name <span class="ans">gemini-helium</span></span>',
+     '<span class="ln ask"><span class="ok">?</span> 6. Your key for Google Gemini <span class="ans">********</span></span>', '<span class="ln ok">✓ Saved. Nothing has been sent.</span>'],
+    [note("Setup shows what it would send. This command sends it"), printed("setup", "Sending", "To", "Sends"), typed(f"run apply --id {REC['setup_plan']}"), jobs("pilot", "Apply this saved plan and send its data? [y/N]", 5)],
+    [note("Read the responses beside your data"), typed("run inspect abstracts screening --answers"), read_beside(4)],
+    [note("Send the rest. The first five aren’t sent again"), typed("run resume abstracts screening --scope pending"), printed("finish", "Sending", "Possibly billed"), jobs("finish", "Resume 7 jobs? 0 jobs may already have cost money. [y/N]", 7),
+     note("Save everything as an Excel file"), typed("run export abstracts screening"), printed("save", "Rows", "State")],
 ]
 cli = "".join(f'<div class="part" data-a="{i}">{"".join(part)}</div>' for i, part in enumerate(SESSION))
 
@@ -292,11 +301,11 @@ def question(prompt, answer, part="", check=None):
     return line_.replace('<span class="ans">', f'<span class="ans" data-put="{part}">') if part else line_
 
 
-answer_it = (typed("setup").replace("ln typed", "ln bit") + question("Recipe name", "paper-screener", "name", "default") + question("Prompt file", "prompt.txt", "prompt")
-             + question("Choose the columns to send", "title, abstract", "data", "['title") + question("Structured output?", "No")
+answer_it = (typed("recipe configure caffeine-review paper-screener").replace("ln typed", "ln bit").replace('<span class="name">paper-screener', '<span class="name" data-put="name">paper-screener') + question("Prompt file", "prompt.txt", "prompt")
+             + question("Choose the columns to send", "title, abstract", "data") + question("Structured output?", "No")
              + f'<span class="ln ask bit"><span class="ok">?</span> Model <span class="ans" data-put="model">{MODEL}</span></span>'
              + question("Concurrency", "5") + question("Retry count", "3", "run") + question("Save this recipe?", "Yes"))
-assert re.search(r"Model +gemini-helium", SIMPLE) and "✓ Setup complete" in SIMPLE
+assert re.search(r"Model +gemini-helium", SIMPLE) and "Assets                  system_prompt.txt" in SIMPLE
 FOLDER_TOP = '<div class="folder">'
 BLANK = ('<div class="blank" aria-hidden="true"><div class="top"><b>recipes/</b><span>caffeine-review/</span></div><p><svg viewBox="0 0 48 40" width="60" height="50" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 35V5h15l5 6h22v24z"/></svg>No recipes yet</p></div>')
 make = ('<div id="s-make"><div class="made"><h3>Two ways to make one</h3><div class="dark win"><div class="bar"><div class="ways-in" role="tablist" aria-label="Two ways to make a recipe">'

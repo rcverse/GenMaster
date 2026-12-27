@@ -33,7 +33,7 @@
   boundary: `README.md`, `docs/` outside `docs/dev/`, `scripts/cli_reference.toml`, `llms.txt`, `PRODUCT.md` · check:
   `uv run pytest -n auto -q tests/docs tests/cli/test_cli_tree_v020.py`, the website build, and each new command run
   against the stand-in — red on a shown command that fails
-- [ ] T7 The home page: the text under the headline, the agent question, the setup recording, the opening's height and
+- [x] T7 The home page: the text under the headline, the agent question, the setup recording, the opening's height and
   the phone — serves 14, 15, 16 · boundary: `site/`, `DESIGN.md`, `pyproject.toml` links · check: `site/build.py`, and
   measurements in Chrome at 1280 and 390 pixels with and without animation — red on an opening more than a third taller
   without animation, and on text wider than a 390-pixel screen

@@ -84,7 +84,10 @@ class StandIn(BaseHTTPRequestHandler):
         elif has_file:
             answer = json.dumps(SCRIPTED["with_pdf"][paper])
         else:
-            answer = json.dumps(ANSWERS["v2" if "Answer maybe when" in text else "v1", paper])
+            answer = dict(ANSWERS["v2" if "Answer maybe when" in text else "v1", paper])
+            if '"answer"' in json.dumps(payload["response_format"]):  # the list that setup turned into a schema
+                answer = {"answer": answer["decision"], "reason": answer["reason"]}
+            answer = json.dumps(answer)
         self.answer(answer)
 
     def answer(self, answer):
@@ -272,13 +275,22 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[=>]|\x1b\][^\x07]*\x07")
 DOWN, ENTER = b"\x1b[B", b"\r"
 NO_KEY = {k: v for k, v in os.environ.items() if k not in KEY}  # so the key comes from the project
 root = folder("caffeine-review")
+# Setup asks for Google Gemini by name and takes no address, so in this session Google's address is the stand-in's.
+AT_THE_STAND_IN = """import sys
+from dataclasses import replace
+from genmaster.providers import gemini, registry
+gemini.DEFAULT_BASE_URL = sys.argv.pop(1)
+registry.FORMATS["gemini"] = replace(registry.FORMATS["gemini"], default_base_url=gemini.DEFAULT_BASE_URL)
+from genmaster.cli.app import main
+sys.argv[0] = "genmaster"
+main()"""
 
 
 def session(args, script, env=os.environ | KEY):
     pid, fd = pty.fork()
     if pid == 0:
         os.chdir(root)
-        os.execvpe(BINARY, [BINARY, *args], {**env, "TERM": "xterm-256color", "COLUMNS": "90", "LINES": "50"})
+        os.execvpe(sys.executable, [sys.executable, "-c", AT_THE_STAND_IN, URL, *args], {**env, "TERM": "xterm-256color", "COLUMNS": "90", "LINES": "50"})
     raw, at_char, step, end = "", 0, 0, time.time() + 45
     while time.time() < end:
         if select.select([fd], [], [], 0.25)[0]:
@@ -307,34 +319,30 @@ def session(args, script, env=os.environ | KEY):
     return ANSI.sub("", raw).replace("\r\n", "\n")
 
 
-# The simplest recipe first, in a folder of its own.
+# The simplest recipe first, by the questions of recipe configure, in a folder of its own.
 whole_demo, root = root, folder("caffeine-review")
 shutil.copy(HERE / "data/ask.txt", root / "prompt.txt")
-out["setup_simple"] = session(["setup"], [
-    ("Project name", [b"caffeine-review", ENTER]), ("Table", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
-    ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Prompt file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
+run(root, "project", "create", "caffeine-review", "--data", "abstracts.csv")
+out["one_recipe"] = session(["recipe", "configure", "caffeine-review", "paper-screener"], [
+    ("Prompt mode", [ENTER]), ("Prompt file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
     ("Choose the columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Extra settings column", [ENTER]),
     ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured output", [b"n"]),
-    ("Model", [b"\x15", MODEL.encode(), ENTER]), ("Base URL", [URL.encode(), ENTER]), ("Max output tokens", [ENTER]), ("Thinking level", [ENTER]),
+    ("Model", [b"\x15", MODEL.encode(), ENTER]), ("Base URL", [ENTER]), ("Max output tokens", [ENTER]), ("Thinking level", [ENTER]),
     ("Media resolution", [ENTER]), ("Concurrency", [ENTER]), ("Retry count", [ENTER]), ("Seconds to wait", [ENTER]), ("API key environment variable", [ENTER]),
-    ("Save this recipe", [ENTER]), ("Store an API key", [b"y"]), ("API key", [KEY["GEMINI_API_KEY"].encode(), ENTER])], NO_KEY)
+    ("Save this recipe", [ENTER])], NO_KEY)
 root = whole_demo
 out["setup"] = session(["setup"], [
-    ("Project name", [b"caffeine-review", ENTER]), ("Table", [ENTER]), ("abstracts.csv", [ENTER]), ("Create the first recipe", [ENTER]),
-    ("Recipe name", [b"\x15", b"paper-screener", ENTER]), ("Prompt mode", [ENTER]), ("Prompt file", [DOWN, ENTER]), ("Add user suffix", [ENTER]),
-    ("Choose the columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("Which columns", [ENTER]), ("Extra settings column", [ENTER]),
-    ("Customize generation", [b"y"]), ("API format", [ENTER]), ("Structured output", [b"y"]), ("Schema mode", [ENTER]), ("Schema file", [ENTER]),
-    ("Model", [b"\x15", MODEL.encode(), ENTER]), ("Base URL", [URL.encode(), ENTER]), ("Max output tokens", [ENTER]), ("Thinking level", [ENTER]),
-    ("Media resolution", [ENTER]), ("Concurrency", [ENTER]), ("Retry count", [ENTER]), ("Seconds to wait", [ENTER]), ("API key environment variable", [ENTER]),
-    ("Save this recipe", [ENTER]), ("Store an API key", [b"y"]), ("API key", [KEY["GEMINI_API_KEY"].encode(), ENTER])], NO_KEY)
-# Try four papers, look at one response, then run the rest and export. The run gets a short name between commands.
-SHOW = "caffeine-review", "screening"
-out["pilot"] = session(["run", "start", "caffeine-review", "--limit", "4"], [("[y/N]", [b"y\r"])], NO_KEY)
-named = next((root / "genmaster/projects/caffeine-review/runs").iterdir()).name
-run(root, "run", "label", "caffeine-review", named, "screening")
-out["look"] = session(["run", "export", *SHOW, "--allow-partial", "--answered-only", "--format", "csv"], [], NO_KEY)
-with next(root.rglob("exports/*.csv")).open(newline="") as fh:
-    out["look_rows"] = list(csv.DictReader(fh))
+    ("1. Your data", [ENTER]), ("2. Your prompt", [DOWN, ENTER]), ("Prompt file", [DOWN, ENTER]),
+    ("3. Which columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("4. What should come back", [ENTER]),
+    ("such as: include", [b"include, exclude, maybe", ENTER]), ("short reason", [b"y"]), ("5. Which model", [ENTER]),
+    ("Model name", [b"\x15", MODEL.encode(), ENTER]), ("6. Your key", [KEY["GEMINI_API_KEY"].encode(), ENTER]), ("Save this setup", [ENTER])], NO_KEY)
+# Send the five papers that setup previewed, read the responses, then run the rest and export. The run gets a short name between commands.
+SHOW = "abstracts", "screening"
+out["setup_plan"] = next((root / "genmaster/plans").iterdir()).stem
+out["pilot"] = session(["run", "apply", "--id", out["setup_plan"]], [("[y/N]", [b"y\r"])], NO_KEY)
+named = next((root / "genmaster/projects/abstracts/runs").iterdir()).name
+run(root, "run", "label", "abstracts", named, "screening")
+out["look"] = session(["run", "inspect", *SHOW, "--answers"], [], NO_KEY)
 out["finish"] = session(["run", "resume", *SHOW, "--scope", "pending"], [("[y/N]", [b"y\r"])], NO_KEY)
 out["save"] = session(["run", "export", *SHOW], [], NO_KEY)
 
