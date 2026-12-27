@@ -13,8 +13,11 @@ written design. Newcomers meet them right after D-006's setup.
 - The facts are sorted by what they are about, under the same headings and icons on every screen, in the same order: ▤ Data,
   ◉ Recipe, ⇄ Model, ▶ Run, ▣ Files, → Next. A screen shows only the ones it needs, and a short one, such as an error, has none
   but the last. Counts of rows have marks: ✓ completed, ✗ failed, ○ waiting.
-- Every colour can be read on your Ghostty: at least 4.5 to 1 on the grey that its see-through background makes, where
-  today's have 1.4 to 2.3. A light background gets colours of its own. The questions use the same colours.
+- The colours are GenMaster's own, each with the job that `DESIGN.md` gives it: Sky for headings and choices, Teal for
+  commands, Leaf for success, Sand for warnings, Failure Red for failures. The title is the logo, with its orange chevron and
+  full stop. The questions use the same colours.
+- Every coloured word can be read on your Ghostty: at least 4.5 to 1 on the grey that its see-through background makes, where
+  today's have 1.4 to 2.3. For that the brand's colours are a little lighter there, and darker on a light background.
 - A long path is shown from `~` and stays in one piece, so that it can be copied. Today it is cut in the middle of a word.
 - Settings that are not set take one line together, in place of up to eight lines that show only "–".
 - The view of a running job has the same look. When a request is tried again, it leaves no broken copies of itself behind.
@@ -46,6 +49,9 @@ written design. Newcomers meet them right after D-006's setup.
    of A's clarity with icons and structurality (info classification)". Shown again as `look.py d`.
 2. May the Chinese translation (D-004) wait until this is accepted too? — I recommend yes: this changes the recorded screens on
    15 pages. The other answer translates them twice. **Ruled:** "D004 can wait".
+3. Which form of the brand's colours on a dark background: a little lighter, or exact? — I recommend lighter. Exact, they have
+   2.6 to 3.8 to 1 on your grey, and the labels and failures are the weakest. Asked after the owner's "lgtm, but colour needs
+   somethought - we have our accent colour and plattes?" Shown: `look.py d` and `look.py d exact`.
 
 ## The working contract
 
@@ -61,7 +67,10 @@ written design. Newcomers meet them right after D-006's setup.
 5. A path under the home folder starts with `~`. A path or a command never gets a line break or indentation inside it from
    GenMaster. Commands to run keep the workspace path as they have it today.
 6. Unset values stand in one line that names them. A value that matters when unset, such as a missing key, keeps its row.
-7. Colours: a palette for dark and one for light backgrounds. On dark, each text colour has at least 4.5 to 1 on `#5e5f66`
+7. Colours: a palette for dark and one for light backgrounds, both made from the brand's hues by lightness alone. Dark: headings
+   and choices `#bedefe`, commands `#ace5db`, success `#bbe5b3`, warnings `#f4d797`, failures `#ffcecf`, labels `#d9dad3`. Light:
+   `#264263`, `#40776e`, `#51764a`, `#846a2b`, `#853e44`, `#536b87`. Values and sentences keep the terminal's own text colour.
+   Daidai `#ee7800` stands only in the title's chevron and full stop, which carry no meaning. On dark, each text colour has at least 4.5 to 1 on `#5e5f66`
    and on anything darker; on light, on `#ffffff` and `#fbf1c7`. This holds for 24-bit and for 256 colours. No text is `dim`.
 8. The background is asked of the terminal once, before the first colour, and only when a person is at it: both ends are
    terminals, colour is on, and no input is waiting. No answer within a short time gives the terminal's basic colours. Keys
@@ -83,7 +92,8 @@ written design. Newcomers meet them right after D-006's setup.
 2. The dark palette is made for the worst case, a dark theme seen through transparency, because a terminal reports its theme's
    colour and not what the eye sees.
 3. Basic colours are the fallback, because they are the user's own theme.
-4. No new dependency: Rich and InquirerPy do this.
+4. The brand's rule of one job for each colour holds in the terminal: orange is the logo and nothing else.
+5. No new dependency: Rich and InquirerPy do this.
 
 ### Touched seams
 - The CLI's presentation, prompts, views, progress monitor and guided flows; command help text.
