@@ -145,8 +145,6 @@ def test_every_state_word_the_skill_uses_is_a_real_state() -> None:
     names = {
         "plan_id", "next_action", "next_steps", "credential_configured",
         "credential_source", "not_needed", "run_state",
-        # The columns of a list of answers.
-        "answer", "reason",
         "run_name", "replay_counts", "evidence_warning", "empty_target_reason", "data",
         "plan", "run", "strict_schema", "required", "type", "enum", "description", "false",
         "not", "nohup", "gemini", "openai", "default", "customized", "operational_error",

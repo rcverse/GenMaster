@@ -42,11 +42,12 @@ def _local(operator: Operator) -> list[str]:
 
 TYPED = [ENTER, "Is this about coffee?" + ENTER]
 TITLE = [DOWN + SPACE + ENTER]
-YES_OR_NO = [ENTER, "yes, no" + ENTER, "y"]
+FREE_TEXT = [ENTER]
+SCHEMA_FILE = [DOWN + ENTER, ENTER]
 
 
 def _walk(operator: Operator) -> list[str]:
-    return [ENTER, *TYPED, *TITLE, *YES_OR_NO, *_local(operator), "y"]
+    return [ENTER, *TYPED, *TITLE, *FREE_TEXT, *_local(operator), "y"]
 
 
 def _apply_command(result: Result) -> list[str]:
@@ -90,7 +91,7 @@ def test_what_setup_chose_is_shown_first_and_saved_as_shown(
     result = answer(_walk(operator), "setup")
 
     shown = result.output[: result.output.index("Run Preview")]
-    for text in ("papers.csv · 7 rows", "Is this about coffee?", "yes / no · with a reason",
+    for text in ("papers.csv · 7 rows", "Is this about coffee?", "free text",
                  "papers", "default", "1 at a time", "off, so that a small model",
                  "recipe configure papers default",
                  "project create --help"):
@@ -102,20 +103,26 @@ def test_what_setup_chose_is_shown_first_and_saved_as_shown(
     assert recipe["config"]["generation"]["thinking_level"] == "none"
     root = Path(recipe["recipe_root"])
     assert (root / "system_prompt.txt").read_text() == "Is this about coffee?\n"
-    assert json.loads((root / "schema.json").read_text())["properties"]["answer"]["enum"] == [
-        "yes", "no"]
+    assert not (root / "schema.json").exists()
     assert sorted(path.name for path in folder.iterdir()) == ["papers.csv"]
 
 
-def test_an_answer_outside_the_list_fails(
+def test_a_schema_file_is_the_other_kind_of_answer_and_is_checked(
     operator: Operator, answer: Answer, folder: Path
 ) -> None:
-    fake_provider.SCRIPT["ROW-2"] = {
-        "kind": "ok", "text": json.dumps({"answer": "perhaps", "reason": "Unsure."})}
-    result = answer(_walk(operator), "setup")
+    schema = {"type": "object", "properties": {"topic": {"enum": ["coffee", "tea"]}},
+              "required": ["topic"]}
+    (folder / "topics.json").write_text(json.dumps(schema))
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "ok", "text": '{"topic": "tea"}'}
+    fake_provider.SCRIPT["ROW-2"] = {"kind": "ok", "text": '{"topic": "milk"}'}
+    for number in (3, 4, 5):
+        fake_provider.SCRIPT[f"ROW-{number}"] = {"kind": "ok", "text": '{"topic": "coffee"}'}
 
+    keys = [ENTER, *TYPED, *TITLE, *SCHEMA_FILE, *_local(operator), "y"]
+    result = answer(keys, "setup")
+
+    assert "the columns in topics.json" in result.output
     applied = operator.data(*_apply_command(result)[3:], "--yes")
-
     assert applied["job_counts"] == {"completed": 4, "failed_validation": 1, "pending": 2}
 
 
@@ -133,12 +140,12 @@ def test_a_name_that_is_taken_gets_a_number(
     assert (operator.workspace / "projects/papers/project.yaml").read_text() == before
 
 
-@pytest.mark.parametrize("answered", range(11))
+@pytest.mark.parametrize("answered", range(9))
 def test_stopping_at_any_question_saves_and_sends_nothing(
     operator: Operator, answer: Answer, folder: Path, answered: int
 ) -> None:
     keys = _walk(operator)
-    assert len(keys) == 11, "one stop for each question"
+    assert len(keys) == 9, "one stop for each question"
 
     result = answer([*keys[:answered], CTRL_C], "setup")
 
@@ -178,7 +185,7 @@ GEMINI = [ENTER, ENTER]
 def test_a_missing_key_can_be_typed_and_is_never_shown(
     operator: Operator, answer: Answer, folder: Path
 ) -> None:
-    keys = [ENTER, *TYPED, *TITLE, *YES_OR_NO, *GEMINI, "secret-value-1234" + ENTER, "y"]
+    keys = [ENTER, *TYPED, *TITLE, *FREE_TEXT, *GEMINI, "secret-value-1234" + ENTER, "y"]
     result = answer(keys, "setup")
 
     assert result.exit_code == 0, result.output
@@ -193,7 +200,7 @@ def test_a_missing_key_can_be_typed_and_is_never_shown(
 def test_no_key_says_so_and_how_to_store_one(
     operator: Operator, answer: Answer, folder: Path
 ) -> None:
-    keys = [ENTER, *TYPED, *TITLE, *YES_OR_NO, *GEMINI, ENTER, "y"]
+    keys = [ENTER, *TYPED, *TITLE, *FREE_TEXT, *GEMINI, ENTER, "y"]
     result = answer(keys, "setup")
 
     assert result.exit_code == 0, result.output
@@ -207,7 +214,7 @@ def test_a_key_in_the_shell_is_not_asked_for(
 ) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "dummy-shell-key")
     openai = [DOWN + ENTER, "some-model" + ENTER]
-    result = answer([ENTER, *TYPED, *TITLE, *YES_OR_NO, *openai, "y"], "setup")
+    result = answer([ENTER, *TYPED, *TITLE, *FREE_TEXT, *openai, "y"], "setup")
 
     assert result.exit_code == 0, result.output
     assert "OPENAI_API_KEY is set in your shell" in result.output
@@ -221,7 +228,7 @@ def test_another_service_names_its_own_key(
     operator: Operator, answer: Answer, folder: Path
 ) -> None:
     other = [DOWN * 3 + ENTER, "https://api.example.com/v1" + ENTER, ENTER, "m1" + ENTER, ENTER]
-    result = answer([ENTER, *TYPED, *TITLE, *YES_OR_NO, *other, ENTER, "y"], "setup")
+    result = answer([ENTER, *TYPED, *TITLE, *FREE_TEXT, *other, ENTER, "y"], "setup")
 
     assert result.exit_code == 0, result.output
     generation = operator.data("recipe", "show", "papers", "default")["config"]["generation"]
@@ -238,7 +245,7 @@ def test_a_folder_sends_each_file_and_asks_for_no_columns(
         (folder / "scans" / name).write_text(f"scan {name}")
 
     # A folder comes after the table; its one candidate; the prompt; free text; the model.
-    keys = [DOWN + ENTER, ENTER, *TYPED, DOWN + ENTER, *_local(operator), "y"]
+    keys = [DOWN + ENTER, ENTER, *TYPED, *FREE_TEXT, *_local(operator), "y"]
     result = answer(keys, "setup")
 
     assert result.exit_code == 0, result.output
@@ -255,7 +262,7 @@ def test_a_prompt_file_and_a_schema_file_are_used_and_a_bad_one_is_asked_again(
     (folder / "bad.json").write_text('{"type": "object", "properties": {"title": {}}}')
     (folder / "good.json").write_text('{"type": "object", "properties": {"topic": {}}}')
 
-    keys = [ENTER, DOWN + ENTER, ENTER, *TITLE, DOWN * 2 + ENTER, ENTER, DOWN + ENTER,
+    keys = [ENTER, DOWN + ENTER, ENTER, *TITLE, *SCHEMA_FILE, DOWN + ENTER,
             *_local(operator), "y"]
     result = answer(keys, "setup")
 
@@ -266,27 +273,13 @@ def test_a_prompt_file_and_a_schema_file_are_used_and_a_bad_one_is_asked_again(
     assert "topic" in (root / "schema.json").read_text()
 
 
-def test_a_table_that_has_an_answer_column_keeps_it(
-    operator: Operator, answer: Answer, folder: Path
-) -> None:
-    (folder / "papers.csv").write_text("answer,reason\nROW-1,because\nROW-2,because\n")
-
-    keys = [ENTER, *TYPED, SPACE + ENTER, *YES_OR_NO, *_local(operator), "y"]
-    result = answer(keys, "setup")
-
-    assert result.exit_code == 0, result.output
-    schema = operator.workspace / "projects/papers/recipes/default/schema.json"
-    assert list(json.loads(schema.read_text())["properties"]) == ["answer_2", "reason_2"]
-
-
 @pytest.mark.parametrize(
     ("question", "refused"),
     [
         (2, ENTER),  # An empty prompt.
         (3, ENTER),  # No column ticked.
-        (5, "yes, yes" + ENTER),
-        (8, CLEAR + "https://api.example.com/v1" + ENTER),  # Another computer.
-        (9, ENTER),  # No model.
+        (6, CLEAR + "https://api.example.com/v1" + ENTER),  # Another computer.
+        (7, ENTER),  # No model.
     ],
 )
 def test_an_answer_that_cannot_work_is_refused_at_its_question(
@@ -311,12 +304,13 @@ def test_a_refused_answer_can_be_finished_where_it_stopped(
     operator: Operator, answer: Answer, folder: Path
 ) -> None:
     keys = _walk(operator)
-    keys[5] = "yes" + ENTER + ", no" + ENTER
+    keys[6] = CLEAR + "http" + ENTER + operator.base_url.removeprefix("http") + ENTER
 
     result = answer(keys, "setup")
 
     assert result.exit_code == 0, result.output
-    assert "yes / no" in result.output
+    generation = operator.data("recipe", "show", "papers", "default")["config"]["generation"]
+    assert generation["base_url"] == operator.base_url
 
 
 def test_without_a_terminal_setup_says_so_and_ends(tmp_path: Path) -> None:
@@ -344,7 +338,7 @@ def test_a_folder_that_grows_meanwhile_still_sends_five_and_says_so(
         return ask(message, **options)
 
     monkeypatch.setattr(interaction, "confirm", files_arrive)
-    keys = [DOWN + ENTER, ENTER, *TYPED, DOWN + ENTER, *_local(operator), "y"]
+    keys = [DOWN + ENTER, ENTER, *TYPED, *FREE_TEXT, *_local(operator), "y"]
     result = answer(keys, "setup")
 
     assert result.exit_code == 0, result.output
@@ -377,8 +371,9 @@ def test_free_text_is_refused_at_its_question_when_the_table_has_its_column(
     operator: Operator, answer: Answer, folder: Path
 ) -> None:
     (folder / "papers.csv").write_text("title,response_text\nROW-1,old\nROW-2,old\n")
+    (folder / "good.json").write_text('{"type": "object", "properties": {"topic": {}}}')
 
-    keys = [ENTER, *TYPED, SPACE + ENTER, DOWN + ENTER, *YES_OR_NO, *_local(operator), "y"]
+    keys = [ENTER, *TYPED, SPACE + ENTER, *FREE_TEXT, *SCHEMA_FILE, *_local(operator), "y"]
     result = answer(keys, "setup")
 
     assert result.exit_code == 0, result.output
@@ -400,7 +395,7 @@ def test_long_column_names_that_start_alike_can_be_told_apart(
 
     monkeypatch.setattr(interaction, "select_many", listen)
     monkeypatch.setattr("genmaster.cli.guided.setup.terminal_width", lambda: 80)
-    keys = [ENTER, *TYPED, *TITLE, *YES_OR_NO, *_local(operator), "y"]
+    keys = [ENTER, *TYPED, *TITLE, *FREE_TEXT, *_local(operator), "y"]
     result = answer(keys, "setup")
 
     assert result.exit_code == 0, result.output
@@ -417,7 +412,7 @@ def test_an_address_without_a_path_offers_the_usual_one(
 ) -> None:
     host = operator.base_url.removesuffix("/v1")
     model = [DOWN * 2 + ENTER, CLEAR + host + ENTER, reply, "stub" + ENTER]
-    result = answer([ENTER, *TYPED, *TITLE, *YES_OR_NO, *model, "y"], "setup")
+    result = answer([ENTER, *TYPED, *TITLE, *FREE_TEXT, *model, "y"], "setup")
 
     assert result.exit_code == 0, result.output
     generation = operator.data("recipe", "show", "papers", "default")["config"]["generation"]

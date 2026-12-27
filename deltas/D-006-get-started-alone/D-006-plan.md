@@ -46,5 +46,10 @@
 - [x] T11 Repairs from the final review — serves 1, 4, 6, 8, 9, 12, 14, 17 · boundary: setup and its walks, the pages and skill
   text the review names, the home page's demonstration · check: `uv run pytest -q tests/e2e/test_setup_walk.py
   tests/test_skill_content.py tests/docs`, then the whole suite — red on the seven walks that repeat what the reviewer met
+- [x] T12 Setup offers two kinds of answer, free text or structured output from a schema file, and nothing makes a schema
+  from typed words — serves 4, 5, 14, 17 · respects Decision 2 · boundary: `schema.py`, `app/setup.py`,
+  `cli/guided/setup.py`, their tests; setup's reference entry, the tutorial, the skill's `first-task.md` and its test; the
+  home page's recording; `D-006-demonstrations.md` · check: `uv run pytest -q tests/e2e/test_setup_walk.py
+  tests/test_skill_content.py tests/docs`, the site build, then the whole suite — red on a setup that still offers a list
 
 poke: the opening of the home page, on a computer and a phone; setup, in your own terminal

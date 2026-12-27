@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, cast
+from typing import cast
 from urllib.parse import urlsplit
 
 from genmaster.app import plans, projects, recipes, runs
@@ -41,8 +40,8 @@ class SetupChoices:
     # Typed text, or a file that holds it.
     prompt: str | Path
     fields: list[str]
-    # A schema made from a typed list, a schema file, or None for free text.
-    schema: dict[str, Any] | Path | None
+    # None for free text.
+    schema: Path | None
     api_format: ApiFormat
     model: str
     base_url: str | None
@@ -123,7 +122,7 @@ def check_free_text(headers: list[str]) -> None:
     if column in headers:
         raise ValueError(
             f"Your table already has a column named {column}, which free text would fill. Rename "
-            "that column in your file, or choose another kind of answer."
+            "that column in your file, or choose structured output."
         )
 
 
@@ -205,18 +204,13 @@ def _definition(choices: SetupChoices, folder: Path) -> RecipeDefinition:
     if isinstance(prompt, str):
         prompt = folder / "prompt.txt"
         prompt.write_text(f"{choices.prompt}\n", encoding="utf-8")
-    schema = choices.schema
-    if isinstance(schema, dict):
-        text = json.dumps(schema, indent=2, ensure_ascii=False)
-        schema = folder / "schema.json"
-        schema.write_text(f"{text}\n", encoding="utf-8")
     return RecipeDefinition(
         prompt_mode="default",
         prompt_paths=[prompt],
         selected_fields=choices.fields,
         attachment_path_fields=[] if choices.table else [ATTACHMENT_COLUMN],
-        structured_output=schema is not None,
-        schema_path=schema,
+        structured_output=choices.schema is not None,
+        schema_path=choices.schema,
         api_format=choices.api_format,
         model=choices.model,
         base_url=choices.base_url,

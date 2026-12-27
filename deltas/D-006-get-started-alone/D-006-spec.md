@@ -15,8 +15,8 @@ model, and ends without an answer.
   one at a time with choices to pick from, then the preview of the first five rows of their own table. The agent still
   asks before it reads the data and before anything is sent.
 - The prompt can be typed in setup. No file has to be made first.
-- "One answer from a list", such as `include, exclude, maybe`, works without a JSON Schema file. An answer outside the
-  list is marked as failed.
+- What comes back is free text, or structured output from a JSON Schema file, the same two kinds as everywhere else in
+  GenMaster.
 - A model on your own computer, such as one in Ollama, works without a key. One short page shows how, what it is good
   for, and what can still leave the computer.
 - The home page keeps its headline, "Batch LLM jobs without writing another script". The text under it, and the README's
@@ -52,7 +52,8 @@ model, and ends without an answer.
 2. May setup offer to send the first five rows? — I recommended yes, then no when the owner asked whether it goes beyond
    setup. **Ruled:** no, sending stays a separate command.
 3. Is "one answer from a list" part of this? — I recommend yes. Sorting is a very common job, and few newcomers can write
-   a JSON Schema. The other answer leaves free text, which is hard to count. **Ruled:** yes.
+   a JSON Schema. The other answer leaves free text, which is hard to count. **Ruled:** yes; then no, after the owner's
+   first try-out: it does the same as a schema file, and solves a problem that nobody has reported.
 4. May I install Ollama and one small model on this Mac to test it, and remove both at the end? — I recommend yes, with
    `qwen3.5:2b`, a 2.7 GB download of the 7.6 GB free. The other answer is a page about Ollama that nobody has tried.
    **Ruled:** yes.
@@ -71,9 +72,10 @@ model, and ends without an answer.
 2. The project name comes from the file and the recipe is `default`. A name that is taken gets a number. Both are shown
    before anything is saved, with the other defaults, and `recipe configure` is named for changes.
 3. A typed prompt is saved in the recipe as the same text file that a chosen one is.
-4. "One answer from a list" makes a schema with `answer`, limited to the typed words, and `reason` when asked for. An empty
-   list, a repeated word and a blank word are refused at the question. Failed answers follow the present rules.
-5. "Several columns" takes a schema file, as today. "Free text" is as today.
+4. What comes back is free text, or structured output from a JSON Schema file. Both work as they do in any recipe, and
+   failed answers follow the present rules.
+5. Free text that would fill a column the table has, and a schema file that a recipe or the export would refuse, are
+   refused at the question.
 6. The service choices are Gemini, OpenAI, a model on this computer, and another service with its address and format. The
    model is always asked; Gemini's default is offered.
 7. A recipe whose address is on this computer may name no key: authoring, preview, setup, start, resume and one-shot
@@ -108,7 +110,7 @@ model, and ends without an answer.
 ### Decisions
 1. Setup ends in the ordinary saved preview, so the consent and the records are the same as anywhere, and sending keeps
    one owner.
-2. The list of answers is a schema like any other. Validation, export and comparison need no second rule.
+2. Setup takes a schema as a file, the one form a recipe has. Validation, export and comparison need no second rule.
 3. "On this computer" is the loopback rule that already decides where plain `http` is allowed.
 
 ### Touched seams

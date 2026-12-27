@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
-from itertools import count
 from pathlib import Path
 from typing import Any, Dict, Optional, Union
 
@@ -72,55 +71,6 @@ def load_and_validate_schema(path: Path) -> Dict[str, Any]:
     validate_schema_compatibility(schema)
     validate_schema_references(schema)
     return schema
-
-
-def split_answer_list(typed: str) -> list[str]:
-    """The answers in a typed list, such as ``include, exclude, maybe``."""
-
-    return [answer.strip() for answer in typed.split(",")]
-
-
-def answer_list_problem(typed: str) -> str | None:
-    """Why a typed list of answers cannot be used, for a prompt to say at once."""
-
-    answers = split_answer_list(typed)
-    if len(answers) < 2:
-        return "Type at least two answers, with a comma between them."
-    if "" in answers:
-        return "One answer is empty: check the commas."
-    seen: set[str] = set()
-    for answer in answers:
-        if answer.casefold() in seen:
-            return f"{answer!r} is there twice."
-        seen.add(answer.casefold())
-    return None
-
-
-def answer_list_schema(
-    answers: list[str], reason: bool, *, taken: Iterable[str] = ()
-) -> Dict[str, Any]:
-    """The schema for one answer from a list, with a reason beside it when asked for.
-
-    A name that a column of the table has already gets a number, so an export can hold both.
-    """
-
-    names = set(taken)
-
-    def free(name: str) -> str:
-        numbered = (f"{name}_{number}" for number in count(2))
-        return name if name not in names else next(new for new in numbered if new not in names)
-
-    properties: Dict[str, Any] = {free("answer"): {"type": "string", "enum": answers}}
-    if reason:
-        properties[free("reason")] = {
-            "type": "string", "description": "A short reason, in one sentence.",
-        }
-    return {
-        "type": "object",
-        "properties": properties,
-        "required": list(properties),
-        "additionalProperties": False,
-    }
 
 
 def answer_columns(schema: Dict[str, Any] | None) -> list[str]:

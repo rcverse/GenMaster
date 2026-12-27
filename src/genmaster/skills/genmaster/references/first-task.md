@@ -33,7 +33,7 @@ https://rcverse.github.io/GenMaster/docs/tutorial/. Download them only on their 
 | 1 | **Your table**, and what you may read of it | The tables you see by file name. Then the reading permission: the column names and the first five rows, with their answers once they arrive (recommended when nothing in them is private), or the column names alone. |
 | 2 | **Your prompt**: what the model should do with each row | A short draft in the user's words, shown whole: use it, change it, or write their own. Say what each possible answer means. |
 | 3 | **Columns to send** | The columns the prompt needs (recommended). Name the ones that stay behind, such as names and IDs. |
-| 4 | **What comes back** | One answer from a list, with the words proposed and a short reason (recommended for sorting); free text; or several fields. |
+| 4 | **What comes back** | Structured output, with the fields proposed (recommended for sorting: a decision limited to the agreed words, and a short reason), or free text. |
 | 5 | **The model** | The service they already have a key for (recommended), another service, or a model on this computer. `recipe create --help` lists the formats that GenMaster sends. Then the model's name. |
 | 6 | **The key** | They enter it in their own terminal, or it is already in their environment. A model on this computer needs none. |
 
@@ -55,10 +55,10 @@ go. The folder is the one that holds the table, with the workspace in `genmaster
 user names another. Say what you chose for them: the project and recipe names, and the settings
 GenMaster uses when none is given. Ask whether to save it.
 
-On their yes, write the prompt file, and for a list or several fields the schema file, beside the table.
-A list of answers is an object schema with `answer`, whose `enum` holds the agreed words, and `reason`
-when they want one; both required, and `"additionalProperties": false`. When the table has a column with
-one of those names, use another name. Start `GENMASTER.md` as `intake.md` describes. Then create the
+On their yes, write the prompt file, and for structured output the schema file, beside the table.
+The schema is an object with one property for each agreed field, all required, and
+`"additionalProperties": false`; `enum` holds the words a decision is limited to. No field may have the
+name of a column in the table. Start `GENMASTER.md` as `intake.md` describes. Then create the
 project and the recipe:
 
 ```bash

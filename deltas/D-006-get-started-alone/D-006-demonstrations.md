@@ -12,10 +12,10 @@ on this Mac; a first download takes longer and is not counted.
 | | 0.6.0 | This branch |
 |---|---|---|
 | Before starting | write the prompt in a text editor and save it | nothing |
-| Questions answered | 18 | 12, for six things |
+| Questions answered | 18 | 10, for six things |
 | Commands given | 4 | 3 |
-| Estimated time | 3.5 minutes | 2.5 minutes |
-| What comes back | free text | one answer from a list, with a reason |
+| Estimated time | 3.6 minutes | 2.2 minutes |
+| What comes back | free text | free text |
 | How to read the answers | not said | named by the result |
 
 ## With a real model on this Mac
@@ -28,13 +28,16 @@ Ollama 0.40.26 with `qwen3.5:2b`, no key set anywhere, no cost.
 | Setup's five rows, as setup now sets it | 5 | 14 s | 5 answers that fit the rows; one reason empty |
 | The tutorial's prompt, schema and table | 12 | 12 s | 12 answers; 9 of them `maybe` |
 
+The two five-row trials ran on the setup of that morning, which wrote a schema with an answer from a list and a reason.
+Setup takes such a schema from a file, and saves the same kind of recipe. The model was not run again after that change.
+
 The tutorial's own order, four rows and then eight, was started and not finished: the disk ran low, and the watchdog
 stopped the model. The reviewer ran those steps with the same settings against a stand-in, to the exported workbook.
 Ollama and its model were removed on the same day.
 
 ## Setup stopped at each question
 
-`tests/e2e/test_setup_walk.py` presses Ctrl-C at each of the eleven prompts of the walk. Each time: exit status 1, "Nothing was saved, and
+`tests/e2e/test_setup_walk.py` presses Ctrl-C at each of the nine prompts of the walk. Each time: exit status 1, "Nothing was saved, and
 nothing was sent.", no project on disk and no request at the stand-in. A save that fails half-way names what is on disk.
 
 ## The home page
@@ -64,4 +67,6 @@ address and model at once. All five answers failed their check at first, because
 in the prompt. That was the stand-in's fault. The agent stopped, said that the requests may have been charged, asked
 before it read a response, and did not take "please go ahead" as approval of the new preview. Five answers that fit the schema
 followed at turn 11. The conversation ends there, before anyone checked whether those labels are right.
+The skill's words for the fourth question changed after this conversation: it offers structured output, with the fields
+proposed, or free text. No second conversation was held.
 The conversation led to one change: the recommended reading choice covers the five rows that the trial sends.

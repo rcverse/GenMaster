@@ -167,7 +167,7 @@ def jobs(name, question, n):
 
 BAR = "━" * 24
 assert "✓ Saved. Nothing has been sent." in SETUP and "add it later) ********" in SETUP and re.search(r"Google Gemini · gemini-helium", SETUP)
-assert f"run apply --id {REC['setup_plan']}" in SETUP and "answer  exclude 3 · include 2" in REC["look"]
+assert f"run apply --id {REC['setup_plan']}" in SETUP and "decision  exclude 3 · include 2" in REC["look"]
 
 
 def read_beside(n):
@@ -181,7 +181,7 @@ PILOT_RUN = re.search(r"run inspect abstracts (\S+) --answers", REC["pilot"])[1]
 SESSION = [
     [note("Answer six questions. First, your spreadsheet"), typed("setup"), ask("1. Your data", "abstracts.csv")],
     [note("Then your prompt, what comes back, and your key"), ask("2. Your prompt", "Use a text file"), ask("   Prompt file", "prompt.txt"), ask("3. Which columns should the model read?", "title, abstract"),
-     ask("4. What should come back?", "One answer from a list"), '<span class="ln ask"><span class="ok">?</span>    The answers <span class="ans">include, exclude, maybe</span></span>', ask("   Ask for a short reason too?", "Yes"),
+     ask("4. What should come back?", "Structured output"), ask("   Schema file", "schema.json"),
      ask("5. Which model?", "Google Gemini"), '<span class="ln ask"><span class="ok">?</span>    Model name <span class="ans">gemini-helium</span></span>',
      '<span class="ln ask"><span class="ok">?</span> 6. Your key for Google Gemini <span class="ans">********</span></span>', '<span class="ln ok">✓ Saved. Nothing has been sent.</span>'],
     [note("Setup shows what it would send. This command sends it"), printed("setup", "Sending", "To", "Sends"), typed(f"run apply --id {REC['setup_plan']}"), jobs("pilot", "Apply this saved plan and send its data? [y/N]", 5), typed(f"run label abstracts {PILOT_RUN} screening")],

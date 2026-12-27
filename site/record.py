@@ -84,10 +84,7 @@ class StandIn(BaseHTTPRequestHandler):
         elif has_file:
             answer = json.dumps(SCRIPTED["with_pdf"][paper])
         else:
-            answer = dict(ANSWERS["v2" if "Answer maybe when" in text else "v1", paper])
-            if '"answer"' in json.dumps(payload["response_format"]):  # the list that setup turned into a schema
-                answer = {"answer": answer["decision"], "reason": answer["reason"]}
-            answer = json.dumps(answer)
+            answer = json.dumps(ANSWERS["v2" if "Answer maybe when" in text else "v1", paper])
         self.answer(answer)
 
     def answer(self, answer):
@@ -333,8 +330,8 @@ out["one_recipe"] = session(["recipe", "configure", "caffeine-review", "paper-sc
 root = whole_demo
 out["setup"] = session(["setup"], [
     ("1. Your data", [ENTER]), ("2. Your prompt", [DOWN, ENTER]), ("Prompt file", [DOWN, ENTER]),
-    ("3. Which columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("4. What should come back", [ENTER]),
-    ("such as: include", [b"include, exclude, maybe", ENTER]), ("short reason", [b"y"]), ("5. Which model", [ENTER]),
+    ("3. Which columns", [DOWN, b" ", DOWN, b" ", ENTER]), ("4. What should come back", [DOWN, ENTER]),
+    ("   Schema file", [ENTER]), ("5. Which model", [ENTER]),
     ("Model name", [b"\x15", MODEL.encode(), ENTER]), ("6. Your key", [KEY["GEMINI_API_KEY"].encode(), ENTER]), ("Save this setup", [ENTER])], NO_KEY)
 # Send the five papers that setup previewed, read the responses, then run the rest and export. The run gets a short name between commands.
 SHOW = "abstracts", "screening"

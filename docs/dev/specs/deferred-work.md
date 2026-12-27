@@ -77,3 +77,11 @@ The 0.3.23 difference in aggregate allowed-label checks is addressed in the skil
 (`references/stages.md`: count answers outside a closed set before showing the card) and
 awaits behavioural observation. The 0.3.24 rerun used simulated replies and did not exercise a
 live provider.
+
+## Deferred from D-006
+
+- **The terminal's colours are hard to read on some backgrounds.** They are six fixed greyish values (`PALETTE` in
+  `cli/present.py`), and the question prompts have fixed colours of their own. On a grey see-through background
+  (`#5e5f66`) their contrast is 1.4 to 2.3, and errors are the worst. The owner ruled on 2026-12-27 that this becomes
+  D-007, modelled on envctl: it asks the terminal for its background, has one palette for dark and one for light, and
+  falls back to the terminal's basic colours. Due right after D-006 merges.

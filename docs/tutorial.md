@@ -66,7 +66,7 @@ genmaster setup
 | 1. Your data | `abstracts.csv` |
 | 2. Your prompt | `Use a text file`, then `screen-v2.txt` |
 | 3. Which columns should the model read? | Tick `title` and `abstract` with the space bar, then press Enter |
-| 4. What should come back? | `One answer from a list`, then `include, exclude, maybe`, then yes to a short reason |
+| 4. What should come back? | `Structured output`, then `schema.json` |
 | 5. Which model? | `Google Gemini`, then Enter for the model it offers. Or `A model on this computer`, Enter for Ollama's address, then the model's name |
 | 6. Your key | Paste your key. It stays hidden, and is stored in this project only. Not asked for a model on your computer |
 

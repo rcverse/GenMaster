@@ -19,7 +19,6 @@ from genmaster.cli import interaction
 from genmaster.cli.context import InvocationContext
 from genmaster.cli.present import HumanScreen, KvGroup, NextStep, emit_inline_warning
 from genmaster.cli.views import render_plan
-from genmaster.schema import answer_list_problem, answer_list_schema, split_answer_list
 from genmaster.suggest import command
 from genmaster.table_input import TableContent
 from genmaster.types import ApiFormat
@@ -188,7 +187,7 @@ def _short(value: str) -> str:
     return line if len(line) <= 48 else f"{line[:47]}…"
 
 
-def _ask_response(headers: list[str]) -> dict[str, Any] | Path | None:
+def _ask_response(headers: list[str]) -> Path | None:
     def possible(kind: str) -> str:
         if kind == "text":
             first_project.check_free_text(headers)
@@ -197,13 +196,6 @@ def _ask_response(headers: list[str]) -> dict[str, Any] | Path | None:
     kind = _until_accepted(_ask_kind, possible)
     if kind == "text":
         return None
-    if kind == "list":
-        typed = interaction.input_text(
-            "   The answers, with commas (such as: include, exclude, maybe)",
-            validate=answer_list_problem,
-        )
-        reason = interaction.confirm("   Ask for a short reason too?", default=True)
-        return answer_list_schema(split_answer_list(typed), reason, taken=headers)
 
     def check(path: Path) -> Path:
         first_project.check_schema_file(path, headers)
@@ -216,9 +208,10 @@ def _ask_kind() -> str:
     return interaction.select_one(
         "4. What should come back?",
         [
-            interaction.ChoiceItem("list", "One answer from a list", "you type the answers"),
             interaction.ChoiceItem("text", "Free text"),
-            interaction.ChoiceItem("schema", "Several columns", "from a JSON Schema file"),
+            interaction.ChoiceItem(
+                "schema", "Structured output", "the columns in a JSON Schema file"
+            ),
         ],
     )
 
@@ -329,14 +322,7 @@ def _show_choices(choices: SetupChoices) -> None:
     table = choices.table
     rows = f"{choices.row_count} {'row' if choices.row_count == 1 else 'rows'}"
     schema = choices.schema
-    if schema is None:
-        response = "free text"
-    elif isinstance(schema, Path):
-        response = f"the columns in {schema.name}"
-    else:
-        answer, *reason = schema["properties"]
-        response = " / ".join(schema["properties"][answer]["enum"])
-        response += " · with a reason" if reason else ""
+    response = f"the columns in {schema.name}" if schema else "free text"
     if choices.api_key_env is None:
         key = "none needed"
     elif choices.api_key:
