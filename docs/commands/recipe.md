@@ -299,6 +299,21 @@ genmaster recipe configure review v2
 
 **Result.** The saved recipe. It needs a terminal, and it shows the result and asks before saving.
 
+For a new recipe it asks, in this order:
+
+1. `Prompt mode`: Default or Customized, then the prompt files.
+2. `Choose the columns to send`: the space bar selects a column, or Tab in a list of more than ten.
+   Select none to send only files.
+3. `Which columns hold files to attach?`, selected the same way. If you chose nothing in either list,
+   both are asked again.
+4. `Extra settings column`.
+5. `Customize generation settings?`, default no. Without it, the recipe uses the Gemini format and GenMaster's
+   default model. With it, you choose the API format, the model, the address, the limits and the speed. A question
+   the format has no use for is left out.
+6. `Structured output?`. If yes, `Schema mode` and `Schema file`.
+7. `API key environment variable`.
+8. A review, then `Save this recipe?`
+
 The file lists show files in the current folder. When editing, choose a section and then the
 settings to change, using the space bar to tick each one. It cannot set extra settings. Use [`recipe
 update`](#genmaster-recipe-update) with `--extra-body`.

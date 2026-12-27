@@ -4,52 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from threading import Timer
 
 import pytest
-from prompt_toolkit.application import create_app_session
-from prompt_toolkit.input import create_pipe_input
-from prompt_toolkit.output import DummyOutput
-from typer.testing import CliRunner, Result
+from typer.testing import Result
 
 from genmaster.cli import interaction
-from genmaster.cli.app import app
 from tests.e2e.operator_cli import Operator
 
 ENTER, DOWN, SPACE, TAB, BACKSPACE = "\r", "\x1b[B", " ", "\t", "\x7f"
-
-
-@pytest.fixture
-def answer(
-    operator: Operator, monkeypatch: pytest.MonkeyPatch
-) -> Callable[..., Result]:
-    monkeypatch.setattr("genmaster.cli.interaction.stdin_is_interactive", lambda: True)
-
-    execute = interaction._execute_prompt
-
-    def run(keys: list[str], *command: str) -> Result:
-        """Type one entry of ``keys`` at each prompt; a prompt too many fails the test."""
-        waiting = iter(keys)
-        with create_pipe_input() as keyboard, create_app_session(keyboard, DummyOutput()):
-
-            def typed(prompt: object) -> object:
-                keyboard.send_text(next(waiting))
-                # A prompt that refuses its answer would wait for ever; Ctrl-C ends it.
-                give_up = Timer(5, keyboard.send_text, ["\x03"])
-                give_up.start()
-                try:
-                    return execute(prompt)
-                finally:
-                    give_up.cancel()
-
-            monkeypatch.setattr(interaction, "_execute_prompt", typed)
-            return CliRunner().invoke(
-                app,
-                ["--workspace", str(operator.workspace), *command],
-                env={"COLUMNS": "200", "TERM": "dumb"},
-            )
-
-    return run
 
 
 def test_configure_starts_with_nothing_ticked(
@@ -78,17 +40,6 @@ def test_configure_defaults_works_before_any_recipe_exists(
     assert view["config"]["project"]["default_recipe"] is None
 
 
-def test_setup_asks_again_for_a_blank_project_name(
-    operator: Operator, answer: Callable[..., Result]
-) -> None:
-    # Enter alone, then a name, the last source type (an empty source), and no recipe.
-    keys = [ENTER + "demo" + ENTER, DOWN * 3 + ENTER, "n"]
-    result = answer(keys, "setup")
-
-    assert result.exit_code == 0, result.output
-    assert [item["project_name"] for item in operator.data("project", "list")] == ["demo"]
-
-
 def test_configuring_generation_offers_the_waiting_time(
     operator: Operator, answer: Callable[..., Result]
 ) -> None:
@@ -110,37 +61,14 @@ def _saved_input(operator: Operator, project: str, recipe: str) -> tuple[list[st
     return columns["selected_fields"], columns["attachment_path_fields"]
 
 
-# From the recipe's name to its columns: the name, default mode, the only file, no suffix.
-_TO_COLUMNS = [ENTER, ENTER, ENTER, "n"]
+# From the start of a recipe to its columns: default mode, the only file, no suffix.
+_TO_COLUMNS = [ENTER, ENTER, "n"]
 # From its file columns to the end: no extra settings column, no customising, plain text, the
-# suggested key variable, save, and no key stored.
-_TO_THE_END = [ENTER, "n", "n", ENTER, "y", "n"]
+# suggested key variable, save.
+_TO_THE_END = [ENTER, "n", "n", ENTER, "y"]
 
 
-def test_setup_makes_a_recipe_that_sends_files_and_no_column(
-    operator: Operator, answer: Callable[..., Result], monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    (tmp_path / "scans").mkdir()
-    (tmp_path / "scans" / "a.txt").write_text("first scan")
-    (tmp_path / "prompt.txt").write_text("Describe the file.")
-    monkeypatch.chdir(tmp_path)
-
-    # The folder as the source, then no column to send, and `attachment` as the file column.
-    keys = ["demo" + ENTER, DOWN + ENTER, ENTER, "n", "y", *_TO_COLUMNS,
-            ENTER, DOWN + SPACE + ENTER, *_TO_THE_END]
-    result = answer(keys, "setup")
-
-    assert result.exit_code == 0, result.output
-    assert _saved_input(operator, "demo", "default") == ([], ["attachment"])
-    [plan] = [item["data"] for item in operator.records(
-        "run", "start", "demo", "--recipe", "default", "--dry-run") if item["event"] == "plan"]
-    assert plan["attachment_forecasts"]["default"]["first_filenames"] == ["a.txt"]
-    shown = operator.ok("run", "start", "demo", "--recipe", "default", "--dry-run").stdout
-    assert "columns – · files from attachment" in shown, shown
-
-
-def test_setup_asks_again_when_a_recipe_would_send_nothing(
+def test_a_recipe_that_would_send_nothing_is_asked_about_again(
     operator: Operator, answer: Callable[..., Result], monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -149,7 +77,7 @@ def test_setup_asks_again_when_a_recipe_would_send_nothing(
     monkeypatch.chdir(tmp_path)
     (tmp_path / "demo.csv").unlink()
 
-    keys = [*_TO_COLUMNS[1:], ENTER, ENTER, SPACE + ENTER, ENTER, *_TO_THE_END[:-1]]
+    keys = [*_TO_COLUMNS, ENTER, ENTER, SPACE + ENTER, ENTER, *_TO_THE_END]
     result = answer(keys, "recipe", "configure", "demo", "summary")
 
     assert result.exit_code == 0, result.output
@@ -206,29 +134,6 @@ def test_both_column_questions_name_the_key_and_enter_alone_chooses_nothing(
     assert columns[0] == "Choose the columns to send"
     assert files[0] == "Which columns hold files to attach?"
     assert f"{key} selects columns" in columns[1] and f"{key} selects columns" in files[1]
-
-
-@pytest.mark.parametrize(
-    ("stop_at", "saved"),
-    [("source type", "Nothing was saved."), ("columns", "genmaster recipe configure demo default")],
-)
-def test_setup_stopped_partway_names_only_what_was_saved(
-    operator: Operator, answer: Callable[..., Result], monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path, stop_at: str, saved: str,
-) -> None:
-    (tmp_path / "prompt.txt").write_text("Describe the row.")
-    monkeypatch.chdir(tmp_path)
-    ctrl_c = "\x03"
-    keys = ["demo" + ENTER, ctrl_c]
-    if stop_at == "columns":
-        named_columns = [DOWN * 2 + ENTER, "title" + ENTER]
-        keys = ["demo" + ENTER, *named_columns, "y", *_TO_COLUMNS, ctrl_c]
-
-    result = answer(keys, "setup")
-
-    assert result.exit_code == 1, result.output
-    assert saved in result.output
-    assert "run start" not in result.output
 
 
 def test_a_recipe_for_this_computer_can_drop_its_key(

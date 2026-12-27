@@ -57,8 +57,15 @@ def select_many(
     min_count: int = 1,
     instruction: str = "",
 ) -> list[str]:
+    labels = {_choice_name(choice): choice.label for choice in choices}
+
+    def answered(names: list[str]) -> str:
+        return ", ".join(labels.get(name, name) for name in names)
+
     options = {
         "message": message,
+        # What stays on the line once the question is answered.
+        "transformer": answered,
         "choices": _to_inquirer_choices(choices),
         "instruction": instruction,
         "validate": cast(Any, _min_count_validator(min_count)),
@@ -157,8 +164,8 @@ def select_existing_file(
     )
 
 
-def select_table_file(message: str) -> Path:
-    """Choose an existing CSV or Excel source file."""
+def select_table_file(message: str, *, extra: ChoiceItem | None = None) -> Path:
+    """Choose an existing CSV or Excel source file, or the extra choice by its value."""
 
     return _select_existing_path(
         message,
@@ -167,6 +174,7 @@ def select_table_file(message: str) -> Path:
         ),
         validate=lambda path: path.is_file() and path.suffix.lower() in TABLE_SUFFIXES,
         error="Choose an existing .xlsx or .csv file.",
+        extra=extra,
     )
 
 
@@ -284,11 +292,13 @@ def _select_existing_path(
     candidates: Sequence[Path],
     validate: Callable[[Path], bool],
     error: str,
+    extra: ChoiceItem | None = None,
 ) -> Path:
     selected = select_one(
         message,
         [
             *(ChoiceItem(str(path), path.name) for path in candidates),
+            *([extra] if extra else []),
             ChoiceItem(ENTER_ANOTHER_PATH, "Enter another path"),
         ],
         searchable=len(candidates) >= FUZZY_THRESHOLD,
@@ -349,7 +359,8 @@ def _text_validator(validate: Callable[[str], str | None]) -> Validator:
     class _Refusal(Validator):
         def validate(self, document: Any) -> None:
             if (error := validate(document.text)) is not None:
-                raise ValidationError(message=error)
+                # The cursor stays after the answer; by default it jumps to the start.
+                raise ValidationError(message=error, cursor_position=len(document.text))
 
     return _Refusal()
 

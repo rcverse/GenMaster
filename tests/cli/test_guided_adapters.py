@@ -11,34 +11,6 @@ def _context(tmp_path: Path) -> InvocationContext:
     return InvocationContext(tmp_path / "genmaster", OutputFormat.HUMAN, False)
 
 
-def test_setup_cancellation_after_project_create_keeps_project(tmp_path: Path, monkeypatch) -> None:
-    from genmaster.app import projects, recipes
-    from genmaster.cli.guided import setup
-
-    created: list[projects.CreateProjectRequest] = []
-    monkeypatch.setattr(setup.interaction, "input_text", lambda *args, **kwargs: "demo")
-    monkeypatch.setattr(setup.interaction, "select_one", lambda *args, **kwargs: "empty")
-    monkeypatch.setattr(
-        setup.projects,
-        "create_project",
-        lambda request: (
-            created.append(request)
-            or projects.ProjectResult("demo", tmp_path / "genmaster/projects/demo")
-        ),
-    )
-    monkeypatch.setattr(
-        setup.recipes,
-        "load_recipe_form_context",
-        lambda *args: recipes.RecipeFormContext("demo", ["id"], [], None),
-    )
-    monkeypatch.setattr(setup.interaction, "confirm", lambda *args, **kwargs: False)
-
-    setup.run_setup(_context(tmp_path))
-
-    assert len(created) == 1
-    assert created[0].empty_source is True
-
-
 def test_guided_recipe_builds_same_request_as_atomic_values(tmp_path: Path, monkeypatch) -> None:
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe as guided_recipe

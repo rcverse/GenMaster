@@ -111,34 +111,25 @@ def test_guided_change_review_names_role_fields_before_cancel(tmp_path, monkeypa
 
 
 @pytest.mark.parametrize('save', [False, True])
-def test_setup_shared_form_admits_two_templates_only_after_review(tmp_path, monkeypatch, save):
-    from genmaster.cli.guided import setup
-
+def test_a_new_recipe_admits_two_templates_only_after_review(tmp_path, monkeypatch, save):
     _, _, (instructions, user) = existing_form(tmp_path)
-    source = tmp_path / 'external/source.csv'
-    monkeypatch.setattr(guided.interaction, 'input_text',
-        lambda label, **kw: 'onboard' if label == 'Project name' else 'guided')
-    monkeypatch.setattr(guided.interaction, 'select_one',
-        lambda label, choices, **kw: 'table' if label == 'Source type' else (
-            'customized' if label == 'Prompt mode' else kw.get('default', '')))
-    monkeypatch.setattr(guided.interaction, 'select_table_file', lambda *a, **kw: source)
+    monkeypatch.setattr(guided.interaction, 'input_text', lambda label, **kw: 'SOME_KEY')
+    monkeypatch.setattr(guided.interaction, 'select_one', lambda label, choices, **kw: (
+        'customized' if label == 'Prompt mode' else kw.get('default', '')))
     monkeypatch.setattr(guided.interaction, 'select_prompt_file', lambda label, **kw: (
         instructions if label == 'System prompt file' else user))
     monkeypatch.setattr(guided.interaction, 'choose_csv_fields',
                         lambda *a, **kw: ['title', 'policy'])
     monkeypatch.setattr(guided.interaction, 'select_many', lambda *a, **kw: [])
     monkeypatch.setattr(guided.interaction, 'confirm', lambda label, **kw: (
-        save if label == 'Save this recipe?' else label in [
-            'Create the first recipe now?', 'Add system prompt file?']))
-    setup.run_setup(_context(tmp_path))
-    root = tmp_path / 'genmaster/projects/onboard'
-    assert root.is_dir()
+        save if label == 'Save this recipe?' else label == 'Add system prompt file?'))
+    guided.configure_recipe(_context(tmp_path), 'demo', 'guided')
+    root = tmp_path / 'genmaster/projects/demo'
     assert (root / 'recipes/guided').exists() is save
     if save:
-        config = recipes.show_recipe(tmp_path / 'genmaster', 'onboard', 'guided').config
+        config = recipes.show_recipe(tmp_path / 'genmaster', 'demo', 'guided').config
         assert config.prompt.system_prompt_file == 'system_prompt.txt'
         assert config.prompt.prompt_file == 'prompt.txt'
-    assert not (root / '.env').exists()
 
 
 @pytest.mark.parametrize('mode', ['default', 'customized'])

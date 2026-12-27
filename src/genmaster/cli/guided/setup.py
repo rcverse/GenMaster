@@ -1,176 +1,389 @@
-"""Guided first-project setup."""
+"""Guided first project: six questions, then the preview of the first rows."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Any, cast
 
 import typer
 
-from genmaster.app import projects, recipes
+from genmaster.app import projects
+from genmaster.app import setup as first_project
 from genmaster.app.errors import SHEET_REQUIRED, AppError
+from genmaster.app.recipes import DEFAULT_MODEL, on_this_computer
+from genmaster.app.setup import SetupChoices
 from genmaster.cli import interaction
 from genmaster.cli.context import InvocationContext
-from genmaster.cli.guided.recipe import collect_recipe_request
-from genmaster.cli.present import HumanScreen, KvGroup, NextStep
-from genmaster.cli.views import render_recipe_form_context, render_result
+from genmaster.cli.present import HumanScreen, KvGroup, NextStep, emit_inline_warning
+from genmaster.cli.views import render_plan
+from genmaster.schema import answer_list_problem, answer_list_schema, split_answer_list
 from genmaster.suggest import command
+from genmaster.table_input import TableContent
+from genmaster.types import ApiFormat
+
+LOCAL_ADDRESS = "http://localhost:11434/v1"
+_FOLDER = "__folder__"
 
 
 def run_setup(context: InvocationContext) -> None:
-    """Create a project, then an optional recipe and project key."""
-    project: str | None = None
-    recipe_name: str | None = None
-    HumanScreen("GenMaster · Setup").note(f"Workspace: {context.workspace_root}").render()
+    """Ask everything, save it at once, and end with the command that sends the first rows."""
+
+    HumanScreen("GenMaster · Setup").note(
+        "Six questions, then a preview of your first five rows. Setup sends nothing."
+    ).note(f"Workspace: {context.workspace_root}").render()
+    projects.refuse_lookalike_workspace(context.workspace_root)
     try:
-        _phase(
-            "1/3 Project",
-            "A project owns one source table and the runs created from it.",
-            "Choose the source; GenMaster stores an inspectable copy in the workspace.",
-        )
-        project_name = interaction.input_text(
-            "Project name", validate=projects.project_name_problem
-        )
-        source_kind = interaction.select_one(
-            "Source type",
-            [
-                interaction.ChoiceItem(
-                    "table", "Table", "Use an Excel or CSV file, one job per row"
-                ),
-                interaction.ChoiceItem(
-                    "folder", "Folder", "Create one row per discovered file"
-                ),
-                interaction.ChoiceItem(
-                    "columns", "Named columns", "Create an empty CSV with these columns"
-                ),
-                interaction.ChoiceItem(
-                    "empty", "Empty source", "Start with attachment-only rows"
-                ),
-            ],
-        )
-        data_path: Path | None = None
-        columns: list[str] | None = None
-        recursive = False
-        if source_kind == "table":
-            data_path = interaction.select_table_file("Source file")
-        elif source_kind == "folder":
-            data_path = interaction.select_existing_folder("Source folder")
-            recursive = interaction.confirm("Include subfolders?", default=False)
-        elif source_kind == "columns":
-            columns = [
-                value.strip()
-                for value in interaction.input_text("Column names").split(",")
-                if value.strip()
-            ]
-        project_request = projects.CreateProjectRequest(
-            workspace_root=context.workspace_root,
-            project_name=project_name,
-            data_path=data_path,
-            columns=columns,
-            empty_source=source_kind == "empty",
-            recursive=recursive,
-        )
+        choices = _ask(context.workspace_root)
+        _show_choices(choices)
+        agreed = interaction.confirm("Save this setup?", default=True)
+    except typer.Exit:
+        _nothing_saved()
+        raise
+    if not agreed:
+        _nothing_saved()
+        return
+    try:
+        plan = first_project.save_setup(choices)
+    except Exception:
+        _show_saved_so_far(choices)
+        raise
+    render_plan(plan, title="GenMaster · Run Preview")
+    _show_ending(choices, str(plan.execution_line))
+
+
+def _ask(workspace_root: Path) -> SetupChoices:
+    source, table, recursive, row_count = _ask_data()
+    prompt = _ask_prompt("file" if table is None else "row")
+    fields = _ask_columns(table) if table else []
+    choices = SetupChoices(
+        workspace_root=workspace_root,
+        project_name=first_project.free_project_name(workspace_root, source),
+        source=source,
+        table=table,
+        recursive=recursive,
+        row_count=row_count,
+        prompt=prompt,
+        fields=fields,
+        schema=_ask_response(table.headers if table else projects.FOLDER_SOURCE_FIELDS),
+        **_ask_model(),
+    )
+    return replace(choices, api_key=_ask_key(choices))
+
+
+def _until_accepted(ask: Callable[[], Any], check: Callable[[Any], Any]) -> Any:
+    """Ask again, with the reason, while the check refuses the answer."""
+
+    while True:
+        given = ask()  # Outside the try: a prompt that cannot be shown ends setup.
         try:
-            project_result = projects.create_project(project_request)
+            return check(given)
+        except (ValueError, OSError) as error:
+            emit_inline_warning(str(error))
+
+
+def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
+    def ask() -> Path:
+        chosen = interaction.select_table_file(
+            "1. Your data",
+            extra=interaction.ChoiceItem(_FOLDER, "A folder", "one row for each file in it"),
+        )
+        if chosen == Path(_FOLDER):
+            return interaction.select_existing_folder("   Which folder")
+        return chosen
+
+    def read(path: Path) -> tuple[Path, TableContent | None, bool, int]:
+        path = path.expanduser()
+        if path.is_dir():
+            here, everywhere = first_project.count_files(path)
+            recursive = everywhere > here and interaction.confirm(
+                f"   Include its subfolders? They hold {everywhere - here} more.",
+                default=not here,
+            )
+            if not (rows := everywhere if recursive else here):
+                raise ValueError(f"There are no files to use in {path.name}.")
+            return path, None, recursive, rows
+        try:
+            table = projects.open_table(path, None)
         except AppError as error:
             if error.code != SHEET_REQUIRED:
                 raise
-            project_result = projects.create_project(
-                replace(project_request, sheet=interaction.choose_sheet(error))
-            )
-        project = project_name
-        render_result(project_result, title="Project created", screen=HumanScreen.inline())
+            table = projects.open_table(path, interaction.choose_sheet(error))
+        if not table.rows:
+            raise ValueError(f"{path.name} has no rows.")
+        return path, table, False, len(table.rows)
 
-        _phase(
-            "2/3 Recipe",
-            "A recipe controls what each row sends and how responses are checked.",
-            "You can edit one section later with "
-            f"`{command('recipe', 'configure', project, 'RECIPE')}`.",
+    source, table, recursive, rows = _until_accepted(ask, read)
+    found = f"{rows} {'row' if rows == 1 else 'rows'}"
+    if table:
+        found += f", with the columns {', '.join(table.headers)}"
+    HumanScreen.inline().note(f"Found {found}").render()
+    return source, table, recursive, rows
+
+
+def _ask_prompt(unit: str) -> str | Path:
+    question = f"What should the model do with each {unit}?"
+    how = interaction.select_one(
+        "2. Your prompt",
+        [
+            interaction.ChoiceItem("type", "Type or paste it here"),
+            interaction.ChoiceItem("file", "Use a text file"),
+        ],
+    )
+    if how == "type":
+        return interaction.input_text(
+            f"   {question}",
+            validate=lambda text: None if text.strip() else "Type what the model should do.",
+        ).strip()
+
+    def check(path: Path) -> Path:
+        first_project.check_prompt_file(path)
+        return path
+
+    return _until_accepted(lambda: interaction.select_prompt_file("   Prompt file"), check)
+
+
+def _ask_columns(table: TableContent) -> list[str]:
+    first = table.rows[0]
+    choices = [
+        interaction.ChoiceItem(name, name, _short(first[name]), enabled=False, example=True)
+        for name in table.headers
+    ]
+    return interaction.select_many(
+        "3. Which columns should the model read?",
+        choices,
+        instruction=f"\n{interaction.how_to_tick(choices, 'a column')} "
+        "The others stay in your table and are not sent.",
+    )
+
+
+def _short(value: str) -> str:
+    line = " ".join(value.split())
+    return line if len(line) <= 48 else f"{line[:47]}…"
+
+
+def _ask_response(headers: list[str]) -> dict[str, Any] | Path | None:
+    kind = interaction.select_one(
+        "4. What should come back?",
+        [
+            interaction.ChoiceItem("list", "One answer from a list", "you type the answers"),
+            interaction.ChoiceItem("text", "Free text"),
+            interaction.ChoiceItem("schema", "Several columns", "from a JSON Schema file"),
+        ],
+    )
+    if kind == "text":
+        return None
+    if kind == "list":
+        typed = interaction.input_text(
+            "   The answers, with commas (such as: include, exclude, maybe)",
+            validate=answer_list_problem,
         )
-        form = recipes.load_recipe_form_context(context.workspace_root, project, None)
-        render_recipe_form_context(form, screen=HumanScreen.inline())
-        if not interaction.confirm("Create the first recipe now?", default=True):
-            _setup_outcome(project, None, cancelled=True)
-            return
-        name = interaction.input_text("Recipe name", default="default")
-        request = collect_recipe_request(context, project, name, form=form)
-        if request is None:
-            _setup_outcome(project, None, cancelled=True)
-            return
-        recipe_result = recipes.create_recipe(request)
-        recipe_name = name
-        render_result(recipe_result, title="Recipe created", screen=HumanScreen.inline())
+        reason = interaction.confirm("   Ask for a short reason too?", default=True)
+        return answer_list_schema(split_answer_list(typed), reason, taken=headers)
 
-        _phase(
-            "3/3 Credentials",
-            "A project key is stored in the project's .env file and is never printed.",
+    def check(path: Path) -> Path:
+        first_project.check_schema_file(path, headers)
+        return path
+
+    return _until_accepted(lambda: interaction.select_schema_file("   Schema file"), check)
+
+
+def _ask_model() -> dict[str, Any]:
+    service = interaction.select_one(
+        "5. Which model?",
+        [
+            interaction.ChoiceItem("gemini", "Google Gemini", "needs a key"),
+            interaction.ChoiceItem("openai", "OpenAI", "needs a key"),
+            interaction.ChoiceItem(
+                "local", "A model on this computer", "such as one in Ollama; no key"
+            ),
+            interaction.ChoiceItem("other", "Another service", "that takes OpenAI's format"),
+        ],
+    )
+    if service == "gemini":
+        return dict(
+            api_format="gemini", model=_model_name(DEFAULT_MODEL), base_url=None,
+            api_key_env="GEMINI_API_KEY",
         )
-        status = projects.load_api_key_status(
-            context.workspace_root, project, recipe_name
+    if service == "openai":
+        return dict(
+            api_format="openai-responses", model=_model_name(), base_url=None,
+            api_key_env="OPENAI_API_KEY",
         )
-        render_result(status, title="API key status", screen=HumanScreen.inline())
-        if status.variable and interaction.confirm(
-            "Store an API key for this project now?", default=False
-        ):
-            value = interaction.input_secret(status.variable)
-            if value.strip():
-                key_result = projects.store_project_api_key(
-                    context.workspace_root, project, status.variable, value
-                )
-                render_result(
-                    key_result, title="API key stored", screen=HumanScreen.inline()
-                )
-        _setup_outcome(project, recipe_name)
-    except typer.Exit:
-        _setup_outcome(project, recipe_name, cancelled=True)
-        raise
+    api_format: ApiFormat = "openai-chat"
+    if service == "local":
+        address = interaction.input_text(
+            "   Its address", default=LOCAL_ADDRESS, validate=_local_address_problem
+        ).strip()
+    else:
+        address = interaction.input_text(
+            "   Its address (such as https://api.example.com/v1)",
+            validate=lambda text: first_project.address_problem(text, api_format),
+        ).strip()
+        api_format = cast(
+            ApiFormat,
+            interaction.select_one(
+                "   Its format",
+                [
+                    interaction.ChoiceItem("openai-chat", "Chat Completions", "the usual one"),
+                    interaction.ChoiceItem("openai-responses", "Responses"),
+                ],
+            ),
+        )
+    model = _model_name()
+    if on_this_computer(address):
+        # A model here answers a few requests at once at most; the others would wait in line.
+        return dict(
+            api_format=api_format, model=model, base_url=address, api_key_env=None, concurrency=1
+        )
+    name = interaction.input_text(
+        "   A name for its key", default=first_project.suggested_key_name(address),
+        validate=_key_name_problem,
+    ).strip()
+    return dict(api_format=api_format, model=model, base_url=address, api_key_env=name)
 
 
-def _phase(title: str, *lines: str) -> None:
-    screen = HumanScreen.inline(title)
-    for line in lines:
-        screen.note(line)
-    screen.render()
+def _model_name(default: str = "") -> str:
+    return interaction.input_text(
+        "   Model name", default=default,
+        validate=lambda text: None if text.strip() else "Enter the name your service uses.",
+    ).strip()
 
 
-def _setup_outcome(
-    project: str | None,
-    recipe: str | None,
-    *,
-    cancelled: bool = False,
-) -> None:
-    if project is None:
-        HumanScreen.inline().warning("Nothing was saved.").render()
-        return
-    groups = [
+def _local_address_problem(text: str) -> str | None:
+    if problem := first_project.address_problem(text, "openai-chat"):
+        return problem
+    if not on_this_computer(text.strip()):
+        return "This address is on another computer: press Ctrl-C and choose Another service."
+    return None
+
+
+def _key_name_problem(text: str) -> str | None:
+    name = text.strip()
+    if name.isascii() and name.isidentifier() and name.isupper():
+        return None
+    return "Capitals, digits and _ only, such as EXAMPLE_API_KEY. The key itself comes next."
+
+
+def _ask_key(choices: SetupChoices) -> str | None:
+    note = HumanScreen.inline()
+    if choices.api_key_env is None:
+        note.note("6. Your key: none is needed for an address on this computer.").render()
+        return None
+    if first_project.key_is_in_shell(choices):
+        note.note(f"6. Your key: {choices.api_key_env} is set in your shell.").render()
+        return None
+    typed = interaction.input_secret(
+        f"6. Your key for {choices.base_url or _service(choices)} (hidden; Enter alone to add it "
+        "later)"
+    )
+    return typed.strip() or None
+
+
+def _service(choices: SetupChoices) -> str:
+    return "Google Gemini" if choices.api_format == "gemini" else "OpenAI"
+
+
+def _show_choices(choices: SetupChoices) -> None:
+    table = choices.table
+    rows = f"{choices.row_count} {'row' if choices.row_count == 1 else 'rows'}"
+    schema = choices.schema
+    if schema is None:
+        response = "free text"
+    elif isinstance(schema, Path):
+        response = f"the columns in {schema.name}"
+    else:
+        answer, *reason = schema["properties"]
+        response = " / ".join(schema["properties"][answer]["enum"])
+        response += " · with a reason" if reason else ""
+    if choices.api_key_env is None:
+        key = "none needed"
+    elif choices.api_key:
+        key = f"to be stored in this project as {choices.api_key_env}"
+    elif first_project.key_is_in_shell(choices):
+        key = f"{choices.api_key_env}, from your shell"
+    else:
+        key = f"none yet; add {choices.api_key_env} later"
+    prompt = choices.prompt
+    HumanScreen("GenMaster · Your Setup").group(
         KvGroup(
-            "Persisted",
+            "You chose",
             [
-                ("Project", project),
-                ("Recipe", recipe),
+                ("Data", f"{choices.source.name} · {rows}"),
+                ("Prompt", prompt.name if isinstance(prompt, Path) else prompt),
+                ("Sends", f"columns {', '.join(choices.fields)}" if table else "each file"),
+                ("Comes back", response),
+                ("To", f"{choices.base_url or _service(choices)} · {choices.model}"),
+                ("Key", key),
             ],
         )
-    ]
-    steps = (
+    ).group(
+        KvGroup(
+            "GenMaster chose",
+            [
+                ("Project", choices.project_name),
+                ("Recipe", first_project.RECIPE_NAME),
+                ("Speed", f"{choices.concurrency} at a time"),
+                ("Retries", f"up to {choices.generation.retry_count}, only when it is safe"),
+                ("Waits", f"up to {choices.generation.timeout_seconds} seconds for a response"),
+            ],
+        )
+    ).next_steps(
         [
             NextStep(
-                "Create the first recipe",
-                command("recipe", "configure", project, "default"),
-            )
-        ]
-        if recipe is None
-        else [
+                "To change any of this later, or to use a template",
+                command("recipe", "configure", choices.project_name, first_project.RECIPE_NAME),
+            ),
             NextStep(
-                "Preview a pilot on the first 20 rows",
-                command(
-                    "run", "start", project, "--recipe", recipe, "--limit", 20, "--dry-run"
-                ),
+                "For an empty table or one with named columns",
+                command("project", "create", "--help"),
+            ),
+        ],
+        title="Not asked here",
+    ).render()
+
+
+def _nothing_saved() -> None:
+    HumanScreen.inline().warning("Nothing was saved, and nothing was sent.").render()
+
+
+def _show_saved_so_far(choices: SetupChoices) -> None:
+    saved = first_project.saved_so_far(choices.workspace_root, choices.project_name)
+    if not saved:
+        _nothing_saved()
+        return
+    HumanScreen.inline().warning(
+        f"Setup stopped. Saved: {' and '.join(saved)}. Nothing was sent.",
+        next_steps=[
+            NextStep(
+                "Finish the recipe",
+                command("recipe", "configure", choices.project_name, first_project.RECIPE_NAME),
             )
-        ]
-    )
-    screen = HumanScreen.inline()
-    if cancelled:
-        screen.warning("Setup stopped; saved work remains.", groups=groups, next_steps=steps)
-    else:
-        screen.outcome("Setup complete", groups=groups, next_steps=steps)
+        ],
+    ).render()
+
+
+def _show_ending(choices: SetupChoices, apply_line: str) -> None:
+    count = min(choices.row_count, first_project.PREVIEW_ROWS)
+    screen = HumanScreen.inline().outcome("Saved. Nothing has been sent.")
+    if choices.api_key_env and not choices.api_key and not first_project.key_is_in_shell(choices):
+        screen.next_steps(
+            [
+                NextStep(
+                    f"No key was found for {choices.api_key_env}. Store it first",
+                    command(
+                        "project", "configure", choices.project_name, "--section", "api-key"
+                    ),
+                )
+            ],
+            title="Your key",
+        )
     screen.render()
+    rows = "this row" if count == 1 else f"these {count} rows"
+    charge = (
+        "" if on_this_computer(choices.base_url) else " Your provider may charge for them."
+    )
+    # Printed plain, so that a long line stays one line to copy.
+    typer.echo(f"\nTo send {rows} to {choices.base_url or _service(choices)}, run this.{charge}")
+    typer.echo(apply_line)

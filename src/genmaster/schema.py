@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 from typing import Any, Dict, Optional, Union
 
@@ -95,12 +96,23 @@ def answer_list_problem(typed: str) -> str | None:
     return None
 
 
-def answer_list_schema(answers: list[str], reason: bool) -> Dict[str, Any]:
-    """The schema for one answer from a list, with a reason beside it when asked for."""
+def answer_list_schema(
+    answers: list[str], reason: bool, *, taken: Iterable[str] = ()
+) -> Dict[str, Any]:
+    """The schema for one answer from a list, with a reason beside it when asked for.
 
-    properties: Dict[str, Any] = {"answer": {"type": "string", "enum": answers}}
+    A name that a column of the table has already gets a number, so an export can hold both.
+    """
+
+    names = set(taken)
+
+    def free(name: str) -> str:
+        numbered = (f"{name}_{number}" for number in count(2))
+        return name if name not in names else next(new for new in numbered if new not in names)
+
+    properties: Dict[str, Any] = {free("answer"): {"type": "string", "enum": answers}}
     if reason:
-        properties["reason"] = {"type": "string"}
+        properties[free("reason")] = {"type": "string"}
     return {
         "type": "object",
         "properties": properties,

@@ -34,7 +34,7 @@ head -n 1 genmaster/projects/review/inputs/source.csv
 
 You should see each column name, separated by commas. These are the names your
 [recipe](recipe.md) will use. [`genmaster setup`](../commands/workspace.md#genmaster-setup) does
-this step and the next two by asking questions.
+this step and the next two by asking six questions, and ends at a preview of the first five rows.
 
 ## Create a project from an Excel file
 

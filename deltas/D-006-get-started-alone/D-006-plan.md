@@ -13,10 +13,10 @@
 - [x] T2 "One answer from a list" becomes a schema — serves 4 · respects Decision 2 · boundary: `schema.py`, its test ·
   check: `uv run pytest -q tests/schema/test_answer_list.py` — red on a list that accepts an empty, blank or repeated word, and
   on an answer outside the list that passes
-- [ ] T3 `genmaster setup` asks six things, shows what it chose, and ends with the saved preview of five rows — serves 1,
-  2, 3, 4, 5, 6, 8, 9, 10 · respects Decision 1 · boundary: `cli/guided/setup.py`, the prompts it needs in
-  `cli/interaction.py`, small helpers in `app/`, setup's tests · check: `uv run pytest -q tests/cli/test_guided_setup.py
-  tests/e2e/test_guided_prompts.py tests/e2e/test_setup_walk.py` — red on a request sent by setup, a preview that `run
+- [x] T3 `genmaster setup` asks six things, shows what it chose, and ends with the saved preview of five rows — serves 1,
+  2, 3, 4, 5, 6, 8, 9, 10 · respects Decision 1 · boundary: `cli/guided/setup.py`, `app/setup.py`, the prompts it needs
+  in `cli/interaction.py`, setup's reference entry, its tests · check: `uv run pytest -q tests/e2e/test_setup_walk.py
+  tests/e2e/test_guided_prompts.py` — red on a request sent by setup, a preview that `run
   apply` refuses, a taken name overwritten, and a stop that reports work which was not saved
 - [ ] T4 The result of a run names the command that shows its answers — serves 8 · boundary: the run result's next steps
   in `cli/views.py`, the recorded pages that show it, tests · check: `uv run pytest -n auto -q tests/cli tests/docs` — red

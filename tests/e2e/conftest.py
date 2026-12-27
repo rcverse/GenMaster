@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import shutil
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from threading import Timer
 
 import pytest
+from prompt_toolkit.application import create_app_session
+from prompt_toolkit.input import create_pipe_input
+from prompt_toolkit.output import DummyOutput
+from typer.testing import CliRunner, Result
 
+from genmaster.cli import interaction
+from genmaster.cli.app import app
 from tests.e2e import fake_gemini, fake_provider
 from tests.e2e.operator_cli import Operator
 
@@ -60,3 +67,36 @@ def batch_run(operator: Operator) -> Iterator[Path]:
         server.shutdown()
         server.server_close()
         fake_gemini.reset()
+
+
+@pytest.fixture
+def answer(
+    operator: Operator, monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., Result]:
+    monkeypatch.setattr("genmaster.cli.interaction.stdin_is_interactive", lambda: True)
+
+    execute = interaction._execute_prompt
+
+    def run(keys: list[str], *command: str) -> Result:
+        """Type one entry of ``keys`` at each prompt; a prompt too many fails the test."""
+        waiting = iter(keys)
+        with create_pipe_input() as keyboard, create_app_session(keyboard, DummyOutput()):
+
+            def typed(prompt: object) -> object:
+                keyboard.send_text(next(waiting))
+                # A prompt that refuses its answer would wait for ever; Ctrl-C ends it.
+                give_up = Timer(5, keyboard.send_text, ["\x03"])
+                give_up.start()
+                try:
+                    return execute(prompt)
+                finally:
+                    give_up.cancel()
+
+            monkeypatch.setattr(interaction, "_execute_prompt", typed)
+            return CliRunner().invoke(
+                app,
+                ["--workspace", str(operator.workspace), *command],
+                env={"COLUMNS": "200", "TERM": "dumb"},
+            )
+
+    return run

@@ -162,6 +162,8 @@ def _first_user_snippet(text: str) -> str:
 def _synthesize(schema: dict[str, Any], seed: str) -> Any:
     """Build a value conforming to the requested schema, so structured output parses."""
 
+    if "enum" in schema:
+        return schema["enum"][0]
     kind = schema.get("type", "string")
     if kind == "object":
         properties: dict[str, Any] = schema.get("properties", {})
