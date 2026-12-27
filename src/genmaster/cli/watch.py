@@ -1,25 +1,22 @@
-"""Human local status observation using the ordinary result renderer."""
+"""Human local status observation using the ordinary result page."""
 
 import time
-from contextlib import redirect_stdout
-from io import StringIO
 
-from rich.console import Console
+from rich.console import Group
 from rich.live import Live
-from rich.text import Text
 
-from genmaster.cli.views import render_result
+from genmaster.cli import page
+from genmaster.cli.views import result_page
 
 
 def watch_status(load_status) -> None:
-    console = Console()
     try:
-        with Live(console=console, screen=False, refresh_per_second=2) as live:
+        with Live(console=page.console(), screen=False, refresh_per_second=2) as live:
             while True:
-                value = load_status()
-                with redirect_stdout(StringIO()) as capture:
-                    render_result(value, title="GenMaster · Run Status")
-                live.update(Text.from_ansi(capture.getvalue().rstrip("\n")), refresh=True)
+                part = result_page(load_status(), title="Run status")
+                room = page.width()
+                lines = page.fitted(part.render(room, titled=False), room)
+                live.update(Group(*lines), refresh=True)
                 time.sleep(1)
     except KeyboardInterrupt:
         return

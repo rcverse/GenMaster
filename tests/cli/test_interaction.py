@@ -27,7 +27,8 @@ def _refusal(validator: object, text: str) -> str | None:
     try:
         validator.validate(Document(text))
     except ValidationError as error:
-        return error.message
+        assert error.message.startswith("  ⚠ ")
+        return error.message[4:]
     return None
 
 
@@ -102,10 +103,11 @@ def test_select_one_returns_selected_value_and_formats_choices(
 
     assert result == "detailed"
     assert captured["message"] == "Choose a prompt recipe"
-    assert captured["instruction"] == "Use arrows"
+    assert captured["instruction"] == "\n  Use arrows ↑↓ to move, Enter to choose."
+    assert captured["transformer"]("Concise   short summary") == "Concise"
     assert [choice.value for choice in captured["choices"]] == ["concise", "detailed"]
     assert [choice.name for choice in captured["choices"]] == [
-        "Concise - short summary",
+        "Concise   short summary",
         "Detailed",
     ]
 
@@ -155,7 +157,7 @@ def test_select_many_reprompts_when_selection_is_below_minimum(
     warnings: list[str] = []
 
     monkeypatch.setattr(interaction.inquirer, "checkbox", lambda **kwargs: prompt)
-    monkeypatch.setattr(interaction.present, "emit_inline_warning", warnings.append)
+    monkeypatch.setattr(interaction.page, "warn", warnings.append)
 
     result = interaction.select_many(
         "Fields",
@@ -306,7 +308,7 @@ def test_choose_csv_fields_uses_three_examples_without_shortcut_noise(
     assert captured["message"] == "Choose the columns to send"
     assert captured["min_count"] == 0
     assert captured["instruction"] == (
-        "\nSpace selects columns. Enter accepts. To send only files, select none."
+        "Space selects columns. Enter accepts. To send only files, select none."
     )
     assert [choice.value for choice in captured["choices"]] == ["name", "price", "category"]
     assert [choice.enabled for choice in captured["choices"]] == [False, False, False]
@@ -330,7 +332,7 @@ def test_csv_field_choice_examples_use_example_label(
     interaction.choose_csv_fields(["name"], [{"name": "TrailLight Bottle"}], [])
 
     choice = captured["choices"][0]
-    assert choice.name == "name (e.g.: TrailLight Bottle)"
+    assert choice.name == "name   e.g. TrailLight Bottle"
 
 
 def test_schema_candidates_are_shallow_and_end_with_manual_path(
@@ -427,7 +429,7 @@ def test_keyboard_interrupt_exits_cleanly(monkeypatch: pytest.MonkeyPatch) -> No
         warnings.append(title)
 
     monkeypatch.setattr(interaction.inquirer, "select", fake_select)
-    monkeypatch.setattr(interaction.present, "emit_inline_warning", fake_warning)
+    monkeypatch.setattr(interaction.page, "warn", fake_warning)
 
     with pytest.raises(typer.Exit) as exc_info:
         interaction.select_one("Choose", [interaction.ChoiceItem("one", "One")])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -11,10 +12,14 @@ from typing import Any, cast
 import typer
 from InquirerPy import inquirer as _inquirer
 from InquirerPy.base.control import Choice
+from InquirerPy.utils import InquirerPyStyle, get_style
+from prompt_toolkit.output.color_depth import ColorDepth
 from prompt_toolkit.validation import ValidationError, Validator
+from rich.cells import cell_len, set_cell_size
+from rich.color import ColorType
 
 from genmaster.app.errors import NEEDS_TERMINAL, AppError
-from genmaster.cli import present
+from genmaster.cli import page
 from genmaster.table_input import TABLE_SUFFIXES
 
 inquirer = cast(Any, _inquirer)
@@ -40,14 +45,22 @@ def select_one(
     searchable: bool | None = None,
 ) -> str:
     use_fuzzy = len(choices) >= FUZZY_THRESHOLD if searchable is None else searchable
-    factory = inquirer.fuzzy if use_fuzzy else inquirer.select
-    prompt = factory(
-        message=message,
-        choices=_to_inquirer_choices(choices),
-        instruction=instruction,
-        default=default,
+    labels = {_choice_name(choice): choice.label for choice in choices}
+    keys = "Type to search, Enter to choose." if use_fuzzy else "↑↓ to move, Enter to choose."
+    told = f"{instruction.strip()} {keys}".strip()
+    return cast(
+        str,
+        _ask(
+            "fuzzy" if use_fuzzy else "select",
+            message,
+            instruction=told,
+            choices=_to_inquirer_choices(choices),
+            # What stays on the line once the question is answered.
+            transformer=lambda name: labels.get(name, name),
+            default=default,
+            **(_SEARCH_MARKS if use_fuzzy else _LIST_MARKS),
+        ),
     )
-    return cast(str, _execute_prompt(prompt))
 
 
 def select_many(
@@ -58,23 +71,19 @@ def select_many(
     instruction: str = "",
 ) -> list[str]:
     labels = {_choice_name(choice): choice.label for choice in choices}
-
-    def answered(names: list[str]) -> str:
-        return ", ".join(labels.get(name, name) for name in names)
-
     options = {
-        "message": message,
         # What stays on the line once the question is answered.
-        "transformer": answered,
+        "transformer": lambda names: ", ".join(str(labels.get(name, name)) for name in names),
         "choices": _to_inquirer_choices(choices),
         "instruction": instruction,
         "validate": cast(Any, _min_count_validator(min_count)),
     }
-    prompt = (
-        inquirer.fuzzy(**options, multiselect=True)
-        if len(choices) >= FUZZY_THRESHOLD
-        else inquirer.checkbox(**options)
-    )
+    if len(choices) >= FUZZY_THRESHOLD:
+        ticks = {"marker": "[x] ", "marker_pl": "[ ] ", **_SEARCH_MARKS}
+        prompt = _prompt("fuzzy", message, multiselect=True, **options, **ticks)
+    else:
+        ticks = {"enabled_symbol": "[x]", "disabled_symbol": "[ ]", **_LIST_MARKS}
+        prompt = _prompt("checkbox", message, **options, **ticks)
     while True:
         result = list(cast(Sequence[str], _execute_prompt(prompt)))
         # With nothing ticked, the searchable list answers with the highlighted choice.
@@ -83,7 +92,7 @@ def select_many(
         if len(result) >= min_count:
             return result
         noun = "item" if min_count == 1 else "items"
-        present.emit_inline_warning(f"Choose at least {min_count} {noun}.")
+        page.warn(f"Choose at least {min_count} {noun}.")
 
 
 def input_text(
@@ -92,19 +101,14 @@ def input_text(
     default: str | None = None,
     validate: Callable[[str], str | None] | None = None,
 ) -> str:
-    prompt = inquirer.text(
-        message=message,
-        default=default or "",
-        validate=cast(Any, _text_validator(validate)) if validate else None,
-    )
-    return cast(str, _execute_prompt(prompt))
+    check = cast(Any, _text_validator(validate)) if validate else None
+    return cast(str, _ask("text", message, default=default or "", validate=check))
 
 
 def input_secret(message: str) -> str:
     """Prompt for a secret with masked echo. A blank answer means skip."""
 
-    prompt = inquirer.secret(message=message)
-    return cast(str, _execute_prompt(prompt))
+    return cast(str, _ask("secret", message))
 
 
 def input_number(
@@ -125,12 +129,8 @@ def input_number(
             return f"Enter {maximum} or less."
         return None
 
-    prompt = inquirer.number(
-        message=message,
-        default=default,
-        validate=cast(Any, _text_validator(validate)),
-    )
-    return int(cast(Any, _execute_prompt(prompt)))
+    check = cast(Any, _text_validator(validate))
+    return int(cast(Any, _ask("number", message, default=default, validate=check)))
 
 
 def input_filepath(
@@ -139,16 +139,8 @@ def input_filepath(
     validate: Callable[[Path], bool],
     error: str,
 ) -> Path:
-    prompt = inquirer.filepath(
-        message=message,
-        validate=cast(
-            Any,
-            _text_validator(
-                lambda value: _validate_existing_path(value, validate, error)
-            ),
-        ),
-    )
-    return Path(cast(str, _execute_prompt(prompt))).expanduser()
+    check = _text_validator(lambda value: _validate_existing_path(value, validate, error))
+    return Path(cast(str, _ask("filepath", message, validate=cast(Any, check)))).expanduser()
 
 
 def select_existing_file(
@@ -222,8 +214,7 @@ def select_schema_file(message: str) -> Path:
 
 
 def confirm(message: str, *, default: bool = False) -> bool:
-    prompt = inquirer.confirm(message=message, default=default)
-    return bool(_execute_prompt(prompt))
+    return bool(_ask("confirm", message, default=default))
 
 
 def how_to_tick(choices: Sequence[ChoiceItem], noun: str) -> str:
@@ -253,7 +244,7 @@ def choose_csv_fields(
         "Choose the columns to send",
         choices,
         min_count=0,
-        instruction=f"\n{how_to_tick(choices, 'columns')} To send only files, select none.",
+        instruction=f"{how_to_tick(choices, 'columns')} To send only files, select none.",
     )
 
 
@@ -279,11 +270,13 @@ def _to_inquirer_choices(choices: Sequence[ChoiceItem]) -> list[Choice]:
 
 
 def _choice_name(choice: ChoiceItem) -> str:
+    """The choice on one line. A list cuts what is too wide, so it is shortened here first."""
     if not choice.description:
         return choice.label
-    if choice.example:
-        return f"{choice.label} (e.g.: {choice.description})"
-    return f"{choice.label} - {choice.description}"
+    beside = f"   e.g. {choice.description}" if choice.example else f"   {choice.description}"
+    name = page.printable(f"{choice.label}{beside}").replace("\n", " ")
+    room = page.width() - _BESIDE_CHOICE
+    return name if cell_len(name) <= room else f"{set_cell_size(name, room - 1).rstrip()}…"
 
 
 def _select_existing_path(
@@ -360,7 +353,9 @@ def _text_validator(validate: Callable[[str], str | None]) -> Validator:
         def validate(self, document: Any) -> None:
             if (error := validate(document.text)) is not None:
                 # The cursor stays after the answer; by default it jumps to the start.
-                raise ValidationError(message=error, cursor_position=len(document.text))
+                raise ValidationError(
+                    message=f"  ⚠ {error}", cursor_position=len(document.text)
+                )
 
     return _Refusal()
 
@@ -376,6 +371,75 @@ def _preview_values(header: str, preview_rows: Sequence[dict[str, str]]) -> str:
     return " | ".join(values)
 
 
+# The pointer stands where the text of the question starts, and the choices beside it.
+_LIST_MARKS = {"pointer": "  ›"}
+_SEARCH_MARKS = {"pointer": "  › ", "prompt": "  Search:"}
+_BESIDE_CHOICE = 10
+_YES_OR_NO = len(" (y/N) ")
+# The prompt itself says yes or no, and shows a key as stars.
+_SHOWN_THEIR_OWN_WAY = {"confirm", "secret"}
+
+
+def _ask(kind: str, message: str, **options: Any) -> object:
+    return _execute_prompt(_prompt(kind, message, **options))
+
+
+def _prompt(kind: str, message: str, *, instruction: str = "", **options: Any) -> object:
+    """One question on the page's grid, in the page's colours."""
+    room = page.width() - 3
+    if instruction:
+        options["instruction"] = f"\n  {page.folded(instruction.strip(), room)}"
+    # A yes or no stands behind its question.
+    asked = page.folded(message, room - _YES_OR_NO if kind == "confirm" else room)
+    if kind not in _SHOWN_THEIR_OWN_WAY:
+        words = options.get("transformer", str)
+        beside = room - cell_len(asked.rsplit("\n", 1)[-1])
+
+        def answered(given: Any) -> str:
+            answer = words(given)
+            if cell_len(answer) <= beside:
+                return answer
+            return f"\n  {page.folded(answer, room)}"
+
+        options["transformer"] = answered
+    return getattr(inquirer, kind)(message=asked, style=_prompt_style(), **options)
+
+
+def _prompt_style() -> InquirerPyStyle:
+    choice, label, warning = (_colour(name) for name in ("choice", "label", "warning"))
+    return get_style(
+        {
+            "questionmark": choice,
+            "answermark": label,
+            "question": "bold",
+            "answer": choice,
+            "instruction": label,
+            "pointer": f"{choice} bold".strip(),
+            "marker": choice,
+            "checkbox": choice,
+            "fuzzy_prompt": choice,
+            "fuzzy_info": label,
+            "fuzzy_match": f"{choice} underline".strip(),
+            "validator": f"noreverse {warning}".strip(),
+            "skipped": label,
+        }
+    )
+
+
+def _colour(name: str) -> str:
+    """One of the page's colours, as prompt_toolkit writes it."""
+    console = page.console()
+    colour = console.get_style(f"gm.{name}").color
+    if console.color_system is None or colour is None or colour.is_default:
+        return ""
+    if colour.type is ColorType.STANDARD:
+        return f"ansi{colour.name.replace('_', '')}"
+    if colour.type is ColorType.TRUECOLOR:
+        # Its own default is 256 colours, whose nearest ones can be too faint.
+        os.environ.setdefault("PROMPT_TOOLKIT_COLOR_DEPTH", ColorDepth.TRUE_COLOR.value)
+    return colour.get_truecolor().hex
+
+
 def _execute_prompt(prompt: object) -> object:
     if not stdin_is_interactive():
         raise AppError(
@@ -385,7 +449,8 @@ def _execute_prompt(prompt: object) -> object:
         )
     try:
         execute = getattr(prompt, "execute")
+        page.open_question()
         return execute()
     except (KeyboardInterrupt, EOFError):
-        present.emit_inline_warning("Cancelled")
+        page.warn("Cancelled")
         raise typer.Exit(code=1) from None

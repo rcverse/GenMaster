@@ -142,7 +142,7 @@ def _assert_terminal(
         assert [record["event"] for record in records] == ["plan", "result"]
         assert records[-1]["data"] == expected_data
     else:
-        assert human_line in invoked.stdout
+        assert human_line in " ".join(invoked.stdout.split())
         assert "No human result renderer" not in invoked.stdout
 
 
@@ -163,7 +163,7 @@ def test_run_start_dry_run_reports_not_executed(
         run_app, ["start", "demo", "--dry-run"], obj=_context(tmp_path, output)
     )
 
-    _assert_terminal(invoked, output, {"executed": False}, "nothing was executed")
+    _assert_terminal(invoked, output, {"executed": False}, "has been sent.")
 
 
 @pytest.mark.parametrize("output", [OutputFormat.HUMAN, OutputFormat.JSONL])
@@ -183,7 +183,7 @@ def test_one_shot_dry_run_reports_not_executed(
         run_app, [*_ONE_SHOT_ARGS, "--dry-run"], obj=_context(tmp_path, output)
     )
 
-    _assert_terminal(invoked, output, {"executed": False}, "nothing was executed")
+    _assert_terminal(invoked, output, {"executed": False}, "has been sent.")
 
 
 @pytest.mark.parametrize("output", [OutputFormat.HUMAN, OutputFormat.JSONL])
@@ -203,7 +203,7 @@ def test_resume_dry_run_reports_not_executed(
         run_app, ["resume", "demo", "run-1", "--dry-run"], obj=_context(tmp_path, output)
     )
 
-    _assert_terminal(invoked, output, {"executed": False}, "nothing was executed")
+    _assert_terminal(invoked, output, {"executed": False}, "has been sent.")
 
 
 @pytest.mark.parametrize("output", [OutputFormat.HUMAN, OutputFormat.JSONL])
@@ -223,7 +223,7 @@ def test_sample_run_dry_run_reports_not_executed(
         sample_app, ["run", "demo", "--dry-run"], obj=_context(tmp_path, output)
     )
 
-    _assert_terminal(invoked, output, {"executed": False}, "nothing was executed")
+    _assert_terminal(invoked, output, {"executed": False}, "has been sent.")
 
 
 def test_run_start_permission_declined_reports_cancellation(

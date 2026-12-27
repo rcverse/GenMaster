@@ -68,7 +68,7 @@ def test_six_answers_end_at_a_preview_and_its_command_sends_five_rows(
     assert result.exit_code == 0, result.output
     assert fake_provider.CALLS == []
     screen = " ".join(result.output.split())
-    assert "Sending 5 of 7 rows" in screen and "columns title · no files" in screen
+    assert "5 of 7 rows would be sent" in screen and "columns title · no files" in screen
     assert "Key none needed for an address on this computer" in screen
     assert f"To send these 5 rows to {operator.base_url}, run this." in screen
     assert "Nothing has been sent" in screen
@@ -90,7 +90,7 @@ def test_what_setup_chose_is_shown_first_and_saved_as_shown(
 ) -> None:
     result = answer(_walk(operator), "setup")
 
-    shown = result.output[: result.output.index("Run Preview")]
+    shown = result.output[: result.output.index("rows would be sent")]
     for text in ("papers.csv · 7 rows", "Is this about coffee?", "free text",
                  "papers", "default", "1 at a time", "off, so that a small model",
                  "recipe configure papers default",
@@ -251,7 +251,7 @@ def test_a_folder_sends_each_file_and_asks_for_no_columns(
     assert result.exit_code == 0, result.output
     screen = " ".join(result.output.split())
     assert "Which columns" not in screen
-    assert "Sending 2 of 2 rows" in screen and "2 files; first: a.txt, b.txt" in screen
+    assert "2 rows would be sent" in screen and "2 files; first: a.txt, b.txt" in screen
     assert "To send these 2 rows" in screen
 
 
@@ -343,7 +343,7 @@ def test_a_folder_that_grows_meanwhile_still_sends_five_and_says_so(
 
     assert result.exit_code == 0, result.output
     screen = " ".join(result.output.split())
-    assert "Sending 5 of 7 rows" in screen and "To send these 5 rows" in screen
+    assert "5 of 7 rows would be sent" in screen and "To send these 5 rows" in screen
 
 
 def test_rows_hidden_in_excel_are_named_before_anything_is_saved(

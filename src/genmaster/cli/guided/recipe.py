@@ -9,10 +9,11 @@ from typing import cast
 from genmaster.app import recipes
 from genmaster.app.errors import RECIPE_NOT_FOUND, AppError
 from genmaster.app.recipes import RecipeDefinition, RecipeGenerationConfig
-from genmaster.cli import interaction
+from genmaster.cli import interaction, page
 from genmaster.cli.context import InvocationContext
-from genmaster.cli.present import HumanScreen, KvGroup
+from genmaster.cli.page import Page
 from genmaster.cli.views import (
+    render_changes,
     render_recipe_prompt_changes,
     render_recipe_request_review,
     render_result,
@@ -196,14 +197,13 @@ def collect_recipe_request(
     )
     render_recipe_request_review(request)
     if not interaction.confirm("Save this recipe?", default=True):
-        HumanScreen.inline().warning("Recipe setup cancelled.").render()
+        page.warn("Recipe setup cancelled.")
         return None
     return request
 
 
 def configure_recipe(context: InvocationContext, project: str, name: str) -> None:
     """Create a missing recipe or edit one selected section."""
-    HumanScreen("GenMaster · Recipe Configure").note(f"Project: {project}").render()
     try:
         form = recipes.load_recipe_form_context(context.workspace_root, project, name)
     except AppError as error:
@@ -212,13 +212,15 @@ def configure_recipe(context: InvocationContext, project: str, name: str) -> Non
         form = recipes.load_recipe_form_context(context.workspace_root, project, None)
     existing = form.recipe
     if existing is None:
+        told = f"A new recipe {name} for project {project}. Nothing is saved before the end."
+        Page("Recipe", told).show()
         request = collect_recipe_request(context, project, name, form=form)
         if request is None:
             return
-        result = recipes.create_recipe(request)
-        render_result(result, title="Recipe saved", screen=HumanScreen.inline())
+        _show_saved(recipes.create_recipe(request))
         return
-    render_result(existing, title="Current recipe", screen=HumanScreen.inline())
+    current = f"Recipe {name} of project {project}, as it is."
+    render_result(existing, title="Recipe settings", said=(current, "plain"))
     section = interaction.select_one(
         "Section",
         [
@@ -229,20 +231,21 @@ def configure_recipe(context: InvocationContext, project: str, name: str) -> Non
     )
     request, changes = _recipe_section_request(context, form, section)
     if not changes:
-        HumanScreen.inline().warning("No settings selected; nothing changed.").render()
+        page.warn("No settings selected; nothing changed.")
         return
     if section == "prompt":
         render_recipe_prompt_changes(request, changes)
     else:
-        HumanScreen.inline().review(
-            [KvGroup("Changes", [(label, new) for label, (_, new) in changes.items()])],
-            changes,
-        ).render()
+        render_changes(changes, kind="Recipe")
     if not interaction.confirm("Save recipe changes?", default=True):
-        HumanScreen.inline().warning("Recipe configuration unchanged.").render()
+        page.warn("Recipe configuration unchanged.")
         return
-    result = recipes.update_recipe(request)
-    render_result(result, title="Recipe saved", screen=HumanScreen.inline())
+    _show_saved(recipes.update_recipe(request))
+
+
+def _show_saved(result: recipes.RecipeView) -> None:
+    saved = f"Recipe {result.recipe_name} is saved in project {result.project_name}."
+    render_result(result, title="Recipe", said=(saved, "success"))
 
 
 def _recipe_section_request(context, form, section):
@@ -493,13 +496,11 @@ def _choose_input_columns(
                 "Which columns hold files to attach?",
                 choices,
                 min_count=0,
-                instruction=f"\n{interaction.how_to_tick(choices, 'columns')}",
+                instruction=f"{interaction.how_to_tick(choices, 'columns')}",
             )
         if fields or attachments:
             return fields, attachments
-        HumanScreen.inline().warning(
-            "Choose at least one column to send or one column of files."
-        ).render()
+        page.warn("Choose at least one column to send or one column of files.")
 
 
 def _select_options_field(headers: list[str], current: str | None) -> str | None:

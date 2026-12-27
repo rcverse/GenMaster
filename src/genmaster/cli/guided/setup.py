@@ -15,9 +15,9 @@ from genmaster.app import setup as first_project
 from genmaster.app.errors import SHEET_REQUIRED, AppError
 from genmaster.app.recipes import DEFAULT_MODEL, on_this_computer
 from genmaster.app.setup import SetupChoices
-from genmaster.cli import interaction
+from genmaster.cli import interaction, page
 from genmaster.cli.context import InvocationContext
-from genmaster.cli.present import HumanScreen, KvGroup, NextStep, emit_inline_warning
+from genmaster.cli.page import NextStep, Page
 from genmaster.cli.views import render_plan
 from genmaster.suggest import command
 from genmaster.table_input import TableContent
@@ -30,9 +30,9 @@ _FOLDER = "__folder__"
 def run_setup(context: InvocationContext) -> None:
     """Ask everything, save it at once, and end with the command that sends the first rows."""
 
-    HumanScreen("GenMaster · Setup").note(
-        "Six questions, then a preview of your first five rows. Setup sends nothing."
-    ).note(f"Workspace: {context.workspace_root}").render()
+    Page(
+        "Setup", "Six questions, then a preview of your first five rows. Setup sends nothing."
+    ).facts("Files", [("Workspace", context.workspace_root)]).show()
     projects.refuse_lookalike_workspace(context.workspace_root)
     try:
         choices = _ask(context.workspace_root)
@@ -49,7 +49,7 @@ def run_setup(context: InvocationContext) -> None:
     except Exception:
         _show_saved_so_far(choices)
         raise
-    render_plan(plan, title="GenMaster · Run Preview")
+    render_plan(plan, title="Run preview")
     _show_ending(choices, plan.invocation_job_count, str(plan.execution_line))
 
 
@@ -80,17 +80,17 @@ def _until_accepted(ask: Callable[[], Any], check: Callable[[Any], Any]) -> Any:
         try:
             return check(given)
         except (ValueError, OSError) as error:
-            emit_inline_warning(str(error))
+            page.warn(str(error))
 
 
 def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
     def ask() -> Path:
         chosen = interaction.select_table_file(
-            "1. Your data",
+            "1 of 6 · Your data",
             extra=interaction.ChoiceItem(_FOLDER, "A folder", "one row for each file in it"),
         )
         if chosen == Path(_FOLDER):
-            return interaction.select_existing_folder("   Which folder")
+            return interaction.select_existing_folder("Which folder")
         return chosen
 
     def read(path: Path) -> tuple[Path, TableContent | None, bool, int]:
@@ -98,7 +98,7 @@ def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
         if path.is_dir():
             here, everywhere = first_project.count_files(path)
             recursive = everywhere > here and interaction.confirm(
-                f"   Include its subfolders? They hold {everywhere - here} more.",
+                f"Include its subfolders? They hold {everywhere - here} more.",
                 default=not here,
             )
             if not (rows := everywhere if recursive else here):
@@ -118,10 +118,9 @@ def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
     found = f"{rows} {'row' if rows == 1 else 'rows'}"
     if table:
         found += f", with the columns {', '.join(table.headers)}"
-    screen = HumanScreen.inline().note(f"Found {found}")
+    page.say(f"Found {found}.")
     if table and (hidden := _hidden_in_excel(table)):
-        screen.note(hidden)
-    screen.render()
+        page.say(hidden)
     return source, table, recursive, rows
 
 
@@ -140,7 +139,7 @@ def _hidden_in_excel(table: TableContent) -> str | None:
 def _ask_prompt(unit: str) -> str | Path:
     question = f"What should the model do with each {unit}?"
     how = interaction.select_one(
-        "2. Your prompt",
+        "2 of 6 · Your prompt",
         [
             interaction.ChoiceItem("type", "Type or paste it here"),
             interaction.ChoiceItem("file", "Use a text file"),
@@ -148,7 +147,7 @@ def _ask_prompt(unit: str) -> str | Path:
     )
     if how == "type":
         return interaction.input_text(
-            f"   {question}",
+            f"{question}",
             validate=lambda text: None if text.strip() else "Type what the model should do.",
         ).strip()
 
@@ -156,7 +155,7 @@ def _ask_prompt(unit: str) -> str | Path:
         first_project.check_prompt_file(path)
         return path
 
-    return _until_accepted(lambda: interaction.select_prompt_file("   Prompt file"), check)
+    return _until_accepted(lambda: interaction.select_prompt_file("Prompt file"), check)
 
 
 def terminal_width() -> int:
@@ -169,15 +168,17 @@ def _ask_columns(table: TableContent) -> list[str]:
     # The list cuts a line at the edge of the terminal, and survey questions often start alike.
     if max(map(len, labels)) > terminal_width() - 10:
         labels = {name: f"{number}. {name}" for number, name in enumerate(labels, start=1)}
-        HumanScreen.inline().bullets("Your columns in full", list(labels.values())).render()
+        page.say("Your columns in full:")
+        for label in labels.values():
+            page.say(label)
     choices = [
         interaction.ChoiceItem(name, label, _short(first[name]), enabled=False, example=True)
         for name, label in labels.items()
     ]
     return interaction.select_many(
-        "3. Which columns should the model read?",
+        "3 of 6 · Which columns should the model read?",
         choices,
-        instruction=f"\n{interaction.how_to_tick(choices, 'a column')} "
+        instruction=f"{interaction.how_to_tick(choices, 'a column')} "
         "The others stay in your table and are not sent.",
     )
 
@@ -201,12 +202,12 @@ def _ask_response(headers: list[str]) -> Path | None:
         first_project.check_schema_file(path, headers)
         return path
 
-    return _until_accepted(lambda: interaction.select_schema_file("   Schema file"), check)
+    return _until_accepted(lambda: interaction.select_schema_file("Schema file"), check)
 
 
 def _ask_kind() -> str:
     return interaction.select_one(
-        "4. What should come back?",
+        "4 of 6 · What should come back?",
         [
             interaction.ChoiceItem("text", "Free text"),
             interaction.ChoiceItem(
@@ -218,7 +219,7 @@ def _ask_kind() -> str:
 
 def _ask_model() -> dict[str, Any]:
     service = interaction.select_one(
-        "5. Which model?",
+        "5 of 6 · Which model?",
         [
             interaction.ChoiceItem("gemini", "Google Gemini", "needs a key"),
             interaction.ChoiceItem("openai", "OpenAI", "needs a key"),
@@ -241,17 +242,17 @@ def _ask_model() -> dict[str, Any]:
     api_format: ApiFormat = "openai-chat"
     if service == "local":
         address = interaction.input_text(
-            "   Its address", default=LOCAL_ADDRESS, validate=_local_address_problem
+            "Its address", default=LOCAL_ADDRESS, validate=_local_address_problem
         ).strip()
     else:
         address = interaction.input_text(
-            "   Its address (such as https://api.example.com/v1)",
+            "Its address (such as https://api.example.com/v1)",
             validate=lambda text: first_project.address_problem(text, api_format),
         ).strip()
         api_format = cast(
             ApiFormat,
             interaction.select_one(
-                "   Its format",
+                "Its format",
                 [
                     interaction.ChoiceItem("openai-chat", "Chat Completions", "the usual one"),
                     interaction.ChoiceItem("openai-responses", "Responses"),
@@ -259,7 +260,7 @@ def _ask_model() -> dict[str, Any]:
             ),
         )
     if not first_project.address_has_path(address) and interaction.confirm(
-        "   Most services need /v1 at the end. Add it?", default=True
+        "Most services need /v1 at the end. Add it?", default=True
     ):
         address = f"{address.rstrip('/')}/v1"
     model = _model_name()
@@ -271,7 +272,7 @@ def _ask_model() -> dict[str, Any]:
             thinking_level="none" if service == "local" else None,
         )
     name = interaction.input_text(
-        "   A name for its key", default=first_project.suggested_key_name(address),
+        "A name for its key", default=first_project.suggested_key_name(address),
         validate=_key_name_problem,
     ).strip()
     return dict(api_format=api_format, model=model, base_url=address, api_key_env=name)
@@ -279,7 +280,7 @@ def _ask_model() -> dict[str, Any]:
 
 def _model_name(default: str = "") -> str:
     return interaction.input_text(
-        "   Model name", default=default,
+        "Model name", default=default,
         validate=lambda text: None if text.strip() else "Enter the name your service uses.",
     ).strip()
 
@@ -300,16 +301,15 @@ def _key_name_problem(text: str) -> str | None:
 
 
 def _ask_key(choices: SetupChoices) -> str | None:
-    note = HumanScreen.inline()
     if choices.api_key_env is None:
-        note.note("6. Your key: none is needed for an address on this computer.").render()
+        page.say("6 of 6 · Your key: none is needed for an address on this computer.")
         return None
     if first_project.key_is_in_shell(choices):
-        note.note(f"6. Your key: {choices.api_key_env} is set in your shell.").render()
+        page.say(f"6 of 6 · Your key: {choices.api_key_env} is set in your shell.")
         return None
+    service = choices.base_url or _service(choices)
     typed = interaction.input_secret(
-        f"6. Your key for {choices.base_url or _service(choices)} (hidden; Enter alone to add it "
-        "later)"
+        f"6 of 6 · Your key for {service} (hidden; Enter alone to add it later)"
     )
     return typed.strip() or None
 
@@ -332,35 +332,28 @@ def _show_choices(choices: SetupChoices) -> None:
     else:
         key = f"none yet; add {choices.api_key_env} later"
     prompt = choices.prompt
-    HumanScreen("GenMaster · Your Setup").group(
-        KvGroup(
-            "You chose",
-            [
-                ("Data", f"{choices.source.name} · {rows}"),
-                ("Prompt", prompt.name if isinstance(prompt, Path) else prompt),
-                ("Sends", f"columns {', '.join(choices.fields)}" if table else "each file"),
-                ("Comes back", response),
-                ("To", f"{choices.base_url or _service(choices)} · {choices.model}"),
-                ("Key", key),
-            ],
-        )
-    ).group(
-        KvGroup(
-            "GenMaster chose",
-            [
-                ("Project", choices.project_name),
-                ("Recipe", first_project.RECIPE_NAME),
-                ("Speed", f"{choices.concurrency} at a time"),
-                *(
-                    [("Thinking", "off, so that a small model answers sooner")]
-                    if choices.thinking_level == "none"
-                    else []
-                ),
-                ("Retries", f"up to {choices.generation.retry_count}, only when it is safe"),
-                ("Waits", f"up to {choices.generation.timeout_seconds} seconds for a response"),
-            ],
-        )
-    ).next_steps(
+    chosen: list[page.Fact] = [
+        ("Project", choices.project_name),
+        ("Recipe", first_project.RECIPE_NAME),
+        ("Speed", f"{choices.concurrency} at a time"),
+        ("Retries", f"up to {choices.generation.retry_count}, only when it is safe"),
+        ("Waits", f"up to {choices.generation.timeout_seconds} seconds for a response"),
+    ]
+    if choices.thinking_level == "none":
+        chosen.append(("Thinking", "off, so that a small model answers sooner"))
+    sends = f"columns {', '.join(choices.fields)}" if table else "each file"
+    Page("Your setup", "This is what setup would save. Nothing is saved yet.").note(
+        "The names and the pace, under Run, are GenMaster's own choice."
+    ).facts("Data", [("Data", f"{choices.source.name} · {rows}"), ("Sends", sends)]).facts(
+        "Recipe",
+        [
+            ("Prompt", prompt.name if isinstance(prompt, Path) else prompt),
+            ("Comes back", response),
+        ],
+    ).facts(
+        "Model",
+        [("To", f"{choices.base_url or _service(choices)} · {choices.model}"), ("Key", key)],
+    ).facts("Run", chosen).next(
         [
             NextStep(
                 "To change any of this later, or to use a template",
@@ -372,11 +365,11 @@ def _show_choices(choices: SetupChoices) -> None:
             ),
         ],
         title="Not asked here",
-    ).render()
+    ).show()
 
 
 def _nothing_saved() -> None:
-    HumanScreen.inline().warning("Nothing was saved, and nothing was sent.").render()
+    page.warn("Nothing was saved, and nothing was sent.")
 
 
 def _show_saved_so_far(choices: SetupChoices) -> None:
@@ -384,21 +377,24 @@ def _show_saved_so_far(choices: SetupChoices) -> None:
     if not saved:
         _nothing_saved()
         return
-    HumanScreen.inline().warning(
+    Page(
+        "Setup",
         f"Setup stopped. Saved: {' and '.join(saved)}. Nothing was sent.",
-        next_steps=[
+        "warning",
+    ).next(
+        [
             NextStep(
                 "Finish the recipe",
                 command("recipe", "configure", choices.project_name, first_project.RECIPE_NAME),
             )
-        ],
-    ).render()
+        ]
+    ).show()
 
 
 def _show_ending(choices: SetupChoices, count: int, apply_line: str) -> None:
-    screen = HumanScreen.inline().outcome("Saved. Nothing has been sent.")
+    part = Page("Setup", "Saved. Nothing has been sent.", "success")
     if choices.api_key_env and not choices.api_key and not first_project.key_is_in_shell(choices):
-        screen.next_steps(
+        part.next(
             [
                 NextStep(
                     f"No key was found for {choices.api_key_env}. Store it first",
@@ -409,13 +405,11 @@ def _show_ending(choices: SetupChoices, count: int, apply_line: str) -> None:
             ],
             title="Your key",
         )
-    screen.render()
     rows = "this row" if count == 1 else f"these {count} rows"
     charge = (
         "Any charge depends on the program at that address."
         if on_this_computer(choices.base_url)
         else "Your provider may charge for them."
     )
-    # Printed plain, so that a long line stays one line to copy.
-    typer.echo(f"\nTo send {rows} to {choices.base_url or _service(choices)}, run this. {charge}")
-    typer.echo(apply_line)
+    told = f"To send {rows} to {choices.base_url or _service(choices)}, run this. {charge}"
+    part.next([NextStep(told, apply_line)], title=f"Send {rows}").show()

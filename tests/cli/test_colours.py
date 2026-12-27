@@ -101,6 +101,12 @@ asks = pytest.mark.skipif(
     not colours._keys_can_be_put_back(), reason="this system lets no program put keys back"
 )
 
+# Long enough for a busy machine; the answer itself ends the wait.
+PATIENT = """
+from genmaster.cli import colours
+from genmaster.cli.colours import background
+colours._WAIT_SECONDS = 8
+"""
 ASK_THEN_READ = """
 from genmaster.cli.colours import background
 print("background", background(), flush=True)
@@ -113,7 +119,7 @@ print("read", repr(input()))
     ("answer", "expected"), [(NIGHT, "(48, 52, 70)"), (PAPER, "(255, 255, 255)")]
 )
 def test_the_terminal_says_what_its_background_is(answer: bytes, expected: str) -> None:
-    with Terminal(python(ASK_THEN_READ), background=answer) as terminal:
+    with Terminal(python(PATIENT + ASK_THEN_READ), background=answer) as terminal:
         terminal.until("background")
         terminal.press("hello\r")
         lines = terminal.finish()
@@ -135,7 +141,7 @@ def test_a_silent_terminal_gets_its_own_colours_and_keeps_its_keys() -> None:
 @asks
 def test_keys_typed_while_the_terminal_answers_go_to_the_next_question() -> None:
     keys = "caffè\r".encode()
-    with Terminal(python(ASK_THEN_READ), typed_meanwhile=keys) as terminal:
+    with Terminal(python(PATIENT + ASK_THEN_READ), typed_meanwhile=keys) as terminal:
         lines = terminal.finish()
     assert terminal.asked == 1
     assert any(line.endswith("background (48, 52, 70)") for line in lines)
@@ -184,7 +190,7 @@ def settings():
 
 @asks
 def test_the_terminals_settings_are_as_they_were() -> None:
-    code = SETTINGS + """
+    code = PATIENT + SETTINGS + """
 before = settings(); background(); print("same", before == settings())
 """
     with Terminal(python(code)) as terminal:
@@ -205,7 +211,7 @@ def test_a_pipe_and_a_dumb_terminal_are_never_asked() -> None:
 
 @asks
 def test_ctrl_c_during_the_question_leaves_the_terminal_as_it_was() -> None:
-    code = SETTINGS + """
+    code = PATIENT + SETTINGS + """
 before = settings()
 try:
     background()

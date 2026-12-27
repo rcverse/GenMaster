@@ -110,12 +110,10 @@ def test_human_dry_run_names_each_target_and_its_state_at_80_columns(tmp_path: P
     )
 
     assert result.exit_code == 0, result.stdout
-    flat = re.sub(r"\s+", "", result.stdout)
-    assert re.sub(r"\s+", "", str(tmp_path / ".agents/skills/genmaster")) in flat
-    assert re.sub(r"\s+", "", str(tmp_path / ".claude/skills/genmaster")) in flat
-    assert "create copy" in result.stdout and "create symlink" in result.stdout
+    assert "  create copy     ~/.agents/skills/genmaster\n" in result.stdout
+    assert "  create symlink  ~/.claude/skills/genmaster\n" in result.stdout
     assert "…" not in result.stdout
-    assert "nothing was executed" in result.stdout
+    assert "Nothing has been changed." in result.stdout
 
 
 def test_default_install_writes_the_canonical_copy_and_links_claude_to_it(

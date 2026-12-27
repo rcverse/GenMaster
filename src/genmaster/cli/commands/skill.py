@@ -18,7 +18,7 @@ from genmaster.cli.commands._shared import (
 from genmaster.cli.context import OutputFormat
 from genmaster.cli.results import CancelledResult, DryRunResult
 
-TITLE = "GenMaster · Skill"
+TITLE = "Skill"
 
 
 class SkillAgentChoice(str, Enum):

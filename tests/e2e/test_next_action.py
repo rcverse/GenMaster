@@ -41,9 +41,13 @@ def _plan_of(run: Path) -> str:
     return json.loads((run / "run.json").read_text())["approval"]["plan_id"]
 
 
-def _shown(text: str) -> str:
-    line = next(line for line in text.splitlines() if "Next action" in line)
-    return line.split("Next action", 1)[1].strip()
+def _shown(text: str) -> str | None:
+    """The next action on a screen; None when it stands among what is not set."""
+    for line in text.splitlines():
+        if "Next action" in line:
+            return line.split("Next action", 1)[1].strip()
+    assert "next action" in " ".join(text.split("Not set", 1)[1].split())
+    return None
 
 
 def test_unsent_rows_beside_an_accepted_failure_are_resumed(operator: Operator) -> None:
@@ -80,8 +84,8 @@ def test_a_run_with_every_row_skipped_names_no_next_step(operator: Operator) -> 
     view = resolution.show_resolution(operator.workspace, "demo", run.name)
     assert view.actions == ["exit"]
     screen = operator.ok("run", "status", "demo", run.name).stdout
-    assert _shown(screen) == "–"
-    assert "Next steps" not in screen
+    assert _shown(screen) is None
+    assert "→ Next" not in screen
 
 
 def test_bringing_back_the_last_skipped_row_is_an_undo_and_not_a_next_step(
@@ -93,8 +97,8 @@ def test_bringing_back_the_last_skipped_row_is_an_undo_and_not_a_next_step(
 
     screen = operator.ok("run", "skip", "demo", run.name, "0001", "--reason", "Not needed.").stdout
 
-    assert _shown(screen) == "–"
-    assert "Next steps" not in screen
+    assert _shown(screen) is None
+    assert "→ Next" not in screen
     undo = screen[screen.index("Undo") :]
     assert f"run accept demo {run.name} 0001 attempt_001 --reason TEXT" in undo
 

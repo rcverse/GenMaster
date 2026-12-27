@@ -31,6 +31,7 @@ ICONS: dict[Kind, str] = {
 MARKS: dict[Tone, str] = {"plain": "", "success": "✓ ", "warning": "⚠ ", "error": "✗ "}
 _STATUS_MARKS = {
     "completed": ("✓", "gm.success"),
+    "accepted": ("✓", "gm.success"),
     "failed": ("✗", "gm.error"),
     "cancelled": ("✗", "gm.error"),
     "skipped": ("⊘", "gm.label"),
@@ -75,6 +76,15 @@ class Changed:
     new: object
 
 
+@dataclass(frozen=True)
+class Marked:
+    """A line of a list with a mark of its own."""
+
+    mark: str
+    style: str
+    text: str
+
+
 # A fact's value. A list holds pieces that a line break never splits.
 Value = object
 Fact = tuple[str, Value]
@@ -92,13 +102,15 @@ class _Section:
 
 _console: Console | None = None
 _titled = False
+# A question after facts opens a section; one after another question joins it.
+_after_facts = False
 _whole: tuple[str, ...] = ()
 
 
 def start() -> None:
     """A command begins: its first part gets the title."""
-    global _console, _titled, _whole
-    _console, _titled, _whole = None, False, ()
+    global _console, _titled, _after_facts, _whole
+    _console, _titled, _after_facts, _whole = None, False, False, ()
 
 
 def keep_whole(*paths: Path) -> None:
@@ -118,14 +130,37 @@ def console() -> Console:
     return _console
 
 
+def is_titled() -> bool:
+    return _titled
+
+
+def mark_titled() -> None:
+    """The title stands already: a view of its own printed it."""
+    global _titled, _after_facts
+    _titled = _after_facts = True
+
+
 def width() -> int:
     return max(_NARROWEST, console().width)
 
 
-def put(lines: Iterable[Text]) -> None:
+def put(lines: Iterable[Text], to: Console | None = None) -> None:
     """Print lines as they are; one that is too long is left to the terminal, so it copies whole."""
     for line in lines:
-        console().print(line, no_wrap=True, crop=False, overflow="ignore", highlight=False)
+        (to or console()).print(line, no_wrap=True, crop=False, overflow="ignore", highlight=False)
+
+
+def fitted(lines: Iterable[Text], room: int) -> Lines:
+    """For a region that is redrawn: long lines are folded where the terminal would fold them."""
+    pieces: Lines = []
+    for line in lines:
+        while line.cell_len > room:
+            head = line.copy()
+            head.truncate(room)
+            pieces.append(head)
+            line = line[len(head.plain) :]
+        pieces.append(line)
+    return pieces
 
 
 # --- Text ---------------------------------------------------------------------------------------
@@ -259,6 +294,7 @@ class Page:
         self._notes: list[tuple[str, Tone]] = []
         self._sections: list[_Section] = []
         self._next: list[tuple[str, Sequence[str | NextStep]]] = []
+        self._labels = False
 
     def note(self, message: str, tone: Tone = "plain") -> Page:
         """One more sentence, under the first."""
@@ -271,12 +307,29 @@ class Page:
         self._section(kind, kind, name).facts.extend(rows)
         return self
 
-    def lines(self, kind: Kind, title: str, rows: Sequence[str | Text], *, mark: str = "•") -> Page:
+    def record(self, kind: Kind, title: str, rows: Iterable[Fact]) -> Page:
+        """Facts under a heading of their own, such as one entry of a list."""
+        found = [*rows]
+        unset = [_lowered(label) for label, value in found if _is_unset(value)]
+        known = [fact for fact in found if not _is_unset(fact[1])]
+        if unset and known:
+            known.append(("Not set", ", ".join(unset)))
+        self._section(kind, title).facts.extend(known)
+        return self
+
+    def labelled(self) -> Page:
+        """Paths here keep their labels, because the labels say what happens to them."""
+        self._labels = True
+        return self
+
+    def lines(self, kind: Kind, title: str, rows: Sequence[str | Marked]) -> Page:
         """A list with a heading of its own."""
         section = self._section(kind, title)
         for row in rows:
-            text = row if isinstance(row, Text) else Text(from_home(printable(row)))
-            section.body.append(lambda room, text=text: _hang(Text(f"  {mark} "), text, room))
+            line = Marked("•", "gm.label", row) if isinstance(row, str) else row
+            lead = Text.assemble("  ", (line.mark, line.style), " " if line.mark else "")
+            text = Text(from_home(printable(line.text)))
+            section.body.append(lambda room, lead=lead, text=text: _hang(lead, text, room))
         return self
 
     def cards(self, cards: Sequence[Card]) -> Page:
@@ -305,9 +358,16 @@ class Page:
 
     def show(self) -> None:
         """Print this part, under the title when it is the command's first."""
-        global _titled
         put(self.render(width(), titled=_titled))
-        _titled = True
+        mark_titled()
+
+    def _next_blocks(self) -> list[tuple[str, list[str | NextStep]]]:
+        """Steps without a title of their own stand together, each once."""
+        blocks: dict[str, list[str | NextStep]] = {}
+        for title, steps in self._next:
+            block = blocks.setdefault(title, [])
+            block += [step for step in steps if step not in block]
+        return list(blocks.items())
 
     def _section(self, kind: Kind, title: str, detail: str = "") -> _Section:
         for section in self._sections:
@@ -334,14 +394,16 @@ class Page:
             shown = [fact for fact in section.facts if not _is_unset(fact[1])]
             if not shown and not section.body:
                 continue
-            headed = bool(section.title) and not (few and shown and not section.body)
+            own = section.title != section.kind
+            headed = bool(section.title) and (own or bool(section.body) or not few)
             if headed or section.body or not in_facts:
                 lines.append(Text())
             in_facts = not headed and not section.body
             if headed:
                 lines += _heading(ICONS[section.kind], section.title, section.detail, room)
             for label, value in shown:
-                if headed and section.kind == "Files" and isinstance(value, Path):
+                bare_path = section.kind == "Files" and not self._labels
+                if headed and bare_path and isinstance(value, Path):
                     lines.append(Text(f"  {from_home(printable(str(value)))}"))
                 else:
                     lines += _fact(label, value, column, room)
@@ -350,7 +412,7 @@ class Page:
         if unset:
             names = ", ".join(_lowered(label) for label in unset)
             lines += [Text(), *_fact("Not set", Text(names, "gm.label"), column, room)]
-        for title, steps in self._next:
+        for title, steps in self._next_blocks():
             lines += [Text(), *_steps(title, steps, room)]
         return lines if not titled or self._sentence else lines[1:]
 
@@ -478,14 +540,33 @@ def _passages(passages: Sequence[Passage], room: int) -> Lines:
 # --- What stands outside a part -----------------------------------------------------------------
 
 
+def say(message: str) -> None:
+    """One more sentence under what stands there, such as what came of an answer."""
+    put(_message(message, width()))
+
+
 def warn(message: str) -> None:
     """One warning, straight under what stands there."""
-    put(_message(message, width(), lead=Text("⚠ ", "gm.warning"), style="gm.warning"))
+    put(_message(message, width(), lead=Text("  ⚠ ", "gm.warning"), style="gm.warning"))
+
+
+def open_question() -> None:
+    """The next thing on the screen is a question."""
+    global _after_facts
+    if _after_facts:
+        put([Text()])
+    _after_facts = False
+
+
+def folded(message: str, room: int) -> str:
+    """A question's text, broken under itself for a prompt that would break it anywhere."""
+    return "\n  ".join(line.plain for line in _wrap(Text(printable(message)), max(20, room)))
 
 
 def confirm(question: str) -> bool:
     """Ask for a yes in a section of its own. Enter alone means no."""
     lines = _hang(Text("? ", "gm.choice"), Text(question, "gm.strong"), width())
+    open_question()
     with console().capture() as asked:
-        put([Text(), *lines])
+        put(lines)
     return typer.confirm(asked.get().rstrip("\n"), default=False)

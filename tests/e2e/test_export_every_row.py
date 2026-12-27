@@ -76,7 +76,7 @@ def test_the_screen_counts_the_rows_it_wrote(operator: Operator) -> None:
         "6 rows written: 2 with a response, "
         "1 failed_request, 1 failed_validation, 1 pending, 1 skipped" in shown
     )
-    assert "With a response" in shown and "accepted 1 · completed 1" in shown
+    assert "With a response" in shown and "✓ accepted 1   ✓ completed 1" in shown
 
 
 def result_of_the_suggestion_is_the_file_asked_for(operator: Operator, run: str) -> bool:

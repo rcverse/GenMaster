@@ -112,7 +112,7 @@ def test_a_limited_one_shot_counts_the_whole_file(operator: Operator) -> None:
     plan = _plan(operator, *command)
 
     assert (plan["row_count"], plan["source_row_count"]) == (2, 12)
-    assert "2 of 12 rows from demo.csv" in operator.ok(*command, "--dry-run").output
+    assert "the first 2 of 12, from demo.csv" in operator.ok(*command, "--dry-run").output
 
 
 @pytest.mark.parametrize("kind", ["start", "one-shot", "sample", "resume"])

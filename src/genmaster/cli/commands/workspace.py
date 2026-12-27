@@ -13,4 +13,4 @@ def workspace(ctx: typer.Context) -> None:
     context = invocation_context(ctx)
     output = CommandOutput(context, "workspace")
     status = app_call(output, lambda: projects.workspace_status(context.workspace_root))
-    output.result(status, title="GenMaster · Workspace")
+    output.result(status, title="Workspace")

@@ -10,12 +10,13 @@ import typer
 
 from genmaster.app.errors import INVALID_REQUEST, SHEET_REQUIRED, AppError
 from genmaster.app.serialization import to_json_value
-from genmaster.cli import interaction, present
+from genmaster.cli import interaction, page
 from genmaster.cli.context import InvocationContext, OutputFormat
 from genmaster.cli.jsonl import JsonlWriter
+from genmaster.cli.page import NextStep, Page
 from genmaster.cli.present import app_error_context, error_next_steps, render_app_error
-from genmaster.cli.results import TerminalResult
-from genmaster.cli.views import render_collection, render_plan, render_result
+from genmaster.cli.results import DryRunResult, TerminalResult
+from genmaster.cli.views import Said, render_collection, render_plan, render_result
 from genmaster.suggest import GivenNames, command, set_given_names, set_given_workspace
 
 if TYPE_CHECKING:
@@ -67,6 +68,8 @@ def invocation_context(ctx: typer.Context) -> InvocationContext:
             cwd=Path.cwd(), workspace=None, output=OutputFormat.HUMAN, no_input=False
         )
     )
+    page.start()
+    page.keep_whole(context.workspace_root, Path.cwd())
     set_given_workspace(context.given_workspace)
     set_given_names(_given_names(ctx))
     return context
@@ -123,33 +126,38 @@ class CommandOutput:
         else:
             render_plan(value, title=title, shown=shown or [])
 
-    def result(self, value: TerminalResult, *, title: str) -> None:
+    def result(self, value: TerminalResult, *, title: str, said: Said | None = None) -> None:
         if isinstance(value, Mapping):
             raise TypeError(
                 "Terminal results must be typed members of TerminalResult, not bare mappings."
             )
         if self.writer is not None:
             self.writer.result(value)
+        elif isinstance(value, DryRunResult):
+            self._how_to_go_on(title)
         else:
-            render_result(value, title=title)
-            from genmaster.cli.results import DryRunResult
+            render_result(value, title=title, said=said)
 
-            if isinstance(value, DryRunResult) and self._execution_line:
-                if self._missing_keys:
-                    remedy = "set it in your shell"
-                    if self._project_name and not self._one_shot:
-                        configure = command(
-                            "project", "configure", self._project_name, "--section", "api-key"
-                        )
-                        remedy = f"`{configure}`, or {remedy}"
-                    present.emit_inline_warning(
-                        f"No key found for {' or '.join(self._missing_keys)}: applying this "
-                        f"preview is refused until the key is set. Set it with {remedy}."
-                    )
-                typer.echo(
-                    "Spending requires the user's approval of this plan. To run exactly this:"
+    def _how_to_go_on(self, title: str) -> None:
+        """End a preview, which has said that nothing happened, with the line that applies it."""
+        if not self._execution_line:
+            return
+        if self._missing_keys:
+            remedy = "set it in your shell"
+            if self._project_name and not self._one_shot:
+                configure = command(
+                    "project", "configure", self._project_name, "--section", "api-key"
                 )
-                typer.echo(self._execution_line)
+                remedy = f"`{configure}`, or {remedy}"
+            Page(
+                title,
+                f"No key found for {' or '.join(self._missing_keys)}: applying this preview is "
+                f"refused until the key is set. Set it with {remedy}.",
+                "warning",
+            ).show()
+        approval = "Spending requires the user's approval of this plan."
+        step = NextStep(approval, self._execution_line)
+        Page(title).next([step], title="Send exactly this").show()
 
     def collection(
         self, values: list[TerminalResult], *, title: str, empty: str = "None found."
@@ -255,7 +263,7 @@ def require_permission(
         return True
     context = output.context
     if not context.no_input and interaction.stdin_is_interactive():
-        return typer.confirm(prompt, default=False)
+        return page.confirm(prompt)
     output.fail(
         AppError(
             INVALID_REQUEST,

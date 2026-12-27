@@ -83,7 +83,7 @@ def test_a_shown_request_names_each_prompt_part_and_its_own_columns(tmp_path, ki
         app, ['--workspace', str(tmp_path / 'genmaster'), *args, '--dry-run', '--show-row', '1'],
         env={'COLUMNS': '200', 'TERM': 'dumb'})
     assert shown.exit_code == 0, shown.output
-    request = [' '.join(line.split()) for line in shown.stdout.split('▣ Request')[1].splitlines()]
+    request = [' '.join(line.split()) for line in shown.stdout.split('▤ Request')[1].splitlines()]
     assert 'System prompt from policy, title' in request
     assert 'User prompt from title' in request
 

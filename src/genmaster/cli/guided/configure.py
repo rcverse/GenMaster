@@ -6,10 +6,9 @@ from collections.abc import Sequence
 
 from genmaster.app import projects, recipes
 from genmaster.app.errors import NEEDS_TERMINAL, AppError
-from genmaster.cli import interaction
+from genmaster.cli import interaction, page
 from genmaster.cli.context import InvocationContext
-from genmaster.cli.present import HumanScreen, KvGroup
-from genmaster.cli.views import render_result
+from genmaster.cli.views import render_changes, render_result
 from genmaster.suggest import command
 
 
@@ -17,9 +16,9 @@ def configure_project(
     context: InvocationContext, project: str, *, section: str | None = None
 ) -> None:
     """Edit exactly one project configuration section, then exit."""
-    HumanScreen("GenMaster · Project Configure").note(f"Project: {project}").render()
     view = projects.show_project(context.workspace_root, project)
-    render_result(view, title="Current project", screen=HumanScreen.inline())
+    current = f"The settings of project {view.project_name}, as they are."
+    render_result(view, title="Project settings", said=(current, "plain"))
     section = section or interaction.select_one(
         "Section",
         [
@@ -40,18 +39,14 @@ def configure_project(
     else:
         request, changes = _project_logging(context, view)
     if not changes:
-        HumanScreen.inline().warning("No settings selected; nothing changed.").render()
+        page.warn("No settings selected; nothing changed.")
         return
-    HumanScreen.inline().review(
-        [KvGroup("Changes", [(label, new) for label, (_, new) in changes.items()])],
-        changes,
-    ).render()
+    render_changes(changes, kind="Data")
     if not interaction.confirm("Save project changes?", default=True):
-        HumanScreen.inline().warning("Project configuration unchanged.").render()
+        page.warn("Project configuration unchanged.")
         return
-    render_result(
-        projects.update_project(request), title="Project updated", screen=HumanScreen.inline()
-    )
+    saved = f"The settings of project {view.project_name} are saved."
+    render_result(projects.update_project(request), title="Project", said=(saved, "success"))
 
 
 def _project_defaults(context, view, form):
@@ -106,7 +101,7 @@ def _project_export(context, view, form):
             "Source columns",
             choices,
             min_count=0,
-            instruction=f"\n{interaction.how_to_tick(choices, 'columns')}",
+            instruction=f"{interaction.how_to_tick(choices, 'columns')}",
         )
         changes["Source columns"] = (config.source_columns, source_columns)
     if "generated_columns" in selected:
@@ -203,7 +198,7 @@ def api_key_terminal_refusal(context: InvocationContext, project: str) -> AppErr
 
 def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -> None:
     if not view.recipes:
-        HumanScreen.inline().warning("Create a recipe before storing its API key.").render()
+        page.warn("Create a recipe before storing its API key.")
         return
     statuses = {
         name: projects.load_api_key_status(context.workspace_root, view.project_name, name)
@@ -219,12 +214,12 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
         else view.config.project.default_recipe or view.recipes[0]
     )
     status = statuses[recipe]
-    render_result(status, title="API key status", screen=HumanScreen.inline())
+    render_result(status, title="API key status")
     if status.variable is None:
-        HumanScreen.inline().note(
+        page.say(
             f"Recipe {recipe} sends to an address on this computer and names no key, so it "
             "needs none."
-        ).render()
+        )
         return
     action = interaction.select_one(
         "API key action",
@@ -241,15 +236,13 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
     if action == "store":
         value = interaction.input_secret(status.variable)
         if not value.strip():
-            HumanScreen.inline().warning("No key stored.").render()
+            page.warn("No key stored.")
             return
     change = "Remove stored project key" if action == "remove" else "Store masked project key"
-    HumanScreen.inline().review(
-        [KvGroup("Changes", [("API key", change)])],
-        {"API key": ("Configured" if status.is_set else "Unset", change)},
-    ).render()
+    before = "Configured" if status.is_set else "Unset"
+    render_changes({"API key": (before, change)}, kind="Model")
     if not interaction.confirm("Apply API key change?", default=False):
-        HumanScreen.inline().warning("API key unchanged.").render()
+        page.warn("API key unchanged.")
         return
     if action == "remove":
         result = projects.remove_project_api_key(
@@ -259,7 +252,7 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
         result = projects.store_project_api_key(
             context.workspace_root, view.project_name, status.variable, value or ""
         )
-    render_result(result, title="API key updated", screen=HumanScreen.inline())
+    render_result(result, title="API key updated")
 
 
 def _fields(values: Sequence[tuple[str, str]]) -> set[str]:

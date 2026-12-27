@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from rich.console import Console
@@ -350,12 +351,13 @@ def test_recipe_configure_creates_missing_recipe(tmp_path, monkeypatch) -> None:
         ),
     )
     created: list[recipes.CreateRecipeRequest] = []
+    saved = SimpleNamespace(recipe_name="summary", project_name="demo")
     monkeypatch.setattr(guided_recipe.recipes, "load_recipe_form_context", load)
     monkeypatch.setattr(guided_recipe, "collect_recipe_request", lambda *args, **kwargs: request)
     monkeypatch.setattr(
         guided_recipe.recipes,
         "create_recipe",
-        lambda value: created.append(value) or object(),
+        lambda value: created.append(value) or saved,
     )
     monkeypatch.setattr(guided_recipe, "render_result", lambda *args, **kwargs: None)
 
@@ -407,7 +409,7 @@ def test_recipe_configure_updates_existing_recipe(tmp_path, monkeypatch) -> None
     monkeypatch.setattr(
         guided_recipe.recipes,
         "update_recipe",
-        lambda value: updated.append(value) or object(),
+        lambda value: updated.append(value) or view,
     )
 
     guided_recipe.configure_recipe(context, "demo", "summary")
@@ -417,19 +419,15 @@ def test_recipe_configure_updates_existing_recipe(tmp_path, monkeypatch) -> None
 
 @pytest.mark.parametrize("width", [80, 120])
 def test_configuration_review_capture_keeps_facts_at_width(monkeypatch, width: int) -> None:
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME, HumanScreen, KvGroup
+    from genmaster.cli import colours, page
+    from genmaster.cli.views import render_changes
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=width, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=width, color_system=None, theme=colours.BASIC),
     )
-    HumanScreen("GenMaster · Recipe Configure").review(
-        [KvGroup("Changes", [("Model", "new-model")])],
-        {"Model": ("old-model", "new-model")},
-    ).render()
+    render_changes({"Model": ("old-model", "new-model")}, kind="Model")
 
     output = stream.getvalue()
     assert "old-model → new-model" in output

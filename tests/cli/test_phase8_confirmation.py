@@ -302,10 +302,10 @@ def test_human_preview_ends_with_approval_and_exact_line(prepared):
         app, ["--workspace", str(workspace), "run", "start", "demo", "--dry-run"]
     )
     assert result.exit_code == 0
-    assert (
-        "Spending requires the user's approval of this plan. To run exactly this:" in result.stdout
-    )
-    assert "run apply --id" in result.stdout.splitlines()[-1]
+    *_, heading, approval, line = result.stdout.splitlines()
+    assert heading == "→ Send exactly this"
+    assert approval == "  Spending requires the user's approval of this plan."
+    assert "run apply --id" in line
 
 
 def test_consumed_resume_dry_run_does_not_write_lock_or_history(prepared):

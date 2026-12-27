@@ -1,12 +1,12 @@
-"""Human execution progress rendering.
+"""The view of a running job.
 
-The execution engine emits records, while this module owns the terminal presentation of those
-records. In particular, it is deliberately unaware of provider details and never writes
-anything in JSON or text output modes.
+The execution engine emits records, while this module owns how a person sees them. It is
+deliberately unaware of provider details and never writes anything in JSON output mode.
 
-The monitor refreshes one local region of the normal terminal. It never enters the terminal's
-alternate screen, so the forecast the operator approved stays visible above the live region and
-the final frame stays in scrollback under it.
+The monitor redraws one region of the normal terminal, so the preview the operator approved stays
+above it. While it runs, one thread draws and everything else only changes what there is to draw:
+a second writer, such as a notice of a retry, would leave part of an old frame behind. At the end
+the region is replaced by one last frame, which the terminal keeps like any other output.
 """
 
 from __future__ import annotations
@@ -18,21 +18,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import typer
-from rich.console import Console, RenderableType
+from rich.console import Console, Group
 from rich.live import Live
-from rich.panel import Panel
-from rich.progress import BarColumn, Progress, TextColumn
-from rich.table import Table
 from rich.text import Text
 
 from genmaster.app.runs import ExecutionProgressEvent, run_log_only
-from genmaster.cli.present import CLI_THEME, SYMBOLS, HumanScreen, KvGroup, semantic_heading
+from genmaster.cli import page
+from genmaster.cli.page import Marked, Page
 
-_MAX_LAYOUT_WIDTH = 116
-# Below this the full progress line cannot hold a useful bar beside its label and count.
-_MIN_BAR_LAYOUT_WIDTH = 40
-# "Jobs" plus both column gaps plus room for the "<completed> / <total>" count.
-_BAR_WIDTH_RESERVE = 20
+_WIDEST_BAR = 60
+# The count beside the bar, such as " 1000 / 1000", and the label column before it.
+_BESIDE_BAR = 26
+_NARROWEST_BAR = 10
 
 _RUN_HEADINGS: dict[str, str] = {
     "production": "Production run",
@@ -68,7 +65,7 @@ class RunProgressRenderer:
         console: Console | None = None,
     ) -> None:
         self.latest_event: ExecutionProgressEvent | None = None
-        self._console = console or Console(theme=CLI_THEME)
+        self._given_console = console
         self._context = context
         self._live: Live | None = None
         self._closed = False
@@ -84,19 +81,23 @@ class RunProgressRenderer:
         self._total_jobs = context.total_jobs
         # Set once a drain starts; requests already in flight keep reporting after it.
         self._stopping_inflight: int | None = None
+        self._waiting: str | None = None
+        self._waits = 0
         # The monitor reports failures itself; log lines go to the run's log file only.
         self._quiet_console = run_log_only()
+
+    @property
+    def _console(self) -> Console:
+        return self._given_console or page.console()
 
     def __enter__(self) -> RunProgressRenderer:
         """Enter the execution screen before provider work starts."""
 
-        with self._lock:
-            if self._entered:
-                return self
-            self._entered = True
-            self._quiet_console.__enter__()
-            if self._should_render() and self._console.is_terminal:
-                self._start_live()
+        if self._entered:
+            return self
+        self._entered = True
+        self._quiet_console.__enter__()
+        self._start_live()
         return self
 
     def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> bool:
@@ -104,91 +105,85 @@ class RunProgressRenderer:
         self.close()
         self._quiet_console.__exit__(None, None, None)
         if exc_type is KeyboardInterrupt:
-            HumanScreen("GenMaster · Run Cancelled").warning(
-                "Run cancelled by user.",
-                groups=[
-                    KvGroup(
-                        "Run",
-                        [
-                            ("Run", self._current_run_name),
-                            ("Log", self._current_log_path),
-                        ],
-                        SYMBOLS["execution"],
-                    )
-                ],
-            ).render()
+            Page("Run cancelled", "Run cancelled by user.", "warning").facts(
+                "Run", [("Name", self._current_run_name)]
+            ).facts("Files", [("Log", self._current_log_path)]).show()
             raise ExecutionCancelled(code=1)
         return False
 
     def __call__(self, event: ExecutionProgressEvent) -> None:
-        # Signal callbacks must not enter Rich locks or join its refresh thread.
-        # A second Ctrl-C can interrupt the first notification's rendering.
-        if event.kind == "retry_wait":
-            self.latest_event = event
-            os.write(1, f"\n{event.failure_detail}\n".encode())
-            return
+        # The two events of a stop arrive inside a signal handler, which may have interrupted
+        # any of our locks. They only leave a value for the drawing thread, or write at once.
         if event.kind == "run_stopping":
             self.latest_event = event
             self._stopping_inflight = event.inflight_jobs or 0
-            os.write(1, f"\nfinishing {event.inflight_jobs} in-flight requests\n".encode())
+            if self._live is None:
+                os.write(1, f"  finishing {event.inflight_jobs} in-flight requests\n".encode())
             return
         if event.kind == "run_terminated":
-            self._closed = True
-            cursor = "\x1b[?25h" if self._console.is_terminal else ""
-            os.write(
-                1,
-                (
-                    cursor + "\nGenMaster · Run Cancelled\nRun cancelled by user. "
-                    "Unfinished dispatched requests remain uncertain.\n"
-                ).encode(),
-            )
+            self._leave_at_once()
             return
         with self._lock:
             # Keep this reference for interrupt/error summaries even if teardown already ran.
             self.latest_event = event
+            if event.kind == "retry_wait":
+                self._waits += 1
+                self._waiting = event.failure_detail
+                if self._live is None and not self._closed:
+                    page.say(event.failure_detail or "")
+                return
             self._update_state(event)
-            if self._closed or not self._should_render():
-                return
-            if self._live is None:
-                if self._console.is_terminal:
-                    self._start_live()
-                return
-            self._live.update(self._build_renderable(), refresh=True)
+        if self._live is None and not self._closed:
+            self._start_live()
+
+    def _leave_at_once(self) -> None:
+        """The process ends as soon as this returns, so the frame on the screen has to be whole."""
+        self._closed = True
+        live = self._live
+        drawn = live is None or live._lock.acquire(timeout=0.5)
+        try:
+            cursor = "\x1b[?25h\n" if live is not None else ""
+            os.write(
+                1,
+                (
+                    f"{cursor}\n  ⚠ Run cancelled by user. "
+                    "Unfinished dispatched requests remain uncertain.\n"
+                ).encode(),
+            )
+        finally:
+            if live is not None and drawn:
+                live._lock.release()
 
     def close(self) -> None:
-        """Restore the original terminal and, for piped human output, print one final frame."""
+        """Replace the live region, if there is one, by the one frame that stays."""
 
         with self._lock:
             if self._closed:
                 return
             self._closed = True
-
-            if self._live is not None:
-                # Stop the live region before the caller prints its result, so the final
-                # monitor frame settles into scrollback and the summary lands beneath it.
-                self._live.stop()
-                return
-
-            if self._should_render():
-                # Non-TTY human output is append-only and intentionally emits no intermediate
-                # cards. This is the sole frame written by the renderer.
-                self._console.print(self._build_renderable())
-                self._console.print()
-
-    def _should_render(self) -> bool:
-        return True
+        if self._live is not None:
+            self._live.stop()
+        room = max(40, self._console.width)
+        titled = page.is_titled()
+        page.put(self._frame().render(room, titled=titled), self._console)
+        page.mark_titled()
 
     def _start_live(self) -> None:
-        if self._live is not None:
+        if self._live is not None or not self._console.is_terminal:
             return
         self._live = Live(
-            self._build_renderable(),
             console=self._console,
-            refresh_per_second=4,
-            screen=False,
-            transient=False,
+            get_renderable=self._drawn,
+            refresh_per_second=8,
+            transient=True,
         )
         self._live.start(refresh=True)
+
+    def _drawn(self) -> Group:
+        room = max(40, self._console.width)
+        with self._lock:
+            lines = self._frame().render(room, titled=page.is_titled())
+        return Group(*page.fitted(lines, self._console.width))
 
     def _update_state(self, event: ExecutionProgressEvent) -> None:
         self._total_jobs = event.total_jobs
@@ -210,208 +205,107 @@ class RunProgressRenderer:
                 self._active.discard(key)
                 self._succeeded.add(key)
                 self._activity.append(event)
+                self._waiting = None
         elif event.kind == "job_failed":
             if key not in self._succeeded and key not in self._failed:
                 self._active.discard(key)
                 self._failed.add(key)
                 self._remember_attention(event, event.failure_detail)
+                self._waiting = None
 
     def _remember_attention(self, event: ExecutionProgressEvent, detail: str | None) -> None:
         key = (event.run_root, event.job_id or "run_cancelled")
         self._attention.pop(key, None)
         self._attention[key] = (event, detail)
 
-    def _build_renderable(self) -> Table:
-        """Build the whole monitor as one fixed-width stack.
-
-        Every part is laid out inside a single grid of ``layout_width`` so a long run
-        name, failure snippet, or log path folds instead of widening the monitor past
-        the card beside it.
-        """
-
+    def _frame(self) -> Page:
+        """What there is to see now, as one part of the page."""
         context = self._context
-        log_path = self._current_log_path or context.log_path
-        layout_width = self._layout_width()
-
-        stack = Table.grid()
-        stack.width = layout_width
-        stack.expand = False
-        stack.add_column(overflow="fold")
-        blocks = [
-            semantic_heading(
-                SYMBOLS["heading"],
-                f"GenMaster · {_run_heading(context.run_type)}",
-                title_style="gm.heading",
-            ),
-            self._card(layout_width),
-            self._jobs_block(layout_width),
-            self._attention_block(),
-            self._activity_block(),
-            self._log_footer(log_path),
-        ]
-        for index, block in enumerate(item for item in blocks if item is not None):
-            if index:
-                stack.add_row(Text())
-            stack.add_row(block)
-        return stack
-
-    def _layout_width(self) -> int:
-        available_width = max(1, self._console.width - 2)
-        return min(_MAX_LAYOUT_WIDTH, available_width)
-
-    def _card(self, layout_width: int) -> Panel:
-        context = self._context
-        rows = Table.grid(padding=(0, 4))
-        if layout_width >= 100:
-            rows.add_column(style="gm.label", no_wrap=True)
-            rows.add_column(overflow="fold", ratio=1)
-            rows.add_column(style="gm.label", no_wrap=True)
-            rows.add_column(overflow="fold", ratio=1)
-            rows.add_row(
-                "Project",
-                context.project_name,
-                "Recipe",
-                ", ".join(context.recipe_names) or "-",
-            )
-            rows.add_row("Run", self._current_run_name or context.run_name, "", "")
-        else:
-            rows.add_column(style="gm.label", no_wrap=True)
-            rows.add_column(overflow="fold")
-            rows.add_row("Project", context.project_name)
-            rows.add_row("Recipe", ", ".join(context.recipe_names) or "-")
-            rows.add_row("Run", self._current_run_name or context.run_name)
-        # expand must stay on: with expand=False Rich treats width as a maximum and
-        # shrinks the card to its content, breaking the shared left-edge width system.
-        return Panel(rows, width=layout_width, border_style="gm.border")
-
-    def _jobs_block(self, layout_width: int) -> RenderableType:
-        total_jobs = max(self._total_jobs, 0)
-        succeeded = len(self._succeeded)
-        failed = len(self._failed)
-        active = len(self._active)
-        processed = succeeded + failed
-        queued = max(total_jobs - processed - active, 0)
-        block = Table.grid()
-        block.add_column(overflow="fold")
-        if layout_width >= _MIN_BAR_LAYOUT_WIDTH:
-            progress = Progress(
-                TextColumn("Jobs"),
-                BarColumn(
-                    bar_width=max(1, layout_width - _BAR_WIDTH_RESERVE),
-                    style="gm.progress_remaining",
-                    complete_style="gm.progress",
-                    finished_style="gm.progress_finished",
-                ),
-                TextColumn("{task.completed} / {task.total}"),
-                console=self._console,
-                auto_refresh=False,
-                expand=False,
-            )
-            progress.add_task("Jobs", total=total_jobs, completed=processed)
-            block.add_row(progress)
-        block.add_row(
-            Text.assemble(
-                (f"{SYMBOLS['success']} {succeeded} succeeded", "gm.success"),
-                "    ",
-                (f"{SYMBOLS['error']} {failed} failed", "gm.error" if failed else "gm.muted"),
-            )
-        )
-        block.add_row(
-            Text.assemble(
-                (f"{SYMBOLS['execution']} {active} active", "gm.accent"),
-                "    ",
-                (f"○ {queued} queued", "gm.muted"),
-            )
+        done = len(self._succeeded) + len(self._failed)
+        total = max(self._total_jobs, 0)
+        rows = "row" if total == 1 else "rows"
+        told = f"{done} of {total} {rows} {'is' if total == 1 else 'are'} done."
+        if not self._closed:
+            told = f"Sending {total} {rows}: {done} done."
+        part = Page(_run_heading(context.run_type), told if total else "There is nothing to send.")
+        part.facts(
+            "Run",
+            [
+                ("Project", context.project_name),
+                ("Recipe", ", ".join(context.recipe_names)),
+                ("Name", self._current_run_name or context.run_name),
+                ("Rows", self._bar(done, total)),
+                ("", self._counts(done, total)),
+            ],
         )
         if self._stopping_inflight is not None:
-            inflight = self._stopping_inflight
-            finishing = (
-                "" if inflight == 0
-                else f" finishing {inflight} request{'' if inflight == 1 else 's'} already sent;"
-            )
-            quitting = "" if inflight == 0 else " Ctrl-C now quits without their responses."
-            block.add_row(
-                Text(
-                    f"{SYMBOLS['warning']} Stopped:{finishing} unsent rows stay pending.{quitting}",
-                    style="gm.warning",
-                )
-            )
-        return block
+            part.note(_stopped_line(self._stopping_inflight, over=self._closed), "warning")
+        part.lines("Run", "Needs attention", self._attention_lines())
+        part.lines("Run", "Recent activity", [self._activity_line(e) for e in self._activity])
+        return part.facts("Files", [("Log", self._current_log_path or context.log_path)])
 
-    def _attention_block(self) -> Table | None:
-        if not self._attention:
-            return None
+    def _bar(self, done: int, total: int) -> list[Text]:
+        size = min(_WIDEST_BAR, self._console.width - _BESIDE_BAR)
+        count = Text(f"{done} / {total}")
+        if size < _NARROWEST_BAR:
+            return [count]
+        full = size * done // total if total else 0
+        colour = "gm.success" if done == total else "gm.choice"
+        return [Text.assemble(("━" * full, colour), ("─" * (size - full), "gm.label"), " ", count)]
+
+    def _counts(self, done: int, total: int) -> list[Text]:
+        active = len(self._active)
+        return [
+            Text(f"✓ {len(self._succeeded)} succeeded", "gm.success"),
+            Text(f"✗ {len(self._failed)} failed", "gm.error" if self._failed else "gm.label"),
+            Text(f"↻ {active} active", "gm.label"),
+            Text(f"○ {max(total - done - active, 0)} queued", "gm.label"),
+        ]
+
+    def _attention_lines(self) -> list[Marked]:
         items = list(self._attention.values())
-        block = Table.grid()
-        block.add_column(overflow="fold")
-        block.add_row(semantic_heading(SYMBOLS["warning"], "Attention"))
-        for event, detail in items[-3:]:
-            block.add_row(_attention_line(event, detail, sample=self._context.run_type == "sample"))
-        hidden = len(items) - 3
-        if hidden > 0:
-            block.add_row(Text(f"  +{hidden} more failures in the log", style="gm.muted"))
-        return block
+        lines = [self._attention_line(event, detail) for event, detail in items[-3:]]
+        if (hidden := len(items) - 3) > 0:
+            lines.append(Marked("", "", f"+{hidden} more failures in the log"))
+        if self._waiting and not self._closed:
+            lines.append(Marked("⚠", "gm.warning", self._waiting))
+        elif self._waits and self._closed:
+            many = "a try" if self._waits == 1 else f"{self._waits} tries"
+            lines.append(Marked("⚠", "gm.warning", f"Waited after {many}. The log says why."))
+        return lines
 
-    def _activity_block(self) -> Table | None:
-        if not self._activity:
-            return None
-        block = Table.grid()
-        block.add_column(overflow="fold")
-        block.add_row(semantic_heading(SYMBOLS["execution"], "Recent activity"))
-        for event in self._activity:
-            block.add_row(_activity_line(event, sample=self._context.run_type == "sample"))
-        return block
+    def _attention_line(self, event: ExecutionProgressEvent, detail: str | None) -> Marked:
+        if event.kind == "run_cancelled":
+            message = "run cancelled"
+        else:
+            failure = {
+                "failed_request": "request failed",
+                "failed_validation": "validation failed",
+            }.get(event.job_status or "", "failed")
+            message = f"job {event.job_id} {failure}"
+        if detail:
+            message = f"{message} · {detail.splitlines()[0]}"
+        return Marked("✗", "gm.error", self._of_run(event, message))
 
-    def _log_footer(self, log_path: Path) -> Table:
-        label = "Current run log" if self._context.run_type == "sample" else "Full log"
-        return _marked_line(SYMBOLS["output"], "gm.muted", Text(f"{label}  {log_path}", "gm.muted"))
+    def _activity_line(self, event: ExecutionProgressEvent) -> Marked:
+        completed = event.kind == "job_completed"
+        words = self._of_run(event, f"job {event.job_id} {'completed' if completed else 'started'}")
+        return Marked("✓", "gm.success", words) if completed else Marked("↻", "gm.label", words)
+
+    def _of_run(self, event: ExecutionProgressEvent, words: str) -> str:
+        """A sample has several runs at once, so each line names its own."""
+        return f"{event.run_name} · {words}" if self._context.run_type == "sample" else words
 
 
 def _run_heading(run_type: str) -> str:
     return _RUN_HEADINGS[run_type.strip().lower()]
 
 
-def _activity_line(event: ExecutionProgressEvent, *, sample: bool) -> Table:
-    marker, marker_style, detail = _format_activity(event)
-    if sample:
-        detail = f"{event.run_name} · {detail}"
-    return _marked_line(marker, marker_style, Text(detail))
-
-
-def _format_activity(event: ExecutionProgressEvent) -> tuple[str, str, str]:
-    job_id = event.job_id
-    if event.kind == "job_completed":
-        detail = f"job {job_id} completed" if job_id is not None else "job completed"
-        return (SYMBOLS["success"], "gm.success", detail)
-    if event.kind == "job_started":
-        detail = f"job {job_id} started" if job_id is not None else "job started"
-        return (SYMBOLS["execution"], "gm.accent", detail)
-    return (SYMBOLS["execution"], "gm.accent", event.kind.replace("_", " "))
-
-
-def _attention_line(
-    event: ExecutionProgressEvent, detail: str | None, *, sample: bool
-) -> Table:
-    if event.kind == "run_cancelled":
-        message = "run cancelled"
-    else:
-        failure = {
-            "failed_request": "request failed",
-            "failed_validation": "validation failed",
-        }.get(event.job_status or "", "failed")
-        message = f"job {event.job_id} {failure}"
-    if sample:
-        message = f"{event.run_name} · {message}"
-    if detail:
-        message = f"{message} · {detail.splitlines()[0]}"
-    return _marked_line(SYMBOLS["error"], "gm.error", Text(message))
-
-
-def _marked_line(marker: str, marker_style: str, body: Text) -> Table:
-    """An indented marker and its text; wrapped text continues under the text, not the margin."""
-
-    line = Table.grid(padding=(0, 1))
-    line.add_column(no_wrap=True)
-    line.add_column(overflow="fold")
-    line.add_row(Text.assemble("  ", (marker, marker_style)), body)
-    return line
+def _stopped_line(inflight: int, *, over: bool) -> str:
+    if over or not inflight:
+        return "Stopped: unsent rows stay pending."
+    requests = "request" if inflight == 1 else "requests"
+    return (
+        f"Stopped: finishing {inflight} {requests} already sent; unsent rows stay pending. "
+        "Ctrl-C now quits without their responses."
+    )
