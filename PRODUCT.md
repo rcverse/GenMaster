@@ -47,9 +47,9 @@ apart: you see what will be sent before you pay, and every row comes back with i
 it has none.
 
 The question the product must answer is "Why wouldn't I just ask my agent to do it directly?"
-The home page and the README both answer it. An agent can screen a few papers or write a one-off script. GenMaster adds a protocol the agent
-follows (agreeing criteria, piloting on a few items, asking before reading data and before
-spending) and an execution layer that previews requests, records every attempt, validates
+The home page and the README both answer it. An agent can screen a few papers or write a one-off
+script. GenMaster adds a protocol the agent follows (agreeing criteria, piloting on a few items,
+asking before reading data and before spending) and an execution layer that previews requests, records every attempt, validates
 responses and resumes interrupted work without resending finished items. Show what these do for
 the user; do not claim uniqueness, guaranteed accuracy or blanket protection against duplicate
 billing.

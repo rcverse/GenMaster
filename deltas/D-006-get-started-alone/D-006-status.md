@@ -23,3 +23,6 @@ D-006-get-started-alone · opened 2026-12-27
 - 2026-12-27 · amendment: "One answer from a list … works without a JSON Schema file. An answer outside the list is marked as failed" → "What comes back is free text, or structured output from a JSON Schema file, the same two kinds as everywhere else in GenMaster"; call 3 is now no; contract 4 and 5 and Decision 2 follow. The settled line on `answer_2` and `reason_2` goes with it
 - 2026-12-27 · ruled: how wide D-007 is — "make a comprehensive tui polishing - refer to envctl would be useful (alignment, structureality, layout, colours, etc)" → `docs/dev/specs/deferred-work.md` · open: acceptance itself; the owner asked first what changed on the website
 - 2026-12-27 · ruled: the text under the home page's headline — "python cli shall not be omitted" → T13; the owner also asked how the Ollama trial went and what "without animation" means · open: acceptance itself
+- 2026-12-27 · ruled: acceptance and the finds — "yes" → D-006 is accepted; pull request 7 is merged into main; a private security advisory opens for the matter held for the owner, and its repairs land before the next release; D-007 follows, `docs/dev/specs/deferred-work.md` · open: none
+- 2026-12-27 · acceptance: approved at 9172beb
+- 2026-12-27 · close: delta — ready to merge

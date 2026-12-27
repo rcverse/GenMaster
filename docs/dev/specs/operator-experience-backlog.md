@@ -36,10 +36,6 @@ Two principles follow, both proposals:
 
 ### The first recipe costs too much attention
 
-- Guided setup asked 27 questions in the recorded session, and several concern settings that
-  most first runs leave alone.
-- Guided setup asks for the provider only under `Customize generation settings?`. Look at both together, when
-  guided setup is next worked on.
 - 12 of the 30 lines in the simplest `recipe.yaml` are empty or off. The page had to hide them
   before the file explained itself.
 
@@ -59,9 +55,7 @@ Two principles follow, both proposals:
    only if the card is still hard to fill.
 2. **Give the Recipe card a table.** Drafted as `skill-recipe-card.patch`, in this folder. It
    passes the skill tests on a copy and has not been tried with an agent.
-3. **Shorten first setup** to the prompt, columns, model and key, with the rest behind one
-   "change other settings" question.
-4. **Smaller items:** fewer empty lines in `recipe.yaml`; the default model (`gemini-3.8-flash`
+3. **Smaller items:** fewer empty lines in `recipe.yaml`; the default model (`gemini-3.8-flash`
    today).
 
 ## Decisions

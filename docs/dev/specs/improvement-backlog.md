@@ -6,8 +6,10 @@ without learning a research term. The owner holds the original, with its compari
 named here was tried on 0.5.0 on 26 December 2026.
 
 D-001 to D-003 made the process trustworthy: what is sent, what is read, what it may cost. D-005 did G1 to G3: every
-row stays in the exported file, and Excel, semicolon and tab files can be brought in. The items left are mostly about
-checking the answers.
+row stays in the exported file, and Excel, semicolon and tab files can be brought in. D-006 did G7 and G8: a
+short setup, and models on the user's own computer. The items left are mostly about checking the answers.
+
+Three to five newcomers try D-006's way in first. G4 is due after that, then G5 and G6.
 
 ## Next
 
@@ -22,11 +24,6 @@ checking the answers.
 - **G6. Save a person's check of the answers.** A command writes random rows to a spreadsheet with "right or wrong" and
   "correct answer", with the model's answers hidden on request, and reads it back. It records whether the rows were
   random and the answers visible, and never overwrites the model's answer.
-- **G7. Support local models openly.** An address on the same computer works; no page says so. Test with Ollama itself,
-  then one short guide. *Done when* a new user can finish the tutorial with no paid key.
-- **G8. Offer a quick way in.** Show `run one-shot` in the README and first in the tutorial. In setup ask for the data,
-  prompt, model and response format, and list the defaults at the end. Setup asks for the model only under
-  `Customize generation settings?`.
 
 ## Later
 
@@ -38,11 +35,10 @@ checking the answers.
 
 ## Small fixes still open
 
-- Say on the public pages why not to just ask an agent, and where GenMaster came from, in the owner's words.
-- "Agent-native" on the home page breaks the plain voice.
-- Link the home page from the README, PyPI and GitHub's website field.
-- The home page does not follow dark mode. Not checked again: a line cut off on a 390-pixel screen, and an opening
-  that grows when animation is off.
+- Set the website link, the description and the topics on the GitHub page. Due before promotion, on the owner's
+  go-ahead.
+- The home page does not follow dark mode. Due when the owner asks, or before wide promotion.
+- Show one example with a real provider's answers. Due with G4.
 
 ## Open question
 

@@ -9,6 +9,14 @@ the files checked before the owner approved. It applied previews that 0.5.0 had 
 that send, against a local stand-in. Earlier plans and verification records are in git history
 (`git log --diff-filter=D --name-only -- docs/`).
 
+## Before the next release
+
+- **Settle the draft security advisory** in the repository's private advisories on GitHub.
+- **Release soon after D-007.** The website describes the setup of D-006, and 0.6.0 has the one before it.
+- **Say in the notes** that `genmaster setup` asks other questions than in 0.6.0 and ends at a saved preview, that a
+  recipe for an address on this computer needs no key, and that no shell key goes to such an address unless the recipe
+  names it.
+
 ## Due since 0.6.0
 
 - **Try a file that Excel itself saved.** The Excel files tried so far came from openpyxl, and one from LibreOffice.

@@ -307,7 +307,7 @@ The same ink with the lamp off: #111c28, darker than Ai Night, as the paper and 
 - **Do** record commands, requests and output from GenMaster, and say that the papers, responses and model name are made up.
 - **Do** keep each frame the same size while its contents change.
 - **Do** start a demonstration once the reader has stopped to look, and keep replay in view.
-- **Do** show the finished state without movement under `prefers-reduced-motion: reduce`.
+- **Do** show the finished state without movement under `prefers-reduced-motion: reduce`. The opening demonstration keeps its frame there, and scrolls inside it.
 - **Do** test with the separate clicks of a mouse wheel as well as a trackpad.
 
 ### Don't:

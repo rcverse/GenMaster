@@ -89,3 +89,6 @@ live provider.
   - Layout: envctl's `docs/design.md`, "Design grammar", has one page per run that owns the title, the blank lines, the
     columns and the wrapping, and tests that hold real screens to those rules at 80 and 44 columns. `DESIGN.md` here has
     no rules for the terminal.
+- **A script that runs the whole suite in parts at once.** D-005 and D-006 each wrote one in `.harness/staging/`. The last
+  took 2 minutes, with five parts of two workers on ten cores; 16 workers made timing tests fail. Put one in the
+  repository, and name it in `AGENTS.md`. Due with D-007's first task.
