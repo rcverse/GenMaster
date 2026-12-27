@@ -84,6 +84,7 @@ class Terminal:
 
     command: Sequence[str]
     width: int = 80
+    height: int = 60
     background: bytes | None = NIGHT
     # Seconds between the question and its answer.
     answers_after: float = 0
@@ -100,7 +101,7 @@ class Terminal:
 
     def __enter__(self) -> Terminal:
         self._master, child = os.openpty()
-        size = struct.pack("HHHH", 60, self.width, 0, 0)
+        size = struct.pack("HHHH", self.height, self.width, 0, 0)
         fcntl.ioctl(child, termios.TIOCSWINSZ, size)
         if self.typed_ahead:
             os.write(self._master, self.typed_ahead)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import shlex
 import subprocess
 from collections.abc import Callable
@@ -389,14 +390,15 @@ def test_long_column_names_that_start_alike_can_be_told_apart(
     names = [f"{question} before the change", f"{question} after the change"]
     (folder / "papers.csv").write_text(",".join(names) + "\nROW-1,x\nROW-2,y\n")
     offered: list[str] = []
-    ask = interaction.select_many
+    drawn = interaction._names
 
-    def listen(message: str, choices: list[interaction.ChoiceItem], **options: Any) -> list[str]:
-        offered.extend(choice.label for choice in choices)
-        return ask(message, choices, **options)
+    def listen(choices: list[interaction.ChoiceItem], **options: Any) -> list[tuple[str, int]]:
+        if choices[0].value == names[0]:
+            offered.extend(choice.label for choice in choices)
+        return drawn(choices, **options)
 
-    monkeypatch.setattr(interaction, "select_many", listen)
-    monkeypatch.setattr("genmaster.cli.guided.setup.terminal_width", lambda: 80)
+    monkeypatch.setattr(interaction, "_names", listen)
+    monkeypatch.setattr("genmaster.cli.page.width", lambda: 80)
     keys = [ENTER, *TYPED, *TITLE, *FREE_TEXT, *_local(operator), "y"]
     result = answer(keys, "setup")
 
@@ -406,6 +408,23 @@ def test_long_column_names_that_start_alike_can_be_told_apart(
     assert f"1. {names[0]}" in screen and f"2. {names[1]}" in screen
     fields = operator.data("recipe", "show", "papers", "default")["config"]["input"]
     assert fields["selected_fields"] == [names[1]]
+
+
+def test_names_that_differ_only_in_what_is_hard_to_see_are_told_apart_to_the_end(
+    operator: Operator, answer: Answer, folder: Path
+) -> None:
+    """The column on the receipt and in the preview is the one that is sent."""
+    names = ["cost centre", "cost  centre", "cost centre ", "cost\u00a0centre"]
+    (folder / "papers.csv").write_text(",".join(names) + "\nROW-1,ROW-2,ROW-3,ROW-4\n")
+    seen = ["cost centre", "“cost  centre”", "“cost centre ”", "“cost\\xa0centre”"]
+    for number, shown in enumerate(seen):
+        fake_provider.CALLS.clear()
+        column = [DOWN * number + SPACE + ENTER]
+        result = answer([ENTER, *TYPED, *column, *FREE_TEXT, *_local(operator), "y"], "setup")
+        assert f"  ✓ Columns     {shown}\n" in result.output
+        assert re.search(rf"^  Sends +columns {re.escape(shown)} · no files$", result.output, re.M)
+        operator.data(*_apply_command(result)[3:], "--yes")
+        assert f"ROW-{number + 1}" in json.dumps(fake_provider.CALLS)
 
 
 @pytest.mark.parametrize(("reply", "saved"), [("y", "/v1"), ("n", "")])

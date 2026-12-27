@@ -154,6 +154,7 @@ def test_role_named_one_shot_preview_saves_canonical_arguments(tmp_path, mode):
                                                   if mode == 'default' else [str(user)])
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_create_uses_default_choice(tmp_path, monkeypatch):
     from tests.cli.test_guided_format_first import _collect
 

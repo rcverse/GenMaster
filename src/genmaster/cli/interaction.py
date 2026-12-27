@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from shutil import get_terminal_size
 from typing import Any, cast
@@ -54,6 +54,8 @@ def select_one(
 ) -> str:
     """Ask for one choice. ``fact`` names the answer; when it is empty, the caller shows it."""
     use_fuzzy = len(choices) >= FUZZY_THRESHOLD if searchable is None else searchable
+    known = choices
+    choices = _told_apart(choices)
     keys = "Type to search, Enter to choose." if use_fuzzy else "↑↓ to move, Enter to choose."
     prompt = _list(
         "fuzzy" if use_fuzzy else "select",
@@ -64,7 +66,7 @@ def select_one(
         default=default,
     )
     chosen = cast(str, _execute_prompt(prompt))
-    _answered(message, fact, _labels(choices, [chosen]))
+    _answered(message, fact, _labels(known, [chosen]))
     return chosen
 
 
@@ -78,6 +80,8 @@ def select_many(
     fact: str | None = None,
 ) -> list[str]:
     use_fuzzy = len(choices) >= FUZZY_THRESHOLD
+    known = choices
+    choices = _told_apart(choices, ticks=True)
     options: dict[str, Any] = {"validate": cast(Any, _min_count_validator(min_count))}
     if use_fuzzy:
         options["multiselect"] = True
@@ -96,7 +100,7 @@ def select_many(
         if not getattr(prompt, "selected_choices", result):
             result = []
         if len(result) >= min_count:
-            _answered(message, fact, _labels(choices, result) or "None")
+            _answered(message, fact, _labels(known, result) or "None")
             return result
         noun = "item" if min_count == 1 else "items"
         page.warn(f"Choose at least {min_count} {noun}.")
@@ -264,6 +268,8 @@ def choose_csv_fields(
     headers: list[str],
     preview_rows: list[dict[str, str]],
     defaults: list[str],
+    *,
+    fact: str = "Columns to send",
 ) -> list[str]:
     default_set = set(defaults)
     choices = [
@@ -281,7 +287,7 @@ def choose_csv_fields(
         choices,
         min_count=0,
         instruction=f"{how_to_tick(choices, 'columns')} To send only files, select none.",
-        fact="Columns to send",
+        fact=fact,
     )
 
 
@@ -310,10 +316,16 @@ def _select_existing_path(
     step: str = "",
     fact: str | None = None,
 ) -> Path:
+    names = [path.name for path in candidates]
+
+    def beside(path: Path) -> str:
+        """Its folder, when another file here has the same name."""
+        return f"in {page.from_home(str(path.parent))}" if names.count(path.name) > 1 else ""
+
     selected = select_one(
         message,
         [
-            *(ChoiceItem(str(path), path.name) for path in candidates),
+            *(ChoiceItem(str(path), path.name, beside(path)) for path in candidates),
             *([extra] if extra else []),
             ChoiceItem(ENTER_ANOTHER_PATH, "Enter another path"),
         ],
@@ -324,7 +336,9 @@ def _select_existing_path(
     if selected == ENTER_ANOTHER_PATH:
         return input_filepath(message, validate=validate, error=error, fact=fact)
     if not extra or selected != extra.value:
-        _answered(message, fact, Path(selected).name)
+        path = Path(selected)
+        shown = page.from_home(selected) if beside(path) else page.named(path.name)
+        _answered(message, fact, shown)
     return Path(selected)
 
 
@@ -413,7 +427,43 @@ _FEWEST_ROWS = 3
 
 def _labels(choices: Sequence[ChoiceItem], chosen: Sequence[str]) -> str:
     known = {choice.value: choice.label for choice in choices}
-    return ", ".join(str(known.get(value, value)) for value in chosen)
+    return ", ".join(page.named(known.get(value, value)) for value in chosen)
+
+
+def _told_apart(choices: Sequence[ChoiceItem], *, ticks: bool = False) -> Sequence[ChoiceItem]:
+    """The list cuts a name at its edge, and long names often start alike.
+
+    So each name that would be cut is shown whole above the question, with the number it has there.
+    """
+    if all(cell_len(page.named(choice.label)) <= _room(ticks) for choice in choices):
+        return choices
+    numbered = [
+        replace(choice, label=f"{number}. {page.named(choice.label)}")
+        for number, choice in enumerate(choices, start=1)
+    ]
+    page.say("These names are too long for the list, so here they are in full:")
+    page.list_in_full(
+        (number, page.named(choice.label))
+        for number, choice in enumerate(choices, start=1)
+        if cell_len(numbered[number - 1].label) > _room(ticks)
+    )
+    return numbered
+
+
+def _room(ticks: bool) -> int:
+    """What a choice has for its name and its description."""
+    return _bar_width() - (6 if ticks else 2)
+
+
+def until_accepted(ask: Callable[[], Any], check: Callable[[Any], Any]) -> Any:
+    """Ask again, with the reason, while the check refuses the answer. The caller shows the fact."""
+
+    while True:
+        given = ask()  # Outside the try: a prompt that cannot be shown ends the command.
+        try:
+            return check(given)
+        except (ValueError, OSError) as error:
+            page.warn(str(error))
 
 
 def _answered(message: str, fact: str | None, answer: str) -> None:
@@ -488,7 +538,7 @@ def _list(
             Choice(value=choice.value, name=name, enabled=choice.enabled)
             for choice, (name, _) in zip(choices, names, strict=True)
         ],
-        max_height=max(_FEWEST_ROWS, get_terminal_size().lines - above - 1),
+        max_height=max(_FEWEST_ROWS, get_terminal_size().lines - above - 1 - page.lines_to_keep()),
         **options,
     )
     if isinstance(prompt, BaseListPrompt):
@@ -500,9 +550,9 @@ def _list(
 
 
 def _names(choices: Sequence[ChoiceItem], *, ticks: bool) -> list[tuple[str, int]]:
-    """Each choice on one line, and where its description begins. What is too wide is cut."""
-    room = _bar_width() - (6 if ticks else 2)
-    labels = [page.printable(page.flat(choice.label)) for choice in choices]
+    """Each choice on one line, and where its description begins. A search reads all of it."""
+    room = _room(ticks)
+    labels = [page.named(choice.label) for choice in choices]
     described = [cell_len(name) for name, choice in zip(labels, choices, strict=True)
                  if choice.description]
     column = min(max(described, default=0), room * 3 // 5)
@@ -515,8 +565,6 @@ def _names(choices: Sequence[ChoiceItem], *, ticks: bool) -> list[tuple[str, int
             at = len(name)
             example = "e.g. " if choice.example else ""
             name += f"{_BESIDE_NAME}{example}{page.printable(page.flat(choice.description))}"
-        if cell_len(name) > room:
-            name = f"{set_cell_size(name, room - 1).rstrip()}…"
         names.append((name, at))
     return names
 
@@ -538,6 +586,8 @@ def _row(
     if here:
         drawn.append(("[SetCursorPosition]", ""))
     name, found = row["name"], set(row.get("indices") or ())
+    if cell_len(name) > (room := _room(ticks)):
+        name = f"{set_cell_size(name, room - 1).rstrip()}…"
     for index, character in enumerate(name):
         style = ground or ("class:instruction" if index >= beside[row["value"]] else "")
         drawn.append((f"{style} class:found" if index in found else style, character))

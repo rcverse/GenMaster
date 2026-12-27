@@ -123,6 +123,7 @@ def test_guided_format_edit_collects_model_even_when_only_format_selected(tmp_pa
     assert ("API key variable for openai-responses", "GEMINI_API_KEY") in prompts
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_creation_does_not_offer_gemini_model_on_openai(tmp_path, monkeypatch):
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe

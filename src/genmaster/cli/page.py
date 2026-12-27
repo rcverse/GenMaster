@@ -125,11 +125,14 @@ _answer_labels = _ANSWER_LABELS
 # Ends a view that is being redrawn, so that what is shown next stands under it.
 _end_view: Callable[[], None] | None = None
 _whole: tuple[str, ...] = ()
+# How many lines a warning takes that stands last on the screen.
+_warned = 0
 
 
 def start() -> None:
     """A command begins: its first part gets the title."""
-    global _console, _titled, _after_facts, _end_view, _whole, _answer_labels
+    global _console, _titled, _after_facts, _end_view, _whole, _answer_labels, _warned
+    _warned = 0
     _console, _titled, _after_facts, _end_view, _whole = None, False, False, None, ()
     _answer_labels = _ANSWER_LABELS
 
@@ -180,6 +183,8 @@ def width() -> int:
 
 def put(lines: Iterable[Text], to: Console | None = None) -> None:
     """Print lines as they are; one that is too long is left to the terminal, so it copies whole."""
+    global _warned
+    _warned = 0
     for line in map(_clean, lines):
         (to or console()).print(line, no_wrap=True, crop=False, overflow="ignore", highlight=False)
 
@@ -231,7 +236,17 @@ def from_home(text: str) -> str:
 
 def flat(text: str) -> str:
     """Text from outside, such as a provider's message, on one line, so it cannot look like ours."""
-    return " ".join(text.split())
+    return re.sub(r"[^\S ]+", " ", text).strip()
+
+
+def named(name: object) -> str:
+    """A name from outside, so that two different names never look the same.
+
+    Spaces that a reader could miss put the name in quotes, and what cannot be seen is written out.
+    """
+    text = str(name)
+    seen = "".join(c if c == " " or c.isprintable() else repr(c)[1:-1] for c in text)
+    return text if seen == text and " ".join(text.split()) == text else f"“{seen}”"
 
 
 def _is_whole(word: str) -> bool:
@@ -565,7 +580,7 @@ def _words(value: Value) -> str:
     if isinstance(value, bool):
         return "yes" if value else "no"
     if isinstance(value, list | tuple | set):
-        return ", ".join(map(str, value))
+        return ", ".join(map(named, value))
     if isinstance(value, Mapping):
         return ", ".join(f"{key}: {item}" for key, item in value.items())
     return str(value)
@@ -667,12 +682,23 @@ def say(message: str) -> None:
     put(_message(message, width()))
 
 
+def list_in_full(names: Iterable[tuple[int, str]]) -> None:
+    """Names under their numbers. One without spaces is left to the terminal, so it copies whole."""
+    for number, name in names:
+        put(_hang(Text(f"  {number}. "), Text(name), width()))
+
+
 def warn(message: str) -> None:
     """One warning. It stands under an answer, or apart from the facts before it."""
-    global _after_facts
+    global _after_facts, _warned
     lines = _message(message, width(), lead=Text("  ⚠ ", "gm.warning"), style="gm.warning")
     put([Text(), *lines] if _after_facts else lines)
-    _after_facts = False
+    _after_facts, _warned = False, sum(1 + (line.cell_len - 1) // width() for line in lines)
+
+
+def lines_to_keep() -> int:
+    """A question must not push out of a low window the warning that says why it is asked again."""
+    return _warned
 
 
 def folded(message: str, room: int) -> str:

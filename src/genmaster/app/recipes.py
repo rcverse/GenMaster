@@ -28,7 +28,8 @@ from genmaster.project.service import (
 )
 from genmaster.project.service import duplicate_recipe as duplicate_saved_recipe
 from genmaster.project.service import list_recipes as list_recipe_names
-from genmaster.prompts import PromptRoles, analyze_prompt_roles
+from genmaster.prompts import PromptRoles, analyze_prompt_roles, validate_prompt_assets
+from genmaster.schema import load_and_validate_schema
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
 T = TypeVar("T")
@@ -76,6 +77,16 @@ class CreateRecipeRequest:
 
 def recipe_upsert(definition: RecipeDefinition, recipe_name: str) -> RecipeUpsertRequest:
     return RecipeUpsertRequest(recipe_name=recipe_name, **asdict(definition))
+
+
+def check_prompt_file(path: Path) -> None:
+    """Refuse a prompt file that no recipe could take."""
+    validate_prompt_assets("default", [path])
+
+
+def check_schema_file(path: Path) -> None:
+    """Refuse a schema file that no recipe could take."""
+    load_and_validate_schema(path)
 
 
 def admit_recipe(

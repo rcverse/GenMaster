@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from genmaster.app.recipes import RecipeDefinition
 from genmaster.cli.context import InvocationContext, OutputFormat
 
@@ -11,6 +13,7 @@ def _context(tmp_path: Path) -> InvocationContext:
     return InvocationContext(tmp_path / "genmaster", OutputFormat.HUMAN, False)
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_recipe_builds_same_request_as_atomic_values(tmp_path: Path, monkeypatch) -> None:
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe as guided_recipe
@@ -245,6 +248,7 @@ def test_guided_failure_resume_shows_billing_facts_before_consent(
     assert len(executed) == 1
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_recipe_edit_preserves_saved_defaults(tmp_path: Path, monkeypatch) -> None:
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe as guided_recipe
@@ -303,7 +307,7 @@ def test_guided_recipe_edit_preserves_saved_defaults(tmp_path: Path, monkeypatch
     monkeypatch.setattr(
         guided_recipe.interaction,
         "choose_csv_fields",
-        lambda headers, rows, defaults: defaults,
+        lambda headers, rows, defaults, **kwargs: defaults,
     )
     monkeypatch.setattr(
         guided_recipe.interaction,

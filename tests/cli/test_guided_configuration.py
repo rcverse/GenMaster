@@ -209,6 +209,7 @@ def test_recipe_generation_api_format_choices_include_openai(monkeypatch) -> Non
                        "api_key_env": "GEMINI_API_KEY"}
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_collect_recipe_request_offers_openai_api_format(tmp_path, monkeypatch) -> None:
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe as guided_recipe
@@ -518,6 +519,7 @@ def _options_workspace(tmp_path: Path, *, provider_options_field: str | None = N
     return workspace
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_create_offers_the_options_column_with_a_none_choice(
     tmp_path, monkeypatch
 ) -> None:
@@ -920,6 +922,7 @@ def test_recipe_open_control_value_omission_suggestion_and_custom(monkeypatch) -
     )
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_recipe_optional_schema_path_keep_change_and_clear(monkeypatch, tmp_path) -> None:
     from genmaster.cli.guided import recipe as guided_recipe
 

@@ -147,6 +147,7 @@ def test_recipe_update_omission_preserves_schema_mode_and_explicit_value_changes
         ("schema-in-prompt", False, False),
     ],
 )
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_create_passes_schema_mode_and_gates_strict(
     tmp_path: Path,
     monkeypatch,
@@ -192,7 +193,7 @@ def test_guided_create_passes_schema_mode_and_gates_strict(
     monkeypatch.setattr(
         guided_recipe.interaction, "select_schema_file", lambda *args, **kwargs: Path("schema.json")
     )
-    monkeypatch.setattr(guided_recipe.interaction, "choose_csv_fields", lambda *args: ["title"])
+    monkeypatch.setattr(guided_recipe.interaction, "choose_csv_fields", lambda *a, **k: ["title"])
     monkeypatch.setattr(guided_recipe.interaction, "select_many", lambda *args, **kwargs: [])
     monkeypatch.setattr(guided_recipe, "_model_choice", lambda _default: "test-model")
     monkeypatch.setattr(guided_recipe.interaction, "input_text",

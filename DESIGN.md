@@ -374,6 +374,9 @@ A question asks for a fact, so in setup and in a new recipe it stands under the 
 - Why an answer is refused stands under the keys.
 - An answered question goes, and its answer stays as a fact: ✓, a short label and the answer in bold. The answers of one command
   share a column. A question that is a whole sentence keeps its words. An answer that is refused gets no ✓. A key is never shown.
+- An approval to send or to delete is typed, and stays on the screen as it was asked and answered.
+- The list shortens a long name, so the whole name stands above the question under its number. In a low window the list shrinks, and
+  a warning above the question stays in view.
 
 ### Colours
 The brand's hues, each with its one job. Lightness alone is changed, until a word has at least 4.5 to 1.
@@ -406,7 +409,8 @@ One region is redrawn: the sentence, the bar and counts, what needs attention, r
 notice changes what there is to draw and never writes past it. At the end one last frame stays.
 
 ### Text from outside
-Row data, responses and long prompts stand behind a bar, `│`. Names and messages from outside stay on one line of ours. Every control
+Two different names never look the same: a name with spaces that a reader could miss stands in “quotes”, and a character that cannot be
+seen is written out. Row data, responses and long prompts stand behind a bar, `│`. Names and messages from outside stay on one line of ours. Every control
 code is taken out before a line is shown.
 
 ## Do's and Don'ts

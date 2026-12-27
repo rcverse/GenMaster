@@ -1421,7 +1421,7 @@ def _known(label: str, value: object) -> list[Fact]:
 
 
 def _listed(values: Iterable[object]) -> str:
-    return ", ".join(map(str, values))
+    return ", ".join(map(page.named, values))
 
 
 def _recipe_view_facts(value: recipes.RecipeView) -> list[tuple[Kind, list[Fact]]]:

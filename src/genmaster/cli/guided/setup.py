@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from shutil import get_terminal_size
 from typing import Any, cast
 
 import typer
@@ -79,17 +77,6 @@ def _ask(workspace_root: Path) -> SetupChoices:
     return replace(choices, api_key=_ask_key(choices))
 
 
-def _until_accepted(ask: Callable[[], Any], check: Callable[[Any], Any]) -> Any:
-    """Ask again, with the reason, while the check refuses the answer."""
-
-    while True:
-        given = ask()  # Outside the try: a prompt that cannot be shown ends setup.
-        try:
-            return check(given)
-        except (ValueError, OSError) as error:
-            page.warn(str(error))
-
-
 def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
     def ask() -> Path:
         chosen = interaction.select_table_file(
@@ -123,10 +110,11 @@ def _ask_data() -> tuple[Path, TableContent | None, bool, int]:
             raise ValueError(f"{path.name} has no rows.")
         return path, table, False, len(table.rows)
 
-    source, table, recursive, rows = _until_accepted(ask, read)
+    source, table, recursive, rows = interaction.until_accepted(ask, read)
     found = f"{rows} {'row' if rows == 1 else 'rows'}"
-    found += f", with the columns {', '.join(table.headers)}" if table else ", one for each file"
-    page.answer("File" if table else "Folder", source.name, found)
+    columns = ", ".join(map(page.named, table.headers)) if table else ""
+    found += f", with the columns {columns}" if table else ", one for each file"
+    page.answer("File" if table else "Folder", page.named(source.name), found)
     if table and (hidden := _hidden_in_excel(table)):
         page.say(hidden)
     return source, table, recursive, rows
@@ -167,29 +155,18 @@ def _ask_prompt(unit: str) -> str | Path:
         first_project.check_prompt_file(path)
         return path
 
-    path = _until_accepted(
+    path = interaction.until_accepted(
         lambda: interaction.select_prompt_file("Which text file?", fact=""), check
     )
-    page.answer("Prompt", path.name)
+    page.answer("Prompt", page.named(path.name))
     return path
-
-
-def terminal_width() -> int:
-    return get_terminal_size().columns
 
 
 def _ask_columns(table: TableContent) -> list[str]:
     first = table.rows[0]
-    labels = {name: name for name in table.headers}
-    # The list cuts a line at the edge of the terminal, and survey questions often start alike.
-    if max(map(len, labels)) > terminal_width() - 10:
-        labels = {name: f"{number}. {name}" for number, name in enumerate(labels, start=1)}
-        page.say("Your columns in full:")
-        for label in labels.values():
-            page.say(label)
     choices = [
-        interaction.ChoiceItem(name, label, _short(first[name]), enabled=False, example=True)
-        for name, label in labels.items()
+        interaction.ChoiceItem(name, name, _short(first[name]), enabled=False, example=True)
+        for name in table.headers
     ]
     return interaction.select_many(
         "Which columns should the model read?",
@@ -212,7 +189,7 @@ def _ask_response(headers: list[str]) -> Path | None:
             first_project.check_free_text(headers)
         return kind
 
-    kind = _until_accepted(_ask_kind, possible)
+    kind = interaction.until_accepted(_ask_kind, possible)
     if kind == "text":
         page.answer("Comes back", "Free text")
         return None
@@ -221,10 +198,10 @@ def _ask_response(headers: list[str]) -> Path | None:
         first_project.check_schema_file(path, headers)
         return path
 
-    path = _until_accepted(
+    path = interaction.until_accepted(
         lambda: interaction.select_schema_file("Which schema file?", fact=""), check
     )
-    page.answer("Comes back", f"Structured output, {path.name}")
+    page.answer("Comes back", f"Structured output, {page.named(path.name)}")
     return path
 
 

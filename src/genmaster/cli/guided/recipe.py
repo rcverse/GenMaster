@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import cast
 
@@ -116,7 +116,7 @@ def collect_recipe_request(
         schema_path = (
             _existing_schema_path(existing)
             if keep_schema and existing is not None
-            else interaction.select_schema_file("Schema file")
+            else _schema_file("Schema file")
         )
         if (
             schema_mode == "schema-in-request"
@@ -502,7 +502,9 @@ def _choose_input_columns(
 
     while True:
         if "selected_fields" in ask:
-            fields = interaction.choose_csv_fields(form.source_headers, form.preview_rows, fields)
+            fields = interaction.choose_csv_fields(
+                form.source_headers, form.preview_rows, fields, fact=""
+            )
         if "attachment_path_fields" in ask:
             choices = [
                 interaction.ChoiceItem(header, header, enabled=header in attachments)
@@ -512,10 +514,16 @@ def _choose_input_columns(
                 "Which columns hold files to attach?",
                 choices,
                 min_count=0,
-                fact="Attachment columns",
+                fact="",
                 instruction=f"{interaction.how_to_tick(choices, 'columns')}",
             )
         if fields or attachments:
+            for key, label, chosen in (
+                ("selected_fields", "Columns to send", fields),
+                ("attachment_path_fields", "Attachment columns", attachments),
+            ):
+                if key in ask:
+                    page.answer(label, ", ".join(map(page.named, chosen)) or "None")
             return fields, attachments
         page.warn("Choose at least one column to send or one column of files.")
 
@@ -671,7 +679,7 @@ def _optional_path(label: str, current: Path | None):
         return current
     if action == "clear":
         return None
-    return interaction.select_schema_file(label)
+    return _schema_file(label)
 
 
 def _prompt_optional_number(label: str, current: int | None, *, minimum: int) -> int | None:
@@ -719,7 +727,28 @@ def _choose_prompt_asset(
             return None
     elif not required and not interaction.confirm(f"Add {label.lower()}?", default=False):
         return None
-    return interaction.select_prompt_file(label, known_paths=known)
+    path = _accepted_file(
+        lambda: interaction.select_prompt_file(label, known_paths=known, fact=""),
+        recipes.check_prompt_file,
+    )
+    page.answer(label, page.named(path.name))
+    return path
+
+
+def _schema_file(label: str) -> Path:
+    path = _accepted_file(
+        lambda: interaction.select_schema_file(label, fact=""), recipes.check_schema_file
+    )
+    page.answer(label, page.named(path.name))
+    return path
+
+
+def _accepted_file(ask: Callable[[], Path], refuse: Callable[[Path], None]) -> Path:
+    def check(path: Path) -> Path:
+        refuse(path)
+        return path
+
+    return interaction.until_accepted(ask, check)
 
 
 def _collect_prompt_paths(

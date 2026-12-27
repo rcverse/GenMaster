@@ -160,3 +160,52 @@ def test_command_lists_say_whole_sentences(name: str, width: int) -> None:
     for child_name, child in commands.items():
         first = " ".join(child.help.split("\n\n")[0].split()).partition(". ")[0].rstrip(".")
         assert f"{child_name} {first}" in words
+
+
+def test_a_search_reads_the_part_of_a_name_that_the_list_cuts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("genmaster.cli.page.width", lambda: 50)
+    names = [f"same-prefix-{'a' * 60}-{end}.csv" for end in ("BLUETAIL", "REDTAIL")]
+    choices = interaction._told_apart([interaction.ChoiceItem(name, name) for name in names])
+    # Cut, they would look alike, so each stands whole above the question with its number.
+    told = "".join(capsys.readouterr().out.split())
+    assert all(f"{number}.{name}" in told for number, name in enumerate(names, start=1))
+    prompt: Any = interaction._list("fuzzy", "Which?", choices, step="", keys="Enter.")
+    rows = prompt.content_control.choices
+    assert [row["name"].rsplit("-", 1)[1] for row in rows] == ["BLUETAIL.csv", "REDTAIL.csv"]
+    shown = ["".join(text for _, text in prompt.content_control._get_normal_text(row))
+             for row in rows]
+    assert [line.strip()[:3] for line in shown] == ["1. ", "2. "]
+    assert all(line.endswith("…") and cell_len(line) <= 50 for line in shown)
+
+
+def test_a_low_window_keeps_the_reason_a_question_is_asked_again() -> None:
+    """Fifteen lines, a list longer than the window, and a warning of several lines."""
+    code = """
+from genmaster.cli import interaction as ask, page
+page.Page("Setup", "One question.").show()
+answers = iter([False, True])
+def check(given):
+    if not next(answers):
+        raise ValueError("The first words, " + "then more of the reason, " * 6 + "and the remedy.")
+    return given
+items = [ask.ChoiceItem(f"f{n}", f"file-{n}.json") for n in range(COUNT)]
+ask.until_accepted(lambda: ask.select_one("Which file?", items, fact=""), check)
+page.answer("File", "good.json")
+"""
+    for count in (9, 25):
+        with Terminal(python(code.replace("COUNT", str(count))), width=50, height=15) as terminal:
+            _wait_and_press(terminal, "Which file?", "\r")
+            terminal.until("remedy.")
+            terminal.until(lambda: terminal.text.count("file-1.json") >= 2)
+            while terminal._read(0.2):
+                pass
+            window = terminal.lines[-15:]
+            terminal.press("\r")
+            left = terminal.finish()
+        assert any("The first words" in line for line in window), window
+        assert any("Which file?" in line for line in window)
+        assert sum("file-" in line for line in window) >= 3
+        # The refused choice never got a mark.
+        assert [line for line in left if "✓" in line] == ["  ✓ File                   good.json"]
