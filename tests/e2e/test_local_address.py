@@ -77,6 +77,19 @@ def test_a_local_address_is_sent_no_key_that_the_recipe_does_not_name(
     assert not [value for sent in headers for value in sent.values() if "decoy-" in value]
 
 
+def test_the_key_header_is_left_out_when_no_key_is_named(
+    operator: Operator, local: tuple[str, str, list[dict[str, str]]]
+) -> None:
+    api_format, address, headers = local
+    operator.project("demo", [["title"], ["ROW-1"]])
+    operator.ok("recipe", "create", "demo", "summary", *_recipe(operator, api_format, address))
+
+    operator.ok("run", "start", "demo", "--yes")
+
+    [sent] = headers
+    assert not {"authorization", "x-goog-api-key"} & {name.lower() for name in sent}
+
+
 def test_a_key_that_a_local_recipe_names_is_still_sent(
     operator: Operator, local: tuple[str, str, list[dict[str, str]]]
 ) -> None:

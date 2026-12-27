@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from genmaster.errors import GenerationConfigError
+from genmaster.errors import GenerationConfigError, MissingApiKeyError
 from genmaster.project.models import RecipeGenerationConfig, validate_schema_mode
 from genmaster.providers import gemini, openai, openai_compatible
 from genmaster.providers.contract import (
@@ -21,9 +21,12 @@ from genmaster.providers.contract import (
     validate_endpoint_rules,
 )
 from genmaster.providers.extra_body import validate_extra_body
-from genmaster.providers.keys import needs_api_key, resolve_provider_api_key
+from genmaster.providers.keys import (
+    configured_api_key_env,
+    needs_api_key,
+    resolve_provider_api_key,
+)
 from genmaster.providers.models import PreparedRequest, ProviderConnector, ProviderRequest
-from genmaster.providers.preflight import ensure_generation_preflight
 from genmaster.types import SchemaMode
 
 FORMATS: dict[str, FormatContract] = {
@@ -179,9 +182,12 @@ def build_provider_connector(
         env_path=env_path,
         explicit_api_key=explicit_api_key,
     )
-    if api_key is None:
-        ensure_generation_preflight(
-            generation=generation, env_path=env_path, operation="start a run"
+    if api_key is None and needs_api_key(generation):
+        raise MissingApiKeyError(
+            operation="start a run",
+            env_path=env_path,
+            api_format=generation.api_format,
+            env_var=configured_api_key_env(generation) or "",
         )
 
     if generation.api_format == "gemini":

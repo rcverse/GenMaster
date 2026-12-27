@@ -532,13 +532,20 @@ class GeminiConnector:
 
         retry_options = types.HttpRetryOptions(attempts=0)
         base_url = self.generation.base_url or DEFAULT_BASE_URL
-        mounts = loopback_proxy_mounts(base_url)
+
+        def drop_stand_in_key(request: Any) -> None:
+            if not self.api_key:
+                request.headers.pop("x-goog-api-key", None)
+
         http_options = types.HttpOptions(
             timeout=self.SDK_TIMEOUT_MILLISECONDS,
             retry_options=retry_options,
             base_url=base_url,
             api_version=API_VERSION,
-            client_args={"mounts": mounts} if mounts else None,
+            client_args={
+                "mounts": loopback_proxy_mounts(base_url),
+                "event_hooks": {"request": [drop_stand_in_key]},
+            },
         )
         client = genai.Client(
             vertexai=False, api_key=self.api_key or NO_KEY, http_options=http_options
