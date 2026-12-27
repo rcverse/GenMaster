@@ -9,6 +9,16 @@ the files checked before the owner approved. It applied previews that 0.4.0 had 
 that send, against a local stand-in. Earlier plans and verification records are in git history
 (`git log --diff-filter=D --name-only -- docs/`).
 
+## For the next release
+
+- **What the release notes must name from D-005.** An export has every row of the run and a new last column,
+  `genmaster_status`; `--answered-only` keeps the old layout. A CSV with a quotation mark that never closes is
+  refused. A preview from 0.5.0 has to be made again when its recipe has a linked folder of prompts, or a prompt
+  file called `recipe.yaml`.
+- **Work started in 0.5.0 goes on in the next version.** `demonstrate.py` in the folder at the tag `archive/D-005`
+  applies previews saved by the published 0.5.0. Run it, or its like, on the release candidate.
+- **No live provider was called** for D-005. Excel files were made with openpyxl; none came from Excel itself.
+
 ## Due since 0.5.0
 
 - **Newer libraries.** Google Gen AI, OpenAI, Typer, Zensical and Ruff have newer versions. 0.5.0 left them

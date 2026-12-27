@@ -3,6 +3,9 @@
 The published 0.5.0 beside this branch, on the same made-up data, against a local stand-in, on 27 December 2026. Nothing was
 sent to a real provider.
 
+`demonstrate.py` beside this file makes them: `uv run python PATH/demonstrate.py OLD NEW`, from the repository's root, with the
+two versions' `genmaster` files. The same results came out again on `8add19d`, after the third review.
+
 - **Every row in the file:** part 1. **The same requests from every form of a table:** part 2. **A dated model name:** part 3.
 - **Work started in 0.5.0 goes on here:** part 4. Five previews saved by 0.5.0 are applied by this branch, one of them of a file that this
   version would read by another separator.
