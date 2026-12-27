@@ -115,10 +115,14 @@ def render_result(value: object, *, title: str, screen: HumanScreen | None = Non
             )
         run_result = value.run if isinstance(value, runs.WrapperRunResult) else value
         if isinstance(run_result, (runs.ProductionRunResult, runs.ResumeRunResult)):
+            project, run = run_result.project_name, run_result.run_name
+            answered = [
+                NextStep("Read the responses", command("run", "inspect", project, run, "--answers"))
+            ]
             target.next_steps(
-                _next_run_step(
-                    run_result.project_name, run_result.run_name, run_result.next_action,
-                    run_state=run_result.run_state,
+                (answered if run_result.job_counts.get("completed") else [])
+                + _next_run_step(
+                    project, run, run_result.next_action, run_state=run_result.run_state
                 )
             )
     target.render()

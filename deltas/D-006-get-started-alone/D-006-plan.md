@@ -22,7 +22,7 @@
   key that is used — serves 7 · boundary: `providers/gemini.py`, `providers/registry.py`,
   `tests/e2e/test_local_address.py` · check: `uv run pytest -q tests/e2e/test_local_address.py tests/providers` — red on
   a stand-in key in a request's headers
-- [ ] T4 The result of a run names the command that shows its answers — serves 8 · boundary: the run result's next steps
+- [x] T4 The result of a run names the command that shows its answers — serves 8 · boundary: the run result's next steps
   in `cli/views.py`, the recorded pages that show it, tests · check: `uv run pytest -n auto -q tests/cli tests/docs` — red
   on a result with answers that does not name `run inspect … --answers`
 - [ ] T5 A page on local models, written from a trial with Ollama itself — serves 12, 18 · boundary: `docs/how-to/`, the
