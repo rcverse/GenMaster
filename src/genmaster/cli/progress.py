@@ -250,7 +250,8 @@ class RunProgressRenderer:
         if size < _NARROWEST_BAR:
             return [count]
         full = size * done // total if total else 0
-        colour = "gm.success" if done == total else "gm.choice"
+        # Success has one colour, and a finished run with failures is not one.
+        colour = "gm.success" if done == total and not self._failed else "gm.choice"
         return [Text.assemble(("━" * full, colour), ("─" * (size - full), "gm.label"), " ", count)]
 
     def _counts(self, done: int, total: int) -> list[Text]:

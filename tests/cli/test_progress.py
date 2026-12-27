@@ -389,3 +389,16 @@ def test_stop_between_requests_says_nothing_was_in_flight(monkeypatch) -> None:
     renderer(_stop(0, 4))
     assert "⚠ Stopped: unsent rows stay pending." in _frame(renderer)
     assert "finishing" not in _frame(renderer)
+
+
+@pytest.mark.parametrize(("kind", "style"), [("job_completed", "gm.success"),
+                                             ("job_failed", "gm.choice")])
+def test_a_full_bar_has_the_colour_of_success_only_when_nothing_failed(
+    kind: str, style: str
+) -> None:
+    renderer = RunProgressRenderer(
+        _context(total=1), console=Console(file=StringIO(), width=80, theme=colours.BASIC)
+    )
+    renderer(_event(kind, 1, total=1, failure="refused"))
+    [bar] = renderer._bar(1, 1)
+    assert bar.plain.startswith("━") and bar.spans[0].style == style
