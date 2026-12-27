@@ -96,10 +96,17 @@ def test_a_terminal_without_the_brands_colours_is_never_asked(
     assert colours.theme_for(console).styles == colours.BASIC.styles
 
 
-# Some Linux systems forbid it, and there the terminal is not asked.
-asks = pytest.mark.skipif(
-    not colours._keys_can_be_put_back(), reason="this system lets no program put keys back"
-)
+
+
+def _keys_go_back() -> bool:
+    """Some Linux systems forbid it, and so does the sandbox of some coding agents."""
+    code = "import fcntl, termios; fcntl.ioctl(0, termios.TIOCSTI, b'x')"
+    with Terminal(python(code)) as terminal:
+        terminal.finish()
+    return colours._keys_can_be_put_back() and terminal.status == 0
+
+
+asks = pytest.mark.skipif(not _keys_go_back(), reason="no program may put keys back here")
 
 # Long enough for a busy machine; the answer itself ends the wait.
 PATIENT = """
@@ -231,3 +238,43 @@ print("background", colours.background())
     with Terminal(python(code)) as terminal:
         assert terminal.finish()[-1] == "background None"
     assert terminal.asked == 0
+
+
+def test_where_keys_cannot_go_back_nothing_breaks_and_the_question_still_waits() -> None:
+    refuse = """
+import fcntl, termios
+real = fcntl.ioctl
+def ioctl(fd, request, *rest):
+    if request == termios.TIOCSTI:
+        raise PermissionError(1, "Operation not permitted")
+    return real(fd, request, *rest)
+colours.fcntl.ioctl = ioctl
+"""
+    code = PATIENT + refuse + SETTINGS + """
+before = settings()
+print("background", background()); print("same", before == settings(), flush=True)
+print("read", repr(input()))
+"""
+    with Terminal(python(code), typed_meanwhile=b"n\r") as terminal:
+        terminal.until("same")
+        terminal.press("y\r")
+        lines = terminal.finish()
+    assert terminal.status == 0
+    assert "background (48, 52, 70)" in terminal.text and "same True" in terminal.text
+    assert lines[-1] == "read 'y'"
+
+
+@asks
+def test_an_answer_that_comes_late_does_not_land_in_a_question() -> None:
+    code = """
+from genmaster.cli import page
+page.Page("Run", "One row.").show()
+print("read", page.confirm("Send it?"))
+"""
+    with Terminal(python(code), answers_after=0.6) as terminal:
+        terminal.until("[y/N]")
+        terminal.until(lambda: terminal.asked == 1 and terminal._answer_at is None)
+        terminal.press("y\r")
+        lines = terminal.finish()
+    assert lines[-1] == "read True"
+    assert "invalid" not in terminal.text and not re.search(r"rgb:|\?62", "\n".join(lines))

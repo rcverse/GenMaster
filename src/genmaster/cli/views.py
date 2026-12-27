@@ -166,7 +166,7 @@ _BATCH_SAID: dict[str, Said] = {
     "submitting": ("The batch may exist at Google: its submission did not finish.", "warning"),
     "submitted": ("The rows are with Google as one batch, and no response is saved yet.", "plain"),
     "submission_unknown": ("It is not known whether the batch reached Google.", "warning"),
-    "submission_failed": ("No batch was accepted, so nothing was generated.", "error"),
+    "submission_failed": ("No batch was accepted.", "error"),
     "collecting": ("The batch's responses are being saved.", "plain"),
     "collection_failed": ("The batch's result file could not be used.", "warning"),
     "failed": ("The batch failed at Google, and gave no results.", "error"),
@@ -174,6 +174,7 @@ _BATCH_SAID: dict[str, Said] = {
     "expired": ("The batch expired at Google, and gave no results.", "error"),
     "abandoned": ("The batch was given up.", "warning"),
 }
+_BATCH_GAVE_NOTHING = {"submission_failed", "failed", "cancelled", "expired", "abandoned"}
 
 
 def _rows_said(
@@ -185,6 +186,9 @@ def _rows_said(
     sending, skipped = rows.get("sending", 0), rows.get("skipped", 0)
     total = sum(rows.values())
     batch, tone = _BATCH_SAID.get(run_state, ("", "plain"))
+    if done and run_state in _BATCH_GAVE_NOTHING:
+        # Its rows were sent separately since, and the run keeps its batch's state.
+        batch, was_batch = "", True
     if batch and waiting == total:
         return batch, tone
     # A failed row that has a chosen response needs nothing more.
@@ -221,7 +225,7 @@ def _rows_said(
         return f"Another command is sending this run. {told}", "plain"
     if failed and not chosen:
         return told, "warning" if done else "error"
-    return told, "success" if done else "plain"
+    return told, "success" if done or chosen else "plain"
 
 
 def _row_said(job_id: str, status: str) -> Said:
@@ -491,6 +495,15 @@ def _plan_page(value: object, title: str) -> Page:
 
 
 def _plan_said(value: Plan, asking: Mapping[str, _RecipeFacts]) -> Said:
+    """What would happen, after whatever stops it from starting."""
+    told, tone = _would_send(value, asking)
+    if missing := _missing_keys(value, asking):
+        verb, it = ("is", "it") if len(missing) == 1 else ("are", "them")
+        return f"This cannot start: {_joined(missing)} {verb} missing. With {it}, {told}", "warning"
+    return f"{told[:1].upper()}{told[1:]}", tone
+
+
+def _would_send(value: Plan, asking: Mapping[str, _RecipeFacts]) -> Said:
     service = _service(facts.generation for facts in asking.values())
     unsendable = len(value.unsendable_rows)
     sent = "Nothing has been sent."
@@ -498,15 +511,15 @@ def _plan_said(value: Plan, asking: Mapping[str, _RecipeFacts]) -> Said:
         count = len(value.target_job_ids)
         sent = "Nothing new has been sent."
         if value.batch_action == "submit":
-            return f"The batch would be submitted to {service}. {sent}", "plain"
+            return f"the batch would be submitted to {service}. {sent}", "plain"
         if not count:
-            told = "The batch would be given up, and no row sent." if value.batch_action else (
-                "There is nothing to send."
+            told = "the batch would be given up, and no row sent." if value.batch_action else (
+                "there is nothing to send."
             )
             return told, "plain"
         rows = _row_count(count)
         if value.batch_action:
-            rows = f"The batch would be given up. {rows}"
+            rows = f"the batch would be given up. {rows}"
     elif isinstance(value, samples.SampleRunPlan):
         count = value.total_jobs
         many = len(value.recipe_names)
@@ -519,15 +532,21 @@ def _plan_said(value: Plan, asking: Mapping[str, _RecipeFacts]) -> Said:
     if unsendable:
         going = count - unsendable
         if not going:
-            return f"No row can be sent: {unsendable} would fail first. {sent}", "error"
+            return f"no row can be sent: {unsendable} would fail first. {sent}", "error"
         return (
             f"{_row_count(going, 'request')} would be sent to {service}, and "
             f"{_row_count(unsendable)} would fail without being sent. {sent}",
             "warning",
         )
-    if any(facts.key_is_missing for facts in asking.values()):
-        return f"{rows} would be sent to {service}, but its key is missing. {sent}", "warning"
     return f"{rows} would be sent to {service}. {sent}", "plain"
+
+
+def _missing_keys(value: Plan, asking: Mapping[str, _RecipeFacts]) -> list[str]:
+    """Every key whose absence stops this send, also one that only later rows use."""
+    names = [f.generation.api_key_env or "" for f in asking.values() if f.key_is_missing]
+    if isinstance(value, (runs.ProductionRunPlan, runs.ResumeRunPlan)):
+        names += value.missing_keys_outside_send.values()
+    return sorted({name for name in names if name})
 
 
 def _sent_of(value: runs.ProductionRunPlan | runs.WrapperRunPlan) -> tuple[int, int]:
@@ -568,6 +587,7 @@ def _sending(value: Plan) -> tuple[list[Fact], list[Fact]]:
     count, total = _sent_of(value)
     which = f"all {total}" if count == total else f"the first {count} of {total}"
     if isinstance(value, runs.WrapperRunPlan):
+        page.keep_whole(value.source_csv.name)
         data = [("Rows", f"{which}, from {value.source_csv.name}"), *_table_rows(value.table)]
         if value.batch_requested:
             data += batch
@@ -738,6 +758,7 @@ def _render_shown_request(part: Page, shown: ShownRequest) -> None:
                 "\n".join(_schema_lines(shown.schema)),
             )
         )
+    page.keep_whole(*(item.name for item in shown.files))
     files = [f"{item.name} ({item.mime_type})" for item in shown.files]
     passages.append(Passage("Files", _listed(files) or "none"))
     if shown.row_options is not None:
@@ -1769,6 +1790,7 @@ def _attachment_summary(value: runs.AttachmentForecast | None) -> str:
     files = "1 file" if value.total_count == 1 else f"{value.total_count} files"
     if not value.first_filenames:
         return files
+    page.keep_whole(*value.first_filenames)
     return f"{files}; first: {_listed(value.first_filenames)}"
 
 

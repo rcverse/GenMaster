@@ -318,3 +318,18 @@ def test_show_row_says_when_the_row_will_not_be_sent(operator: Operator) -> None
     assert "<ID>\n2\n</ID>" in shown["message"]
     human = operator.ok("run", "start", "demo", "--dry-run", "--show-row", "2").output
     assert "will fail without being sent" in human
+
+
+def test_a_key_that_only_later_rows_need_is_said_first(operator: Operator) -> None:
+    operator.project("demo", [["title", "with"], ["ROW-1", ""], ["ROW-2", "second"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+    operator.ok("recipe", "duplicate", "demo", "summary", "second")
+    operator.ok("recipe", "update", "demo", "second", "--api-key-env", "ABSENT_KEY")
+    chosen = ["--default-recipe", "summary", "--recipe-field", "with"]
+    operator.ok("project", "update", "demo", *chosen)
+
+    shown = operator.ok("run", "start", "demo", "--limit", 1, "--dry-run").output
+
+    sentence = " ".join(shown.splitlines()[1].split())
+    assert sentence.startswith("⚠ This cannot start: ABSENT_KEY is missing. With it, 1 of 2 rows")
+    assert "Will not start" in shown

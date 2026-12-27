@@ -92,6 +92,16 @@ def check_screen(output: str, width: int, home: Path) -> None:
     _check_part(part)
 
 
+def asks_for(preview: str, *facts: str) -> None:
+    """What a person has to see before they say yes, each with a value, before the last line."""
+    facts_part, asks = preview.split("→ Send exactly this\n")
+    for fact in facts:
+        assert re.search(rf"^  {fact}(?:  +\S|\n    \S)", facts_part, re.M), f"no {fact}\n{preview}"
+    approval, line = " ".join(asks.split()).split(" genmaster ")
+    assert approval == "Spending requires the user's approval of this plan."
+    assert "run apply --id" in line
+
+
 def _next_blank(lines: list[str], start: int) -> int:
     return next((at for at in range(start, len(lines)) if not lines[at]), len(lines))
 
@@ -166,6 +176,7 @@ def test_every_command_keeps_the_rules(
     show("project", "list")
 
     preview = show("run", "start", "review", "--limit", 3, "--dry-run", "--show-row", "1")
+    asks_for(preview, "Rows", "Sends", "Prompt", "Response", "To", "Key", "Request", "Settings")
     assert "3 of 4 rows would be sent to" in " ".join(preview.split())
     refused = show("run", "start", "review", "--limit", 3, fails=True)
     assert "✗ Permission required. Re-run with --yes." in refused
@@ -184,7 +195,9 @@ def test_every_command_keeps_the_rules(
     show("run", "label", "review", name, "screening")
     show("run", "stop", "review", name)
     show("run", "batch-collect", "review", name, fails=True)
-    show("run", "resume", "review", name, "--dry-run")
+    again = show("run", "resume", "review", name, "--dry-run")
+    asks_for(again, "Rows", "Sends", "Prompt", "Response", "To", "Key", "Settings",
+             "Possibly billed", "Failure reasons", "Billing note", "Run so far")
     show("run", "resume", "review", name, "--job", "0001", "--dry-run")
     show("run", "resume", "review", name, "--scope", "pending", "--yes")
     show("run", "skip", "review", name, "0003", "--reason", "Not needed.")
@@ -198,13 +211,16 @@ def test_every_command_keeps_the_rules(
     show("sample-set", "list", "review")
     show("sample-set", "show", "review", "pilot")
     sample = ["sample", "run", "review", "--sample-set", "pilot", "--recipe", "v1"]
-    show(*sample, "--recipe", "v2", "--dry-run")
+    both = show(*sample, "--recipe", "v2", "--dry-run")
+    asks_for(both, "Rows", "Sends", "Prompt", "Response", "To", "Key", "Settings", "Names")
+    assert "◉ Recipe · v1" in both and "◉ Recipe · v2" in both
     show(*sample, "--recipe", "v2", "--yes")
     samples = operator.data("project", "show", "review")["recent_sample_runs"]
     names = [item["run_name"] for item in samples]
     show("sample", "compare", "review", "--run", names[0], "--run", names[1])
     one_shot = ["run", "one-shot", "--data", source, "--recipe-name", "quick", *options]
-    show(*one_shot, "--limit", 1, "--dry-run")
+    alone = show(*one_shot, "--limit", 1, "--dry-run")
+    asks_for(alone, "Rows", "Found", "Sends", "Prompt", "Response", "To", "Key", "Creates")
     monkeypatch.delenv("TEST_KEY", raising=False)
 
     show("skill", "--dry-run")
@@ -241,6 +257,7 @@ def test_a_batch_and_what_can_go_wrong_with_it_keep_the_rules(screens: Screens) 
         ).exit_code == 0
         preview = show("run", "start", "demo", "--batch", "--dry-run")
         assert "as one Gemini batch" in preview
+        asks_for(preview, "Rows", "Sends", "Prompt", "Response", "To", "Key", "Name")
         sent = " ".join(show("run", "apply", "--id", _plan_id(preview), "--yes").split())
         assert "The rows are with Google as one batch, and no response is saved yet." in sent
         [run] = (operator.workspace / "projects/demo/runs").iterdir()

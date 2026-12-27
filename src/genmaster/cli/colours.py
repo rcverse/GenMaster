@@ -112,9 +112,13 @@ def _linear(part: float) -> float:
 # answer ends the wait on a terminal that does not know the first.
 _QUESTION = b"\x1b]11;?\x07\x1b[c"
 _ANSWER = re.compile(rb"\x1b\]11;[^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[\?[\d;]*c")
+_ENDS_ANSWER = re.compile(rb"\x1b\[\?[\d;]*c")
 _COLOUR = re.compile(rb"rgba?:([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})", re.I)
 _WAIT_SECONDS = 0.3
+# Before a question, a slow answer gets this much longer, so that it does not land in the reply.
+_LATE_SECONDS = 1.0
 _STDIN, _STDOUT = 0, 1
+_answer_is_due = False
 
 
 def background() -> RGB | None:
@@ -125,33 +129,61 @@ def background() -> RGB | None:
     """
     if not (os.isatty(_STDIN) and os.isatty(_STDOUT)) or os.environ.get("TERM") in {None, "dumb"}:
         return None
-    try:
-        # The system stops a background job that changes the terminal's settings.
-        if os.tcgetpgrp(_STDIN) != os.getpgrp() or not _keys_can_be_put_back():
-            return None
-        before = termios.tcgetattr(_STDIN)
-    except (OSError, termios.error):
+    if not _keys_can_be_put_back():
         return None
-    received = b""
-    try:
-        tty.setcbreak(_STDIN, termios.TCSANOW)
-        if _waiting(0):
-            return None
-        os.write(_STDOUT, _QUESTION)
-        end = time.monotonic() + _WAIT_SECONDS
-        while _waiting(end - time.monotonic()):
-            received += os.read(_STDIN, 1024)
-            if re.search(rb"\x1b\[\?[\d;]*c", received):
-                break
-    finally:
-        for key in _ANSWER.sub(b"", received):
-            fcntl.ioctl(_STDIN, termios.TIOCSTI, bytes([key]))
-        termios.tcsetattr(_STDIN, termios.TCSANOW, before)
-    answer = _ANSWER.search(received)
+    answer = _ANSWER.search(_exchange(_QUESTION, _WAIT_SECONDS))
     colour = _COLOUR.search(answer[0]) if answer else None
     if colour is None:
         return None
     return int(colour[1], 16), int(colour[2], 16), int(colour[3], 16)
+
+
+def settle() -> None:
+    """Take in an answer that is still on its way, before the user is asked something."""
+    if _answer_is_due:
+        _exchange(b"", _LATE_SECONDS)
+
+
+def _exchange(question: bytes, seconds: float) -> bytes:
+    """Ask, wait for the end of the answer, and leave the settings and the user's keys as found."""
+    global _answer_is_due
+    received = b""
+    try:
+        # The system stops a background job that changes the terminal's settings.
+        if os.tcgetpgrp(_STDIN) != os.getpgrp():
+            return b""
+        before = termios.tcgetattr(_STDIN)
+    except (OSError, termios.error):
+        return b""
+    try:
+        tty.setcbreak(_STDIN, termios.TCSANOW)
+        if question:
+            if _waiting(0):
+                return b""
+            _answer_is_due = True
+            os.write(_STDOUT, question)
+        end = time.monotonic() + seconds
+        while _answer_is_due and _waiting(end - time.monotonic()):
+            received += os.read(_STDIN, 1024)
+            _answer_is_due = not _ENDS_ANSWER.search(received)
+        if not question:
+            _answer_is_due = False
+    finally:
+        try:
+            _put_back(_ANSWER.sub(b"", received))
+        finally:
+            termios.tcsetattr(_STDIN, termios.TCSANOW, before)
+    return received
+
+
+def _put_back(keys: bytes) -> None:
+    try:
+        for key in keys:
+            fcntl.ioctl(_STDIN, termios.TIOCSTI, bytes([key]))
+    except OSError:
+        # A sandbox can refuse it, and cannot be asked before. Keys pressed in that moment are
+        # dropped, and the question they were meant for still waits for its answer.
+        return
 
 
 def _waiting(seconds: float) -> bool:

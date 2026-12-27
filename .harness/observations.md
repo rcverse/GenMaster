@@ -51,3 +51,7 @@ appearing twice gets a real fix. This file is public.
   reply first, and only then file it.
 - 2026-12-27 · Again, a suite of its own was written in `.harness/staging/` to run the tests in parts (D-005, D-006). With 16
   workers three timing tests failed; with 8, none did.
+- 2026-12-27 · Again: a suite started with a shell `&` failed a Ctrl-C test (2026-12-25). `tests/_terminal.py` starts its
+  programs with Ctrl-C in its normal state, so its tests pass either way.
+- 2026-12-27 · Two commit messages of D-007 compared the new screens with the released ones on a point that `AGENTS.md` keeps
+  out of commits. Before a message says what the old code did less well, ask whether a release still does it.

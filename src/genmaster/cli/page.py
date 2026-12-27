@@ -113,11 +113,12 @@ def start() -> None:
     _console, _titled, _after_facts, _whole = None, False, False, ()
 
 
-def keep_whole(*paths: Path) -> None:
-    """Folders whose names may hold spaces, which wrapping would otherwise break."""
+def keep_whole(*names: Path | str) -> None:
+    """Folders and files whose names may hold spaces, which wrapping would otherwise break."""
     global _whole
-    found = {form for path in paths for form in (str(path), from_home(str(path))) if " " in form}
-    _whole = tuple(sorted(found, key=len, reverse=True))
+    shown = [flat(printable(str(name))) for name in names]
+    found = {form for name in shown for form in (name, from_home(name)) if " " in form}
+    _whole = tuple(sorted(found.union(_whole), key=len, reverse=True))
 
 
 def console() -> Console:
@@ -146,7 +147,7 @@ def width() -> int:
 
 def put(lines: Iterable[Text], to: Console | None = None) -> None:
     """Print lines as they are; one that is too long is left to the terminal, so it copies whole."""
-    for line in lines:
+    for line in map(_clean, lines):
         (to or console()).print(line, no_wrap=True, crop=False, overflow="ignore", highlight=False)
 
 
@@ -170,9 +171,21 @@ _CONTROLS = {code: chr(0x2400 + code) for code in range(32) if code != 10} | {
 }
 
 
+_ONE_FOR_ONE = _CONTROLS | {9: " ", 10: " "}
+
+
 def printable(text: str) -> str:
     """Row data and answers are not ours: a control code must not reach the terminal."""
     return text.replace("\r\n", "\n").translate(_CONTROLS)
+
+
+def _clean(line: Text) -> Text:
+    """The last look at a line before it is shown, whoever wrote it. Its styles stay in place."""
+    seen = line.plain.translate(_ONE_FOR_ONE)
+    if seen != line.plain:
+        line = line.copy()
+        line.plain = seen
+    return line
 
 
 def from_home(text: str) -> str:
@@ -189,15 +202,20 @@ def flat(text: str) -> str:
 
 
 def _is_whole(word: str) -> bool:
-    """A path, an address or a name with hyphens is there to be copied."""
-    return "/" in word or bool(re.search(r"[!-~]-[!-~]", word) and word.isascii())
+    """A path, an address, a file's name or a name with hyphens is there to be copied."""
+    return "/" in word or "\0" in word or bool(re.search(r"[!-~]-[!-~]", word) and word.isascii())
+
+
+def _joined(plain: str) -> str:
+    """The same text, with the spaces inside a kept name as something that is no space."""
+    for name in _whole:
+        plain = plain.replace(name, name.replace(" ", "\0"))
+    return plain
 
 
 def _wrap(text: Text, room: int) -> Lines:
     """Break at spaces. Only a long word that nobody copies is broken inside."""
-    plain = text.plain
-    for name in _whole:
-        plain = plain.replace(name, name.replace(" ", "\0"))
+    plain = _joined(text.plain)
     lines: Lines = []
     begin = at = used = 0
     for word in re.finditer(r"\n|[^ \n]+", plain):
@@ -271,6 +289,7 @@ def _command(line: str, indent: int = 4) -> Text:
 
 
 def _heading(icon: str, title: str, detail: str, room: int) -> Lines:
+    title, detail = flat(title), flat(detail)
     name = Text.assemble((title, "gm.heading"), (f" · {detail}" if detail else "", "gm.choice"))
     return _hang(Text(f"{icon} ", "gm.choice"), name, room)
 
@@ -424,7 +443,7 @@ class Page:
             lines += [Text(), *_fact("Not set", Text(names, "gm.label"), column, room)]
         for title, steps in self._next_blocks():
             lines += [Text(), *_steps(title, steps, room)]
-        return lines if not titled or self._sentence else lines[1:]
+        return [_clean(line) for line in (lines if not titled or self._sentence else lines[1:])]
 
 
 def title_line(title: str) -> Text:
@@ -457,7 +476,7 @@ def _label_column(labels: Sequence[str], room: int) -> int:
 
 
 def _fact(label: str, value: Value, column: int, room: int) -> Lines:
-    label = printable(label)
+    label = printable(flat(label))
     fits = cell_len(label) <= column
     indent = column + 4
     lead = Text.assemble("  ", (set_cell_size(label, column) if fits else "", "gm.label"))
@@ -480,8 +499,12 @@ def _fact(label: str, value: Value, column: int, room: int) -> Lines:
         value = Text.assemble(
             (_words(value.old), "gm.label"), " → ", (_words(value.new), "gm.success")
         )
-    text = value if isinstance(value, Text) else Text(from_home(printable(flat(_words(value)))))
-    longest = max((cell_len(word) for word in text.plain.split() if _is_whole(word)), default=0)
+    if isinstance(value, Text):
+        text = _clean(value)
+    else:
+        text = Text(from_home(printable(flat(_words(value)))))
+    words = _joined(text.plain).split(" ")
+    longest = max((cell_len(word) for word in words if _is_whole(word)), default=0)
     if indent + longest > room:
         # Under its label it has more room, and copies whole.
         return [*(above or [Text(f"  {label}", "gm.label")]), *_hang(Text("    "), text, room)]
@@ -541,8 +564,9 @@ def _passages(passages: Sequence[Passage], room: int) -> Lines:
     for index, passage in enumerate(passages):
         if index and (passage.text is not None or passages[index - 1].text is not None):
             lines.append(Text())
-        note = f" · {printable(passage.note)}" if passage.note else ""
-        label = Text.assemble((printable(passage.label), "gm.label"), note)
+        # The user's names stand here without a bar, so they stay on one line of ours.
+        note = f" · {printable(flat(passage.note))}" if passage.note else ""
+        label = Text.assemble((printable(flat(passage.label)), "gm.label"), note)
         lines += _hang(Text("  "), label, room)
         for line in printable(passage.text).split("\n") if passage.text is not None else ():
             pieces = _wrap(Text(line), max(20, room - 4))
@@ -566,6 +590,7 @@ def warn(message: str) -> None:
 def open_question() -> None:
     """The next thing on the screen is a question."""
     global _after_facts
+    colours.settle()
     if _after_facts:
         put([Text()])
     _after_facts = False

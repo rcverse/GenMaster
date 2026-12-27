@@ -938,3 +938,30 @@ def test_run_result_leads_with_counts_and_names_the_next_command(monkeypatch) ->
     assert "State incomplete" in output
     assert "genmaster run resume review v1-production-1 --dry-run" in output
     assert "# Jobs" not in output
+
+
+@pytest.mark.parametrize(
+    ("rows", "state", "told", "tone"),
+    [
+        ({"completed": 2}, "submission_failed", "All 2 rows have a response.", "success"),
+        ({"completed": 1, "failed_request": 1}, "expired",
+         "1 row has a response and 1 failed.", "warning"),
+        ({"completed": 1, "pending": 1}, "failed",
+         "1 row has a response and 1 is waiting.", "success"),
+        ({"pending": 2}, "submission_failed", "No batch was accepted.", "error"),
+        ({"pending": 1, "failed_request": 1}, "submitted",
+         "The rows are with Google as one batch, and no response is saved yet. "
+         "1 row failed and 1 is waiting.", "plain"),
+        ({"failed_validation": 1}, "complete",
+         "1 row failed and has a chosen response.", "success"),
+        ({"pending": 3}, "incomplete", "All 3 rows have not been sent.", "plain"),
+        ({"skipped": 2}, "complete", "All 2 rows were skipped.", "plain"),
+        ({"sending": 1, "completed": 1}, "running",
+         "Another command is sending this run. 1 row has a response and 1 is being sent.", "plain"),
+        ({}, "complete", "There are no rows.", "plain"),
+    ],
+)
+def test_the_sentence_about_a_runs_rows_is_true(rows, state, told, tone) -> None:
+    from genmaster.cli.views import _rows_said
+
+    assert _rows_said(rows, state) == (told, tone)

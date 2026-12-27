@@ -72,6 +72,12 @@ def screen(text: str, width: int) -> list[str]:
     return lines
 
 
+def _as_a_shell_starts_it() -> None:
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+    # A suite started with a shell's `&` ignores Ctrl-C, and would hand that on.
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+
+
 @dataclass
 class Terminal:
     """One program in a real pseudo-terminal of its own."""
@@ -79,6 +85,8 @@ class Terminal:
     command: Sequence[str]
     width: int = 80
     background: bytes | None = NIGHT
+    # Seconds between the question and its answer.
+    answers_after: float = 0
     cwd: Path | None = None
     env: dict[str, str] = field(default_factory=dict)
     typed_ahead: bytes = b""
@@ -87,6 +95,7 @@ class Terminal:
     output: bytes = b""
     asked: int = 0
     status: int | None = None
+    _answer_at: float | None = None
 
     def __enter__(self) -> Terminal:
         self._master, child = os.openpty()
@@ -102,7 +111,7 @@ class Terminal:
         self.process = subprocess.Popen(
             self.command, stdin=child, stdout=child, stderr=child, cwd=self.cwd,
             start_new_session=True,
-            preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0),
+            preexec_fn=_as_a_shell_starts_it,
             env={**inherited, "TERM": "xterm-256color", "COLORTERM": "truecolor", **self.env},
         )
         os.close(child)
@@ -118,6 +127,9 @@ class Terminal:
         os.write(self._master, keys.encode() if isinstance(keys, str) else keys)
 
     def _read(self, wait: float) -> bool:
+        if self._answer_at is not None and time.monotonic() >= self._answer_at:
+            self._answer_at = None
+            self.press((self.background or b"") + ATTRIBUTES)
         if not select.select([self._master], [], [], wait)[0]:
             return False
         try:
@@ -129,7 +141,9 @@ class Terminal:
             self.asked += 1
             self.press(self.typed_meanwhile)
             if self.background is not None:
-                self.press(self.background + ATTRIBUTES)
+                self._answer_at = time.monotonic() + self.answers_after
+                if not self.answers_after:
+                    self._read(0)
         return bool(piece)
 
     def until(self, ready: str | Callable[[], bool], timeout: float = 10) -> None:

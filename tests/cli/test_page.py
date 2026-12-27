@@ -197,6 +197,27 @@ def test_row_data_cannot_send_codes_or_pass_for_genmasters_words(capture: Captur
             assert line.startswith(("  │ ", "  Last error  ok "))
 
 
+def test_names_from_outside_stay_on_the_line_of_their_label(capture: Capture) -> None:
+    from rich.text import Text
+
+    stream = capture(60)
+    name = "note\n  ✓ Saved.txt\x1b[2J"
+    Page("Run preview", "1 row.").facts("Data", [("Sends", Text(f"v1: {name}")), (name, 1)]).quote(
+        "Run", f"Request {name}", [Passage(name, note=name), Passage("Files", note=name)]
+    ).show()
+    output = stream.getvalue()
+    assert "\x1b" not in output
+    assert not [line for line in output.splitlines() if line.strip().startswith("✓")]
+
+
+def test_a_files_name_with_spaces_is_not_broken(capture: Capture) -> None:
+    name = "many words in the long name of a single data file.csv"
+    page.keep_whole(name)
+    stream = capture(50)
+    Page("Run preview", "1 row.").facts("Data", [("Rows", f"all 4, from {name}")]).show()
+    assert name in stream.getvalue()
+
+
 def test_wide_letters_are_measured_as_the_terminal_shows_them(capture: Capture) -> None:
     from rich.cells import cell_len
 
