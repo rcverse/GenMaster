@@ -10,8 +10,8 @@
   accepted without one
   - review T1: a security auditor — can a key from the shell or the project reach an address whose recipe does not name
     it, or can a request leave for another computer without the key it needs?
-- [ ] T2 "One answer from a list" becomes a schema — serves 4 · respects Decision 2 · boundary: `schema.py`, its test ·
-  check: `uv run pytest -q tests/test_answer_list.py` — red on a list that accepts an empty, blank or repeated word, and
+- [x] T2 "One answer from a list" becomes a schema — serves 4 · respects Decision 2 · boundary: `schema.py`, its test ·
+  check: `uv run pytest -q tests/schema/test_answer_list.py` — red on a list that accepts an empty, blank or repeated word, and
   on an answer outside the list that passes
 - [ ] T3 `genmaster setup` asks six things, shows what it chose, and ends with the saved preview of five rows — serves 1,
   2, 3, 4, 5, 6, 8, 9, 10 · respects Decision 1 · boundary: `cli/guided/setup.py`, the prompts it needs in

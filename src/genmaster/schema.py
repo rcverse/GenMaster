@@ -73,6 +73,42 @@ def load_and_validate_schema(path: Path) -> Dict[str, Any]:
     return schema
 
 
+def split_answer_list(typed: str) -> list[str]:
+    """The answers in a typed list, such as ``include, exclude, maybe``."""
+
+    return [answer.strip() for answer in typed.split(",")]
+
+
+def answer_list_problem(typed: str) -> str | None:
+    """Why a typed list of answers cannot be used, for a prompt to say at once."""
+
+    answers = split_answer_list(typed)
+    if len(answers) < 2:
+        return "Type at least two answers, with a comma between them."
+    if "" in answers:
+        return "One answer is empty: check the commas."
+    seen: set[str] = set()
+    for answer in answers:
+        if answer.casefold() in seen:
+            return f"{answer!r} is there twice."
+        seen.add(answer.casefold())
+    return None
+
+
+def answer_list_schema(answers: list[str], reason: bool) -> Dict[str, Any]:
+    """The schema for one answer from a list, with a reason beside it when asked for."""
+
+    properties: Dict[str, Any] = {"answer": {"type": "string", "enum": answers}}
+    if reason:
+        properties["reason"] = {"type": "string"}
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
 def answer_columns(schema: Dict[str, Any] | None) -> list[str]:
     """The export columns one recipe's answers fill: a schema's properties, or the text."""
 
