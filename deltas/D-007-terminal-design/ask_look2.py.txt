@@ -1,0 +1,96 @@
+"""One system for titles, headings and questions. Mock-ups, on several screens. ask_look2.py"""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from rich.cells import cell_len
+from rich.text import Text
+from html import escape
+H = Path(__file__).parent
+T = {"dark": dict(bg="#5e5f66", fg="#c6d0f5", sky="#bedefe", leaf="#bbe5b3", sand="#f4d797", red="#ffcecf", teal="#ace5db", lab="#d9dad3", ink="#264263", rule="#8b8d98"),
+     "light": dict(bg="#ffffff", fg="#222222", sky="#264263", leaf="#51764a", sand="#846a2b", red="#853e44", teal="#40776e", lab="#536b87", ink="#ffffff", rule="#c3ccd6")}
+W = 76
+class S:
+    """A screen in one of two manners: 'space' has a title on a bar, 'lines' has rules."""
+    def __init__(s, manner): s.m, s.o = manner, []
+    def put(s, t=""): s.o.append(t); return s
+    def title(s, icon, name, *sentences):
+        lead = "[b #ee7800]❯[/] [b]GenMaster[/][b #ee7800].[/]  "
+        if s.m == "space": s.put(f"{lead}[bar] {icon} {name} [/]").put()
+        else: s.put(f"{lead}[b sky]{icon} {name}[/]").put(f"[rule]{'─' * W}[/]")
+        for t in sentences: s.put(f"  {t}")
+        return s
+    def head(s, icon, name):
+        s.put()
+        return s.put(f"[b sky]{icon} {name}[/]" + (f" [rule]{'─' * (W - 3 - len(name))}[/]" if s.m == "lines" else ""))
+    def fact(s, label, value): return s.put(f"  [lab]{label:<12}[/]{value}")
+    def done(s, label, value, more=""):
+        s.put(f"  [leaf]✓[/] [lab]{label:<12}[/][b]{value}[/]")
+        return s.put(f"    {'':<12}[lab]{more}[/]") if more else s
+    def ask(s, q, step="", keys=""):
+        s.put().put(f"  [b sky]?[/] [b]{q}[/]" + (f"   [lab]{step}[/]" if step else ""))
+        return s.put(f"    [lab]{keys}[/]") if keys else s
+    def menu(s, rows, at, tick=None):
+        s.put(); w = max(len(a) for a, _ in rows) + 3
+        for i, (a, b) in enumerate(rows):
+            box = "" if tick is None else ("[x] " if i in tick else "[ ] ").replace("[", "\\[")
+            n = len(box.replace("\\", "")); fill = " " * max(1, W - 6 - n - w - len(b))
+            s.put(f"    [bar]› {box}{a:<{w}}{b}{fill}[/]" if i == at else f"      {box}{a:<{w}}[lab]{b}[/]")
+        return s
+def setup5(s):
+    s.title("⚙", "Setup", "[b]Six questions, then a preview of your first five rows.[/]", "Setup sends nothing.")
+    s.head("▤", "Data").done("File", "abstracts.csv", "12 rows, with the columns id, title, abstract")
+    s.head("◉", "Recipe").done("Prompt", "screen-v2.txt").done("Columns", "title, abstract").done("Comes back", "Structured output, schema.json")
+    s.head("⇄", "Model").ask("Which model should answer?", "5 of 6", "↑↓ to move, Enter to choose")
+    return s.menu([("Google Gemini", "needs a key"), ("OpenAI", "needs a key"), ("A model on this computer", "such as one in Ollama; no key"), ("Another service", "that takes OpenAI's format")], 0)
+def columns(s):
+    s.title("⚙", "Setup", "[b]Six questions, then a preview of your first five rows.[/]", "Setup sends nothing.")
+    s.head("▤", "Data").done("File", "abstracts.csv", "12 rows, with the columns id, title, abstract")
+    s.head("◉", "Recipe").done("Prompt", "screen-v2.txt")
+    s.ask("Which columns should the model read?", "3 of 6", "Space to tick, Enter to accept. The others are not sent.")
+    return s.menu([("id", "e.g. 1"), ("title", "e.g. Caffeine and sleep"), ("abstract", "e.g. We tested whether")], 2, {1, 2})
+def typed(s):
+    s.title("◉", "Recipe settings", "[b]What you change here applies to later runs.[/]")
+    s.head("⇄", "Model").done("Service", "Google Gemini").ask("Model name", "", "Enter to accept").put().put("    › gemini-3-flash[bar] [/]")
+    s.put().put().put("    [sand]⚠ Enter the name your service uses.[/]   [lab](when it is left empty)[/]")
+    return s
+def preview(s):
+    s.title("▶", "Run preview", "[b]5 rows would go to Google Gemini. Nothing has been sent.[/]")
+    s.head("▤", "Data").fact("File", "abstracts.csv").fact("Rows", "5 of 12").fact("Columns", "title, abstract")
+    s.head("◉", "Recipe").fact("Prompt", "screen-v2.txt").fact("Response", "Structured output, schema.json")
+    s.head("⇄", "Model").fact("Model", "gemini-3-flash").fact("Key", "GEMINI_API_KEY, from this project")
+    return s.ask("Send these 5 rows? Your provider may charge for them. (y/N)")
+def result(s):
+    s.title("▶", "Run result", "[sand]⚠ 2 rows have a response, 2 failed, and 1 has not been sent.[/]")
+    s.head("▶", "Run").fact("Rows", "[leaf]✓ completed 2[/]   [red]✗ failed_request 2[/]   ○ pending 1").fact("Name", "v2-production-20261227-103044")
+    return s.head("→", "Next").put("  Review the failed rows").put("    [teal]genmaster run resolve review v2-production-20261227-103044[/]")
+def remove(s):
+    s.title("▤", "Project removal", "[sand]⚠ This deletes the project and its 3 runs. It cannot be undone.[/]")
+    s.head("▣", "Files").fact("Folder", "~/caffeine-review/genmaster/projects/abstracts")
+    return s.ask("Remove this project? (y/N)")
+def error(s):
+    s.title("✗", "Error", "[red]✗ There is no project named “abstract”.[/]")
+    return s.head("→", "Next").put("  See your projects").put("    [teal]genmaster project list[/]")
+def html(lines, t):
+    p = T[t]; out = []
+    css = {"b": "font-weight:700", "bold": "font-weight:700", "bar": f"background:{p['sky']};color:{p['ink']};font-weight:700", **{k: f"color:{p[k]}" for k in p}}
+    for line in lines:
+        txt = Text.from_markup(line); assert txt.cell_len <= 80, txt.plain; at = [set() for _ in txt.plain]
+        for sp in txt.spans:
+            for i in range(sp.start, sp.end): at[i].update(str(sp.style).split())
+        i = 0; res = ""
+        while i < len(at):
+            j = i
+            while j < len(at) and at[j] == at[i]: j += 1
+            res += f"<span style='{';'.join(css.get(k, f'color:{k}') for k in sorted(at[i]))}'>{escape(txt.plain[i:j])}</span>"; i = j
+        out.append(res)
+    return "\n".join(out)
+def shot(br, name, t, cells):
+    p = T[t]; g = br.new_page(viewport={"width": 1420, "height": 400}, device_scale_factor=1.4)
+    g.set_content(f"<body style='margin:0;background:{p['bg']};color:{p['fg']};display:grid;grid-template-columns:1fr 1fr;font:13px/1.45 \"0xProto Nerd Font Mono\",Menlo'>" + "".join(f"<div style='padding:18px 20px 26px;border:1px solid #8886'><div style='font:600 14px system-ui;margin-bottom:14px'>{n}</div><pre style='margin:0;font:inherit'>{html(f(S(m)).o, t)}</pre></div>" for n, m, f in cells))
+    g.wait_for_timeout(300); g.screenshot(path=str(H / f"shots/{name}-{t}.png"), full_page=True)
+with sync_playwright() as pw:
+    br = pw.chromium.launch(channel="chrome")
+    for t in T:
+        shot(br, "system-choice", t, [("A1 · space, and the title on a bar", "space", setup5), ("A2 · lines", "lines", setup5)])
+        shot(br, "system-screens", t, [("Ticking several", "space", columns), ("Typing", "space", typed), ("A preview that asks", "space", preview), ("A result", "space", result), ("Before something is deleted", "space", remove), ("An error", "space", error)])
+    br.close()
