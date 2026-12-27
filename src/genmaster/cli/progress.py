@@ -273,8 +273,9 @@ class RunProgressRenderer:
         if self._waiting and not self._closed:
             lines.append(Marked("⚠", "gm.warning", self._waiting))
         elif self._waits and self._closed:
-            many = "a try" if self._waits == 1 else f"{self._waits} tries"
-            lines.append(Marked("⚠", "gm.warning", f"Waited after {many}. The log says why."))
+            many = "once" if self._waits == 1 else f"{self._waits} times"
+            told = f"Waited {many} before sending again. The log says why."
+            lines.append(Marked("⚠", "gm.warning", told))
         return lines
 
     def _attention_line(self, event: ExecutionProgressEvent, detail: str | None) -> Marked:

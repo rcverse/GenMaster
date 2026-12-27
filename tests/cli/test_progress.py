@@ -302,7 +302,7 @@ def test_the_last_frame_tells_what_came_of_waits_and_of_a_stop(monkeypatch) -> N
     renderer(_event("job_completed", 1, total=12))
     renderer.close()
     frame = stream.getvalue().rsplit("GenMaster.  Production run", 1)[1]
-    assert "⚠ Waited after 2 tries. The log says why." in frame
+    assert "⚠ Waited 2 times before sending again. The log says why." in frame
     assert "⚠ Stopped: unsent rows stay pending." in frame
     assert "Ctrl-C" not in frame and "finishing" not in frame
 
@@ -346,7 +346,7 @@ def test_waits_leave_one_whole_frame_on_a_real_terminal(width: int) -> None:
     assert lines[0] == "before" and lines[-1] == "after"
     assert text.count("GenMaster.  Production run") == 1
     assert text.count("▶ Recent activity") == 1
-    assert "Waited after 9 tries." in text and "Waiting at least" not in text
+    assert "Waited 9 times before sending again." in text and "Waiting at least" not in text
     # The last frame leaves the path to the terminal, so that it copies whole.
     path = "/work/a/long/folder/name/that/goes/on/and/on/projects/demo/runs/demo-run/run.log"
     assert f"  {path}\r\n".encode() in terminal.output

@@ -55,3 +55,5 @@ appearing twice gets a real fix. This file is public.
   programs with Ctrl-C in its normal state, so its tests pass either way.
 - 2026-12-27 · Two commit messages of D-007 compared the new screens with the released ones on a point that `AGENTS.md` keeps
   out of commits. Before a message says what the old code did less well, ask whether a release still does it.
+- 2026-12-27 · Again: D-007's try-out was committed as a records-only commit without lint, which covers `deltas/` too (D-002 T13,
+  D-005 T6). The rule is in `AGENTS.md` now.

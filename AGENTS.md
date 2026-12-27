@@ -232,6 +232,8 @@ Report exactly what ran and what stayed gated.
 - A command that ends in `tail`, after a pipe or a `;`, reports the exit status of `tail`. Save a check's
   output to a file and end on the check. Before you say that GitHub's checks passed, read each one with
   `gh pr checks NUMBER`.
+- Join lint and types to every commit with `&&`, a commit of records included: `uv run ruff check && uv run
+  pyright && git commit …`. Three commits went out with a lint or type error, each checked beside the commit or not at all.
 - zsh does not split `$VAR` into words, and BSD `env` needs each `-u` before the assignments.
 - An older uv writes `uv.lock` in an older format. After a change to it, check that its `revision` did not
   go down.

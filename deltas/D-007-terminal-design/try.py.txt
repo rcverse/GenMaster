@@ -1,6 +1,6 @@
 """Try setup and one run in your own terminal. A stand-in on this computer answers, so nothing is sent out or paid for.
 
-    uv run python deltas/D-007-terminal-design/try.py
+    uv run python deltas/D-007-terminal-design/try.py.txt
 
 Answer as you like. For Google Gemini, press Enter alone or type anything as the key. One row is refused once, so you see a retry.
 """

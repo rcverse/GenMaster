@@ -33,7 +33,7 @@ The demonstrations, each run on this code:
 | A run with retries | Six waits in a real pseudo-terminal, before and after | Before: a broken copy for each notice. After: one frame |
 | Nothing cut off or out of line at 80 and 50 | `tests/e2e/test_screens.py` over every command | Passed, and it notices seven kinds of broken screen |
 | The docs and the home page show the new screens | `scripts/doc_screens.py`; `site/record.py` and `site/build.py` | Every quoted line is printed; the page's assertions hold |
-| Setup and a run in the owner's terminal | `deltas/D-007-terminal-design/try.py`, driven once through a pseudo-terminal | It ends with the responses. The owner's own look is still to come |
+| Setup and a run in the owner's terminal | `deltas/D-007-terminal-design/try.py.txt`, driven once through a pseudo-terminal | It ends with the responses. The owner's own look is still to come |
 
 ## Part 2: the critic
 
