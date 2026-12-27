@@ -205,9 +205,10 @@ before this one stops.
 - run: `env -u GEMINI_API_KEY -u OPENAI_API_KEY uv run genmaster --workspace PATH …`
 - Drive it, as an agent: `.claude/skills/mock-e2e/SKILL.md` walks the CLI against a local stand-in
   (`tests/e2e/fake_provider.py`), with a dummy key and a disposable workspace, at no cost.
-- The trusted check — the one the owner believes: the four commands on the first line, all passing. CI
-  runs them too, with the tests on each supported Python version. The live Gemini test stays gated
-  behind `GENMASTER_LIVE_GEMINI=1` and a real key.
+- The trusted check — the one the owner believes: the four commands on the first line, all passing.
+  `uv run python scripts/check.py` runs them at once, in about 80 seconds on ten cores; with test paths
+  after it, those tests, lint and types. CI runs the four too, with the tests on each supported Python
+  version. The live Gemini test stays gated behind `GENMASTER_LIVE_GEMINI=1` and a real key.
 
 Size a task's check to what its commit changes; a delta's close runs the trusted check whole.
 
