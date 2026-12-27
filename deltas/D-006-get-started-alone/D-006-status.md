@@ -3,3 +3,4 @@ D-006-get-started-alone · opened 2026-12-27
 
 - 2026-12-27 · ruled: what the goal is — "yes", to "a stranger can use it without your help, and trust the answers enough to use them" → this delta takes the first half; quote checking (G4) follows after newcomers have tried it
 - 2026-12-27 · ruled: is D-004 parked, and does D-006 take every remaining item — "yes" to parking D-004 until the English pages settle, and to a D-006 about getting started alone → the brief; the line in D-004's log on its branch
+- 2026-12-27 · ruled: the brief's six calls — 1 "i still like a", the present headline; 5 "do not add this", no line about the origin; 6 "later"; and "Do not build here": the build runs in a fresh thread → the brief, contract 8, 14, 15, the deferrals · open: 2, whether setup may send; 3, "what does this mean?"; 4, "which model?"
