@@ -257,7 +257,7 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
     change = "Remove stored project key" if action == "remove" else "Store masked project key"
     before = "Configured" if status.is_set else "Unset"
     render_changes({"API key": (before, change)}, kind="Model")
-    if not interaction.confirm("Apply API key change?", default=False, pays_or_deletes=True):
+    if not interaction.approve("Apply API key change?"):
         page.warn("API key unchanged.")
         return
     if action == "remove":

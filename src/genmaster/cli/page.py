@@ -756,12 +756,10 @@ def confirm(question: str) -> bool:
     _after_facts = False
     with console().capture() as asked:
         put(lines)
-    colours.drop_early_keys()
     while True:
-        given = typer.prompt(
-            f"{asked.get().rstrip(chr(10))} (y/N)", default="", show_default=False,
-            prompt_suffix=" ",
-        )
+        typer.echo(f"{asked.get().rstrip(chr(10))} (y/N)", nl=False)
+        colours.drop_early_keys()
+        given = typer.prompt("", default="", show_default=False, prompt_suffix=" ")
         # A terminal that answers very late can put its reply before the user's.
         answer = colours.without_answer(given).strip().lower()
         if answer in {"y", "yes"}:

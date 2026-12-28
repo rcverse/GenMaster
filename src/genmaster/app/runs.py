@@ -119,6 +119,7 @@ from genmaster.runs.batch import (
     _abandon_batch_run,
     _submit_batch_run,
     abandonment_attestation,
+    check_recipe_before_collecting,
     legacy_uncertain_message,
     load_batch_manifest,
     reconcile_batch_run,
@@ -1545,6 +1546,7 @@ def reconcile_run_batch(run_root: Path, *, env_path: Path | None) -> BatchReconc
         return BatchReconciliation(manifest=None, reconciled=False, note=None)
     if message := legacy_uncertain_message(manifest):
         raise ValueError(message)
+    check_recipe_before_collecting(run_root)
     try:
         config = RecipeConfig.model_validate(
             read_yaml_file(RunPaths.for_root(run_root).config_file)
@@ -1623,6 +1625,7 @@ def wait_for_batch_run(
     if manifest is None:
         return BatchWaitResult(outcome="no_batch", manifest=None, note=None)
 
+    check_recipe_before_collecting(run_root)
     config = RecipeConfig.model_validate(read_yaml_file(RunPaths.for_root(run_root).config_file))
     try:
         connector = _as_batch_connector(

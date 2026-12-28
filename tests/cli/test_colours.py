@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from io import StringIO
 
 import pytest
@@ -278,6 +279,7 @@ print("read", page.confirm("Send it?"))
     with Terminal(python(code), answers_after=0.6) as terminal:
         terminal.until("(y/N)")
         terminal.until(lambda: terminal.asked == 1 and terminal._answer_at is None)
+        time.sleep(0.1)  # The question stands, and a moment later it takes keys.
         terminal.press("y\r")
         lines = terminal.finish()
     assert lines[-1] == "read True"
@@ -295,6 +297,7 @@ print("read", page.confirm("Send it?"))
     with Terminal(python(code), answers_after=1.0) as terminal:
         terminal.until("(y/N)")
         terminal.until(lambda: terminal.asked == 1 and terminal._answer_at is None)
+        time.sleep(0.1)  # The question stands, and a moment later it takes keys.
         terminal.press("n\r")
         lines = terminal.finish()
     assert lines[-1] == "read False"

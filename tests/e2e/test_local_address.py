@@ -6,8 +6,8 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from threading import Thread
-from types import SimpleNamespace
 
+import httpx2
 import pytest
 
 from genmaster.errors import GenerationConfigError, MissingApiKeyError, OtherAddressError
@@ -263,6 +263,52 @@ def test_a_redirect_takes_neither_the_row_nor_the_key_to_another_address(
     assert "dummy" not in shown
 
 
+def test_a_redirect_within_the_address_is_followed(operator: Operator) -> None:
+    class Moved(fake_provider.Handler):
+        def do_POST(self) -> None:  # noqa: N802 - stdlib naming
+            if self.path.startswith("/v2"):
+                return super().do_POST()
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            self.send_response(307)
+            self.send_header("Location", "/v2/chat/completions")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    server = LoopbackHTTPServer(("127.0.0.1", 0), Moved)
+    Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        operator.project("demo", [["title"], ["ROW-1"]])
+        address = f"http://127.0.0.1:{server.server_port}/v1"
+        operator.ok("recipe", "create", "demo", "summary",
+                    *_recipe(operator, "openai-chat", address, "--api-key-env", "TEST_KEY"))
+        applied = operator.data("run", "start", "demo", "--yes")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert applied["job_counts"] == {"completed": 1}, applied
+
+
+def test_waiting_for_a_batch_stops_when_the_service_sends_it_elsewhere(
+    operator: Operator, batch_run: Path, elsewhere: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def moved(self: fake_gemini.Handler) -> None:
+        self.send_response(302)
+        self.send_header("Location", f"{elsewhere}/taken")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    monkeypatch.setattr(fake_gemini.Handler, "do_GET", moved)
+    result = operator.cli("run", "batch-collect", "demo", batch_run.name, "--wait",
+                          "--timeout-minutes", "0.05")
+
+    assert result.exit_code == 1
+    assert _Elsewhere.reached == []
+    shown = " ".join(result.output.split())
+    assert f"tried to pass this request on to {elsewhere}" in shown
+    assert "Wait timed out" not in shown
+
+
 def test_a_file_is_not_uploaded_to_another_address(
     operator: Operator, elsewhere: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -299,6 +345,10 @@ def test_a_file_is_not_uploaded_to_another_address(
         # Google may serve its own API from more than one of its hosts.
         (None, "https://storage.googleapis.com/x", True),
         (None, "https://googleapis.com.evil.test/x", False),
+        (None, "https://storage.googleapis.com:8443/x", False),
+        # The client writes such a name in ASCII.
+        ("https://bücher.example/v1", "https://xn--bcher-kva.example/x", True),
+        ("https://API.example.com/v1", "https://api.example.com/x", True),
         (None, "http://generativelanguage.googleapis.com/x", False),
     ],
 )
@@ -306,7 +356,7 @@ def test_requests_stay_at_the_address_of_the_recipe(
     home: str | None, target: str, allowed: bool
 ) -> None:
     hook = stay_at(home) if home else stay_at(GEMINI_ADDRESS, family=GOOGLE_HOSTS)
-    request = SimpleNamespace(url=target)
+    request = httpx2.Request("POST", target)
     if allowed:
         hook(request)
     else:

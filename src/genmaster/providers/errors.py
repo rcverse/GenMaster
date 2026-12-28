@@ -58,11 +58,14 @@ def contextualize_provider_error(
 def provider_message(error: object) -> str:
     """What to tell the user; the SDKs hide GenMaster's own refusal behind a connection error."""
 
-    if isinstance(error, BaseException):
-        for link in _walk_exception_chain(error):
-            if isinstance(link, OtherAddressError):
-                return str(link)
-    return str(error)
+    return str(other_address(error) or error)
+
+
+def other_address(error: object) -> OtherAddressError | None:
+    """GenMaster's own refusal to leave the recipe's address, when that is behind this error."""
+
+    links = _walk_exception_chain(error) if isinstance(error, BaseException) else ()
+    return next((link for link in links if isinstance(link, OtherAddressError)), None)
 
 
 _AMBIGUOUS_PROVIDER_STATUS_CODES = {408, 409, 425, 429}

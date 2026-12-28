@@ -241,6 +241,17 @@ def _provider_has_batch(connector: BatchProviderConnector, manifest: BatchManife
     return True
 
 
+def check_recipe_before_collecting(run_root: Path) -> None:
+    """Refuse an edited recipe. Its address and key belong to the check, so it comes before both."""
+    try:
+        validate_run_fingerprint(run_root)
+    except ExecutionFingerprintMismatchError as error:
+        raise ExecutionFingerprintMismatchError(
+            f"{error} Nothing was sent, and the batch is as it was. Put the files under the run's "
+            "frozen folder back as they were, then collect again."
+        ) from error
+
+
 def reconcile_batch_run(
     run_root: Path,
     connector: BatchProviderConnector,
@@ -261,14 +272,8 @@ def _reconcile_batch_run(
         return None
     if manifest.state in {"preparing", "prepared"}:
         return manifest
-    # The connector was built from the saved recipe, so check that before it is used at all.
-    try:
-        _validate_persisted_batch_binding(run_root, connector, manifest)
-    except ExecutionFingerprintMismatchError as error:
-        raise ExecutionFingerprintMismatchError(
-            f"{error} Nothing was sent, and the batch is as it was. Put the files under the run's "
-            "frozen folder back as they were, then collect again."
-        ) from error
+    check_recipe_before_collecting(run_root)
+    _validate_persisted_batch_binding(run_root, connector, manifest)
     if manifest.state == "collection_failed":
         # Reuse durable results and mappings before fetching the already-paid batch.
         if paths.batch_results_file.exists():

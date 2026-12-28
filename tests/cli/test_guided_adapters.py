@@ -173,7 +173,7 @@ def test_guided_resolution_resume_uses_shared_progress_renderer(
     )
     callbacks = []
     monkeypatch.setattr(resolve.runs, "plan_resume", lambda request: plan)
-    monkeypatch.setattr(resolve.interaction, "confirm", lambda *args, **kwargs: True)
+    monkeypatch.setattr(resolve.interaction, "approve", lambda *args, **kwargs: True)
     monkeypatch.setattr(resolve, "render_plan", lambda *args, **kwargs: None)
     monkeypatch.setattr(resolve, "render_result", lambda *args, **kwargs: None)
     monkeypatch.setattr(
@@ -225,7 +225,7 @@ def test_guided_failure_resume_shows_billing_facts_before_consent(
     )
     monkeypatch.setattr(
         resolve.interaction,
-        "confirm",
+        "approve",
         lambda prompt, **kwargs: prompts.append(prompt) or True,
     )
     monkeypatch.setattr(resolve, "render_plan", lambda *args, **kwargs: None)
@@ -370,7 +370,7 @@ def test_guided_alternate_selection_replay_uses_rerun_resolved_preview(
         replay_counts={"completed": 1, "failed": 0, "skipped": 0},
     )
     monkeypatch.setattr(
-        resolve.interaction, "confirm", lambda prompt, **kw: prompts.append(prompt) or False
+        resolve.interaction, "approve", lambda prompt, **kw: prompts.append(prompt) or False
     )
     monkeypatch.setattr(
         resolve.runs,

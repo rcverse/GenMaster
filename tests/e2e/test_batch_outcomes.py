@@ -434,6 +434,20 @@ def test_an_edited_recipe_stops_the_collection_before_any_request(
     assert "Nothing was sent, and the batch is as it was." in shown
 
 
+@pytest.mark.parametrize("wait", [[], ["--wait"]])
+def test_a_recipe_that_cannot_be_read_gets_the_same_refusal(
+    operator: Operator, batch_run: Path, wait: list[str]
+) -> None:
+    [recipe] = (batch_run / "frozen").rglob("recipe.yaml")
+    recipe.write_text("generation: [")
+    asked = len(fake_gemini.CALLS)
+
+    result = _collect(operator, batch_run, *wait)
+
+    assert result.exit_code == 1 and len(fake_gemini.CALLS) == asked
+    assert "Nothing was sent, and the batch is as it was." in " ".join(result.output.split())
+
+
 def test_a_batch_is_collected_once_its_recipe_is_put_back(
     operator: Operator, batch_run: Path
 ) -> None:

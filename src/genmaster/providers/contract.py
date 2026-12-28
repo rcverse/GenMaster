@@ -200,12 +200,13 @@ def stay_at(base_url: str, *, family: str | None = None) -> Callable[[Any], None
     a host suffix whose HTTPS hosts all belong to the same service.
     """
 
-    home = _origin(base_url)
-
     def check(request: Any) -> None:
-        target = _origin(str(request.url))
-        scheme, host, _ = target
-        if target == home or (family and scheme == "https" and host.endswith(family)):
+        target = request.url
+        # Read by the client's own class, so that both follow one rule for names and ports.
+        home = type(target)(base_url)
+        if _origin(target) == _origin(home):
+            return
+        if family and _origin(target)[::2] == ("https", None) and target.host.endswith(family):
             return
         raise OtherAddressError(
             f"The service at {_shown(home)} tried to pass this request on to {_shown(target)}. "
@@ -216,17 +217,13 @@ def stay_at(base_url: str, *, family: str | None = None) -> Callable[[Any], None
     return check
 
 
-def _origin(url: str) -> tuple[str, str, int | None]:
-    parsed = urlsplit(url)
-    port = parsed.port or {"http": 80, "https": 443}.get(parsed.scheme)
-    return parsed.scheme, (parsed.hostname or "").lower(), port
+def _origin(url: Any) -> tuple[str, str, int | None]:
+    """The scheme, the host, and the port when it is not the scheme's usual one."""
+    return url.scheme, url.host, url.port
 
 
-def _shown(origin: tuple[str, str, int | None]) -> str:
-    scheme, host, port = origin
-    usual = port in (None, {"http": 80, "https": 443}.get(scheme))
-    host = f"[{host}]" if ":" in host else host
-    return f"{scheme}://{host}" + ("" if usual else f":{port}")
+def _shown(url: Any) -> str:
+    return f"{url.scheme}://{url.netloc.decode()}"
 
 
 def loopback_proxy_mounts(base_url: str) -> dict[str, None] | None:

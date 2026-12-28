@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tests._terminal import Terminal
+from tests._terminal import Terminal, python
 from tests.e2e import fake_provider
 from tests.e2e.operator_cli import Operator
 
@@ -73,11 +73,16 @@ def test_an_early_yes_in_run_resolve_sends_nothing(operator: Operator, project: 
         terminal.press("\r")
         terminal.until("What should happen to job")
         # Up from "Leave unresolved" to "Resume job", Enter, and the yes in the same burst.
-        terminal.press("\x1b[A" * 2 + "\ry")
+        terminal.press("\x1b[A" * 2 + "\ry\r")
         terminal.until("may already have cost money")
         _nothing_happened(terminal, project)
-        terminal.press("y")
+        terminal.press("y\r")
         terminal.until("2 of 2 rows can be exported")
+        # Nor do the early keys come back later, as the answer to the next menu.
+        end = time.monotonic() + 0.7
+        while time.monotonic() < end:
+            terminal._read(0.05)
+        assert "Export every row?" not in terminal.text
 
     assert len(fake_provider.HEADERS) == 1
 
@@ -94,7 +99,70 @@ def test_an_early_yes_removes_no_key(operator: Operator, project: Path) -> None:
         terminal.until("Apply API key change?")
         _nothing_happened(terminal, project)
         assert "TEST_KEY" in keys.read_text()
-        terminal.press("y")
+        terminal.press("y\r")
         terminal.finish()
 
     assert "TEST_KEY" not in keys.read_text()
+
+
+def test_enter_alone_still_means_no(operator: Operator, project: Path) -> None:
+    with _terminal(operator, "run", "start", "demo", typed_ahead=b"y\r") as terminal:
+        terminal.until("(y/N)")
+        _nothing_happened(terminal, project)
+        terminal.press("\r")
+        terminal.finish()
+
+    assert not fake_provider.HEADERS
+
+
+ASKS = """
+from genmaster.cli import colours, page
+page.Page("Run", "2 rows would be sent.").show()
+"""
+
+
+def test_the_question_is_on_the_screen_before_the_early_keys_go() -> None:
+    code = """
+drop = colours.drop_early_keys
+def watched():
+    print("<drops>", end="", flush=True)
+    drop()
+    print("<ready>", end="", flush=True)
+colours.drop_early_keys = watched
+print("agreed", page.confirm("Send them?"))
+"""
+    with Terminal(python(ASKS + code)) as terminal:
+        terminal.until("<ready>")
+        terminal.press("maybe\r")
+        # An answer that is neither asks again, by the same rule.
+        terminal.until(lambda: terminal.text.count("<ready>") == 2)
+        terminal.press("y\r")
+        terminal.finish()
+
+    assert terminal.text.count("(y/N)<drops>") == 2
+    assert "agreed True" in terminal.text
+
+
+def test_a_question_asked_in_the_background_waits_for_the_foreground() -> None:
+    code = """
+import os, signal
+child = os.fork()
+if child == 0:
+    os.setpgid(0, 0)
+    print("agreed", page.confirm("Send them?"), flush=True)
+    os._exit(0)
+_, status = os.waitpid(child, os.WUNTRACED)
+print("stopped", os.WIFSTOPPED(status), flush=True)
+signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+os.tcsetpgrp(0, child)
+os.kill(-child, signal.SIGCONT)
+_, status = os.waitpid(child, 0)
+print("exit", os.waitstatus_to_exitcode(status))
+"""
+    with Terminal(python(ASKS + code)) as terminal:
+        terminal.until("stopped True")
+        time.sleep(0.3)
+        terminal.press("y\r")
+        lines = terminal.finish()
+
+    assert "agreed True" in terminal.text and lines[-1] == "exit 0"

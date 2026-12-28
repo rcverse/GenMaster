@@ -33,6 +33,7 @@ from genmaster.providers.contract import (
     stay_at,
 )
 from genmaster.providers.errors import (
+    other_address,
     provider_message,
     provider_resend_safety,
     provider_retry_after,
@@ -816,6 +817,7 @@ class GeminiConnector:
             raise _classify_gemini_error(
                 error,
                 secret=self.api_key,
+                only_reads=True,
             ) from error
         return _batch_status(job)
 
@@ -835,6 +837,7 @@ class GeminiConnector:
             raise _classify_gemini_error(
                 error,
                 secret=self.api_key,
+                only_reads=True,
             ) from error
 
     def download_batch_results(self, status: BatchStatus) -> bytes:
@@ -850,6 +853,7 @@ class GeminiConnector:
             raise _classify_gemini_error(
                 error,
                 secret=self.api_key,
+                only_reads=True,
             ) from error
 
     def parse_batch_result_line(self, line: str) -> BatchLineResult:
@@ -1207,6 +1211,7 @@ def _classify_gemini_error(
     *,
     secret: str | None = None,
     allow_retryable_response: bool = False,
+    only_reads: bool = False,
 ) -> (
     ProviderTransientError
     | ProviderRetryableResponseError
@@ -1222,6 +1227,9 @@ def _classify_gemini_error(
     """
 
     message = _safe_gemini_error_message(error, secret=secret)
+    if only_reads and other_address(error):
+        # Asking again gets the same answer, and this call started nothing that could be billed.
+        return ProviderPermanentError(message)
     if allow_retryable_response:
         retryable_reply = provider_retryable_response(error)
         if retryable_reply is not None:
