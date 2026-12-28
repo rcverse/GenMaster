@@ -97,6 +97,8 @@ def _synthesize(schema: dict[str, Any], seed: str) -> Any:
 SCRIPT: dict[str, dict[str, Any]] = {}
 # Upload behaviours keyed by a marker appearing in the upload's file name.
 UPLOAD_SCRIPT: dict[str, dict[str, Any]] = {}
+# Where an upload is told to send its bytes, when that is not here.
+UPLOAD_ADDRESS: str | None = None
 # Batch states popped one per batches.get; each new batch gets a fresh copy.
 BATCH_STATES: list[str] = [
     "JOB_STATE_PENDING",
@@ -299,7 +301,8 @@ class Handler(BaseHTTPRequestHandler):
                 "display_name": display_name,
             }
         port = cast("ThreadingHTTPServer", self.server).server_address[1]
-        upload_url = f"http://127.0.0.1:{port}/upload/v1beta/files?upload_id={session_id}"
+        address = UPLOAD_ADDRESS or f"http://127.0.0.1:{port}"
+        upload_url = f"{address}/upload/v1beta/files?upload_id={session_id}"
         self._send_json(200, {}, extra={"X-Goog-Upload-URL": upload_url})
 
     def _handle_upload_bytes(self, raw: bytes) -> None:

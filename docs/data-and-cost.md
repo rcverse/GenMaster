@@ -5,7 +5,9 @@ charged for, what GenMaster repeats by itself, and what it cannot do.
 
 ## What leaves your computer
 
-GenMaster sends requests only to the provider named in the recipe. Each request carries one row:
+GenMaster sends requests only to the address in the recipe. When the service there answers with another
+address, by a redirect or a link to upload to, the row fails and nothing goes to that address. Google's own
+address may use Google's other hosts. Each request carries one row:
 
 - your prompt;
 - the columns the recipe lists, and no others;

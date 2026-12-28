@@ -103,6 +103,10 @@ your key and data would travel unencrypted anywhere else.
 - For the OpenAI formats, include the path the service documents, usually `/v1`. GenMaster
   adds `/chat/completions` or `/responses` after it.
 - For `gemini`, leave `/v1beta` off. GenMaster adds it.
+- Give the address that the service itself answers at. GenMaster does not follow a redirect to another
+  scheme, host or port, such as one from `http` to `https` or to `www`.
+- Files go to a Gemini gateway only if it takes the uploads itself. Some gateways answer with Google's own
+  upload link, and then the rows with files fail.
 - An address cannot carry a query string such as `?api-version=1`.
 
 ## Settings and your provider

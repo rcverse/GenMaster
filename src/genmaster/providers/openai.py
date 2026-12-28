@@ -22,6 +22,7 @@ from genmaster.providers.contract import (
     ControlDisposition,
     FormatContract,
     loopback_proxy_mounts,
+    stay_at,
 )
 from genmaster.providers.errors import (
     ProviderErrorContext,
@@ -247,14 +248,13 @@ def prepare_request(
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 
 
-def loopback_http_client(base_url: str) -> Any | None:
-    """An SDK HTTP client that reaches a loopback base URL directly; None for other hosts."""
-    mounts = loopback_proxy_mounts(base_url)
-    if mounts is None:
-        return None
+def http_client(base_url: str) -> Any:
+    """An SDK HTTP client that stays at this address, and reaches a loopback one directly."""
     from openai import DefaultHttpxClient
 
-    return DefaultHttpxClient(mounts=mounts)
+    return DefaultHttpxClient(
+        mounts=loopback_proxy_mounts(base_url), event_hooks={"request": [stay_at(base_url)]}
+    )
 
 
 # OpenAI's account headers and the shell variables its SDK fills them from.
@@ -298,7 +298,7 @@ def sdk_client(*, api_key: str | None, base_url: str, timeout: float) -> Any:
         base_url=base_url,
         timeout=timeout,
         max_retries=0,
-        http_client=loopback_http_client(base_url),
+        http_client=http_client(base_url),
     )
     if not account_settings(base_url):
         client.organization = None

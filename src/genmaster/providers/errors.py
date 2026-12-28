@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Iterable, Literal
 
+from genmaster.errors import OtherAddressError
+
 
 @dataclass(frozen=True)
 class ProviderErrorContext:
@@ -49,8 +51,18 @@ def contextualize_provider_error(
     if context.files:
         listing = ", ".join(f"{name} ({mime_type})" for name, mime_type in context.files)
         pieces.append(f"Attachments: {listing}.")
-    pieces.append(f"Provider message: {str(error)}")
+    pieces.append(f"Provider message: {provider_message(error)}")
     return redact_sensitive_text(" ".join(pieces), secrets=secrets)
+
+
+def provider_message(error: object) -> str:
+    """What to tell the user; the SDKs hide GenMaster's own refusal behind a connection error."""
+
+    if isinstance(error, BaseException):
+        for link in _walk_exception_chain(error):
+            if isinstance(link, OtherAddressError):
+                return str(link)
+    return str(error)
 
 
 _AMBIGUOUS_PROVIDER_STATUS_CODES = {408, 409, 425, 429}

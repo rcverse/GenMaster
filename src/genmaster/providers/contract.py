@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-from genmaster.errors import GenerationConfigError
+from genmaster.errors import GenerationConfigError, OtherAddressError
 from genmaster.project.models import RecipeGenerationConfig
 from genmaster.providers.models import PreparedRequest, ProviderRequest
 from genmaster.types import ApiFormat
@@ -190,6 +190,43 @@ def _is_loopback_literal(hostname: str) -> bool:
     if address.version == 4:
         return address in ipaddress.ip_network("127.0.0.0/8")
     return address == ipaddress.IPv6Address("::1")
+
+
+def stay_at(base_url: str, *, family: str | None = None) -> Callable[[Any], None]:
+    """An HTTP client hook that refuses a request to any address but the recipe's.
+
+    The user approved one address. A service can answer with a redirect, or with a link to
+    upload to, and the SDKs would follow it with the row and sometimes the key. ``family`` is
+    a host suffix whose HTTPS hosts all belong to the same service.
+    """
+
+    home = _origin(base_url)
+
+    def check(request: Any) -> None:
+        target = _origin(str(request.url))
+        scheme, host, _ = target
+        if target == home or (family and scheme == "https" and host.endswith(family)):
+            return
+        raise OtherAddressError(
+            f"The service at {_shown(home)} tried to pass this request on to {_shown(target)}. "
+            "GenMaster sends only to the address in the recipe, so nothing went there. If the "
+            "service has moved, change the recipe's base URL."
+        )
+
+    return check
+
+
+def _origin(url: str) -> tuple[str, str, int | None]:
+    parsed = urlsplit(url)
+    port = parsed.port or {"http": 80, "https": 443}.get(parsed.scheme)
+    return parsed.scheme, (parsed.hostname or "").lower(), port
+
+
+def _shown(origin: tuple[str, str, int | None]) -> str:
+    scheme, host, port = origin
+    usual = port in (None, {"http": 80, "https": 443}.get(scheme))
+    host = f"[{host}]" if ":" in host else host
+    return f"{scheme}://{host}" + ("" if usual else f":{port}")
 
 
 def loopback_proxy_mounts(base_url: str) -> dict[str, None] | None:

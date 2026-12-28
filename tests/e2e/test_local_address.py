@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+from threading import Thread
+from types import SimpleNamespace
 
 import pytest
 
-from genmaster.errors import GenerationConfigError, MissingApiKeyError
+from genmaster.errors import GenerationConfigError, MissingApiKeyError, OtherAddressError
 from genmaster.project.models import RecipeGenerationConfig
+from genmaster.providers.contract import stay_at
+from genmaster.providers.gemini import DEFAULT_BASE_URL as GEMINI_ADDRESS
+from genmaster.providers.gemini import GOOGLE_HOSTS
 from genmaster.providers.keys import needs_api_key
 from genmaster.providers.preflight import ensure_generation_preflight
 from genmaster.providers.registry import build_provider_connector, validate_configuration
 from tests.e2e import fake_gemini, fake_provider, fake_responses
+from tests.e2e.fake_provider import LoopbackHTTPServer
 from tests.e2e.operator_cli import Operator
 
 STUBS = {
@@ -192,3 +200,115 @@ def test_the_missing_key_message_reads_as_sentences(operator: Operator) -> None:
         "Cannot start a run: no key was found. The recipe reads its key from EXAMPLE_KEY. "
         f"Set EXAMPLE_KEY in your shell, or store the key in the project's file {env_file}."
     )
+
+
+class _Elsewhere(BaseHTTPRequestHandler):
+    """Another address, which counts what reaches it."""
+
+    reached: list[dict[str, str]] = []
+
+    def do_POST(self) -> None:  # noqa: N802 - stdlib naming
+        self.reached.append(dict(self.headers))
+        self.send_response(500)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    do_GET = do_POST  # noqa: N815 - a 302 turns a POST into a GET, and Gemini's key stays on it
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - stdlib signature
+        pass
+
+
+@pytest.fixture
+def elsewhere() -> Iterator[str]:
+    _Elsewhere.reached.clear()
+    server = LoopbackHTTPServer(("127.0.0.1", 0), _Elsewhere)
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.parametrize("status", [302, 307])
+@pytest.mark.parametrize("api_format", sorted(STUBS))
+def test_a_redirect_takes_neither_the_row_nor_the_key_to_another_address(
+    operator: Operator, elsewhere: str, api_format: str, status: int
+) -> None:
+    class Redirects(_Elsewhere):
+        def do_POST(self) -> None:  # noqa: N802 - stdlib naming
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            self.send_response(status)
+            self.send_header("Location", f"{elsewhere}/taken")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    server = LoopbackHTTPServer(("127.0.0.1", 0), Redirects)
+    Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        operator.project("demo", [["title"], ["ROW-1"]])
+        address = f"http://127.0.0.1:{server.server_port}/v1"
+        operator.ok("recipe", "create", "demo", "summary",
+                    *_recipe(operator, api_format, address, "--api-key-env", "TEST_KEY"))
+        applied = operator.data("run", "start", "demo", "--yes")
+        assert applied["job_counts"] == {"failed_request": 1}, applied
+        run = Path(applied["run_path"]).name
+        shown = " ".join(operator.ok("run", "inspect", "demo", run, "--job", "0001").output.split())
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert _Elsewhere.reached == []
+    assert f"The service at {address.removesuffix('/v1')} tried to pass this request on to " \
+        f"{elsewhere}. GenMaster sends only to the address in the recipe" in shown
+    assert "dummy" not in shown
+
+
+def test_a_file_is_not_uploaded_to_another_address(
+    operator: Operator, elsewhere: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_gemini.reset()
+    server = fake_gemini.serve(0)
+    monkeypatch.setattr(fake_gemini, "UPLOAD_ADDRESS", elsewhere)
+    try:
+        operator.project(
+            "demo", [["title", "file"], ["ROW-1", str(operator.write("scan.txt", "scan"))]])
+        address = f"http://127.0.0.1:{server.server_port}"
+        operator.ok("recipe", "create", "demo", "summary",
+                    *_recipe(operator, "gemini", address), "--attachment-field", "file")
+        applied = operator.data("run", "start", "demo", "--yes")
+        run = Path(applied["run_path"]).name
+        shown = " ".join(operator.ok("run", "inspect", "demo", run, "--job", "0001").output.split())
+    finally:
+        server.shutdown()
+        server.server_close()
+        fake_gemini.reset()
+
+    assert applied["job_counts"] == {"failed_request": 1}, applied
+    assert _Elsewhere.reached == []
+    assert f"{address} tried to pass this request on to {elsewhere}" in shown
+
+
+@pytest.mark.parametrize(
+    ("home", "target", "allowed"),
+    [
+        ("https://api.example.com/v1", "https://api.example.com/v2/x", True),
+        ("https://api.example.com/v1", "https://api.example.com:443/x", True),
+        ("https://api.example.com/v1", "http://api.example.com/x", False),
+        ("https://api.example.com/v1", "https://api.example.com:8443/x", False),
+        ("https://api.example.com/v1", "https://api.example.com.evil.test/x", False),
+        # Google may serve its own API from more than one of its hosts.
+        (None, "https://storage.googleapis.com/x", True),
+        (None, "https://googleapis.com.evil.test/x", False),
+        (None, "http://generativelanguage.googleapis.com/x", False),
+    ],
+)
+def test_requests_stay_at_the_address_of_the_recipe(
+    home: str | None, target: str, allowed: bool
+) -> None:
+    hook = stay_at(home) if home else stay_at(GEMINI_ADDRESS, family=GOOGLE_HOSTS)
+    request = SimpleNamespace(url=target)
+    if allowed:
+        hook(request)
+    else:
+        with pytest.raises(OtherAddressError):
+            hook(request)
