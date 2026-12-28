@@ -7,7 +7,7 @@
 
 # GenMaster
 
-GenMaster 是一个 Python 命令行工具，用来把同一个 LLM 任务批量应用到 Excel 或 CSV 表格的每一行，或者文件夹里的每个文件。发送前先看预览，确认后再扣费；每一行最后都会带着返回结果，或者没有结果的原因。
+GenMaster 是一个用于批量处理 LLM 任务的 Python 命令行工具：不论是 Excel、CSV 表格的每一行，还是文件夹里的每个文件，都能通过统一的运行配方来控制。发送前先看预览，确认后再扣费，每一行最后都会带着返回结果或没有结果的原因回来。
 
 [![PyPI version](https://img.shields.io/pypi/v/genmaster)](https://pypi.org/project/genmaster/)
 [![Python versions](https://img.shields.io/pypi/pyversions/genmaster)](https://pypi.org/project/genmaster/)
@@ -30,10 +30,10 @@ GenMaster 需要 Python 3.12 及以上版本，支持 macOS、Linux，以及 Win
 
 ```bash
 uv tool install genmaster    # 或使用：pipx install genmaster
-genmaster setup              # 回答 6 个问题，生成前 5 行的预览
+genmaster setup              # 交互式引导，最后生成几行的预览
 ```
 
-`setup` 会依次询问你的表格、Prompt、要发送的列、返回格式、所选模型和 API Key。它不会发送任何请求，最后会打印真正提交这 5 行的命令。
+`setup` 会依次询问你的表格、提示词、要发送的列、返回格式、所选模型和 API Key。它不会发送任何请求，最后会打印真正提交这几行的命令。
 
 如果想用一条命令完成全部配置，可以用 `run one-shot`。下面命令先生成前 5 行的预览，并打印确认执行的命令：
 
@@ -45,7 +45,7 @@ genmaster run one-shot --data <file.csv> --recipe-name <recipe> --prompt-mode de
 
 ### 通过 Coding Agent
 
-GenMaster 自带一份给 Coding Agent 用的 Skill（操作规程），要求 Agent 在读你的数据或发请求之前先征得同意。把这段话直接发给你的 Agent 就行：
+附带的 Skill 让你的 Agent 规范地完成你所需的任务，并且在读你的数据或发送任何数据前先征得你同意。把这段话直接发给你的 Agent 就行：
 
 ```text
 请阅读 https://github.com/rcverse/GenMaster/blob/main/docs-zh/for-agents.md
@@ -54,7 +54,7 @@ GenMaster 自带一份给 Coding Agent 用的 Skill（操作规程），要求 A
 
 ### 为什么不直接问 Agent？
 
-只有十条数据，直接让 Agent 处理就行。有几百条时，它要么得在一个很长的对话里一次读完，要么就得再给你写一份临时脚本。用 GenMaster，每一行都用同一个 Prompt 单独发请求；发送前先看预览，不会漏行，中途停止后已完成的行也不会重复发送。你还可以让 Agent 替你操作 GenMaster，同时保留对话上下文。
+数据只有十来条，直接让 Agent 处理就行。但到了几百上千条，它要么硬塞进一个超长对话里，要么得临时给你写脚本。用 GenMaster，每一行都用同一份提示词独立发请求；发之前先看预览，不会漏行，中途停下来，已完成的也不用重发。你还可以让 Agent 替你操作 GenMaster，同时保留对话上下文。
 
 ## 分步示例
 
@@ -121,11 +121,11 @@ genmaster run export review v2-production-20261223-175940
 
 ## 工作机制
 
-**运行配方就是保存下来的配置。** 它以普通文件存放在项目里，包含 Prompt、要发送的列、模型和参数。想换一种写法或模型时，新建第二份配方，在同一个测试集上[做对照实验（英文）](https://rcverse.github.io/GenMaster/docs/how-to/compare/)，并排导出对比表。
+**运行配方就是保存下来的配置。** 它以普通文件存放在项目里，包含提示词、要发送的列、模型和参数。想换一种写法或模型时，新建第二份配方，在同一个测试集上[做对照实验（英文）](https://rcverse.github.io/GenMaster/docs/how-to/compare/)，并排导出对比表。
 
-**先预览，确认后再扣费。** `--dry-run` 会列出要发送的行数、字段、目标服务和参数，并打印一个 Plan ID。提交这个 Plan ID 才会真正发送。如果中间改动了 CSV、Prompt 或配置，GenMaster 会直接拒绝；附件文件是例外，因为它们在实际发送时才读取。同一个 Plan ID 提交两次也不会重复发送。
+**先预览，确认后再扣费。** `--dry-run` 会列出要发送的行数、字段、目标服务和参数，并打印一个 Plan ID。提交这个 Plan ID 才会真正发送。如果中间改动了 CSV、提示词或配置，GenMaster 会直接拒绝；附件文件是例外，因为它们在实际发送时才读取。同一个 Plan ID 提交两次也不会重复发送。
 
-**中断后也能断点续跑。** 请求按设定的并发数发出。按下 Ctrl-C 或断电后，已完成的子任务会保留下来，之后可以断点续跑其余行。GenMaster 只会在请求确实没有离开本机、服务商返回 `429`，或返回带重试间隔的 `503` 时自动重试。遇到超时或连接中断，不会自己重试，以免造成重复计费；这类子任务会标成 `possibly_billed`（可能已计费），你可以用 `run resume --dry-run` 查看计数、用 `run inspect --job <job>` 查看调用记录，再决定是否重新提交。详见[处理失败行（英文）](https://rcverse.github.io/GenMaster/docs/how-to/failures/)。
+**中断后也能断点续跑。** 请求按设定的并发数发出。按下 Ctrl-C 或断电后，已完成的子任务会保留下来，之后可以断点续跑其余行。GenMaster 只会在可安全重试的情况下自动重试：请求确实没有离开本机、服务商返回 `429`，或返回带重试间隔的 `503`。遇到超时或连接中断，不会自己重试，以免造成重复花销；这类子任务会标成 `possibly_billed`（可能已计费），你可以用 `run resume --dry-run` 查看计数、用 `run inspect --job <job>` 查看调用记录，再决定是否重新提交。详见[处理失败行（英文）](https://rcverse.github.io/GenMaster/docs/how-to/failures/)。
 
 **一切都在本地硬盘里。** 每次执行都会锁定快照，保存当时的配方和 CSV 数据行，并把每次请求、返回结果和人工决定追加写进 `events.jsonl`。没有数据库、账号或中转服务器。
 

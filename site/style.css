@@ -256,7 +256,7 @@ html[lang^="zh"] .way p, html[lang^="zh"] .abouts .about, html[lang^="zh"] .says
 html[lang^="zh"] .helper dt, html[lang^="zh"] .points dt { line-height: 1.32; letter-spacing: 0; }
 html[lang^="zh"] .docks .held { font-size: 32px; line-height: 1.16; letter-spacing: 0; }
 html[lang^="zh"] .held .big { letter-spacing: 0; }
-html[lang^="zh"] .hand { font-family: "Kaiti SC", "STKaiti", "BiauKai", "FangSong", "Noto Serif SC", var(--serif); font-style: italic; font-size: 1.16rem; line-height: 1.35; }
+html[lang^="zh"] .hand { font-family: "Kaiti SC", "STKaiti", "BiauKai", "FangSong", "Noto Serif SC", var(--serif); font-style: normal; font-size: 1.16rem; line-height: 1.35; }
 html[lang^="zh"] .drafts { font-family: Pen, "Segoe Print", cursive; font-style: normal; }
 html[lang^="zh"] .folder .hand { font-size: 1.02rem; line-height: 1.35; }
 html[lang^="zh"] .files .hand { font-size: .96rem; }
@@ -265,7 +265,7 @@ html[lang^="zh"] .sheets .hand { font-size: 1.1rem; }
 html[lang^="zh"] .notes .hand { font-size: clamp(.94rem, 1.25vw, 1.12rem); line-height: 1.35; }
 html[lang^="zh"] .versus .hand { font-size: .98rem; }
 html[lang^="zh"] .run-record .hand { font-size: 1.08rem; }
-html[lang^="zh"] .sign .hand { font-size: 1.14rem; }
+html[lang^="zh"] .sign .hand { font-family: Pen, "Segoe Print", cursive; font-style: normal; font-size: 1.8rem; }
 html[lang^="zh"] .waiting .talk .hint { font-size: 1.1rem; }
 html[lang^="zh"] .entry-of, html[lang^="zh"] .came > div { grid-template-columns: minmax(0, 1fr) 12rem; column-gap: 3.6rem; }
 html[lang^="zh"] .acts button { font-family: var(--sans); font-size: 1rem; line-height: 1.4; }

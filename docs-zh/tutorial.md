@@ -1,6 +1,6 @@
 # 第一次使用
 
-拿你自己的 CSV 或 Excel（`.xlsx`）文件，几分钟就能拿到前 5 行结果，然后按六个步骤完成整批任务并导出工作簿。你只需要写一次 Prompt：先提交一小部分做测试，检查返回结果，满意后再完成其余行。
+拿你自己的 CSV 或 Excel（`.xlsx`）文件，几分钟就能先拿到几行结果，再按六个步骤完成整批任务并导出工作簿。提示词只需要写一次：先提交一小部分测试，检查返回结果，满意后再完成其余行。
 
 > [!IMPORTANT]
 > 连接托管模型时，GenMaster 会把选中的行发给服务商，并按服务商定价计费。初始化、创建项目和预览都是免费的，不会发出请求。[本地模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/local-models/)不需要 API Key，也不会产生费用。
@@ -15,7 +15,7 @@
 
 ### 手头暂时没有文件？
 
-如果只想先体验流程、不想动真实数据，直接粘贴下面命令，在当前目录生成一个 3 行示例表格和一份简短 Prompt（不需要下载文件）：
+如果只想先体验流程、不想动真实数据，直接粘贴下面命令，在当前目录生成一个 3 行示例表格和一份简短提示词（不需要下载文件）：
 
 ```bash
 cat <<'EOF' > sample.csv
@@ -41,7 +41,7 @@ Agent 会在读数据前和发请求前停下来等你确认。判断结果是�
 
 ## 快捷方式
 
-`genmaster setup` 会问 6 个问题，最后生成前 5 行的预览：
+`genmaster setup` 会通过交互式引导一步步问你 6 个问题，最后生成前 5 行的预览：
 
 ```bash
 genmaster setup
@@ -50,7 +50,7 @@ genmaster setup
 | 提问 | 回答 |
 | --- | --- |
 | Where is your data? | 你的 CSV 或 `.xlsx` 文件（例如 `sample.csv`） |
-| Where is your prompt? | 选 `Use a text file` 后填入 Prompt 文件（例如 `prompt.txt`），或直接输入 |
+| Where is your prompt? | 选 `Use a text file` 后填入提示词文件（例如 `prompt.txt`），或直接输入 |
 | Which columns should the model read? | 用空格勾选要发送的列，再按 Enter |
 | What should come back? | `Free text`，或 `Structured output` 并指定 JSON Schema 文件 |
 | Which model should answer? | `Google Gemini` 后按 Enter 接受默认模型；或选 `A model on this computer`，接受 Ollama 地址后输入模型名 |
@@ -109,7 +109,7 @@ GenMaster 会在当前目录创建 `genmaster` 文件夹，存放数据副本和
 
 ## 2. 配置运行配方
 
-运行配方保存了 Prompt、要发送的列、模型和执行参数：
+运行配方保存了提示词、要发送的列、模型和执行参数：
 
 ```bash
 genmaster recipe create <project> <recipe> --prompt-mode default \
@@ -227,9 +227,9 @@ $ genmaster run inspect review screening --answers
 
 长文本在这里只显示一行。想看某一行的完整内容和回复，加上 `--job <job>`（例如 `--job 0004`）。
 
-在这个示例里，第 4 行最值得注意：这项试验符合成人、对照、认知指标的标准，标准里并没有限制统计学显著性。如果模型因为 p 值把它排除了，就说明 Prompt 需要补充这方面的说明。
+在这个示例里，第 4 行最值得注意：这项试验符合成人、对照、认知指标的标准，标准里并没有限制统计学显著性。如果模型因为 p 值把它排除了，就说明提示词需要补充这方面的说明。
 
-Schema 只能校验回复格式符合要求，无法判断结论对不对，这一步需要你来确认。如果发现回复有误，在配方副本里修改 Prompt，再用同样的几行测试。详见[回复不对时怎么办（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/#if-the-responses-are-wrong)。
+Schema 只能校验回复格式符合要求，无法判断结论对不对，这一步需要你来确认。如果发现回复有误，在配方副本里修改提示词，再用同样的几行测试。详见[回复不对时怎么办（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/#if-the-responses-are-wrong)。
 
 ## 5. 完成其余数据
 

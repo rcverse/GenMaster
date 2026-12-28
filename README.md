@@ -34,7 +34,7 @@ Gemini, OpenAI or a compatible service, or
 
 ```bash
 uv tool install genmaster    # or: pipx install genmaster
-genmaster setup              # six questions, then a preview of your first five rows
+genmaster setup              # guided setup, ending with a preview of a few rows
 ```
 
 Setup asks for your table, your prompt, the columns to send, what should come back, the model and the key. It sends

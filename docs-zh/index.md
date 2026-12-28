@@ -1,6 +1,6 @@
 # GenMaster 文档
 
-GenMaster 用 LLM 对数据里的每一行单独执行同一个任务，再把返回结果放回原数据旁边。常见场景包括文献初筛、问卷开放题编码、工单分类和文档信息提取。
+无论是文献初筛、问卷开放题编码、工单分类还是文档信息提取，GenMaster 都能帮你用 LLM 逐行处理整批数据，再把返回结果放回原数据旁边。
 
 > [!NOTE]
 > 入门、工作原理和术语表已提供简体中文；标有「（英文）」的操作指南与参考手册正在翻译中，目前指向英文文档站。
@@ -12,13 +12,13 @@ GenMaster 用 LLM 对数据里的每一行单独执行同一个任务，再把�
 | 步骤 | 主命令 | 这一步会得到 |
 | --- | --- | --- |
 | [1. 准备数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/data/) | [`project create`](https://rcverse.github.io/GenMaster/docs/commands/project/#genmaster-project-create)（英文） | 项目目录，以及导入的数据副本。 |
-| [2. 配置运行配方（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/) | [`recipe create`](https://rcverse.github.io/GenMaster/docs/commands/recipe/#genmaster-recipe-create)（英文） | 运行配方：Prompt、要发送的列、模型和参数。 |
+| [2. 配置运行配方（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/) | [`recipe create`](https://rcverse.github.io/GenMaster/docs/commands/recipe/#genmaster-recipe-create)（英文） | 运行配方：提示词、要发送的列、模型和参数。 |
 | [3. 接入模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/provider/) | [`project configure`](https://rcverse.github.io/GenMaster/docs/commands/project/#genmaster-project-configure)（英文） | 配方可用的 API Key。 |
 | [4. 先小批测试（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/) | [`run start --dry-run`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-start)，再 [`run apply`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-apply)（英文） | 一份包含少量结果的执行记录，方便先抽查质量。 |
 | [5. 完成其余数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/run/) | [`run resume --dry-run`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-resume)，再 [`run apply`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-apply)（英文） | 断点续跑后的同一次执行记录，全部完成。 |
 | [6. 导出结果（英文）](https://rcverse.github.io/GenMaster/docs/how-to/export/) | [`run export`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-export)（英文） | 带着模型回复的新表格。 |
 
-每条命令前加上 `genmaster` 即可。[`genmaster setup`](https://rcverse.github.io/GenMaster/docs/commands/workspace/#genmaster-setup)（英文）通过 6 个问题自动完成第 1 到第 3 步，并预览第 4 步。`--dry-run` 生成预览，`run apply` 确认执行。
+每条命令前加上 `genmaster` 即可。[`genmaster setup`](https://rcverse.github.io/GenMaster/docs/commands/workspace/#genmaster-setup)（英文）会通过交互式引导帮你完成第 1 到第 3 步，并预览第 4 步。`--dry-run` 生成预览，`run apply` 确认执行。
 
 **未经你确认，什么都不会发出。** 在发送任何数据前，预览会列出将要发送的行、字段和目标服务商。预览不发请求，不产生费用。
 

@@ -33,7 +33,7 @@ in_commands = "用于 {where}：{text}"
 # 按六个步骤排列，与 `docs-zh/index.md` 对应。
 [[steps]]
 name = "初始化 GenMaster"
-about = "`genmaster setup` 会通过 6 个问题完成第 1 到第 3 步，并预览第 4 步。"
+about = "`genmaster setup` 通过交互式引导完成第 1 到第 3 步，并预览第 4 步。"
 commands = ["setup", "workspace", "skill"]
 
 [[steps]]
@@ -43,7 +43,7 @@ commands = ["project create", "project list", "project show", "project update", 
 
 [[steps]]
 name = "2. 配置运行配方"
-about = "运行配方保存了 Prompt、要发送的列、模型和参数。详见[配置配方（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/)。"
+about = "运行配方保存了提示词、要发送的列、模型和参数。详见[配置配方（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/)。"
 commands = ["recipe create", "recipe list", "recipe show", "recipe update", "recipe duplicate", "recipe configure"]
 
 [[steps]]
@@ -73,7 +73,7 @@ commands = ["sample-set create", "sample-set list", "sample-set show", "sample r
 
 # M1 示例命令条目（Stage 3 补齐全部命令）
 [commands."setup"]
-does = "通过 6 个交互问题创建项目、首份运行配方，并预览前 5 行。"
+does = "通过交互式引导创建项目、首份运行配方，并预览前 5 行。"
 sends = "否。"
 cost = "否。"
 writes = "确认后写入项目、配方、项目 `.env` 中的 API Key 以及保存好的预览。"
@@ -108,7 +108,7 @@ name = "执行范围"
 options = ["--recipe", "--recipe-name", "--sample-set", "--limit", "--job", "--scope", "--rerun-resolved", "--batch", "--abandon-batch"]
 
 [[groups]]
-name = "Prompt"
+name = "提示词"
 options = ["--prompt-mode", "--prompt-instructions", "--prompt-user", "--clear-prompt-instructions", "--clear-prompt-user"]
 
 [[groups]]
