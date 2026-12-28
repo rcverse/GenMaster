@@ -9,11 +9,6 @@ the files checked before the owner approved. It applied previews that 0.6.0 had 
 that send, and collected a batch that 0.6.0 had submitted, against local stand-ins. Earlier plans and verification records are
 in git history (`git log --diff-filter=D --name-only -- docs/`).
 
-## Due since 0.7.0
-
-- **Settle the draft security advisory** in the repository's private advisories on GitHub. 0.7.0 has the repairs. The owner
-  decides whether it is published, with the text in `advisory-text.md` in the folder at the tag `archive/D-008`, or closed.
-
 ## Due since 0.6.0
 
 - **Try a file that Excel itself saved.** The Excel files tried so far came from openpyxl, and one from LibreOffice.

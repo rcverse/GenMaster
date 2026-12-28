@@ -18,4 +18,4 @@ check at an SDK upgrade: `docs/dev/maintenance-concerns.md`. Tests: `tests/e2e/t
 `tests/e2e/test_batch_outcomes.py`. In the folder at the tag: `old_previews.py.txt`, which applies the last release's previews and
 batch with a new version, `live_upload.py.txt`, and the review replies of D-007.
 
-**Left out.** What becomes of the draft security advisory: `docs/dev/specs/release-follow-ups.md`.
+**Left out.** Nothing. The owner closed the draft security advisory without publishing it, because GenMaster had no users yet.
