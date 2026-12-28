@@ -6,6 +6,7 @@ what its background is, or that lacks 256 colours, keeps its own basic colours.
 
 from __future__ import annotations
 
+import errno
 import fcntl
 import os
 import re
@@ -149,6 +150,17 @@ def settle() -> None:
     """Take in an answer that is still on its way, before the user is asked something."""
     if _answer_is_due:
         _exchange(b"", _LATE_SECONDS)
+
+
+def drop_early_keys() -> None:
+    """Drop the keys that wait in the terminal, before a question they were not meant for."""
+    while os.isatty(_STDIN):
+        try:
+            return termios.tcflush(_STDIN, termios.TCIFLUSH)
+        except termios.error as error:
+            # The system stops a background job here. Back in front, it tries again.
+            if error.args[0] != errno.EINTR:
+                raise
 
 
 def without_answer(typed: str) -> str:

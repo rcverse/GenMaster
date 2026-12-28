@@ -207,6 +207,10 @@ class ProviderPermanentError(GenMasterError, RuntimeError):
     """Raised for provider failures that should not be retried."""
 
 
+class OtherAddressError(ProviderPermanentError):
+    """Raised before a request that would leave the address the recipe names."""
+
+
 class ProviderUploadError(GenMasterError, RuntimeError):
     """Raised when an attachment upload fails before the generation request is sent.
 

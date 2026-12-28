@@ -314,7 +314,7 @@ def test_api_key_cancellation_does_not_mutate(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(configure.projects, "load_api_key_status", lambda *args: status)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *args, **kwargs: "store")
     monkeypatch.setattr(configure.interaction, "input_secret", lambda *args, **kwargs: "secret")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *args, **kwargs: False)
+    monkeypatch.setattr(configure.interaction, "approve", lambda *args, **kwargs: False)
     monkeypatch.setattr(
         configure.projects,
         "store_project_api_key",
@@ -842,7 +842,7 @@ def test_api_key_remove_confirmed_calls_removal(tmp_path, monkeypatch) -> None:
     )
     monkeypatch.setattr(configure.projects, "load_api_key_status", lambda *args: status)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *a, **k: "remove")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *a, **k: True)
+    monkeypatch.setattr(configure.interaction, "approve", lambda *a, **k: True)
     monkeypatch.setattr(configure, "render_result", lambda *a, **k: None)
     removed: list[tuple[object, ...]] = []
     monkeypatch.setattr(
@@ -1164,7 +1164,7 @@ def test_api_key_store_confirmed_saves_the_key(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(configure.projects, "load_api_key_status", lambda *args: status)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *a, **k: "store")
     monkeypatch.setattr(configure.interaction, "input_secret", lambda *a, **k: "real-key-value")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *a, **k: True)
+    monkeypatch.setattr(configure.interaction, "approve", lambda *a, **k: True)
     monkeypatch.setattr(configure, "render_result", lambda *a, **k: None)
     stored: list[tuple[object, ...]] = []
     monkeypatch.setattr(

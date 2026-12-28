@@ -37,7 +37,7 @@ def test_first_run_goes_from_credential_to_export(tmp_path, monkeypatch):
     monkeypatch.setattr(configure.interaction, "stdin_is_interactive", lambda: True)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *args, **kwargs: "store")
     monkeypatch.setattr(configure.interaction, "input_secret", lambda *a, **k: "local-dummy-key")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *args, **kwargs: True)
+    monkeypatch.setattr(configure.interaction, "approve", lambda question: True)
     calls = []
 
     class Connector:

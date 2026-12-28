@@ -379,7 +379,8 @@ A question asks for a fact, so in setup and in a new recipe it stands under the 
 - Why an answer is refused stands under the keys.
 - An answered question goes, and its answer stays as a fact: ✓, a short label and the answer in bold. The answers of one command
   share a column. A question that is a whole sentence keeps its words. An answer that is refused gets no ✓. A key is never shown.
-- An approval to send or to delete is typed, and stays on the screen as it was asked and answered.
+- An approval to send or to delete is typed, and stays on the screen as it was asked and answered. A key pressed before the question
+  stood there does not answer it.
 - The list shortens a long name, so the whole name stands above the question under its number. In a low window the list shrinks, and
   a warning above the question stays in view.
 

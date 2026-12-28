@@ -249,6 +249,18 @@ def select_schema_file(message: str, *, fact: str | None = None) -> Path:
     )
 
 
+def approve(question: str) -> bool:
+    """Ask for a yes that pays or deletes, in a guided command. It is typed, with Enter.
+
+    The other prompts read ahead, and can take a key that was pressed before they were drawn.
+    """
+    try:
+        return page.confirm(question)
+    except typer.Abort:
+        page.warn("Cancelled")
+        raise typer.Exit(code=1) from None
+
+
 def confirm(message: str, *, default: bool = False, fact: str | None = None) -> bool:
     """Ask for a yes or a no, on one line."""
     options = _question("confirm", message)

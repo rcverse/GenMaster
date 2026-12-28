@@ -122,6 +122,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Error code: 403` | With the `gemini` format, the provider refused the request. | Usually the key. |
 | `Error code: 404` | With the `gemini` format, the provider refused the request. | Usually the model or address. |
 | `Request timed out.` | No response in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
+| `tried to pass this request on to` | The service redirects, or gives a link to upload to, at another address. Nothing went there. | Put the address the service itself answers at in the recipe, and [start a new run](../how-to/provider.md#get-the-address-right). |
 | `Connection error.` | No usable response. | Check the endpoint. Preview a resume and read the billing count. |
 | `Connection refused` | No usable response. | Check the endpoint. Preview a resume and read the billing count. |
 | `timed out` | No response in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
@@ -184,7 +185,7 @@ message.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Run assets changed after freeze.` | A file under `frozen/` was edited. | Restore the file from a backup. Otherwise start a new run. |
+| `Run assets changed after freeze.` | A file under `frozen/` was edited. | Restore the file from a backup. Otherwise start a new run. `run batch-collect` sends nothing until then, and the batch stays with Google. |
 | `Malformed record in` | A record file is damaged before its last line. | Keep a copy of the run folder. There is no repair command. |
 | `Invalid event sequence` | A record file is damaged before its last line. | Keep a copy of the run folder. There is no repair command. |
 | `Missing published run.json` | The run folder is incomplete. | Keep it. Check what was sent before starting again. |

@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 from genmaster.errors import (
+    ExecutionFingerprintMismatchError,
     ProviderAmbiguousError,
     ProviderPermanentError,
     ProviderResponseError,
@@ -240,6 +241,17 @@ def _provider_has_batch(connector: BatchProviderConnector, manifest: BatchManife
     return True
 
 
+def check_recipe_before_collecting(run_root: Path) -> None:
+    """Refuse an edited recipe. Its address and key belong to the check, so it comes before both."""
+    try:
+        validate_run_fingerprint(run_root)
+    except ExecutionFingerprintMismatchError as error:
+        raise ExecutionFingerprintMismatchError(
+            f"{error} Nothing was sent, and the batch is as it was. Put the files under the run's "
+            "frozen folder back as they were, then collect again."
+        ) from error
+
+
 def reconcile_batch_run(
     run_root: Path,
     connector: BatchProviderConnector,
@@ -260,6 +272,8 @@ def _reconcile_batch_run(
         return None
     if manifest.state in {"preparing", "prepared"}:
         return manifest
+    check_recipe_before_collecting(run_root)
+    _validate_persisted_batch_binding(run_root, connector, manifest)
     if manifest.state == "collection_failed":
         # Reuse durable results and mappings before fetching the already-paid batch.
         if paths.batch_results_file.exists():
@@ -293,7 +307,6 @@ def _reconcile_batch_run(
         return manifest
 
     if manifest.state in {"submitting", "submission_unknown"}:
-        _validate_persisted_batch_binding(run_root, connector, manifest)
         recovered = _reconcile_uncertain_submission(paths, connector, manifest)
         manifest = recovered.manifest
         if manifest.state != "submitted":
@@ -410,17 +423,6 @@ def _reconcile_submitted_batch(
             manifest,
             f"Unsupported provider batch state {status.state!r}.",
             connector,
-        )
-
-    try:
-        _validate_persisted_batch_binding(run_root, connector, manifest)
-    except (OSError, TypeError, ValueError) as error:
-        return _persist_collection_failure(
-            paths,
-            manifest,
-            error,
-            connector,
-            cleanup_inputs=True,
         )
 
     try:

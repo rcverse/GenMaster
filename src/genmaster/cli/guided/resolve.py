@@ -190,7 +190,7 @@ def _resume(
         if rerun_resolved
         else _resume_consent_prompt(plan, noun=noun)
     )
-    if not interaction.confirm(prompt, default=False):
+    if not interaction.approve(prompt):
         return
     progress = RunProgressRenderer(
         ProgressDisplayContext(

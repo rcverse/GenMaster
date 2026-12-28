@@ -11,15 +11,13 @@ that send, against a local stand-in. Earlier plans and verification records are 
 
 ## Before the next release
 
-- **Settle the draft security advisory** in the repository's private advisories on GitHub.
+- **Settle the draft security advisory** in the repository's private advisories on GitHub. D-008 has the repairs; its records come
+  into the repository after the release. The owner decides then whether the advisory is published.
 - **Release now that D-007 is merged.** The website shows the setup of D-006 and the screens of D-007, and 0.6.0 has neither.
-- **A `y` typed before the approval question appears counts as its answer**, so a send can be approved before its preview was
-  seen. Questions about paying or deleting drop the keys typed before them: `page.confirm` in `cli/page.py`. The owner
-  approved this repair on 2026-12-27.
 - **Say in the notes** that every screen has a new layout, so a script that reads the screens meant for people sees other text, while
   `--output jsonl` and the exit statuses are the same. Say too that `genmaster setup` asks other questions than in 0.6.0 and ends at a saved preview, that a
   recipe for an address on this computer needs no key, and that no shell key goes to such an address unless the recipe
-  names it.
+  names it. Say too that the payment question of `run resolve` and the question about a project's key take `y` and Enter.
 
 ## Due since 0.6.0
 
