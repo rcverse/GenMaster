@@ -1,0 +1,54 @@
+# ruff: noqa
+"""0.6.0 beside this checkout, on the same made-up data, against a local stand-in."""
+import csv, json, os, shlex, subprocess, sys, tempfile
+from datetime import datetime
+from pathlib import Path
+sys.path.insert(0, ".")
+from tests.e2e import fake_provider
+from openpyxl import Workbook, load_workbook
+OLD, NEW = sys.argv[1:3]
+fake_provider.reset(); srv = fake_provider.serve(0); URL = f"http://127.0.0.1:{srv.server_address[1]}/v1"
+ENV = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "OPENAI_API_KEY", "COLUMNS")} | {"TEST_KEY": "dummy", "COLUMNS": "100"}
+class W:
+    def __init__(s, name): s.root = Path(tempfile.mkdtemp()).resolve()/name; s.root.mkdir(); (s.root/"p.txt").write_text("Summarise.")
+    def raw(s, exe, *a, js=True):
+        p = subprocess.run([exe, "--workspace", s.root/"genmaster", *(["--output", "jsonl"] if js else []), "--no-input", *map(str, a)], capture_output=True, text=True, env=ENV, cwd=s.root)
+        return p.returncode, p.stdout + p.stderr
+    def g(s, exe, *a):
+        c, o = s.raw(exe, *a); r = [json.loads(l) for l in o.splitlines() if l.startswith("{")]; return c, r
+    def ok(s, exe, *a):
+        c, r = s.g(exe, *a); assert c == 0, (a, r[-1:]); return r
+    def screen(s, exe, *a): return s.raw(exe, *a, js=False)[1].replace(str(s.root), "~").replace("/private~","~")
+    def recipe(s, exe, project, *fields, model="stub"):
+        s.ok(exe, "recipe", "create", project, "s", "--prompt-mode", "default", "--prompt-instructions", s.root/"p.txt", *[x for f in fields for x in ("--field", f)], "--no-structured-output", "--api-format", "openai-chat", "--model", model, "--base-url", URL, "--api-key-env", "TEST_KEY", "--retry-count", "0")
+    def plan(s, exe, *a): return next(r["data"] for r in s.ok(exe, *a, "--dry-run") if r["event"] == "plan")
+    def apply(s, exe, plan): return s.ok(exe, "run", "apply", "--id", plan["plan_id"], "--yes")[-1]["data"]
+def table(path):
+    path = Path(path)
+    if path.suffix == ".jsonl": return [json.loads(l) for l in path.read_text().splitlines()]
+    if path.suffix == ".csv": return list(csv.reader(path.open(newline="")))
+    return [list(r) for r in load_workbook(path).active.iter_rows(values_only=True)]
+def head(t): print(f"\n=== {t}")
+head("4. Previews saved by 0.6.0, applied now")
+fake_provider.SCRIPT.clear(); w = W("four"); (w.root/"d.csv").write_text("id,title\n1,A row\n2,B row\n3,C row\n"); w.ok(OLD, "project", "create", "demo", "--data", w.root/"d.csv"); w.recipe(OLD, "demo", "title"); w.ok(OLD, "sample-set", "create", "demo", "x", "--rows", "2")
+base = w.apply(OLD, w.plan(OLD, "run", "start", "demo", "--limit", "1"))["run_name"]
+print("another run already has the second of its clock:", base); import time; first = w.plan(OLD, "run", "start", "demo")["run_name"]; time.sleep(1.2)
+print("a preview of the same second shows", first)
+plans = {"run start": w.plan(OLD, "run", "start", "demo"), "resume": w.plan(OLD, "run", "resume", "demo", base), "sample": w.plan(OLD, "sample", "run", "demo", "--sample-set", "x", "--recipe", "s"),
+  "one-shot": w.plan(OLD, "run", "one-shot", "--data", w.root/"d.csv", "--recipe-name", "q", "--prompt-mode", "default", "--prompt-instructions", w.root/"p.txt", "--field", "title", "--no-structured-output", "--api-format", "openai-chat", "--model", "stub", "--base-url", URL, "--api-key-env", "TEST_KEY")}
+for k, p in plans.items():
+    fake_provider.CALLS.clear(); d = w.apply(NEW, p); n = len(fake_provider.CALLS); again = w.apply(NEW, p); got = d.get("run", d).get("run_name") or d["runs"][0]["run_name"]; told = p.get("run_name") or list(p["planned_run_names"].values())[0]
+    print(f"{k}: sent {n}, again {len(fake_provider.CALLS) - n}; name as previewed: {got == told}")
+(w.root/"odd.csv").write_text('id;title\n1;"a\nb"\n2;end\n'); p = w.plan(OLD, "run", "one-shot", "--data", w.root/"odd.csv", "--recipe-name", "q", "--prompt-mode", "default", "--prompt-instructions", w.root/"p.txt", "--no-structured-output", "--api-format", "openai-chat", "--model", "stub", "--base-url", URL, "--api-key-env", "TEST_KEY")
+fake_provider.CALLS.clear(); d = w.apply(NEW, p); print("a file 0.6.0 read as", p["row_count"], "comma rows, previewed there and applied here: sent", len(fake_provider.CALLS))
+print("0.6.0 reads the run this version made:", w.g(OLD, "run", "status", "demo", plans["run start"]["run_name"])[0] == 0)
+
+head("A batch submitted by the old version, collected now")
+from tests.e2e import fake_gemini
+fake_gemini.reset(); fake_gemini.BATCH_STATES[:] = ["JOB_STATE_RUNNING"] * 50; gs = fake_gemini.serve(0); URL = f"http://127.0.0.1:{gs.server_address[1]}"
+w = W("batch"); (w.root/"n.txt").write_text("a file"); (w.root/"d.csv").write_text(f"title,file\nA row,{w.root/'n.txt'}\nB row,\n"); w.ok(OLD, "project", "create", "demo", "--data", w.root/"d.csv")
+w.ok(OLD, "recipe", "create", "demo", "s", "--prompt-mode", "default", "--prompt-instructions", w.root/"p.txt", "--field", "title", "--attachment-field", "file", "--no-structured-output", "--api-format", "gemini", "--model", "stub", "--base-url", URL, "--api-key-env", "TEST_KEY", "--retry-count", "0")
+run = w.apply(OLD, w.plan(OLD, "run", "start", "demo", "--batch"))["run_name"]
+fake_gemini.end_batches("JOB_STATE_SUCCEEDED")
+d = w.ok(NEW, "run", "batch-collect", "demo", run)[-1]["data"]; print("collected:", d["summary"]["run_state"], d["reconciliation"]["manifest"]["state"])
+gs.shutdown(); srv.shutdown()

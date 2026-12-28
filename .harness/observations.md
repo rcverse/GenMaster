@@ -63,3 +63,7 @@ appearing twice gets a real fix. This file is public.
   told from questions. Measure a colour against what stands beside it too, and look at the open question, not only at the finished page.
 - 2026-12-27 · A change to the layout moved 140 quoted lines in the docs. `.harness/staging/D-007/respace.py` gave them their new spaces from
   the recorded screens. A second time it belongs in `scripts/doc_screens.py`.
+- 2026-12-28 · A new test for `batch-collect --wait` ran against the old code without the fake clock of its neighbours, and waited in real time until the
+  command's limit. Give a test of a wait its fake clock before the first red run.
+- 2026-12-28 · A check that reads a key press right after a question met the instant in which early keys are dropped. Tests wait a moment after the
+  question, as `_wait_and_press` in `tests/cli/test_questions.py` does.
