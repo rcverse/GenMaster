@@ -132,8 +132,9 @@ These are four of its twelve rows, without the abstracts and the status:
 | 11 | Thinking you had coffee | maybe | Nobody actually had caffeine. |
 
 The abstracts are invented. The output is real, recorded against a local server that gives scripted
-responses, so it says nothing about a model's accuracy. The
-[first run](https://rcverse.github.io/GenMaster/docs/tutorial/) in the documentation has the files and every step.
+responses, so it says nothing about a model's accuracy. Follow
+[Your first run](https://rcverse.github.io/GenMaster/docs/tutorial/) in the documentation with your
+own CSV or Excel file.
 
 ## How it works
 
