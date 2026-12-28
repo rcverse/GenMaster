@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Sequence
+from urllib.parse import urlsplit
 
 from loguru import logger
 
@@ -25,11 +26,15 @@ from genmaster.errors import (
 )
 from genmaster.project.models import RecipeGenerationConfig
 from genmaster.providers.contract import (
+    NO_KEY,
     ControlDisposition,
     FormatContract,
     loopback_proxy_mounts,
+    stay_at,
 )
 from genmaster.providers.errors import (
+    other_address,
+    provider_message,
     provider_resend_safety,
     provider_retry_after,
     provider_retryable_response,
@@ -44,6 +49,7 @@ from genmaster.providers.extra_body import (
     require_object_container,
     schema_through_extras_error,
 )
+from genmaster.providers.keys import needs_api_key
 from genmaster.providers.models import (
     BatchInputUpload,
     BatchLineResult,
@@ -71,6 +77,8 @@ _FILE_ACTIVE_TIMEOUT_SECONDS = 120.0
 # Passed explicitly, with vertexai=False, so the SDK never follows GOOGLE_GEMINI_BASE_URL
 # or GOOGLE_GENAI_USE_VERTEXAI: a recipe reaches the endpoint its run records.
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/"
+# Google's own API may hand a file to another of its hosts.
+GOOGLE_HOSTS = ".googleapis.com"
 # Pinned for the same reason: google-genai otherwise defaults to `v1` and follows
 # GOOGLE_GENAI_API_VERSION, while the Interactions surface GenMaster sends is `v1beta`.
 API_VERSION = "v1beta"
@@ -519,7 +527,7 @@ class GeminiConnector:
             return self._client
         from google import genai
 
-        if not self.api_key:
+        if not self.api_key and needs_api_key(self.generation):
             raise MissingApiKeyError(
                 operation="generate content",
                 env_path=self.env_path,
@@ -530,15 +538,30 @@ class GeminiConnector:
 
         retry_options = types.HttpRetryOptions(attempts=0)
         base_url = self.generation.base_url or DEFAULT_BASE_URL
-        mounts = loopback_proxy_mounts(base_url)
+        google = (urlsplit(base_url).hostname or "").endswith(GOOGLE_HOSTS)
+
+        def drop_stand_in_key(request: Any) -> None:
+            if not self.api_key:
+                request.headers.pop("x-goog-api-key", None)
+
         http_options = types.HttpOptions(
             timeout=self.SDK_TIMEOUT_MILLISECONDS,
             retry_options=retry_options,
             base_url=base_url,
             api_version=API_VERSION,
-            client_args={"mounts": mounts} if mounts else None,
+            client_args={
+                "mounts": loopback_proxy_mounts(base_url),
+                "event_hooks": {
+                    "request": [
+                        stay_at(base_url, family=GOOGLE_HOSTS if google else None),
+                        drop_stand_in_key,
+                    ]
+                },
+            },
         )
-        client = genai.Client(vertexai=False, api_key=self.api_key, http_options=http_options)
+        client = genai.Client(
+            vertexai=False, api_key=self.api_key or NO_KEY, http_options=http_options
+        )
         # google-genai's Interactions bridge translates this setting separately
         # from the legacy HTTP transport. The client normalizes attempts=0 to 1
         # while building its legacy retryer; restore the documented no-retry
@@ -794,6 +817,7 @@ class GeminiConnector:
             raise _classify_gemini_error(
                 error,
                 secret=self.api_key,
+                only_reads=True,
             ) from error
         return _batch_status(job)
 
@@ -813,6 +837,7 @@ class GeminiConnector:
             raise _classify_gemini_error(
                 error,
                 secret=self.api_key,
+                only_reads=True,
             ) from error
 
     def download_batch_results(self, status: BatchStatus) -> bytes:
@@ -828,6 +853,7 @@ class GeminiConnector:
             raise _classify_gemini_error(
                 error,
                 secret=self.api_key,
+                only_reads=True,
             ) from error
 
     def parse_batch_result_line(self, line: str) -> BatchLineResult:
@@ -1185,6 +1211,7 @@ def _classify_gemini_error(
     *,
     secret: str | None = None,
     allow_retryable_response: bool = False,
+    only_reads: bool = False,
 ) -> (
     ProviderTransientError
     | ProviderRetryableResponseError
@@ -1200,6 +1227,9 @@ def _classify_gemini_error(
     """
 
     message = _safe_gemini_error_message(error, secret=secret)
+    if only_reads and other_address(error):
+        # Asking again gets the same answer, and this call started nothing that could be billed.
+        return ProviderPermanentError(message)
     if allow_retryable_response:
         retryable_reply = provider_retryable_response(error)
         if retryable_reply is not None:
@@ -1220,5 +1250,6 @@ def _classify_gemini_error(
 def _safe_gemini_error_message(error: object, *, secret: str | None) -> str:
     secrets = (secret,) if secret else ()
     # The SDK's timeout message goes on to advise a setting of its own client.
-    text = re.sub(r"(Request timed out\.) This is a client-side timeout\..*", r"\1", str(error))
+    message = provider_message(error)
+    text = re.sub(r"(Request timed out\.) This is a client-side timeout\..*", r"\1", message)
     return redact_sensitive_text(text, secrets=secrets)

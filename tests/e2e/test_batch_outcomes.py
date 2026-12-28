@@ -200,7 +200,7 @@ def test_ctrl_c_while_a_batch_is_being_created_says_it_may_exist(
     assert "may exist" in shown
     [name] = {path.name for path in batch_run.parent.iterdir()
               if path.is_dir() and not path.name.startswith(".")} - {batch_run.name}
-    assert f"genmaster run batch-collect demo {name}" in shown
+    assert f"run batch-collect demo {name}" in shown
     if output == "jsonl":
         assert '"interrupted"' in shown.splitlines()[-1]
 
@@ -401,3 +401,64 @@ def test_repeating_a_failed_submission_says_the_same_until_the_rows_are_answered
     resumed = operator.cli("run", "resume", "demo", run, "--yes")
     assert resumed.exit_code == 0, resumed.output
     assert operator.cli("run", "apply", "--id", plan_id).exit_code == 0
+
+
+def _fail_collection(operator: Operator, run: Path) -> None:
+    _spoil_results()
+    assert _collect(operator, run).exit_code == 1
+
+
+@pytest.mark.parametrize("wait", [[], ["--wait", "--timeout-minutes", "5"]])
+@pytest.mark.parametrize("state", ["submitted", "collection_failed", "submission_unknown"])
+def test_an_edited_recipe_stops_the_collection_before_any_request(
+    request: pytest.FixtureRequest, operator: Operator, batch_run: Path, clock: list[float],
+    state: str, wait: list[str],
+) -> None:
+    run = request.getfixturevalue("lost_batch") if state == "submission_unknown" else batch_run
+    if state == "collection_failed":
+        _fail_collection(operator, run)
+    [recipe] = (run / "frozen").rglob("recipe.yaml")
+    original = recipe.read_text()
+    recipe.write_text(original.replace("retry_count: 0", "retry_count: 1"))
+    assert recipe.read_text() != original
+    records = {path: path.read_bytes() for path in run.glob("*.jsonl")}
+    asked = len(fake_gemini.CALLS)
+
+    result = _collect(operator, run, *wait)
+
+    assert result.exit_code == 1, result.output
+    assert len(fake_gemini.CALLS) == asked
+    assert {path: path.read_bytes() for path in run.glob("*.jsonl")} == records
+    shown = " ".join(result.output.split())
+    assert "Run assets changed after freeze." in shown
+    assert "Nothing was sent, and the batch is as it was." in shown
+
+
+@pytest.mark.parametrize("wait", [[], ["--wait"]])
+def test_a_recipe_that_cannot_be_read_gets_the_same_refusal(
+    operator: Operator, batch_run: Path, wait: list[str]
+) -> None:
+    [recipe] = (batch_run / "frozen").rglob("recipe.yaml")
+    recipe.write_text("generation: [")
+    asked = len(fake_gemini.CALLS)
+
+    result = _collect(operator, batch_run, *wait)
+
+    assert result.exit_code == 1 and len(fake_gemini.CALLS) == asked
+    assert "Nothing was sent, and the batch is as it was." in " ".join(result.output.split())
+
+
+def test_a_batch_is_collected_once_its_recipe_is_put_back(
+    operator: Operator, batch_run: Path
+) -> None:
+    [recipe] = (batch_run / "frozen").rglob("recipe.yaml")
+    original = recipe.read_text()
+    recipe.write_text(original.replace("retry_count: 0", "retry_count: 1"))
+    fake_gemini.end_batches("JOB_STATE_SUCCEEDED")
+    assert _collect(operator, batch_run).exit_code == 1
+
+    recipe.write_text(original)
+    assert _collect(operator, batch_run).exit_code == 0
+
+    status = operator.data("run", "status", "demo", batch_run.name)
+    assert status["summary"]["run_state"] == "complete"

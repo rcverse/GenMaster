@@ -62,7 +62,7 @@ again, skip it, or correct the recipe and start a new run: see
 ### `skipped`
 
 A person left the row out with [`run skip`](../commands/run.md#genmaster-run-skip), and gave a
-reason. It is left out of the export. Skipping sends nothing, though an earlier attempt at the row
+reason. The export keeps the row, without a response. Skipping sends nothing, though an earlier attempt at the row
 may have cost money. A resume does not select it unless you add `--rerun-resolved`. To bring back
 a response it already has, see [`run accept`](../commands/run.md#genmaster-run-accept).
 
@@ -81,8 +81,8 @@ After you accept a failed response, the job keeps its failed status, and so does
 whose rerun failed. Both have a chosen response, so neither keeps the run from being `complete`.
 
 A sample run has a next action only while it is running. A run with every job skipped has none,
-because there is nothing to send and an export would hold no rows. The screen then shows `–`, and
-`next_action` is null.
+because there is nothing to send and an export would hold no response. The screen then names it under
+`Not set`, and `next_action` is null.
 
 ### Next actions
 
@@ -147,7 +147,8 @@ This table shows a synchronous request with the default retry limit of three.
 
 **Possibly billed** (`possibly_billed`) means the provider may have charged. "No" for a 4xx response
 follows the usual billing convention and does not prove the request was free. If any earlier try in
-the attempt was uncertain, the attempt stays possibly billed. `run inspect PROJECT RUN --job ID`
+the attempt was uncertain, the attempt stays possibly billed. A row of a Gemini batch that failed, expired
+or was cancelled has no attempt, and a resume preview counts it as possibly billed. `run inspect PROJECT RUN --job ID`
 shows it for each attempt, and [Files and run records](files.md#evidence-for-possibly_billed) says
 what it is worked out from.
 

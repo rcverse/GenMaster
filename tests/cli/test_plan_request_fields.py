@@ -317,7 +317,7 @@ def test_gemini_dry_run_fields_cover_a_fourth_filename_type(tmp_path, monkeypatc
                 concurrency=1,
             ),
         )
-        args = ("run", "start", "demo", "--recipe", "summary", "--limit", "1")
+        args = ("run", "start", "demo", "--recipe", "summary")
 
         plan = preview(workspace, args)
         fields = plan["recipes"][0]["request_fields"]
@@ -337,8 +337,8 @@ def test_gemini_dry_run_fields_cover_a_fourth_filename_type(tmp_path, monkeypatc
             "third.pdf",
         ]
         data = _apply(workspace, plan)
-        # The preview is a recipe-level forecast: the executed first row carries only
-        # its own parts, so its projection drops the audio line its rows don't use.
+        # The preview covers every row it sends: the first row carries only its own parts,
+        # so its projection drops the audio line that the fourth row adds.
         executed = _executed_projection(workspace, data["run_name"])
         assert executed == [line for line in fields if not line.startswith("audio (")]
         # The recorded wire request carries every listed field at its listed path.
@@ -717,16 +717,12 @@ def test_plan_json_carries_no_prompt_or_schema_content(loopback) -> None:
 
 
 def test_human_plan_shows_the_request_fields_row(loopback, monkeypatch) -> None:
-    from rich.console import Console
-
-    from genmaster.cli import present
+    from genmaster.cli import page
 
     tmp_path, url = loopback
     # The card wraps at the console width; a fixed-width console keeps each request field
     # on one line instead of depending on how rich detects the runner's terminal.
-    monkeypatch.setattr(
-        present, "_CONSOLE", Console(width=200, color_system=None, theme=present.CLI_THEME)
-    )
+    monkeypatch.setattr(page, "width", lambda: 200)
     source = _write(tmp_path / "external/source.csv", "title\nt1\n")
     workspace = tmp_path / "workspace"
     create_project_with_recipe(

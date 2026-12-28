@@ -32,24 +32,28 @@ genmaster recipe create review v2 --prompt-mode default \
 ```
 
 ```console
-◆ GenMaster · Recipe Created
+❯ GenMaster.  ◉ Recipe created
+
+✓ Recipe v2 is saved in project review.
+
+▤ Data
+  Project                 review
+  Columns to send         title, abstract
 
 ◉ Recipe
-  Project                review
-  Recipe                 v2
-  Prompt mode            default
-  Prompt file            system_prompt.txt
-  User suffix            –
-  Columns to send        title, abstract
-  Attachment columns     –
-  Extra settings column  –
-  Structured output      yes
-  Schema                 schema.json
+  Name                    v2
+  Prompt mode             default
+  Prompt file             system_prompt.txt
+  Structured output       yes
+  Schema                  schema.json
 [...]
   Model                   gemini-3.1-flash-lite
 [...]
   API key variable        GEMINI_API_KEY
 [...]
+  Not set                 attachment columns, extra settings column, user suffix, strict
+                          schema, max output tokens, thinking level, media resolution,
+                          extra settings
 ```
 
 Check three lines: `Columns to send` is what leaves your computer, `Model` is what receives it, and

@@ -110,12 +110,10 @@ def test_human_dry_run_names_each_target_and_its_state_at_80_columns(tmp_path: P
     )
 
     assert result.exit_code == 0, result.stdout
-    flat = re.sub(r"\s+", "", result.stdout)
-    assert re.sub(r"\s+", "", str(tmp_path / ".agents/skills/genmaster")) in flat
-    assert re.sub(r"\s+", "", str(tmp_path / ".claude/skills/genmaster")) in flat
-    assert "create copy" in result.stdout and "create symlink" in result.stdout
+    assert "  create copy     ~/.agents/skills/genmaster\n" in result.stdout
+    assert "  create symlink  ~/.claude/skills/genmaster\n" in result.stdout
     assert "…" not in result.stdout
-    assert "nothing was executed" in result.stdout
+    assert "Nothing has been changed." in result.stdout
 
 
 def test_default_install_writes_the_canonical_copy_and_links_claude_to_it(
@@ -260,3 +258,17 @@ def test_a_skill_linked_to_itself_is_repaired_without_force(tmp_path: Path) -> N
     assert result.exit_code == 0, result.output
     assert "same folder" in result.output
     assert _tree(canonical) == _tree(PACKAGE)
+
+
+def test_an_install_that_cannot_write_says_how_to_read_the_skill(tmp_path: Path) -> None:
+    # A file where the folder must go fails for every user, unlike a permission bit.
+    (tmp_path / ".agents").write_text("in the way")
+
+    screen = _invoke(tmp_path, "skill", "--yes")
+    [record] = [item for item in _records(_invoke(tmp_path, "--output", "jsonl", "skill", "--yes"))
+                if item["event"] == "error"]
+
+    assert screen.exit_code == 1
+    assert "Could not install the skill" in screen.output
+    assert "genmaster skill --print" in screen.output
+    assert record["data"]["next_steps"] == ["genmaster skill --print"]

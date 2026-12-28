@@ -6,27 +6,29 @@ from collections.abc import Sequence
 
 from genmaster.app import projects, recipes
 from genmaster.app.errors import NEEDS_TERMINAL, AppError
-from genmaster.cli import interaction
+from genmaster.cli import interaction, page
 from genmaster.cli.context import InvocationContext
-from genmaster.cli.present import HumanScreen, KvGroup
-from genmaster.cli.views import render_result
+from genmaster.cli.views import render_changes, render_result
+from genmaster.suggest import command
 
 
 def configure_project(
     context: InvocationContext, project: str, *, section: str | None = None
 ) -> None:
     """Edit exactly one project configuration section, then exit."""
-    HumanScreen("GenMaster · Project Configure").note(f"Project: {project}").render()
+    page.answers_beside(len("Default sample set"))
     view = projects.show_project(context.workspace_root, project)
-    render_result(view, title="Current project", screen=HumanScreen.inline())
+    current = f"The settings of project {view.project_name}, as they are."
+    render_result(view, title="Project settings", said=(current, "plain"))
     section = section or interaction.select_one(
-        "Section",
+        "Which settings do you want to change?",
         [
             interaction.ChoiceItem("defaults", "Defaults"),
             interaction.ChoiceItem("export", "Export"),
             interaction.ChoiceItem("logging", "Logging"),
             interaction.ChoiceItem("api-key", "API key"),
         ],
+        fact="Settings",
     )
     if section == "api-key":
         _configure_api_key(context, view)
@@ -39,18 +41,14 @@ def configure_project(
     else:
         request, changes = _project_logging(context, view)
     if not changes:
-        HumanScreen.inline().warning("No settings selected; nothing changed.").render()
+        page.warn("No settings selected; nothing changed.")
         return
-    HumanScreen.inline().review(
-        [KvGroup("Changes", [(label, new) for label, (_, new) in changes.items()])],
-        changes,
-    ).render()
+    render_changes(changes, kind="Data")
     if not interaction.confirm("Save project changes?", default=True):
-        HumanScreen.inline().warning("Project configuration unchanged.").render()
+        page.warn("Project configuration unchanged.")
         return
-    render_result(
-        projects.update_project(request), title="Project updated", screen=HumanScreen.inline()
-    )
+    saved = f"The settings of project {view.project_name} are saved."
+    render_result(projects.update_project(request), title="Project", said=(saved, "success"))
 
 
 def _project_defaults(context, view, form):
@@ -102,34 +100,44 @@ def _project_export(context, view, form):
             for name in form.source_headers
         ]
         source_columns = interaction.select_many(
-            "Source columns",
+            "Which source columns should be exported?",
             choices,
             min_count=0,
-            instruction=f"\n{interaction.how_to_tick(choices, 'columns')}",
+            fact="Source columns",
+            instruction=f"{interaction.how_to_tick(choices, 'columns')}",
         )
         changes["Source columns"] = (config.source_columns, source_columns)
     if "generated_columns" in selected:
         generated_columns = _csv_list(
-            interaction.input_text("Generated columns", default=", ".join(config.generated_columns))
+            interaction.input_text(
+                "Which generated columns, with commas between them?",
+                default=", ".join(config.generated_columns), fact="Generated columns",
+            )
         )
         changes["Generated columns"] = (config.generated_columns, generated_columns)
     if "column_order" in selected:
         column_order = _csv_list(
-            interaction.input_text("Column order", default=", ".join(config.column_order))
+            interaction.input_text(
+                "In which order, with commas between them?",
+                default=", ".join(config.column_order), fact="Column order",
+            )
         )
         changes["Column order"] = (config.column_order, column_order)
     if "display_names" in selected:
         known = list(dict.fromkeys([*form.source_headers, *config.generated_columns]))
         column = interaction.select_one(
-            "Display-name column",
+            "Which column gets a display name?",
             [interaction.ChoiceItem(name, name) for name in known]
             + [interaction.ChoiceItem("__other__", "Enter another column")],
+            fact="",
         )
         if column == "__other__":
-            column = interaction.input_text("Column")
+            column = interaction.input_text("What is the column called?", fact="")
+        page.answer("Column", column)
         display_names = dict(config.display_names)
         display_names[column] = interaction.input_text(
-            "Display name", default=display_names.get(column, "")
+            "What should the export call it?", default=display_names.get(column, ""),
+            fact="Display name",
         )
         changes["Display names"] = (config.display_names, display_names)
     return projects.UpdateProjectRequest(
@@ -185,14 +193,16 @@ def api_key_terminal_refusal(context: InvocationContext, project: str) -> AppErr
         projects.load_api_key_status(context.workspace_root, view.project_name, name)
         for name in view.recipes
     ]
-    if not statuses:
+    named = {status.variable for status in statuses if status.variable}
+    if not named:
         return None
-    variables = " or ".join(sorted({status.variable for status in statuses}))
+    variables = " or ".join(sorted(named))
     return AppError(
         NEEDS_TERMINAL,
         "Storing a key needs the user's own terminal: the key is typed there and never "
-        f"passed as a flag. In a terminal, run: genmaster project configure {project} "
-        f"--section api-key. Or set {variables} in your shell, or add it to "
+        "passed as a flag. In a terminal, run: "
+        f"`{command('project', 'configure', project, '--section', 'api-key')}`. "
+        f"Or set {variables} in your shell, or add it to "
         f"{statuses[0].env_path}.",
         details={"project": project},
     )
@@ -200,7 +210,7 @@ def api_key_terminal_refusal(context: InvocationContext, project: str) -> AppErr
 
 def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -> None:
     if not view.recipes:
-        HumanScreen.inline().warning("Create a recipe before storing its API key.").render()
+        page.warn("Create a recipe before storing its API key.")
         return
     statuses = {
         name: projects.load_api_key_status(context.workspace_root, view.project_name, name)
@@ -208,39 +218,47 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
     }
     recipe = (
         interaction.select_one(
-            "Recipe",
+            "Which recipe's key?",
             [interaction.ChoiceItem(name, name) for name in view.recipes],
             default=view.config.project.default_recipe or view.recipes[0],
+            fact="Recipe",
         )
         if len({status.variable for status in statuses.values()}) > 1
         else view.config.project.default_recipe or view.recipes[0]
     )
     status = statuses[recipe]
-    render_result(status, title="API key status", screen=HumanScreen.inline())
+    render_result(status, title="API key status")
+    if status.variable is None:
+        page.say(
+            f"Recipe {recipe} sends to an address on this computer and names no key, so it "
+            "needs none."
+        )
+        return
     action = interaction.select_one(
-        "API key action",
+        "What do you want to do with the key?",
         [
             interaction.ChoiceItem("store", "Store key"),
             interaction.ChoiceItem("remove", "Remove project key"),
             interaction.ChoiceItem("cancel", "Cancel"),
         ],
         default="store",
+        fact="Key",
     )
     if action == "cancel":
         return
     value = None
     if action == "store":
-        value = interaction.input_secret(status.variable)
+        value = interaction.input_secret(
+            f"What is the value of {status.variable}?", fact=status.variable
+        )
         if not value.strip():
-            HumanScreen.inline().warning("No key stored.").render()
+            page.warn("No key stored.")
             return
     change = "Remove stored project key" if action == "remove" else "Store masked project key"
-    HumanScreen.inline().review(
-        [KvGroup("Changes", [("API key", change)])],
-        {"API key": ("Configured" if status.is_set else "Unset", change)},
-    ).render()
-    if not interaction.confirm("Apply API key change?", default=False):
-        HumanScreen.inline().warning("API key unchanged.").render()
+    before = "Configured" if status.is_set else "Unset"
+    render_changes({"API key": (before, change)}, kind="Model")
+    if not interaction.approve("Apply API key change?"):
+        page.warn("API key unchanged.")
         return
     if action == "remove":
         result = projects.remove_project_api_key(
@@ -250,15 +268,16 @@ def _configure_api_key(context: InvocationContext, view: projects.ProjectView) -
         result = projects.store_project_api_key(
             context.workspace_root, view.project_name, status.variable, value or ""
         )
-    render_result(result, title="API key updated", screen=HumanScreen.inline())
+    render_result(result, title="API key updated")
 
 
 def _fields(values: Sequence[tuple[str, str]]) -> set[str]:
     return set(
         interaction.select_many(
-            "Settings to change",
+            "Which ones?",
             [interaction.ChoiceItem(value, label, enabled=False) for value, label in values],
             min_count=0,
+            fact="To change",
         )
     )
 
@@ -271,7 +290,7 @@ def _known(label: str, current: str, values: Sequence[str]) -> str:
 
 def _optional_known(label: str, current: str | None, values: Sequence[str]) -> str | None:
     action = interaction.select_one(
-        f"{label} action",
+        f"{label}: keep, change or clear it?",
         [
             interaction.ChoiceItem("keep", "Keep current"),
             *([interaction.ChoiceItem("change", "Change")] if values else []),
@@ -279,10 +298,13 @@ def _optional_known(label: str, current: str | None, values: Sequence[str]) -> s
         ],
         instruction="" if values else "This project has none to choose yet.",
         default="change" if values else "keep",
+        fact="",
     )
     if action == "keep":
+        page.answer(label, "Keep current")
         return current
     if action == "clear":
+        page.answer(label, "Not set")
         return None
     return _known(label, current if current and current in values else values[0], values)
 

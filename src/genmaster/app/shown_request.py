@@ -8,11 +8,12 @@ for, and it stays out of the plan and its saved file.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from genmaster.app.errors import INVALID_REQUEST, AppError
+from genmaster.app.projects import open_table
 from genmaster.csv_input import load_source_rows
 from genmaster.file_input import guess_mime_type
 from genmaster.project.models import RecipeConfig
@@ -65,6 +66,7 @@ class ShownRequest:
     row_options: dict[str, Any] | None
     # Why the row would fail before it is sent; None when it can be sent.
     problem: str | None
+    # Only the columns the request uses; the others are named above, and their text stays out.
     source_row_data: dict[str, str] = field(default_factory=dict)
     # The columns each part of a customized prompt uses; None in default mode.
     part_columns: dict[str, list[str]] | None = field(
@@ -101,9 +103,10 @@ def shown_requests(plan: SpendPlan, row: str) -> list[ShownRequest]:
             recipes = [_saved_recipe(plan.project_root, name)]
             return [_show(r, number, number, len(rows), rows[number - 1]) for r in recipes]
         if isinstance(plan, runs.WrapperRunPlan):
-            rows = load_source_rows(plan.source_csv)
+            table = plan.content or open_table(plan.source_csv, None)
             number = _row_number(row, range(1, plan.row_count + 1))
-            return [_show(_unsaved_recipe(plan), number, number, len(rows), rows[number - 1])]
+            recipe = _unsaved_recipe(plan, table.headers)
+            return [_show(recipe, number, number, len(table.rows), table.rows[number - 1])]
         if isinstance(plan, samples.SampleRunPlan):
             rows = load_source_rows(ProjectPaths.for_root(plan.project_root).source_csv)
             chosen = load_sample_set(plan.project_root, plan.sample_set_name).selected_row_indices
@@ -119,7 +122,11 @@ def shown_requests(plan: SpendPlan, row: str) -> list[ShownRequest]:
         number = _row_number(row, [int(job_id) for job_id in plan.target_job_ids])
         job = jobs[number]
         recipe = _frozen_recipe(plan.run_root, job_recipe_name(job, snapshot.run))
-        return [_show(recipe, number, job.source_row_index + 1, len(jobs), job.source_row_data)]
+        shown = _show(recipe, number, job.source_row_index + 1, len(jobs), job.source_row_data)
+        if plan.batch_action == "submit" and plan.expected_batch_state == "prepared":
+            # Its request is written and its files are uploaded, so a local file stops nothing.
+            shown = replace(shown, problem=None)
+        return [shown]
     except (OSError, ValueError) as error:
         raise AppError(INVALID_REQUEST, str(error)) from error
 
@@ -147,11 +154,11 @@ def _saved_recipe(project_root: Path, name: str) -> _Recipe:
     return _Recipe(config, context, load_recipe_schema(project_root, config))
 
 
-def _unsaved_recipe(plan: Any) -> _Recipe:
+def _unsaved_recipe(plan: Any, headers: list[str]) -> _Recipe:
     """A one-shot's recipe, whose files are still where the user keeps them."""
     from genmaster.app.recipes import admit_recipe
 
-    config = admit_recipe(plan.definition, plan.recipe_name, plan.source_csv)
+    config = admit_recipe(plan.definition, plan.recipe_name, headers)
     prompt = config.prompt
     names = (
         [prompt.system_prompt_file, prompt.user_suffix_file]
@@ -224,7 +231,7 @@ def _show(
         columns_not_sent=[column for column in row if column not in used],
         row_options=row_options,
         problem=problem,
-        source_row_data=dict(row),
+        source_row_data={column: text for column, text in row.items() if column in used},
         part_columns=(
             recipe.context.part_columns(config) if config.prompt.mode == "customized" else None
         ),

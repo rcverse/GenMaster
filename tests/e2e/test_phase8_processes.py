@@ -192,7 +192,8 @@ def running(tmp_path, request):
 
 @pytest.mark.parametrize(
     "running",
-    ["start", "relocked-resume", "apply-start", "apply-resume", "start-no-ps"],
+    ["start", "relocked-resume", "apply-start", "apply-resume", "start-no-ps",
+     "sample", "apply-sample"],
     indirect=True,
 )
 def test_run_stop_drains_the_lock_owner_and_waits_for_release(running):
@@ -317,8 +318,8 @@ def test_watch_stays_open_after_completion_and_quit_does_not_mutate(running):
     )
     os.close(child_side)
     try:
-        output = _read_terminal(terminal, until="Run Status")
-        assert "Run Status" in output, "the watch drew no status"
+        output = _read_terminal(terminal, until="Run status")
+        assert "Run status" in output, "the watch drew no status"
         time.sleep(1.2)
         assert watcher.poll() is None
         watcher.send_signal(signal.SIGINT)

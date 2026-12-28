@@ -25,7 +25,8 @@ def _commands() -> list[str]:
             if language == "console" and not line.startswith("$ "):
                 continue
             found.append(line.removeprefix("$ "))
-    return [line for line in found if line.startswith("genmaster ")]
+    # Setup asks its questions at a terminal: tests/e2e/test_setup_walk.py answers them.
+    return [line for line in found if line.startswith("genmaster ") and line != "genmaster setup"]
 
 
 def test_first_run_goes_from_credential_to_export(tmp_path, monkeypatch):
@@ -35,8 +36,8 @@ def test_first_run_goes_from_credential_to_export(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(configure.interaction, "stdin_is_interactive", lambda: True)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *args, **kwargs: "store")
-    monkeypatch.setattr(configure.interaction, "input_secret", lambda *args: "local-dummy-key")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *args, **kwargs: True)
+    monkeypatch.setattr(configure.interaction, "input_secret", lambda *a, **k: "local-dummy-key")
+    monkeypatch.setattr(configure.interaction, "approve", lambda question: True)
     calls = []
 
     class Connector:
@@ -76,5 +77,5 @@ def test_first_run_goes_from_credential_to_export(tmp_path, monkeypatch):
             assert Path(records[-1]["data"]["export_path"]).exists()
     assert sorted(calls) == [f"{n:04}" for n in range(1, 13)]
     assert seen == [
-        "project create", "recipe create", "project configure", "run start", "run apply",
-        "run label", "run inspect", "run resume", "run apply", "run export"]
+        "run one-shot", "project create", "recipe create", "project configure", "run start",
+        "run apply", "run label", "run inspect", "run resume", "run apply", "run export"]

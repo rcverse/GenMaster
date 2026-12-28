@@ -7,7 +7,8 @@ import json
 import os
 import re
 import tempfile
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -54,8 +55,11 @@ class ResolvedExportColumns(BaseModel):
     source_columns: list[str] = Field(default_factory=list)
     generated_columns: list[str] = Field(default_factory=list)
     column_order: list[str] = Field(default_factory=list)
+    # What the status column is called here; it is written when column_order names it.
+    status_column: str
 
 
+STATUS_COLUMN = "genmaster_status"
 _FAILED_STATUSES = {"failed_request", "failed_validation"}
 # The most characters one Excel cell can hold.
 XLSX_CELL_LIMIT = 32_767
@@ -75,6 +79,13 @@ class WrittenExport:
     cleaned_cells: int = 0
     # CSV: cells a spreadsheet may run as a formula when it opens the file.
     formula_like_cells: int = 0
+    rows_written: int = 0
+    # The rows written without a response, counted by status.
+    without_response: dict[str, int] = field(default_factory=dict)
+    # Every row written, counted by the status it shows.
+    by_status: dict[str, int] = field(default_factory=dict)
+    # None when the file has no status column.
+    status_column: str | None = None
 
 
 def write_export(
@@ -88,6 +99,7 @@ def write_export(
     display_names: dict[str, str] | None = None,
     save_override: bool = False,
     format: str = "xlsx",
+    answered_only: bool = False,
 ) -> WrittenExport:
     """Write an export while serializing mutations for this run."""
 
@@ -102,6 +114,7 @@ def write_export(
             display_names=display_names,
             save_override=save_override,
             format=format,
+            answered_only=answered_only,
         )
 
 
@@ -116,8 +129,9 @@ def _write_export(
     display_names: dict[str, str] | None = None,
     save_override: bool = False,
     format: str = "xlsx",
+    answered_only: bool = False,
 ) -> WrittenExport:
-    """Write an XLSX export from the accepted selected outputs in a run."""
+    """Write one record for each row of a run, or for each answered row with ``answered_only``."""
 
     if format not in {"xlsx", "csv", "jsonl"}:
         raise ValueError("Export format must be xlsx, csv, or jsonl.")
@@ -136,11 +150,12 @@ def _write_export(
             generated_columns=generated_columns,
             column_order=column_order,
             display_names=display_names,
+            answered_only=answered_only,
         )
-        required_manifests = _required_job_manifests(paths)
+        manifests = load_job_manifests(paths)
         exportable_manifests, partial_reasons = _partition_exportable_jobs(
             paths,
-            required_manifests,
+            [manifest for manifest in manifests if manifest.status != "skipped"],
             configs=configs,
             run_manifest=run_manifest,
         )
@@ -161,15 +176,24 @@ def _write_export(
         ]
         if format == "jsonl" and len(set(headers)) != len(headers):
             raise ValueError("JSONL export requires distinct output names; adjust --display-name.")
+        answered = {manifest.job_id for manifest in exportable_manifests}
+        without_response, by_status = Counter[str](), Counter[str]()
         rows = []
-        for manifest in exportable_manifests:
-            generated_values = _load_generated_values(
-                paths,
-                manifest,
-                export_columns.generated_columns,
-                configs=configs,
-                run_manifest=run_manifest,
-            )
+        for manifest in exportable_manifests if answered_only else manifests:
+            if manifest.job_id in answered:
+                generated_values = _load_generated_values(
+                    paths,
+                    manifest,
+                    export_columns.generated_columns,
+                    configs=configs,
+                    run_manifest=run_manifest,
+                )
+            else:
+                generated_values = dict.fromkeys(export_columns.generated_columns)
+                without_response[manifest.status] += 1
+            status = _row_status(manifest)
+            by_status[status] += 1
+            generated_values[export_columns.status_column] = status
             rows.append(
                 [
                     manifest.source_row_data.get(column, "")
@@ -183,7 +207,15 @@ def _write_export(
         str(Path(_default_export_name(run_root.name)).with_suffix("." + format)),
     )
     export_path.parent.mkdir(parents=True, exist_ok=True)
-    written = WrittenExport(export_path)
+    written = WrittenExport(
+        export_path,
+        rows_written=len(rows),
+        without_response=dict(without_response),
+        by_status=dict(by_status),
+        status_column=export_columns.status_column
+        if export_columns.status_column in export_columns.column_order
+        else None,
+    )
     if format == "xlsx":
         workbook = Workbook()
         sheet = workbook.active
@@ -222,6 +254,28 @@ def _write_export(
         RunStorage(run_root).append("export_settings_changed", data=override)
 
     return written
+
+
+def _row_status(manifest: JobManifest) -> str:
+    """The row's status as ``run status`` counts it, or that the user accepted its response."""
+
+    # A later attempt that failed is what the row's status is about, as for any earlier response.
+    last_word = manifest.selected_attempt == manifest.latest_attempt or (
+        manifest.status == "completed"
+    )
+    accepted = manifest.override_active and last_word and manifest.status != "skipped"
+    return "accepted" if accepted else manifest.status
+
+
+def status_column_name(run_root: Path, display_names: dict[str, str] | None = None) -> str:
+    """The status column's name in this run's exports, clear of every heading already there."""
+
+    taken = {*run_source_headers(run_root), *list_available_generated_columns(run_root)}
+    taken |= {name for column, name in (display_names or {}).items() if column in taken}
+    name, number = STATUS_COLUMN, 2
+    while name in taken:
+        name, number = f"{STATUS_COLUMN}_{number}", number + 1
+    return name
 
 
 def list_available_generated_columns(run_root: Path) -> list[str]:
@@ -336,6 +390,7 @@ def _resolve_export_settings(
     generated_columns: list[str] | None,
     column_order: list[str] | None,
     display_names: dict[str, str] | None,
+    answered_only: bool,
 ) -> tuple[ResolvedExportColumns, dict[str, str]]:
     project_config = load_project_config(run_root.parents[1])
     project_defaults = project_config.export
@@ -353,6 +408,16 @@ def _resolve_export_settings(
         or project_defaults.generated_columns
         or list_available_generated_columns(run_root)
     )
+    resolved_display_names = dict(project_defaults.display_names)
+    resolved_display_names.update(run_override.display_names)
+    if display_names is not None:
+        resolved_display_names.update(display_names)
+    status_column = status_column_name(run_root, resolved_display_names)
+    if answered_only and status_column in (column_order or []):
+        raise ValueError(
+            f"--answered-only writes no {status_column} column. Take that name out of "
+            "--column-order, or leave --answered-only out."
+        )
     resolved_column_order = column_order
     if not resolved_column_order:
         # A run's saved choice is the columns in its order; its lists can hold more.
@@ -366,19 +431,23 @@ def _resolve_export_settings(
                 ]
         # A saved order arranges the columns that are there; the others follow.
         chosen = resolved_source_columns + resolved_generated_columns
+        if not answered_only:
+            chosen.append(status_column)
         saved_order = run_override.column_order or project_defaults.column_order
         ordered = [column for column in saved_order if column in chosen]
         resolved_column_order = ordered + [c for c in chosen if c not in ordered]
-    resolved_display_names = dict(project_defaults.display_names)
-    resolved_display_names.update(run_override.display_names)
-    if display_names is not None:
-        resolved_display_names.update(display_names)
+    if not resolved_column_order:
+        raise ValueError(
+            f"The columns saved for this run are only {status_column}, which --answered-only "
+            "leaves out. Name the columns to write with --column-order, or drop --answered-only."
+        )
 
     _validate_export_columns(
         run_root,
         source_columns=resolved_source_columns,
         generated_columns=resolved_generated_columns,
         column_order=resolved_column_order,
+        status_column=status_column,
     )
 
     return (
@@ -386,6 +455,7 @@ def _resolve_export_settings(
             source_columns=resolved_source_columns,
             generated_columns=resolved_generated_columns,
             column_order=resolved_column_order,
+            status_column=status_column,
         ),
         resolved_display_names,
     )
@@ -397,6 +467,7 @@ def _validate_export_columns(
     source_columns: list[str],
     generated_columns: list[str],
     column_order: list[str],
+    status_column: str,
 ) -> None:
     available_source_columns = set(run_source_headers(run_root))
     unknown_source_columns = sorted(set(source_columns) - available_source_columns)
@@ -421,7 +492,7 @@ def _validate_export_columns(
             "and create a new run."
         )
 
-    known_columns = set(source_columns) | set(generated_columns)
+    known_columns = {*source_columns, *generated_columns, status_column}
     unknown_column_order_entries = sorted(set(column_order) - known_columns)
     if unknown_column_order_entries:
         raise ValueError("Unknown column_order entries: " + ", ".join(unknown_column_order_entries))
@@ -455,10 +526,6 @@ def _partition_exportable_jobs(
         else:
             partial_reasons.append(manifest.job_id)
     return exportable, partial_reasons
-
-
-def _required_job_manifests(paths: RunPaths) -> list[JobManifest]:
-    return [manifest for manifest in load_job_manifests(paths) if manifest.status != "skipped"]
 
 
 def _selected_attempt_has_export_payload(

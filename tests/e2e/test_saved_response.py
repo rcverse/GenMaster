@@ -123,7 +123,8 @@ def test_a_saved_response_that_fails_its_checks_is_not_passed_off_as_good(
     status = operator.data("run", "status", "demo", run)["summary"]
     assert status["next_action"] == "resolve"
     exported = operator.data("run", "export", "demo", run, "--format", "csv", "--allow-partial")
-    assert len(Path(exported["export_path"]).read_text().splitlines()) == 1  # The headings.
+    lines = Path(exported["export_path"]).read_text().splitlines()
+    assert lines[1:] == ["ROW-1,,failed_validation", "ROW-2,,pending"]
     # The export closed the attempt; the row reads the same once that is written.
     assert '"finished"' in _log(operator, run).read_text()
     assert _first_row(operator, run) == row

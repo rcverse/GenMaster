@@ -9,14 +9,19 @@ import typer
 
 from genmaster.app import projects
 from genmaster.cli.commands._shared import (
+    SHEET,
     CommandOutput,
     app_call,
     invocation_context,
     require_permission,
+    with_sheet,
 )
+from genmaster.cli.help import Commands
 from genmaster.cli.results import CancelledResult
 
-project_app = typer.Typer(help="Create and manage projects.", no_args_is_help=True)
+project_app = typer.Typer(
+    cls=Commands, help="Create and manage projects.", no_args_is_help=True
+)
 
 
 @project_app.command(
@@ -33,7 +38,10 @@ def create(
         None,
         "--data",
         metavar="PATH",
-        help="Existing CSV file or directory source; choose exactly one source mode.",
+        help=(
+            "Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one "
+            "source mode."
+        ),
     ),
     column: list[str] | None = typer.Option(
         None,
@@ -57,13 +65,15 @@ def create(
         "--recursive",
         help="Include nested files; valid only when --data names a directory.",
     ),
+    sheet: str | None = SHEET,
 ) -> None:
     """Create a project and source; exactly one of --data, --column, or --empty-source."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.create")
-    result = app_call(
+    result = with_sheet(
         output,
-        lambda: projects.create_project(
+        sheet,
+        lambda sheet: projects.create_project(
             projects.CreateProjectRequest(
                 workspace_root=context.workspace_root,
                 project_name=name,
@@ -71,10 +81,12 @@ def create(
                 columns=column,
                 empty_source=empty_source,
                 recursive=recursive,
+                sheet=sheet,
             )
         ),
     )
-    output.result(result, title="GenMaster · Project Created")
+    made = f"Project {result.project_name} is ready."
+    output.result(result, title="Project created", said=(made, "success"))
 
 
 @project_app.command(name="list", epilog="\b\nExamples:\n  genmaster project list")
@@ -83,7 +95,7 @@ def list_projects(ctx: typer.Context) -> None:
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.list")
     result = app_call(output, lambda: projects.list_projects(context.workspace_root))
-    output.collection(list(result), title="GenMaster · Projects")
+    output.collection(list(result), title="Projects")
 
 
 @project_app.command(epilog="\b\nExamples:\n  genmaster project show demo")
@@ -98,7 +110,7 @@ def show(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.show")
     result = app_call(output, lambda: projects.show_project(context.workspace_root, project))
-    output.result(result, title="GenMaster · Project")
+    output.result(result, title="Project")
 
 
 @project_app.command(
@@ -207,10 +219,12 @@ def update(
     """Patch project settings; omitted options stay unchanged and clear flags remove values."""
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.update")
-    try:
-        display_names = _display_names(display_name) if display_name is not None else None
-    except ValueError as error:
-        output.fail(projects.AppError("invalid_request", str(error)))
+    display_names = None
+    if display_name is not None:
+        display_names = app_call(
+            output,
+            lambda: projects.read_display_names(context.workspace_root, project, display_name),
+        )
 
     def patch(value: Any, clear: bool, label: str, cleared: Any = None) -> Any:
         if value is not None and clear:
@@ -238,7 +252,8 @@ def update(
         file_path=file_path if file_path is not None else projects.UNSET,
     )
     result = app_call(output, lambda: projects.update_project(request))
-    output.result(result, title="GenMaster · Project Updated")
+    saved = f"The settings of project {result.project_name} are saved."
+    output.result(result, title="Project updated", said=(saved, "success"))
 
 
 @project_app.command(
@@ -262,12 +277,21 @@ def reset(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.reset")
     if not require_permission(
-        output, granted=force, prompt=f"Reset project {project}?", flag="--force"
+        output,
+        granted=force,
+        prompt=f"Reset project {project}?",
+        flag="--force",
+        about=(
+            "Project reset",
+            f"Every run and comparison of project {project} would be deleted. Its data, recipes "
+            "and settings stay.",
+        ),
     ):
-        output.result(CancelledResult(), title="GenMaster · Project Reset")
+        output.result(CancelledResult(), title="Project reset")
         return
     result = app_call(output, lambda: projects.reset_project(context.workspace_root, project))
-    output.result(result, title="GenMaster · Project Reset")
+    gone = f"The runs and comparisons of project {result.project_name} are deleted."
+    output.result(result, title="Project reset", said=(gone, "success"))
 
 
 @project_app.command(
@@ -289,19 +313,17 @@ def remove(
     context = invocation_context(ctx)
     output = CommandOutput(context, "project.remove")
     if not require_permission(
-        output, granted=force, prompt=f"Remove project {project}?", flag="--force"
+        output,
+        granted=force,
+        prompt=f"Remove project {project}?",
+        flag="--force",
+        about=(
+            "Project removal",
+            f"Project {project} would be deleted, with everything in it.",
+        ),
     ):
-        output.result(CancelledResult(), title="GenMaster · Project Removal")
+        output.result(CancelledResult(), title="Project removal")
         return
     result = app_call(output, lambda: projects.remove_project(context.workspace_root, project))
-    output.result(result, title="GenMaster · Project Removed")
-
-
-def _display_names(values: list[str]) -> dict[str, str]:
-    result: dict[str, str] = {}
-    for value in values:
-        column, separator, name = value.partition("=")
-        if not separator or not column.strip() or not name.strip():
-            raise ValueError("--display-name must use COLUMN=NAME.")
-        result[column.strip()] = name.strip()
-    return result
+    gone = f"Project {result.project_name} is deleted, with everything in it."
+    output.result(result, title="Project removed", said=(gone, "success"))

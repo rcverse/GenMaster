@@ -28,7 +28,13 @@ installation file before installing anything or opening my data. Follow its onbo
 
 ## What happens
 
-The skill tells the agent to take one decision at a time, in this order.
+**If you are new and have a table ready**, the agent takes the short way. It asks before installing GenMaster,
+then settles six things with you, one question at a time and with choices to pick from: the table and what it may
+read of it, the prompt, the columns to send, what should come back, the model, and the key. Then it shows you
+what the first five rows would send and waits for your yes.
+
+For a task that needs more design, it takes one decision at a time in this order. You can ask for this way whenever
+you want it.
 
 1. **Set up.** It checks what is installed, then asks before installing GenMaster, before
    saving the skill for later sessions and before choosing a folder.
@@ -59,7 +65,8 @@ The skill tells the agent to take one decision at a time, in this order.
 
 ## What stays with you
 
-- **The key.** Type it yourself, never into the chat. Run this in your own terminal, with the
+- **The key.** A [model on your own computer](local-models.md) needs none. Otherwise type it yourself, never into the
+  chat. Run this in your own terminal, with the
   workspace path and project name the agent gives you:
 
   ```bash
@@ -121,7 +128,9 @@ way:
 
 The rest are instructions that the agent is expected to follow:
 
-- Asking before it reads your data or installs anything.
+- Asking before it reads your data or installs anything, and asking GenMaster only for the rows and
+  columns you agreed to. Error messages and the names of attached files need your yes too, because they
+  can quote your data.
 - Showing you a preview and waiting. An agent can add `--yes` itself, even on a command that
   has no saved preview.
 - Leaving your key file alone. The project's `.env` is a plain text file.

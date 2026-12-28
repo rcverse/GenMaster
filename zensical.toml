@@ -23,6 +23,7 @@ nav = [
     { "6. Export the responses" = "how-to/export.md" },
   ] },
   { "When you need more" = [
+    { "Use a model on your own computer" = "how-to/local-models.md" },
     { "Get structured output" = "how-to/structured-answers.md" },
     { "Compare recipes" = "how-to/compare.md" },
     { "Deal with failed rows" = "how-to/failures.md" },

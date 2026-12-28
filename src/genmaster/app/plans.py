@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -307,8 +308,9 @@ def normalized_arguments(request: Any) -> dict[str, Any]:
     definition = data.get("definition")
     if definition and definition["timeout_seconds"] == DEFAULT_TIMEOUT_SECONDS:
         del definition["timeout_seconds"]
-    if data.get("timeout_seconds", 0) is None:
-        del data["timeout_seconds"]
+    for name in ("timeout_seconds", "sheet"):
+        if data.get(name, 0) is None:
+            del data[name]
 
     def normalize(value):
         if isinstance(value, Path):
@@ -366,6 +368,13 @@ def _run_is_on_disk(workspace: Path, root: Path, command: str) -> bool:
     return manifest.is_file()
 
 
+def _recorded_root(root: Path) -> Path:
+    """The folder a record means. 0.5.0 wrote a run's name with the spaces it was typed with."""
+
+    stripped = root.with_name(root.name.strip())
+    return stripped if not root.exists() and stripped.exists() else root
+
+
 def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict) -> dict | None:
     """Locate receipts or surviving approval traces using original saved identity."""
     saved = read_records(workspace, plan_id)
@@ -402,6 +411,7 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                 break
         if trace is None:
             return None
+    trace["run_roots"] = [str(_recorded_root(Path(root))) for root in trace["run_roots"]]
     if trace["command"] != command or trace["arguments"] != arguments:
         raise ValueError("Applied plan arguments changed; preview again with --dry-run.")
     for root in trace["run_roots"]:
@@ -410,15 +420,122 @@ def lookup_evidence(workspace: Path, plan_id: str, command: str, arguments: dict
                 "Applied plan has missing run artifacts; replay cannot create replacements. "
                 "Inspect remaining artifacts, then preview new work separately."
             )
-        if command in {"run.start", "run.one-shot"}:
-            owner = read_run_record(Path(root)).get("plan_id")
+        if command == "run.resume":
+            history = read_run_record(Path(root)).get("approval_history", [])
+            if plan_id not in {item.get("plan_id") for item in history}:
+                # The run keeps the approval before anything is sent under it.
+                raise ValueError(
+                    f"Preview {plan_id!r} is recorded as applied to run {Path(root).name}, and "
+                    "that run has no record of it, so nothing was sent there for it. "
+                    "Preview again with --dry-run."
+                )
+        else:
+            record = read_run_record(Path(root))
+            owner = record.get("plan_id") or (record.get("approval") or {}).get("plan_id")
             if owner != plan_id:
                 raise ValueError(
-                    f"Plan {plan_id!r} never sent anything. Two runs started in the same second, "
-                    f"and an earlier GenMaster recorded this one against {Path(root).name}, which "
-                    "belongs to the other. Preview again with --dry-run."
+                    f"Preview {plan_id!r} is recorded as applied to run {Path(root).name}, and "
+                    "that run belongs to another preview. This one has no run of its own to show. "
+                    "Preview again with --dry-run."
                 )
+    folders = [Path(root).stat() for root in trace["run_roots"]]
+    if len({(folder.st_dev, folder.st_ino) for folder in folders}) < len(folders):
+        # 0.5.0 took two spellings of one name for two names, and stopped at the second run.
+        raise ValueError(
+            f"Preview {plan_id!r} is recorded as applied to two runs in one folder, "
+            f"{trace['run_roots'][0]}, so it was not finished. Look at the run that is there, then "
+            "preview again with --dry-run."
+        )
     return trace
+
+
+def inputs_digest(*paths: Path | None) -> str:
+    """One value for the content of these files, and of every file in these folders."""
+    digest = hashlib.sha256()
+    for path in paths:
+        if path is None:
+            continue
+        for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
+            if file.is_file():
+                digest.update(str(file).encode() + b"\0")
+                digest.update(hashlib.sha256(file.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def refuse_changed_inputs(before: str, *paths: Path | None) -> None:
+    """A preview and the identity saved with it must come from the same inputs."""
+    if inputs_digest(*paths) != before:
+        raise ValueError(
+            "The data or a recipe changed while this preview was being made; "
+            "preview again with --dry-run."
+        )
+
+
+def recheck(plan: SpendPlan, current: SpendPlan, *, changed: str) -> None:
+    """Refuse to send when the approved plan and the same plan made now would differ."""
+    assert plan.approval is not None and current.approval is not None
+    if current.approval["intent_fingerprint"] != plan.approval["intent_fingerprint"]:
+        raise ValueError(changed)
+
+
+def still_approved(
+    approval: dict[str, Any] | None, intent: Callable[[Path, dict[str, Any]], str]
+) -> Callable[[Path], None] | None:
+    """A check of the project folder a run is made from: it holds what was approved."""
+    if approval is None:
+        return None
+
+    def check(project_root: Path) -> None:
+        arguments = approval["arguments"]
+        current = fingerprint_intent({
+            "arguments": arguments,
+            "command": approval["command"],
+            "intent": intent(project_root, arguments),
+        })
+        if current != approval["intent_fingerprint"]:
+            raise ValueError(
+                "The data or a recipe changed while this was being applied, so nothing was sent; "
+                "preview again with --dry-run."
+            )
+
+    return check
+
+
+def held_back(plan: SpendPlan, recipe_name: str | None = None) -> set[str]:
+    """The jobs that must not be sent: what was shown for approval said they would stay."""
+    return {item.row for item in plan.unsendable_rows if recipe_name in {None, item.recipe_name}}
+
+
+def told_to_stay(request: Any) -> dict[tuple[str, str], str]:
+    """The rows, by job and recipe, that the saved preview being applied said would not be sent.
+
+    They stay behind even when what stopped them is gone, such as a missing file that arrived.
+    """
+    if not request.plan_id:
+        return {}
+    told = approved_forecast(request.workspace_root, request.plan_id).get("unsendable_rows")
+    if not isinstance(told, list):
+        raise ValueError(
+            "The saved preview does not say which rows would not be sent; "
+            "preview again with --dry-run."
+        )
+    return {
+        (item["row"], item["recipe_name"]): f"{item['reason']}, when this was previewed"
+        for item in told
+    }
+
+
+def previewed(request: Any, field: str) -> Any:
+    """What the saved preview being applied showed for one field; None without a preview."""
+
+    if not request.plan_id:
+        return None
+    return approved_forecast(request.workspace_root, request.plan_id).get(field)
+
+
+def approved_forecast(workspace: Path, plan_id: str) -> dict[str, Any]:
+    """What the preview said when it was approved; empty when no preview was recorded."""
+    return read_records(workspace, plan_id)[0].get("forecast", {}).get("data", {})
 
 
 def preview_fields(request: Any, command: str, intent: str) -> dict[str, Any]:

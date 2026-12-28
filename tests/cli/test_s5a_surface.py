@@ -317,7 +317,7 @@ def test_sample_mixed_blank_routing_duplicate_and_frozen_resume_share_endpoint_f
             obj=_context(tmp_path),
         )
         assert edited.exit_code == 0, edited.stdout
-    resume = preview(workspace, ["run", "resume", "demo", run_name])
+    resume = preview(workspace, ["run", "resume", "demo", run_name, "--rerun-resolved"])
     assert {name: item["base_url"] for name, item in resume["generations"].items()} == {
         "summary": DEFAULT_BASE_URL,
         "chat": DEFAULT_BASE_URL,

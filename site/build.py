@@ -21,7 +21,7 @@ REC = json.loads((HERE / "data/recorded.json").read_text())
 SAVED = json.loads((HERE / "data/recipes.json").read_text())
 COMMANDS = REC["commands"]
 MODEL = "gemini-helium"
-NAMES = {"caffeine-review", "paper-screener", "screening", "abstracts.csv", "prompt.txt", "schema.json"}
+NAMES = {"caffeine-review", "abstracts", "paper-screener", "screening", "abstracts.csv", "prompt.txt", "schema.json"}
 PDF = "08-shift-workers.pdf"
 BAR = "━" * 24
 
@@ -38,7 +38,7 @@ EN_LOCALE = {
     "nav": {
         "skip": "Skip to how it works",
         "nav_aria": "On this page",
-        "agent_full": "Agent-native",
+        "agent_full": "With your agent",
         "agent_short": "Agent",
         "recipe": "Recipes",
         "build": "Customise",
@@ -60,14 +60,14 @@ EN_LOCALE = {
     },
     "hero": {
         "h1_lines": ["Batch LLM jobs", "without writing", "another script."],
-        "stand_html": 'Screen papers, code survey answers or sort support tickets. <b class="g">GenMaster</b> is a Python CLI that helps you run the same LLM task over all your data, be it <mark>a spreadsheet or a folder of files</mark>. Save your prompt and settings as a <mark>recipe</mark>, try it on a few items, then improve it and run it again. It comes with a <mark>skill for your coding agent</mark>.',
+        "stand_html": 'Screen papers, code survey answers or sort support tickets. <b class="g">GenMaster</b> is a Python CLI that runs the same LLM task on every row of a spreadsheet, or every file in a folder. You <mark>see what will be sent before you pay</mark>, and <mark>every row comes back</mark> with its answer or the reason it has none. Your prompt and settings stay in a <mark>recipe</mark> that you can improve and run again.',
         "start_heading": "Get started with GenMaster",
         "way_agent_heading": "With your coding agent",
         "way_agent_desc": "Paste this as a prompt to your coding agent, and let it set up GenMaster for you.",
         "way_agent_prompt": "Read https://github.com/<wbr>rcverse/<wbr>GenMaster/<wbr>blob/<wbr>main/<wbr>docs/<wbr>for-agents.md\nand help me install and set up GenMaster.",
         "way_agent_copy_aria": "Copy the message for your coding agent",
         "way_cli_heading": "In the terminal",
-        "way_cli_desc": "Prefer to type it yourself? Setup asks you about your data, prompt and model.",
+        "way_cli_desc": "Prefer to type it yourself? Answer six questions, see what would be sent, then send your first five rows.",
         "way_cli_copy_aria": "Copy the install and setup commands",
         "copy": "Copy",
         "tabs_aria": "Two ways to use GenMaster",
@@ -139,16 +139,18 @@ EN_LOCALE = {
         "act4_done_body": "All 12 papers have a response: {include} include, {exclude} exclude, {maybe} maybe. The Excel file has them beside your original data.",
     },
     "cli_notes": {
-        "step0": "Point GenMaster at your spreadsheet",
-        "step1": "Set up a recipe, and add your key",
-        "step2": "Try four papers. It shows what it will send, then asks",
-        "step3": "Save those four responses, and read them beside your data",
-        "step4_resume": "Send the rest. The first four aren’t sent again",
+        "step0": "Answer six questions. First, your spreadsheet",
+        "step1": "Then your prompt, what comes back, and your key",
+        "step2": "Setup shows what it would send. This command sends it",
+        "step3": "Read the responses beside your data",
+        "step4_resume": "Send the rest. The first five aren’t sent again",
         "step4_export": "Save everything as an Excel file",
     },
     "agent_section": {
         "heading": "Designed for your coding agent",
         "intro_html": "The skill that comes with GenMaster teaches your agent how to run a job properly, and to <mark>ask before it sends anything</mark>.",
+        "why_heading": "Why not just ask your agent?",
+        "why_intro_html": "For ten rows, ask it. For hundreds, it has to read them all in one long chat, or write you another script. With GenMaster every row gets the <mark>same prompt in a request of its own</mark>, you see what will be sent before you pay, and no row goes missing. Stop halfway, and finished rows aren’t sent again.",
         "helps": [
             {"title": "Helps prepare your spreadsheet", "desc": "Describe your data or show the raw files. Your agent tells you what is missing, and offers to help you fix it."},
             {"title": "Drafts the recipe with you", "desc": "It works back from the result you need, and shows you the prompt and settings before saving them."},
@@ -305,17 +307,17 @@ EN_LOCALE = {
     },
     "key_section": {
         "heading": "Use the API key you already have",
-        "intro_html": "GenMaster works with the <mark>Gemini API</mark> and <mark>any service that supports OpenAI’s Responses or Chat Completions API</mark>. There’s no GenMaster account. Requests go straight from your computer to your provider, and you pay them directly.",
+        "intro_html": "GenMaster works with the <mark>Gemini API</mark> and <mark>any service that supports OpenAI’s Responses or Chat Completions API</mark>. There’s no GenMaster account. Requests go straight from your computer to your provider, and you pay them directly. <mark>A model on your own computer</mark>, such as one in Ollama, needs no key.",
         "more_link": "What depends on your provider and model",
         "more_href": "docs/how-to/provider/#settings-and-your-provider",
     },
     "close_section": {
         "heading_html": "Try GenMaster <br>now",
         "sub": "Start with a few items, check the responses, then run the rest.",
-        "cli_desc": "Setup asks about your data, prompt and model.",
+        "cli_desc": "Setup asks six questions and shows what it would send. It sends nothing itself.",
         "no_uv_html": 'No uv? Use <code>pipx install genmaster</code>, or <a href="https://docs.astral.sh/uv/getting-started/installation/">install uv</a> first.',
         "limit_note": "The model sees one item at a time, so GenMaster can’t compare your items, spot duplicates or sum up themes across them.",
-        "reqs_note": "You need Python 3.12 or later, on macOS, Linux, or Windows with WSL, and your own API key from Gemini or an OpenAI-compatible provider. GenMaster is open source, under the MIT licence.",
+        "reqs_note": "You need Python 3.12 or later, on macOS, Linux, or Windows with WSL, and an API key from Gemini or an OpenAI-compatible provider, or a model on your own computer. GenMaster is open source, under the MIT licence.",
     },
     "footer": {
         "back_to_top_aria": "GenMaster, back to the top",
@@ -408,7 +410,8 @@ def last(step):
 
 def tidy(name):
     text = re.sub(r"^.*\x08", "", REC[name], flags=re.M)
-    return re.sub(r" · http://127\S+", "", text)
+    # In that session Google's address is the stand-in's.
+    return re.sub(r"sent to 127\.0\.0\.1:\d+", "sent to Gemini", re.sub(r" · http://127\S+", "", text))
 
 
 counts = last("apply")["job_counts"]
@@ -424,9 +427,10 @@ assert REC["compare"][0][3::2] == ["paper-screener:decision", "stricter-screener
 changed = [k for k, p in papers.items() if p["first"][0] != p["second"][0]]
 assert len(changed) == 7 and "2" in changed
 
-SETUP, SIMPLE = tidy("setup"), tidy("setup_simple")
-assert "✓ Setup complete" in SETUP and "? GEMINI_API_KEY ********" in SETUP and re.search(r"Model +gemini-helium", SETUP)
-assert re.search(r"Model +gemini-helium", SIMPLE) and "✓ Setup complete" in SIMPLE
+SETUP, SIMPLE = tidy("setup"), tidy("one_recipe")
+assert "✓ Saved. Nothing has been sent." in SETUP and "✓ Key         to be stored in this project as GEMINI_API_KEY" in SETUP and re.search(r"✓ Model +gemini-helium", SETUP)
+assert f"run apply --id {REC['setup_plan']}" in SETUP.replace("\n", "") and re.search(r"decision +exclude 3 · include 2", REC["look"])
+assert re.search(r"Model +gemini-helium", SIMPLE) and re.search(r"Assets +system_prompt.txt", SIMPLE)
 assert re.search(r"Settings +5 at a time · up to 3 retries", REC["pilot"])
 assert last("recipe")["recipe_name"] == "paper-screener"
 
@@ -500,18 +504,35 @@ def field(name, value):
 
 
 def ask(prompt, answer, check=None, session=None):
-    assert f"? {prompt} {check or answer}" in (session or SETUP), (prompt, answer)
-    return f'<span class="ln ask"><span class="ok">?</span> {prompt} <span class="ans">{esc(answer)}</span></span>'
+    """An answered question, as it stays on the screen: a fact with a mark."""
+    assert re.search(rf"✓ {re.escape(prompt)} +{re.escape(check or answer)}", session or SETUP), (prompt, answer)
+    return f'<span class="ln ask"><span class="ok">✓</span> {prompt:<{17 if session else 10}} <span class="ans">{esc(answer)}</span></span>'
 
 
 def printed(name, *starts):
     """Lines GenMaster printed in a recorded command, in the order asked for."""
     found = []
     for start in starts:
-        line = next(ln for ln in tidy(name).split("\n") if re.match(rf"\s*{re.escape(start)}\b", ln)).strip()
+        line = next(ln for ln in tidy(name).split("\n") if re.match(rf"\s*{re.escape(start)}\s{{2}}", ln)).strip()
         label, rest = re.match(r"(\S+(?: \S+)*?)\s{2,}(.+)", line).groups()
         found.append(f'<span class="ln"><span class="q">  {label:<16}</span>{escape(rest.strip(), quote=False)}</span>')
     return "".join(found)
+
+
+def said(name, start, tone=""):
+    """The sentence of GenMaster's that starts this way."""
+    line = next(ln.strip() for ln in tidy(name).split("\n") if ln.strip().startswith(start))
+    return f'<span class="ln {tone}">  {esc(line)}</span>'
+
+
+def read_beside(n):
+    """The first n responses as run inspect --answers prints them: the response, then the row's title."""
+    found = re.findall(r"^ +(\d{4})  (\S+) · (.+)\n +(.+)$", tidy("look"), flags=re.M)[:n]
+    assert len(found) == n
+    return "".join(f'<span class="ln"><span class="q">{job}</span>  <span class="ans">{answer}</span> · {esc(reason.strip())}\n      {esc(title.strip())}</span>' for job, answer, reason, title in found)
+
+
+PILOT_RUN = re.search(r"run inspect abstracts (\S+) --answers", REC["pilot"])[1]
 
 
 def typed(args):
@@ -524,9 +545,9 @@ def note(text):
 
 def jobs(name, question, n):
     text = tidy(name)
-    assert question + ": y" in text and re.search(rf"Jobs ━+ {n} / {n}", text) and f"✓ {n} succeeded    ✗ 0 failed" in text
-    return (f'<span class="ln asked">{question}: <span class="yes">y</span></span><span class="ln jobs-line" data-n="{n}">Jobs <span class="pbar">{BAR}<i>{BAR}</i></span> <span class="n">{n}</span> / {n}</span>'
-            f'<span class="ln"><span class="ok done">✓ {n} succeeded</span>    ✗ 0 failed</span>')
+    assert question + " y" in text and re.search(rf"Rows +━+ {n} / {n}", text) and f"✓ {n} succeeded   ✗ 0 failed" in text
+    return (f'<span class="ln asked">{question} <span class="yes">y</span></span><span class="ln jobs-line" data-n="{n}">Rows <span class="pbar">{BAR}<i>{BAR}</i></span> <span class="n">{n}</span> / {n}</span>'
+            f'<span class="ln"><span class="ok done">✓ {n} succeeded</span>   ✗ 0 failed</span>')
 
 
 def settings(i):
@@ -666,17 +687,14 @@ def build_page(
     ])
 
     cn = loc["cli_notes"]
-    look = "".join(f"<tr><td>{r['id']}</td><td>{esc(r['title'])}</td><td>{r['decision']}</td><td>{esc(r['reason'])}</td></tr>" for r in REC["look_rows"])
     session = [
-        [note(cn["step0"]), typed("setup"), ask("Project name", "caffeine-review"), ask("Source CSV", "abstracts.csv")],
-        [note(cn["step1"]), ask("Recipe name", "paper-screener"), ask("Prompt file", "prompt.txt"), ask("Choose the columns to send", "title, abstract", "['title"),
-         ask("Structured output?", "Yes"), ask("Schema file", "schema.json"), '<span class="ln ask"><span class="ok">?</span> Model <span class="ans">gemini-helium</span></span>',
-         ask("Store an API key for this project now?", "Yes"), ask("GEMINI_API_KEY", "********"), '<span class="ln ok">✓ Setup complete</span>'],
-        [note(cn["step2"]), typed("run start caffeine-review --limit 4"), printed("pilot", "Sending", "To", "Key", "Sends"), jobs("pilot", "Run 4 jobs? [y/N]", 4)],
-        [note(cn["step3"]), typed("run export caffeine-review screening --allow-partial --format csv"), printed("look", "Rows"),
-         f'<span class="ln sheeted"><table><thead><tr><th>id</th><th>title</th><th>decision</th><th>reason</th></tr></thead><tbody>{look}</tbody></table></span>'],
-        [note(cn["step4_resume"]), typed("run resume caffeine-review screening --scope pending"), printed("finish", "Sending", "Possibly billed"), jobs("finish", "Resume 8 jobs? 0 jobs may already have cost money. [y/N]", 8),
-         note(cn["step4_export"]), typed("run export caffeine-review screening"), printed("save", "Rows", "State")],
+        [note(cn["step0"]), typed("setup"), ask("File", "abstracts.csv")],
+        [note(cn["step1"]), ask("Prompt", "prompt.txt"), ask("Columns", "title, abstract"), ask("Comes back", "Structured output, schema.json"),
+         ask("Service", "Google Gemini"), ask("Model", "gemini-helium"), ask("Key", "to be stored in this project", "to be stored in this project as GEMINI_API_KEY"), '<span class="ln ok">✓ Saved. Nothing has been sent.</span>'],
+        [note(cn["step2"]), said("setup", "5 of 12 rows would be sent"), printed("setup", "Rows", "Sends", "To"), typed(f"run apply --id {REC['setup_plan']}"), jobs("pilot", "Apply this saved plan and send its data? (y/N)", 5), typed(f"run label abstracts {PILOT_RUN} screening")],
+        [note(cn["step3"]), typed("run inspect abstracts screening --answers"), read_beside(4)],
+        [note(cn["step4_resume"]), typed("run resume abstracts screening --scope pending"), printed("finish", "Rows", "Possibly billed"), jobs("finish", "Resume 7 jobs? 0 jobs may already have cost money. (y/N)", 7),
+         note(cn["step4_export"]), typed("run export abstracts screening"), printed("save", "Rows", "State")],
     ]
     cli = "".join(f'<div class="part" data-a="{i}">{"".join(part)}</div>' for i, part in enumerate(session))
 
@@ -694,9 +712,9 @@ def build_page(
         line_ = ask(prompt_text, answer, check, SIMPLE).replace('class="ln ask"', 'class="ln ask bit"')
         return line_.replace('<span class="ans">', f'<span class="ans" data-put="{part}">') if part else line_
 
-    answer_it = (typed("setup").replace("ln typed", "ln bit") + question("Recipe name", "paper-screener", "name", "default") + question("Prompt file", "prompt.txt", "prompt")
-                 + question("Choose the columns to send", "title, abstract", "data", "['title") + question("Structured output?", "No")
-                 + f'<span class="ln ask bit"><span class="ok">?</span> Model <span class="ans" data-put="model">{MODEL}</span></span>'
+    answer_it = (typed("recipe configure caffeine-review paper-screener").replace("ln typed", "ln bit").replace('<span class="name">paper-screener', '<span class="name" data-put="name">paper-screener') + question("Prompt file", "prompt.txt", "prompt")
+                 + question("Columns to send", "title, abstract", "data") + question("Structured output", "No")
+                 + question("Model", MODEL, "model")
                  + question("Concurrency", "5") + question("Retry count", "3", "run") + question("Save this recipe?", "Yes"))
     blank = f'<div class="blank" aria-hidden="true"><div class="top"><b>recipes/</b><span>caffeine-review/</span></div><p><svg viewBox="0 0 48 40" width="60" height="50" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 35V5h15l5 6h22v24z"/></svg>{esc(rs["blank_empty"])}</p></div>'
     make = (f'<div id="s-make"><div class="made"><h3>{esc(rs["make_heading"])}</h3><div class="dark win"><div class="bar"><div class="ways-in" role="tablist" aria-label="{escape(rs["make_tabs_aria"])}">'
@@ -939,6 +957,8 @@ def build_page(
         "HERO_CLI_ACTS": acts_html(hero["cli_acts"]),
         "AGENT_HEADING": esc(loc["agent_section"]["heading"]),
         "AGENT_INTRO": loc["agent_section"]["intro_html"],
+        "AGENT_WHY_HEADING": esc(loc["agent_section"]["why_heading"]),
+        "AGENT_WHY_INTRO": loc["agent_section"]["why_intro_html"],
         "HELPS": helps,
         "RECIPE_HEADING": rs["heading_html"],
         "RECIPE_INTRO": rs["intro_html"],

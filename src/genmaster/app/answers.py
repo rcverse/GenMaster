@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from genmaster.app.errors import INVALID_REQUEST, AppError
-from genmaster.app.runs import InspectRunRequest, _expected_app_error, _resolve_run
+from genmaster.app.runs import (
+    InspectRunRequest,
+    _expected_app_error,
+    _resolve_run,
+    chosen_cells,
+)
 from genmaster.runs.export import load_export_status
+from genmaster.runs.models import RunSnapshot, batch_owns_jobs, jobs_a_batch_may_have_sent
 from genmaster.runs.requests import load_run_request_context
 from genmaster.runs.state import job_output_config, job_recipe_name, load_run_recipe_configs
 from genmaster.runs.storage import RunPaths, RunStorage, snapshot_read_operation
@@ -45,23 +51,38 @@ class RunAnswersView:
     run_type: str
     row_count: int
     answered_rows: int
-    # For each answer column that takes few values: how many answers have each one.
+    # Rows that GenMaster never began to send. `rows` leaves them out.
+    unsent_rows: int
+    unsent_statuses: dict[str, int]
+    # For each answer column that takes few values: how many answers have each one. Empty with
+    # --job, because it would repeat what the other rows answered.
     tallies: dict[str, dict[str, int]]
     rows: list[AnsweredRow]
-    # The one row asked for with --job; the counts above still describe the whole run.
+    # The one row asked for with --job; the row counts above still describe the whole run.
     job_id: str | None = None
+    # A live batch still owes responses; any other has none left to give.
+    batch_is_live: bool = field(default=False, metadata={"screen_only": True})
+    # The user chose the columns, so a card shows those instead of the ones that were sent.
+    columns_were_chosen: bool = field(default=False, metadata={"screen_only": True})
 
 
 @snapshot_read_operation()
 def show_answers(request: InspectRunRequest) -> RunAnswersView:
-    """Read every row's chosen answer, or one row's, without contacting a provider."""
+    """Read the chosen answer of every row that was sent, or one row's; contacts no provider."""
 
     _, run_root, _, _ = _resolve_run(request, allow_sample=True)
     try:
         rows = _answered_rows(run_root)
+        if request.source_columns is not None:
+            rows = [_with_source_columns(row, request.source_columns) for row in rows]
+        snapshot = RunStorage(run_root).snapshot()
     except (OSError, ValueError) as error:
         raise _expected_app_error(error) from error
-    wanted = rows
+    sent = _sent_jobs(snapshot)
+    unsent = {
+        row.job_id: row.status for row in rows if row.job_id not in sent and row.answer is None
+    }
+    wanted = [row for row in rows if row.job_id not in unsent]
     if request.job_id is not None:
         wanted = [row for row in rows if row.job_id == request.job_id]
         if not wanted:
@@ -70,17 +91,42 @@ def show_answers(request: InspectRunRequest) -> RunAnswersView:
                 f"Job {request.job_id!r} does not exist in run {run_root.name!r}.",
                 details={"run": run_root.name, "job": request.job_id},
             )
+        if request.job_id in unsent:
+            raise AppError(
+                INVALID_REQUEST,
+                f"Job {request.job_id!r} was never sent, so it has no response to show. "
+                f"Its status is {unsent[request.job_id]}.",
+                details={"run": run_root.name, "job": request.job_id},
+            )
     answered = [row.answer for row in rows if row.answer is not None]
     return RunAnswersView(
         project_name=request.project_name,
         run_name=run_root.name,
-        run_type=RunStorage(run_root).snapshot().run.run_type,
+        run_type=snapshot.run.run_type,
         row_count=len(rows),
         answered_rows=len(answered),
-        tallies=_tallies(answered),
+        unsent_rows=len(unsent),
+        unsent_statuses=dict(Counter(unsent.values())),
+        tallies=_tallies(answered) if request.job_id is None else {},
         rows=wanted,
         job_id=request.job_id,
+        batch_is_live=batch_owns_jobs(snapshot.batch),
+        columns_were_chosen=request.source_columns is not None,
     )
+
+
+def _with_source_columns(row: AnsweredRow, columns: list[str]) -> AnsweredRow:
+    cells = chosen_cells(row.source_row_data, columns)
+    return replace(
+        row,
+        source_row_data=cells,
+        sent={name: text for name, text in row.sent.items() if name in cells},
+    )
+
+
+def _sent_jobs(snapshot: RunSnapshot) -> set[str]:
+    attempted = {attempt.job_id for attempt in snapshot.attempts.values() if attempt.was_sent}
+    return attempted | jobs_a_batch_may_have_sent(snapshot.batch)
 
 
 def _answered_rows(run_root: Path) -> list[AnsweredRow]:

@@ -8,6 +8,8 @@ import pytest
 
 from genmaster.cli.context import InvocationContext, OutputFormat
 
+pytestmark = pytest.mark.usefixtures("any_file_will_do")
+
 
 def _context(tmp_path: Path) -> InvocationContext:
     return InvocationContext(tmp_path / "genmaster", OutputFormat.HUMAN, False)

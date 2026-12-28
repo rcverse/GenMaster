@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from genmaster.app.recipes import RecipeDefinition
 from genmaster.cli.context import InvocationContext, OutputFormat
 
@@ -11,34 +13,7 @@ def _context(tmp_path: Path) -> InvocationContext:
     return InvocationContext(tmp_path / "genmaster", OutputFormat.HUMAN, False)
 
 
-def test_setup_cancellation_after_project_create_keeps_project(tmp_path: Path, monkeypatch) -> None:
-    from genmaster.app import projects, recipes
-    from genmaster.cli.guided import setup
-
-    created: list[projects.CreateProjectRequest] = []
-    monkeypatch.setattr(setup.interaction, "input_text", lambda *args, **kwargs: "demo")
-    monkeypatch.setattr(setup.interaction, "select_one", lambda *args, **kwargs: "empty")
-    monkeypatch.setattr(
-        setup.projects,
-        "create_project",
-        lambda request: (
-            created.append(request)
-            or projects.ProjectResult("demo", tmp_path / "genmaster/projects/demo")
-        ),
-    )
-    monkeypatch.setattr(
-        setup.recipes,
-        "load_recipe_form_context",
-        lambda *args: recipes.RecipeFormContext("demo", ["id"], [], None),
-    )
-    monkeypatch.setattr(setup.interaction, "confirm", lambda *args, **kwargs: False)
-
-    setup.run_setup(_context(tmp_path))
-
-    assert len(created) == 1
-    assert created[0].empty_source is True
-
-
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_recipe_builds_same_request_as_atomic_values(tmp_path: Path, monkeypatch) -> None:
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe as guided_recipe
@@ -198,7 +173,7 @@ def test_guided_resolution_resume_uses_shared_progress_renderer(
     )
     callbacks = []
     monkeypatch.setattr(resolve.runs, "plan_resume", lambda request: plan)
-    monkeypatch.setattr(resolve.interaction, "confirm", lambda *args, **kwargs: True)
+    monkeypatch.setattr(resolve.interaction, "approve", lambda *args, **kwargs: True)
     monkeypatch.setattr(resolve, "render_plan", lambda *args, **kwargs: None)
     monkeypatch.setattr(resolve, "render_result", lambda *args, **kwargs: None)
     monkeypatch.setattr(
@@ -250,7 +225,7 @@ def test_guided_failure_resume_shows_billing_facts_before_consent(
     )
     monkeypatch.setattr(
         resolve.interaction,
-        "confirm",
+        "approve",
         lambda prompt, **kwargs: prompts.append(prompt) or True,
     )
     monkeypatch.setattr(resolve, "render_plan", lambda *args, **kwargs: None)
@@ -273,6 +248,7 @@ def test_guided_failure_resume_shows_billing_facts_before_consent(
     assert len(executed) == 1
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_recipe_edit_preserves_saved_defaults(tmp_path: Path, monkeypatch) -> None:
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe as guided_recipe
@@ -331,7 +307,7 @@ def test_guided_recipe_edit_preserves_saved_defaults(tmp_path: Path, monkeypatch
     monkeypatch.setattr(
         guided_recipe.interaction,
         "choose_csv_fields",
-        lambda headers, rows, defaults: defaults,
+        lambda headers, rows, defaults, **kwargs: defaults,
     )
     monkeypatch.setattr(
         guided_recipe.interaction,
@@ -394,7 +370,7 @@ def test_guided_alternate_selection_replay_uses_rerun_resolved_preview(
         replay_counts={"completed": 1, "failed": 0, "skipped": 0},
     )
     monkeypatch.setattr(
-        resolve.interaction, "confirm", lambda prompt, **kw: prompts.append(prompt) or False
+        resolve.interaction, "approve", lambda prompt, **kw: prompts.append(prompt) or False
     )
     monkeypatch.setattr(
         resolve.runs,

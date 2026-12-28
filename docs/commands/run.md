@@ -126,7 +126,8 @@ genmaster run inspect review screening --answers
 | Option | What it does |
 | --- | --- |
 | `--job JOB` | Inspect one job id instead of the whole run. |
-| `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data. |
+| `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row that was sent. It prints your data. |
+| `--source-column COLUMN` | Repeatable source column to show, with `--answers` or `--job`. Without it, every column is shown. A response or an error can still quote the others. |
 
 <!-- /cli -->
 
@@ -134,8 +135,12 @@ genmaster run inspect review screening --answers
 of one row, including whether it was possibly billed.
 
 With `--answers`, how often each value occurs, then a card for each of the first 20 rows that were
-sent, with the start of each column the recipe uses. Add `--job` for one row and its response in
-full. A row without a chosen response shows its status, and with `--job` the text that came back.
+sent, with the start of each column the recipe uses. Rows that GenMaster never began to send for a
+response are left out and counted below the cards. Add `--job` for one row and its response in full. A row without a chosen response shows
+its status, and with `--job` the text that came back.
+
+`--source-column` chooses which of your columns are shown, with `--answers` or `--job`. A response or an
+error is shown as it is, so it can quote a column you did not name.
 
 It reads production and sample runs.
 
@@ -320,8 +325,8 @@ genmaster run stop review screening
 <!-- /cli -->
 
 **Result.** It waits for the requests already sent, whose responses are saved. The other rows stay
-pending. It prints `Stopped no` if nothing holds the run. It acts on production runs only and does
-not cancel a Gemini batch at Google.
+pending. It prints `Stopped no` if nothing holds the run. When a sample run compares several recipes,
+stopping the run that is sending ends them all. It does not cancel a Gemini batch at Google.
 
 See also: [Stop safely](../how-to/run.md#stop-safely).
 
@@ -394,7 +399,7 @@ attempts can be accepted.
 
 ## `genmaster run skip`
 
-Leaves a row out of the run and its export.
+Leaves a row out of the run. The export keeps the row, without a response.
 
 <!-- cli: genmaster run skip -->
 
@@ -454,7 +459,8 @@ genmaster run export review screening
 | Export | What it does |
 | --- | --- |
 | `--format FORMAT` | Export artifact format; selection and readiness rules are the same for all formats. Text that begins like a formula is safe to open in xlsx, and csv leaves it to the spreadsheet. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`. |
-| `--allow-partial` | Export while rows are pending or failed, leaving them out. Without it, a terminal asks and a script is refused. |
+| `--allow-partial` | Export while rows are pending or failed; the file says so on each of them. Without it, a terminal asks and a script is refused. |
+| `--answered-only` | Write only the rows that have a response, and no genmaster_status column. |
 | `--source-column COLUMN` | Repeatable source column to include. |
 | `--generated-column COLUMN` | Repeatable generated column to include. |
 | `--column-order COLUMN` | Repeatable output column order. |
@@ -463,15 +469,15 @@ genmaster run export review screening
 
 <!-- /cli -->
 
-**Result.** The path of the new file, in the run's `exports/` folder. If some rows have no chosen
-response, it asks at a terminal whether to export the ones that do. A script has to add
-`--allow-partial`.
+**Result.** The path of the new file, in the run's `exports/` folder, and how many rows it has with and
+without a response. If a row that is not skipped has no response to use, it asks at a terminal whether to export. A script has to
+add `--allow-partial`.
 
 See also: [Export the responses](../how-to/export.md) for formats and columns.
 
 ## `genmaster run one-shot`
 
-Takes a CSV and recipe settings in one command, and makes a project, a recipe and a run from them.
+Takes an Excel or CSV file and recipe settings in one command, and makes a project, a recipe and a run from them.
 
 <!-- cli: genmaster run one-shot -->
 
@@ -503,7 +509,8 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 | Data | What it does |
 | --- | --- |
-| `--data CSV` | CSV source to run; normal project/run artifacts are still created. **Required.** |
+| `--data FILE` | Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created. **Required.** |
+| `--sheet NAME` | Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused. |
 | `--field COLUMN` | Repeatable CSV column to send with each row; omit to send none. |
 | `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
 | `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
@@ -517,10 +524,10 @@ genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode d
 
 | Provider | What it does |
 | --- | --- |
-| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.** |
 | `--api-format FORMAT` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
 | `--model MODEL` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
 | `--base-url URL` | Custom provider base URL where supported, including Gemini proxies. |
+| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer. |
 | `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
 | `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
@@ -548,7 +555,7 @@ none of them.
 exists. `--recipe-name` names the recipe this command creates. The key named by `--api-key-env`
 must be in your shell, because the project does not exist yet.
 
-See also: [Start from a CSV in one command](../how-to/try.md#start-from-a-csv-in-one-command).
+See also: [Start from a table in one command](../how-to/try.md#start-from-a-table-in-one-command).
 
 ## `genmaster run batch-collect`
 

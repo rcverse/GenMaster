@@ -42,9 +42,8 @@ def test_workspace_reports_a_missing_root(tmp_path: Path, output: str) -> None:
         }
     else:
         assert "Workspace" in invoked.stdout
-        assert "Root" in invoked.stdout
-        assert "Exists" in invoked.stdout
-        assert "no" in invoked.stdout.split("Exists", 1)[1].split("\n", 1)[0]
+        assert "Folder" in invoked.stdout
+        assert "There is no workspace here yet." in invoked.stdout
 
 
 @pytest.mark.parametrize("output", ["human", "jsonl"])

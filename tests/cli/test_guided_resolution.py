@@ -165,7 +165,7 @@ def test_resolve_resume_without_targets_executes_nothing(tmp_path: Path, monkeyp
     monkeypatch.setattr(resolve.runs, "plan_resume", lambda request: plan)
     monkeypatch.setattr(
         resolve.interaction,
-        "confirm",
+        "approve",
         lambda *args, **kwargs: pytest.fail("confirmed an empty resume"),
     )
     monkeypatch.setattr(resolve, "render_plan", lambda *args, **kwargs: None)
@@ -197,7 +197,7 @@ def test_resolve_resume_declined_after_preview_executes_nothing(
         ["0001"],
     )
     monkeypatch.setattr(resolve.runs, "plan_resume", lambda request: plan)
-    monkeypatch.setattr(resolve.interaction, "confirm", lambda *args, **kwargs: False)
+    monkeypatch.setattr(resolve.interaction, "approve", lambda *args, **kwargs: False)
     monkeypatch.setattr(resolve, "render_plan", lambda *args, **kwargs: None)
     monkeypatch.setattr(
         resolve.runs,
@@ -372,7 +372,7 @@ def test_resume_replay_of_a_resolved_job_requires_preview_consent(
     )
     monkeypatch.setattr(resolve, "render_plan", lambda *args, **kwargs: None)
     monkeypatch.setattr(resolve, "render_result", lambda *args, **kwargs: None)
-    monkeypatch.setattr(resolve.interaction, "confirm", lambda *args, **kwargs: False)
+    monkeypatch.setattr(resolve.interaction, "approve", lambda *args, **kwargs: False)
 
     resolve._resume(_context(tmp_path), view, job)  # type: ignore[arg-type]
 

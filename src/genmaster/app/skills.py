@@ -174,7 +174,10 @@ def apply_install(plan: SkillInstallPlan, *, force: bool) -> SkillInstallResult:
                 _write_symlink(target.path, target.link_to)
         except OSError as error:
             raise AppError(
-                INVALID_REQUEST, f"Could not install the skill at {target.path}: {error}"
+                INVALID_REQUEST,
+                f"Could not install the skill at {target.path}: {error}. An agent can also read "
+                "it without an install.",
+                next_steps=["genmaster skill --print"],
             ) from error
         outcomes.append(SkillTargetOutcome(target.path, "installed"))
     return SkillInstallResult(outcomes)

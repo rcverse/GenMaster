@@ -26,8 +26,19 @@ still exits 0, and the message is in
 | `This prompt needs an interactive terminal.` | Input is not a terminal. | Use a terminal, or the command's options. |
 | `Storing a key needs the user's own terminal` | The key prompt cannot run here. | Run the command it prints yourself, or set the variable. See [Connect a model](../how-to/provider.md). |
 | `Project 'NAME' does not exist in workspace PATH.` | Wrong name or wrong workspace. | `genmaster workspace`, then `genmaster project list`. |
-| `Source CSV PATH has duplicate headers` | Two columns share a name. | Rename one. |
+| `has duplicate headers` | Two columns share a name. | Rename one. |
 | `Failed to read CSV file PATH: invalid UTF-8 encoding.` | The file is not UTF-8. | Save it as UTF-8. |
+| `a quotation mark opens in row N and is never closed` | The rows after it would become one cell. | Close it, or write it twice if it is part of the text. |
+| `has text after a closing quotation mark` | The cell is only partly quoted. | Quote the whole cell, and write a quotation mark inside it twice. |
+| `GenMaster cannot read NAME.` | The file is not `.xlsx`, `.csv` or `.tsv`. | Save it as `.xlsx` or CSV. |
+| `There is no file or folder at PATH.` | A wrong name, or another folder. | Check the path. |
+| `has data in several sheets` | GenMaster does not choose between them. | Add `--sheet` with one of the names. |
+| `has no data in a sheet named 'NAME'` | A wrong name, or an empty sheet. | Use a name from the list in the message. |
+| `has values in column X but no heading for it` | Row 1 of the sheet is empty there. | Give the column a heading, or clear it. |
+| `has nothing in row 1` | The table starts lower down. | Move the headings to row 1. |
+| `has a formula in cell X and no saved result for it` | The program that made the file did not calculate it. | Open the file in your spreadsheet program and save it. |
+| `is formatted as a date, and its number is not one Excel can show as a date` | A number too large or below zero. | Correct the cell or its format. |
+| `could not open NAME as an Excel file` | A password, a damaged file, or another kind of file with this ending. | Take off the password, or save it again as `.xlsx`. |
 | `Source CSV PATH row N is missing a value` | A row has too few cells. | Fix the row. |
 | `has extra values` | A row has too many cells. The message starts with `Source CSV`. | Fix the row. |
 | `Source CSV PATH has no rows yet.` | The project was made without rows. | Add rows to its `inputs/source.csv`. |
@@ -35,6 +46,8 @@ still exits 0, and the message is in
 | `has a setting GenMaster cannot use` | A hand edit gave a setting a value it cannot take. | Correct the setting the message names. |
 | `Unexpected error: [Errno 20] Not a directory` | `--workspace` points inside a file. | Give a folder. |
 | `Installing would replace a skill that differs from this version` | The installed skill is another version or was changed. | See [`genmaster skill`](../commands/workspace.md#genmaster-skill) before adding `--force`. |
+| `Could not install the skill at` | GenMaster cannot write to that folder. | Give it a folder it can write, or let the agent read the skill with `genmaster skill --print`. |
+| `A folder named NAME is already here, and this disk does not tell that name from` | On most Macs, `GenMaster` and `genmaster` are one folder. | Name another place with `--workspace PATH`. |
 | `Too many levels of symbolic links` when an agent opens the skill | GenMaster 0.2.0 saved it where one skills folder links to the other. | Run `genmaster skill --yes` again. |
 
 ## Recipes
@@ -50,7 +63,7 @@ still exits 0, and the message is in
 | `api_format 'openai' was renamed to 'openai-responses'.` | An old name in a recipe. | Change it in `recipe.yaml`, or choose `openai-chat` if your endpoint needs that. |
 | `is refused for api_format` | The API format has no such setting. | Clear the setting, or change format. |
 | `Changing API format requires an explicit choice` | Saved key variable or endpoint may belong to the old format. | Give `--api-key-env`, and `--base-url` or `--clear-base-url`, with the change. |
-| `generation.api_key_env is required` | The recipe names no key variable. | Add `--api-key-env NAME`. |
+| `generation.api_key_env is required` | The recipe names no key variable, and its address is not on this computer. | Add `--api-key-env NAME`. |
 | `Custom base_url must be an absolute HTTPS URL` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
 | `must use HTTPS` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
 | `extra_body keys colliding with parameters` | An extra setting repeats something GenMaster sets itself. | Remove that key. |
@@ -79,8 +92,8 @@ Nothing has been sent when you see these.
 | `Multiple sample sets exist; choose one explicitly.` | No default sample set. | Add `--sample-set NAME`. |
 | `Sample set 'NAME' no longer matches the project's data` | The data changed after the set was made. | Create a new sample set. |
 | `Batch runs do not support --limit` | A batch sends every row. | Drop `--limit`, or run without `--batch`. |
-| `Batch runs require the gemini API format` | The recipe uses another format. | Run without `--batch`. |
-| `Batch runs cannot carry media_resolution` | Gemini batch has no such setting. | Clear it, or run without `--batch`. |
+| `Batch runs require the gemini API format` | The recipe that the rows use, which the message names, has another format. | Run without `--batch`. |
+| `Batch runs cannot carry media_resolution` | The recipe that the rows use sets it, and Gemini batch has no such setting. | Clear it, or run without `--batch`. |
 | `A batch runs one recipe` | The recipe column picks several. | Run without `--batch`. |
 | `Batch runs cannot carry generation.extra_body` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
 | `extra settings per row` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
@@ -89,6 +102,9 @@ Nothing has been sent when you see these.
 | `Previewed intent changed; preview again with --dry-run before spending.` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `intent changed` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `changed after planning` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
+| `does not say which rows would not be sent` | The saved preview is damaged. | Make a new preview and read it. |
+| `changed while this was being applied` | Another program or person saved the data or a recipe at that moment. Nothing was sent. | Make a new preview and read it. |
+| `changed while this preview was being made` | Another program or person saved the data or a recipe at that moment. | Preview again. |
 | `Saved preview uses` a retired format name, shape or arguments | The preview is from an older version. | Preview again. |
 | `Applied plan has missing run artifacts` | The preview was applied and its run folder has since gone. | Find out what happened to the run before you send again. |
 | `Plan 'ID' never sent anything.` | GenMaster 0.2.0 started two runs in the same second and kept only one. | Preview again. |
@@ -106,6 +122,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Error code: 403` | With the `gemini` format, the provider refused the request. | Usually the key. |
 | `Error code: 404` | With the `gemini` format, the provider refused the request. | Usually the model or address. |
 | `Request timed out.` | No response in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
+| `tried to pass this request on to` | The service redirects, or gives a link to upload to, at another address. Nothing went there. | Put the address the service itself answers at in the recipe, and [start a new run](../how-to/provider.md#get-the-address-right). |
 | `Connection error.` | No usable response. | Check the endpoint. Preview a resume and read the billing count. |
 | `Connection refused` | No usable response. | Check the endpoint. Preview a resume and read the billing count. |
 | `timed out` | No response in time. It may still be billed. | Check the endpoint. Preview a resume and read the billing count. To [wait longer](../how-to/failures.md#give-slow-rows-more-time), add `--timeout-seconds`. |
@@ -114,6 +131,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `Provider returned an unsupported result mode` | The response was not a text response, for example a tool call. | Check the model and any extra settings. |
 | `no usable text` | The response had no text. | Check the model and any extra settings. |
 | `Attached source file is missing` | The file in the cell is not there. | Put the file back, then resume. |
+| `The approved preview said that this row would not be sent` | What stopped the row is gone, such as a missing file that has appeared, but you approved a preview that left it out. Nothing was sent for it. | Preview a resume to send it. |
 | `This row has nothing to send` | The recipe sends only files, and the row has none. | Skip the row, or add its file to the data of a new project. |
 | `Attachment path must be absolute` | A relative path in a cell. | A run keeps its cells. Fix the CSV in a new project, or skip the row. |
 | `named in this row does not exist in the project` | The recipe column names an unknown recipe. | Fix the CSV and start a new run, or skip the row. |
@@ -138,6 +156,8 @@ message.
 | `No production runs exist yet.` | The project has no run. Sample runs do not count. | Preview one with `genmaster run start PROJECT --dry-run`. |
 | `Run label 'NAME' matches multiple production runs` | The command needs one run. | Give the full run name. |
 | `Multiple production runs exist` | The command needs one run. | Give the full run name. |
+| `was never sent, so it has no response to show` | `run inspect --answers --job` names a row that has not gone. | Name a row that was sent. `run status` counts the others. |
+| `This run's data has no column named` | `--source-column` on `run inspect` names a column the run does not have. | Use one of the names the message lists. |
 | `is a sample run. Only run status and run inspect read sample runs` | Sample runs cannot be resumed, exported or changed. | Read the responses with `run inspect --answers`, or in the [comparison workbook](../how-to/compare.md#read-the-workbook). To send rows again, preview a new sample run. |
 | `Run resolution requires an interactive human terminal.` | `run resolve` asks questions. | Use `run inspect`, `run resume`, `run accept` and `run skip`. |
 | `Cannot select a request-failed attempt.` | There is no usable response to accept. | Resume or skip the row. |
@@ -150,7 +170,7 @@ message.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Partial export detected` | Rows are pending or failed. | Finish them, or add `--allow-partial`. |
+| `Partial export detected` | Rows are pending or failed. | Finish them, or run the command it prints, which adds `--allow-partial`. |
 | `name both a source column and a generated column` | A response property has the name of one of your columns. | Leave one of them out with `--source-column` or `--generated-column`. `--display-name` does not help. See [Export the responses](../how-to/export.md). |
 | `Unknown source columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--source-column` again with the right name. See [Export the responses](../how-to/export.md#save-your-choice). |
 | `Unknown generated columns` | An option, or a choice saved earlier, names a column this run does not have. | Give `--generated-column` again with the right name. See [Export the responses](../how-to/export.md#save-your-choice). |
@@ -165,7 +185,7 @@ message.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Run assets changed after freeze.` | A file under `frozen/` was edited. | Restore the file from a backup. Otherwise start a new run. |
+| `Run assets changed after freeze.` | A file under `frozen/` was edited. | Restore the file from a backup. Otherwise start a new run. `run batch-collect` sends nothing until then, and the batch stays with Google. |
 | `Malformed record in` | A record file is damaged before its last line. | Keep a copy of the run folder. There is no repair command. |
 | `Invalid event sequence` | A record file is damaged before its last line. | Keep a copy of the run folder. There is no repair command. |
 | `Missing published run.json` | The run folder is incomplete. | Keep it. Check what was sent before starting again. |

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -40,9 +41,13 @@ def _plan_of(run: Path) -> str:
     return json.loads((run / "run.json").read_text())["approval"]["plan_id"]
 
 
-def _shown(text: str) -> str:
-    line = next(line for line in text.splitlines() if "Next action" in line)
-    return line.split("Next action", 1)[1].strip()
+def _shown(text: str) -> str | None:
+    """The next action on a screen; None when it stands among what is not set."""
+    for line in text.splitlines():
+        if "Next action" in line:
+            return line.split("Next action", 1)[1].strip()
+    assert "next action" in " ".join(text.split("Not set", 1)[1].split())
+    return None
 
 
 def test_unsent_rows_beside_an_accepted_failure_are_resumed(operator: Operator) -> None:
@@ -79,8 +84,8 @@ def test_a_run_with_every_row_skipped_names_no_next_step(operator: Operator) -> 
     view = resolution.show_resolution(operator.workspace, "demo", run.name)
     assert view.actions == ["exit"]
     screen = operator.ok("run", "status", "demo", run.name).stdout
-    assert _shown(screen) == "–"
-    assert "Next steps" not in screen
+    assert _shown(screen) is None
+    assert "→ Next" not in screen
 
 
 def test_bringing_back_the_last_skipped_row_is_an_undo_and_not_a_next_step(
@@ -92,10 +97,10 @@ def test_bringing_back_the_last_skipped_row_is_an_undo_and_not_a_next_step(
 
     screen = operator.ok("run", "skip", "demo", run.name, "0001", "--reason", "Not needed.").stdout
 
-    assert _shown(screen) == "–"
-    assert "Next steps" not in screen
+    assert _shown(screen) is None
+    assert "→ Next" not in screen
     undo = screen[screen.index("Undo") :]
-    assert f"genmaster run accept demo {run.name} 0001 attempt_001 --reason TEXT" in undo
+    assert f"run accept demo {run.name} 0001 attempt_001 --reason TEXT" in undo
 
 
 def test_one_response_among_skipped_rows_is_exported(operator: Operator) -> None:
@@ -148,5 +153,40 @@ def test_a_refused_batch_sends_the_operator_to_a_resume_preview(
         for item in operator.data("run", "list", "demo")
         if item["run_name"] != batch_run.name
     )
-    assert f"genmaster run resume demo {run} --dry-run" in refused.stdout
+    assert f"run resume demo {run} --dry-run" in refused.stdout
     assert operator.preview("run", "resume", "demo", run)
+
+
+@pytest.mark.parametrize("command", ["apply", "start", "one-shot", "resume"])
+def test_a_result_with_answers_names_the_command_that_shows_them(
+    operator: Operator, command: str
+) -> None:
+    run = _run(operator, "--limit", 1)
+    if command == "apply":
+        plan_id = operator.preview("run", "start", "demo", "--limit", 1)
+        shown = operator.ok("run", "apply", "--id", plan_id, "--yes").output
+    elif command == "start":
+        shown = operator.ok("run", "start", "demo", "--limit", 1, "--yes").output
+    elif command == "resume":
+        shown = operator.ok("run", "resume", "demo", run.name, "--yes").output
+    else:
+        shown = operator.ok("run", "one-shot", "--data", operator.root / "demo.csv",
+                            "--recipe-name", "solo", *operator.recipe_options("title"),
+                            "--yes").output
+    lines = [line.strip() for line in shown.splitlines()]
+    [named] = [line for line in lines if line.startswith("genmaster") and "--answers" in line]
+    words = shlex.split(named)
+    project, name = words[-3], words[-2]
+
+    answers = operator.ok("run", "inspect", project, name, "--answers").output
+    assert "summary::" in answers
+
+
+def test_a_result_without_answers_names_no_command_that_shows_them(operator: Operator) -> None:
+    fake_provider.SCRIPT["ROW-1"] = {"kind": "http_error", "status": 400, "message": "no"}
+    operator.project("demo", [["title"], ["ROW-1"]])
+    assert operator.recipe("demo", "title").exit_code == 0
+
+    shown = operator.ok("run", "start", "demo", "--yes").output
+
+    assert "--answers" not in shown and "run resolve" in shown

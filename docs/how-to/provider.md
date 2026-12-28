@@ -16,7 +16,8 @@ model, change the recipe:
 genmaster recipe update review v2 --model MODEL
 ```
 
-For another provider, see [Choose an API format](#choose-an-api-format). Then save the key. The
+For another provider, see [Choose an API format](#choose-an-api-format). For a model that runs on your own
+computer, which needs no key, see [Use a model on your own computer](local-models.md). Then save the key. The
 command needs a terminal:
 
 ```bash
@@ -33,8 +34,8 @@ A preview then shows whether a key was found. This recorded one found it in the 
 ```console
 $ genmaster run start review --recipe v2 --limit 4 --dry-run
 [...]
-  To        gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
-  Key       ✓ GEMINI_API_KEY found in your environment
+  To          gemini · gemini-3.1-flash-lite · http://127.0.0.1:8797
+  Key         ✓ GEMINI_API_KEY found in your environment
 [...]
 ```
 
@@ -59,7 +60,8 @@ offered. [Gemini batch](batch.md) works only with `gemini`.
 
 Each recipe names one environment variable with `--api-key-env`. GenMaster reads it from the
 project's `.env` file, and if it is not there, from your shell. No option takes the key itself.
-The stored file is plain text in the project folder.
+The stored file is plain text in the project folder. A recipe whose address is on your own computer can
+leave the variable out. GenMaster then sends no key, whatever your shell holds.
 
 Use a different variable for each service. A recipe that points at another company while
 naming `OPENAI_API_KEY` sends that company your OpenAI key.
@@ -101,6 +103,10 @@ your key and data would travel unencrypted anywhere else.
 - For the OpenAI formats, include the path the service documents, usually `/v1`. GenMaster
   adds `/chat/completions` or `/responses` after it.
 - For `gemini`, leave `/v1beta` off. GenMaster adds it.
+- Give the address that the service itself answers at. GenMaster does not follow a redirect to another
+  scheme, host or port, such as one from `http` to `https` or to `www`.
+- Files go to a Gemini gateway only if it takes the uploads itself. Some gateways answer with Google's own
+  upload link, and then the rows with files fail.
 - An address cannot carry a query string such as `?api-version=1`.
 
 ## Settings and your provider
@@ -115,10 +121,11 @@ $ genmaster recipe update review other --max-output-tokens 500
 [...]
 $ genmaster run start review --recipe other --limit 3 --dry-run
 [...]
-  To        openai-chat · stub-model · http://127.0.0.1:8870/v1
+  To          openai-chat · stub-model · http://127.0.0.1:8870/v1
 [...]
-  Settings  5 at a time · up to 3 retries · max output tokens 500
-  Request   max_tokens=500
+  Request     max_tokens=500
+[...]
+  Settings    5 at a time · up to 3 retries · max output tokens 500
 [...]
 ```
 
@@ -195,7 +202,8 @@ genmaster run inspect review RUN --job 0001
 
 It shows the last error, if any, in the provider's words. Where the provider
 reports them, it also shows the model that responded and the tokens used. A mismatch line means the
-response disagrees with what was sent. When the responses look right, [run the rest](run.md).
+response disagrees with what was sent. A dated or numbered release of the model you named, such as
+`gpt-4o-2024-08-06` for `gpt-4o` or a name that ends in `-001`, is not a mismatch. When the responses look right, [run the rest](run.md).
 
 ## When it goes wrong
 

@@ -1,27 +1,43 @@
 # Release follow-ups
 
-Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, 0.3.0 on 2026-12-24 and
-0.4.0 on 2026-12-25. Each item needs its own approval. Releases go through the `/release` project skill
-and `.github/workflows/release.yml`, which publishes through PyPI trusted publishing. 0.4.0 was installed
-from PyPI into a fresh Python 3.12 environment: it printed `0.4.0`, its skill reported
-`genmaster-version: "0.4.0"`, a preview ran without sending anything, and both files' SHA-256 matched
-the GitHub Release assets. Earlier plans and verification records are in git history
-(`git log --diff-filter=D --name-only -- docs/`).
+Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, 0.3.0 on 2026-12-24,
+0.4.0 on 2026-12-25, 0.5.0 on 2026-12-26, 0.6.0 on 2026-12-27 and 0.7.0 on 2026-12-28. Each item needs its own approval. Releases go
+through the `/release` project skill and `.github/workflows/release.yml`, which publishes through PyPI trusted
+publishing. 0.7.0 was installed from PyPI into a fresh Python 3.12 environment: it printed `0.7.0`, its
+skill reported `genmaster-version: "0.7.0"`, and both files' SHA-256 matched the GitHub Release assets and
+the files checked before the owner approved. It applied previews that 0.6.0 had saved, for all four commands
+that send, and collected a batch that 0.6.0 had submitted, against local stand-ins. Earlier plans and verification records are
+in git history (`git log --diff-filter=D --name-only -- docs/`).
+
+## Due since 0.6.0
+
+- **Try a file that Excel itself saved.** The Excel files tried so far came from openpyxl, and one from LibreOffice.
+- **Check that old previews still apply.** `old_previews.py.txt` in the folder at the tag `archive/D-008` runs previews and a batch of
+  the last release against a new one: `git show archive/D-008:deltas/D-008-approved-sends/old_previews.py.txt`. It was used for
+  0.7.0, and one like it for 0.6.0; put it in the repository when it is next needed.
+
+## Due since 0.5.0
+
+- **Newer libraries.** Google Gen AI, OpenAI, Typer, Zensical and Ruff have newer versions. 0.5.0, 0.6.0 and 0.7.0 left
+  them out: they get a change of their own, with a check against a real provider. Read
+  [the maintenance concerns](../maintenance-concerns.md) first.
 
 ## Due since 0.4.0
 
 - **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
-  0.4.0 is the first with the present words. `demo/tapes/` waits for its questions but has not been run
-  with them. `docs/guide.md` says that the present clips show 0.2.0.
+  0.6.0 has the present previews and exports. `demo/tapes/` waits for its questions but has not been run
+  with them. 0.7.0 has the present screens and setup, so they can be recorded from it now.
+  `docs/guide.md` says that the present clips show 0.2.0.
 - **No comparison workbook has been opened in Excel itself** since sheet names were made to follow Excel's
   rules. They were read back with openpyxl. Open one made from a recipe called `review?draft` and one from
   two long names that start alike.
-- **The agent's cards have not been tried with a live agent** in their 0.4.0 wording. It uses quota, so
+- **The agent's cards have not been tried with a live agent** in their 0.5.0 wording. It uses quota, so
   ask first; [operator-experience-backlog.md](operator-experience-backlog.md) says how to compare.
 
 ## Found during the 0.3.0 work
 
-- **No live provider call.** Everything new in 0.3.0 and 0.4.0 was checked against local stand-ins. A changed
+- **Hardly any live provider call.** Everything new from 0.3.0 to 0.7.0 was checked against local stand-ins, except one row with a
+  small file sent to Gemini on 2026-12-28. A changed
   waiting time, a batch that Google refuses and a batch that Google no longer has were not tried live.
 - **The default model is a generation old.** On 2026-12-24 Google's model page listed
   `gemini-3.8-flash` as stable and called it the previous generation. Choosing another default is a
@@ -32,12 +48,6 @@ the GitHub Release assets. Earlier plans and verification records are in git his
 
 ## Found during the 0.2.0 work
 
-- **Workspace search matches a differently cased folder.** Without `--workspace`, GenMaster
-  searches upward for a folder named `genmaster`. On a case-insensitive file system (the macOS
-  default) a folder named `GenMaster`, such as a checkout of this repository, matches: run from
-  inside the checkout, a command resolved `~/Dev/genmaster` as its workspace and reported
-  `Project 'review' does not exist`. Deciding whether the search should require the exact name
-  is a product choice.
 - **CI actions target Node 20.** Every CI and release run warns that `actions/checkout@v4`
   and `astral-sh/setup-uv@v6` target Node 20, which GitHub has deprecated and now runs on Node
   24. Move both to versions that target Node 24.
@@ -63,8 +73,9 @@ with environment proxies. Open:
 - The macOS system-proxy route was not observed after the fix, because the system proxy was
   off at the time. With a proxy app on, run the full suite once.
 - A remote endpoint behind a failing proxy reports `Provider message: Error code: 502` with
-  no remedy that mentions proxies. A remedy trigger would have to tell a proxy's 502 from a
-  provider's own 502 without firing on the latter.
+  no remedy that mentions proxies, or only `Connection error`. A remedy trigger would have to tell a
+  proxy's 502 from a provider's own 502 without firing on the latter. The owner ruled on 2026-12-26 that
+  this waits until a user meets it.
 
 ## Packaging
 

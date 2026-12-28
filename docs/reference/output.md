@@ -45,6 +45,10 @@ Output is human readable by default, and is meant for a person. A script should 
 genmaster --output jsonl run status PROJECT RUN
 ```
 
+Human screens may change between versions. They use colours that suit a dark or a light background, which GenMaster asks the
+terminal for. Where it cannot ask, as on many Linux systems, they are the terminal's own basic colours.
+Set `NO_COLOR` to have none. A pipe never gets any.
+
 JSON records and human screens, including errors, go to stdout. Log lines during a run in
 JSONL mode go to stderr, as do usage errors. Help, version, shell completion and usage
 errors are plain text even with `--output jsonl`.
@@ -54,7 +58,7 @@ errors are plain text even with `--output jsonl`.
 Each line is one JSON object:
 
 ```json
-{"protocol":"genmaster/v3","command":"run.export","event":"error","data":{"code":"partial_export_required","message":"Partial export detected (pending=0, failed=1). Re-run with --allow-partial.","details":{"pending_jobs":0,"failed_jobs":1,"skipped_jobs":0,"required_jobs":3,"export_ready_jobs":2},"next_steps":["genmaster run export PROJECT RUN --allow-partial"]}}
+{"protocol":"genmaster/v3","command":"run.export","event":"error","data":{"code":"partial_export_required","message":"Partial export detected (pending=0, failed=1). Re-run with --allow-partial.","details":{"project":"review","run":"summary-production-20261226-143644","pending_jobs":0,"failed_jobs":1,"skipped_jobs":0,"required_jobs":3,"export_ready_jobs":2},"next_steps":["genmaster --workspace /home/ana/study/genmaster run export review summary-production-20261226-143644 --allow-partial"]}}
 ```
 
 | Field | Meaning |
@@ -114,7 +118,7 @@ Records from a run have these fields.
 
 | Field | Meaning |
 | --- | --- |
-| `manifest` | The batch as GenMaster has it saved, with its `state`. |
+| `manifest` | The batch as GenMaster has it saved, with its `state`. What was sent is left out: each request's `request_text` and `system_instruction` are null, its `file_parts` is empty, and so is each upload's `source_path`. |
 | `note` | What the latest check found, in words. |
 | `operational_error` | What is known about a failed check. |
 | `observed_at` | When the check was made. |
@@ -125,6 +129,10 @@ Read the `plan` record before you approve it. `run start`, `run resume`, `run on
 `sample run` print one, and so does `run apply`, in the shape of the command whose preview it
 applies.
 
+Counts, recipes, files and request fields describe the rows of this send. `row_count` is the exception in a
+`run start` plan: it is the whole table. When the preview has been applied, `applied` is true, the plan
+repeats what was approved, and nothing more is sent.
+
 Where a recipe's fields sit depends on the command. A `run start` or `sample run` plan gives them
 for each entry of `data.recipes`. A one-shot plan has them directly in `data`. A resume plan has
 them in `data` too, by recipe name.
@@ -133,14 +141,19 @@ them in `data` too, by recipe name.
 | --- | --- | --- |
 | `plan_id` | A preview | The ID that [`run apply --id`](../commands/run.md#genmaster-run-apply) takes. |
 | `applied` | Every plan | True when the preview has been applied before. |
-| `recipes` | `run start`, `sample run` | One entry for each recipe. |
-| `credential_configured` | Every plan | Whether a key was found. |
-| `credential_source` | Every plan | Where the key was found: the project or the environment. |
+| `recipes` | `run start`, `sample run` | One entry for each recipe that rows of this send use. |
+| `recipe_breakdown` | `run start` | Rows of this send for each recipe, when a column chooses the recipe. |
+| `invocation_job_count` | `run start` | How many rows this send covers, out of `row_count`. |
+| `target_job_ids` | `run resume` | The rows this send covers. |
+| `attachment_forecast` | `run start` and `sample run`, each entry of `recipes`. `run one-shot` | How many files the rows of this send have, and the first three names. A resume plan has `attachment_forecasts`, by recipe. |
+| `credential_configured` | Every plan | Whether the recipe has the key it names, or needs none. |
+| `credential_source` | Every plan | Where the key was found: `project` or `environment`. `not_needed` when the recipe names no key, for an address on this computer. Null when the key is missing. |
 | `request_fields` | Every plan | The exact fields the request will have. |
 | `schema_warnings` | Every plan | Findings about the schema in strict mode. |
-| `unsendable_rows` | Every plan | Each row that will fail before it is sent, with `row`, `recipe_name` and `reason`. |
-| `shown_requests` | With `--show-row` | One for each recipe that would send the row, with `instructions`, `message`, `files` and `schema`. The saved preview does not hold them. |
-| `possibly_billed_count` | `run resume` | How many of the rows to be sent may already have been billed. |
+| `unsendable_rows` | Every plan | Each row that will fail before it is sent, with `row`, `recipe_name` and `reason`. When you apply a saved preview, the rows it listed are here too, with `when this was previewed` in the reason. |
+| `missing_keys_outside_send` | `run start`, `run resume` | Recipes that only other rows use and whose key was not found, with the variable. Applying is refused until it is set. |
+| `shown_requests` | With `--show-row` | One for each recipe that would send the row, with `instructions`, `message`, `files`, `schema`, the columns used in `source_row_data`, and the names of the others in `columns_not_sent`. The saved preview does not hold them. |
+| `possibly_billed_count` | `run resume` | How many of the rows to be sent may already have been billed, rows of an ended Gemini batch included. |
 | `failure_reason_counts` | `run resume` | How many of the rows to be sent failed before, for each reason. |
 | `replay_counts` | `run resume` | Counts of the rows that would be sent again. |
 | `timeout_seconds` | `run resume` | The wait given with `--timeout-seconds`, or null to wait as the run's recipe says. |
@@ -185,13 +198,14 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `provider_mismatches` | `run inspect --job`, each attempt | Where the provider's report differs from what was asked, such as another model. |
 | `row_count` | `run inspect --answers` | Rows in the run. |
 | `answered_rows` | `run inspect --answers` | Rows with a chosen response, accepted ones included. |
-| `tallies` | `run inspect --answers` | For a response column with few values, how often each occurs. |
-| `rows` | `run inspect --answers` | The rows. Each has `job_id`, `recipe_name`, `status`, `source_row_data`, `sent`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
+| `unsent_rows` | `run inspect --answers` | Rows that GenMaster never began to send for a response, which `rows` leaves out. `unsent_statuses` counts them by status. Rows of a refused batch count here, although their data [was uploaded](../how-to/batch.md#submission-failed). |
+| `tallies` | `run inspect --answers` | For a response column with few values, how often each occurs in the whole run. Empty with `--job`. |
+| `rows` | `run inspect --answers` | The rows that were sent. Each has `job_id`, `recipe_name`, `status`, `source_row_data`, `sent`, `answer`, `unusable_answer`, `earlier_answer` and `last_error`. |
 | `job_id` | `run inspect --answers` (each row), `run accept`, `run skip` | The row's job number. |
 | `status` | `run inspect --answers`, each row | The job's status. |
 | `recipe_name` | `run inspect --answers`, each row | The recipe the row used. |
-| `source_row_data` | `run inspect --answers`, each row | The row of your data. |
-| `sent` | `run inspect --answers`, each row | The columns the row's recipe sends, with their text. A file column gives the name of the file. |
+| `source_row_data` | `run inspect --answers`, each row. `run inspect --job`, in `data.inspection` | The row of your data. With `--source-column`, only the columns you name. |
+| `sent` | `run inspect --answers`, each row | The columns the row's recipe sends, with their text. A file column gives the name of the file. With `--source-column`, only the columns you name. |
 | `answer` | `run inspect --answers`, each row | The chosen response, or null. |
 | `unusable_answer` | `run inspect --answers`, each row | Text that came back but cannot be used as it is. |
 | `earlier_answer` | `run inspect --answers`, each row | True when the latest attempt failed and this response is from before it. |
@@ -199,11 +213,17 @@ The result of `run one-shot` holds every field of `run start` under `data.run`. 
 | `reason` | `run accept`, `run skip` | The reason you gave. |
 | `undo_command` | `run skip` | Brings the row back at no cost, or null. |
 | `export_path` | `run export` | The file that was written. |
-| `partial` | `run export` | Some rows are not in the file. |
+| `partial` | `run export` | Some rows that should have a response have none. A skipped row does not count. |
+| `rows_written` | `run export` | How many rows the file has. |
+| `rows_without_response` | `run export` | How many of them have no response. |
+| `without_response_by_status` | `run export` | Those rows, counted by status. |
+| `rows_by_status` | `run export` | Every row in the file, counted by the status it shows. |
+| `status_column` | `run export` | What the status column is called in the file, before any `--display-name`. Null when the file has none. |
 | `earlier_answer_job_ids` | `run export` | Rows exported with the response from before a failed attempt. |
 | `shortened_cells` | `run export`, `sample run`, `sample compare` | XLSX cells cut to Excel's length limit. |
 | `cleaned_cells` | `run export`, `sample run`, `sample compare` | XLSX cells with control characters removed. |
 | `formula_like_cells` | `run export` | CSV cells that begin like a formula, which a spreadsheet may run. They are written unchanged. |
+| `table` | `project create`, the `run one-shot` preview | What was found in the file: `rows`, `columns`, `separator` (`comma`, `semicolon`, `tab` or null), `sheet`, `sheet_is_hidden`, the `hidden_rows` and `hidden_columns` it includes, and `digest`, one value for the headings and rows as they were read. Null for another kind of source. |
 | `skill_differences` | `workspace` | Installed copies of the skill that differ from this version. Each has `path`, `installed_version`, `version` and `check_command`. |
 | `problem` | `project list`, each entry | Why that project could not be read. |
 
@@ -226,7 +246,7 @@ value.
 | `code` | A fixed word for the kind of error. |
 | `message` | The error in words. See [Errors and fixes](errors.md). |
 | `details` | Facts about this error, such as row counts. |
-| `next_steps` | Commands or actions to try. They can hold the words `PROJECT` and `RUN` for you to fill in. |
+| `next_steps` | Commands or actions to try. A command repeats the `--workspace` you gave. A word in capitals, such as `TEXT`, is for you to fill in. |
 | `error_context` | `category`, `why` and `next_steps`, when GenMaster knows the message. |
 | `operational_error` | What is known about a provider or batch failure. |
 
@@ -238,6 +258,7 @@ value.
 | `missing_key` | No key is set for a recipe. |
 | `needs_terminal` | A guided command was run without a terminal. `run resolve` gives `invalid_request` instead. |
 | `partial_export_required` | Rows are pending or failed and `--allow-partial` was not given. |
+| `sheet_required` | Several sheets of the `.xlsx` file hold data and `--sheet` was not given. `details.sheets` has their names, and `details.hidden_sheets` those that Excel hides. |
 | `active_or_uncertain_batch` | A Gemini batch holds the rows. |
 | `ambiguous_run` | A label matches several runs. |
 | `provider_failure` | A call to the provider failed the whole command. |
@@ -287,13 +308,18 @@ still be billed.
 
 `run export` writes `RUN-export-DATE-TIME.EXT` in the run's `exports` folder, with the time
 in UTC. It never overwrites a file, and only your user account can read it. It has one row
-per exported row, in the order of your data. It holds the chosen columns of your data and
-of the response, and no ID, status or error column of its own.
+for each row of the run, in the order of your data. It holds the chosen columns of your data and
+of the response, then `genmaster_status`. It has no ID or error column of its own. With
+`--answered-only` it has the rows with a response and no status column.
+
+`genmaster_status` is the [row status](statuses.md#job-statuses) that `run status` counts, or `accepted` for a
+response you accepted after it failed its check. When your data or the response already has a column of that
+name, the new one is `genmaster_status_2`.
 
 With no schema, the response column is `response_text`. With a schema, there is one column for each
 top-level property. A run with several recipes has every recipe's columns, the default recipe's
 first. A row leaves the other recipes' columns empty. To choose columns, and for which rows are
-left out and what can be lost, see [Export the responses](../how-to/export.md).
+without a response and what can be lost, see [Export the responses](../how-to/export.md).
 
 | | XLSX | CSV | JSONL |
 | --- | --- | --- | --- |
@@ -304,6 +330,7 @@ left out and what can be lost, see [Export the responses](../how-to/export.md).
 | Null | Empty cell | Empty | `null` |
 | Lists and objects | JSON text, keys sorted | JSON text, keys sorted | JSON, order as received |
 | Property missing from a response | Empty cell | Empty | `""` |
+| Row without a response | Empty cells | Empty | `null` |
 
 XLSX headings are bold, and your columns and the response columns have different fill
 colours. The first row is frozen, a filter is set and text wraps. No cell is stored as a

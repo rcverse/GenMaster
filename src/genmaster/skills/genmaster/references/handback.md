@@ -12,8 +12,16 @@ genmaster run export PROJECT RUN --format csv
 
 The export lands under the run's `exports/` folder, and the result names the exact path. XLSX
 is the default; CSV or JSONL suit a further stage or a script. `run export --help` lists column
-selection and renaming. An incomplete run refuses a full export; exporting what exists needs the
+selection and renaming. An incomplete run refuses to export; exporting it as it is needs the
 user's `--allow-partial`, and the hand-back then says plainly that it is partial.
+
+The file has every row of the run in source order. Its last column, `genmaster_status`, says what
+became of each: `completed`, `accepted` (the user took a response that had failed its check), `skipped`,
+`failed_request`, `failed_validation` or `pending`. The result counts the rows in `rows_written`, all of
+them by that column in `rows_by_status`, and those without a response in `rows_without_response` and
+`without_response_by_status`. `status_column` gives the column's name, which
+differs when the data already had one. `--answered-only` leaves out rows without a response and the status
+column; use it when the next stage must take only answered rows.
 The result also counts what the file does not show: `earlier_answer_job_ids` are rows whose last
 attempt failed and whose response is from before it, and `shortened_cells` and `cleaned_cells` are
 XLSX cells that lost text. Report any that are not zero, and export CSV when text was cut.
@@ -27,17 +35,19 @@ source files, or overwriting anything of theirs, waits for their explicit approv
 ## Check the join on the user's key
 
 The results only help if they line up with the user's records. Compare the export with the
-stage's source CSV on the key column. Under counts-only permission, use a local check that
+stage's source CSV on the key column. When rows were left out of a prepared copy, compare with the user's
+own table, so those rows are counted too. Under counts-only permission, use a local check that
 prints only counts; key values are cells and require permission to read. If the user needs
 individual exceptions, offer a local exception file for them to inspect. Ask for permission
 to read its values before opening it yourself. Check that:
 
 - every key in the export is unique and belongs to the source;
-- every source key missing from the export is accounted for: skipped with a reason, failed,
-  or not run.
+- every source key is in the export, or was left out before the run with a reason;
+- the counts by `genmaster_status` match `rows_by_status`, and each row without a response has its reason:
+  skipped and why, failed, or not run.
 
-Report the numbers, not just "joined": for example, "1,204 of 1,210 rows have results; 4
-skipped, 2 failed validation and were left out at your request". Describe reasons within the
+Report the numbers, not just "joined": for example, "1,210 rows: 1,204 with results, 4 skipped at your
+request, 2 failed validation". Describe reasons within the
 agreed reading scope; identifying keys, filenames and row details follow that scope too.
 
 ## Show the Hand-back card with the result file
@@ -54,6 +64,7 @@ Your results are in <linked file in your folder>.
 <Key column> matches your source rows. <Each output column and its meaning>.
 <n> of <total> source rows have results. <Counts of missing, skipped or failed rows;
 reasons and individual details within the agreed reading scope>.
+<Each row left out before the run: its key and the reason; nothing was sent for it>.
 I checked <unique keys, source membership and any permitted content checks>.
 <Each flagged row holding text addressed to an AI: its key, the user's choice, and whether
 its response was checked; read the unchecked ones before relying on them>.

@@ -11,9 +11,12 @@ from genmaster.app import recipes
 from genmaster.app.recipes import RecipeDefinition
 from genmaster.cli.commands import _recipe_options as recipe_options
 from genmaster.cli.commands._shared import CommandOutput, app_call, invocation_context
+from genmaster.cli.help import Commands
 from genmaster.types import ApiFormat, PromptMode, SchemaMode
 
-recipe_app = typer.Typer(help="Create and manage recipes.", no_args_is_help=True)
+recipe_app = typer.Typer(
+    cls=Commands, help="Create and manage recipes.", no_args_is_help=True
+)
 
 _CREATE_EXAMPLE = (
     "\b\nExamples:\n"
@@ -96,7 +99,8 @@ def create(
         ),
     )
     result = app_call(output, lambda: recipes.create_recipe(request))
-    output.result(result, title="GenMaster · Recipe Created")
+    saved = f"Recipe {result.recipe_name} is saved in project {result.project_name}."
+    output.result(result, title="Recipe created", said=(saved, "success"))
 
 
 @recipe_app.command(name="list", epilog="\b\nExamples:\n  genmaster recipe list demo")
@@ -108,7 +112,7 @@ def list_recipes(
     context = invocation_context(ctx)
     output = CommandOutput(context, "recipe.list")
     result = app_call(output, lambda: recipes.list_recipes(context.workspace_root, project))
-    output.collection(list(result), title="GenMaster · Recipes")
+    output.collection(list(result), title="Recipes")
 
 
 @recipe_app.command(epilog="\b\nExamples:\n  genmaster recipe show demo summary")
@@ -121,7 +125,7 @@ def show(
     context = invocation_context(ctx)
     output = CommandOutput(context, "recipe.show")
     result = app_call(output, lambda: recipes.show_recipe(context.workspace_root, project, name))
-    output.result(result, title="GenMaster · Recipe")
+    output.result(result, title="Recipe")
 
 
 @recipe_app.command(
@@ -234,8 +238,8 @@ def update(
     ),
     api_key_env: str | None = typer.Option(
         None, "--api-key-env", metavar="ENV_VAR",
-        help="Set or reaffirm the API-key variable; a recipe always names one, so there "
-        "is no clear. Format changes require an explicit value.",
+        help="Set or reaffirm the API-key variable. Format changes require an explicit value. "
+        "An empty one clears it, for a base URL on this computer.",
     ),
     max_output_tokens: int | None = typer.Option(
         None,
@@ -366,7 +370,8 @@ def update(
         strict_schema=strict_schema if strict_schema is not None else unset,
     )
     result = app_call(output, lambda: recipes.update_recipe(request))
-    output.result(result, title="GenMaster · Recipe Updated")
+    saved = f"Recipe {result.recipe_name} is saved in project {result.project_name}."
+    output.result(result, title="Recipe updated", said=(saved, "success"))
 
 
 @recipe_app.command(epilog="\b\nExamples:\n  genmaster recipe duplicate demo summary summary-v2")
@@ -385,7 +390,8 @@ def duplicate(
             recipes.DuplicateRecipeRequest(context.workspace_root, project, source, target)
         ),
     )
-    output.result(result, title="GenMaster · Recipe Duplicated")
+    saved = f"Recipe {result.recipe_name} is saved in project {result.project_name}."
+    output.result(result, title="Recipe duplicated", said=(saved, "success"))
 
 
 def _patch_list(output: CommandOutput, value, clear: bool, label: str):

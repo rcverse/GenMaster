@@ -16,15 +16,13 @@ def _assert_fact(output: str, label: str, value: str) -> None:
 
 def test_shared_result_view_renders_app_dataclass(monkeypatch) -> None:
     from genmaster.app.projects import ProjectResult
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_result
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=100, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=100, color_system=None, theme=colours.BASIC),
     )
 
     render_result(
@@ -33,26 +31,24 @@ def test_shared_result_view_renders_app_dataclass(monkeypatch) -> None:
             project_root=Path("/tmp/genmaster/projects/demo"),
             source_file=Path("/tmp/genmaster/projects/demo/inputs/source.csv"),
         ),
-        title="GenMaster · Project",
+        title="Project",
     )
 
     output = stream.getvalue()
-    assert "GenMaster · Project" in output
+    assert "❯ GenMaster.  ▤ Project" in output
     _assert_fact(output, "Project", "demo")
     assert "/tmp/genmaster/projects/demo" in output
 
 
 def test_recipe_form_context_previews_at_most_three_rows(monkeypatch) -> None:
     from genmaster.app.recipes import RecipeFormContext
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_recipe_form_context
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=80, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=80, color_system=None, theme=colours.BASIC),
     )
     render_recipe_form_context(
         RecipeFormContext(
@@ -77,15 +73,13 @@ def test_unknown_result_requires_an_explicit_renderer() -> None:
 
 def test_production_result_uses_domain_groups(monkeypatch) -> None:
     from genmaster.app.runs import ProductionRunResult
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_result
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=100, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=100, color_system=None, theme=colours.BASIC),
     )
     render_result(
         ProductionRunResult(
@@ -100,13 +94,13 @@ def test_production_result_uses_domain_groups(monkeypatch) -> None:
             None,
             False,
         ),
-        title="GenMaster · Production Result",
+        title="Production Result",
     )
 
     output = stream.getvalue()
     assert "▶ Run" in output
-    _assert_fact(output, "Rows", "completed 2")
-    assert "▣ Artifacts" in output
+    _assert_fact(output, "Rows", "✓ completed 2")
+    assert "▣ Files\n  runs/run-1\n  runs/run-1/run.log\n" in output
     _assert_fact(output, "State", "ready_for_export")
     assert "Processed job ids" not in output
     # No phantom export path: the start screen never names a file it did not write.
@@ -114,22 +108,20 @@ def test_production_result_uses_domain_groups(monkeypatch) -> None:
 
 
 def test_human_review_preserves_changed_value_highlighting(monkeypatch) -> None:
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME, HumanScreen, KvGroup
+    from genmaster.cli import colours, page
+    from genmaster.cli.views import render_changes
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=100, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=100, color_system=None, theme=colours.BASIC),
     )
-    HumanScreen("GenMaster · Review").review(
-        [KvGroup("Settings", [("Model", "new")])],
-        {"Model": ("old", "new")},
-    ).render()
+    render_changes({"Model": ("old", "new"), "Base URL": ("http://x", None)}, kind="Model")
 
     output = stream.getvalue()
+    assert "2 settings would change. Nothing is saved yet." in output
     assert "old → new" in output
+    assert "http://x → not set" in output
 
 
 def test_production_forecast_shows_generation_attachment_and_batch_details(
@@ -141,16 +133,14 @@ def test_production_forecast_shows_generation_attachment_and_batch_details(
         ProductionRunPlan,
         RecipeRowBreakdown,
     )
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_plan
     from genmaster.project.models import RecipeGenerationConfig
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=120, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=120, color_system=None, theme=colours.BASIC),
     )
     generation = RecipeGenerationConfig(
                      api_key_env="GEMINI_API_KEY",
@@ -188,12 +178,13 @@ def test_production_forecast_shows_generation_attachment_and_batch_details(
             batch_eligible=True,
             schema_mode="schema-in-request",
         ),
-        title="GenMaster · Run Preview",
+        title="Run Preview",
     )
 
     output = " ".join(stream.getvalue().split())
     for fact in (
-        "Sending 3 of 3 rows from source.csv",
+        "3 rows would be sent to Gemini",
+        "Rows all 3, from source.csv",
         "as one Gemini batch",
         "recipe chosen per row by column recipe; blank cells use summary",
         "summary: 3 rows (2 named)",
@@ -207,16 +198,14 @@ def test_production_forecast_shows_generation_attachment_and_batch_details(
 def test_one_shot_sample_and_resume_forecasts_keep_typed_facts(tmp_path: Path, monkeypatch) -> None:
     from genmaster.app.runs import ResumeRunPlan, WrapperRunPlan
     from genmaster.app.samples import SampleRunPlan
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_plan
     from genmaster.project.models import RecipeGenerationConfig
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=120, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=120, color_system=None, theme=colours.BASIC),
     )
     generation = RecipeGenerationConfig(api_key_env="GEMINI_API_KEY", model="model-a")
     render_plan(
@@ -274,12 +263,13 @@ def test_one_shot_sample_and_resume_forecasts_keep_typed_facts(tmp_path: Path, m
 
     output = " ".join(stream.getvalue().split())
     for fact in (
-        "Sending 2 of 2 rows from source.csv",
+        "2 rows would be sent to Gemini",
+        "Rows all 2, from source.csv",
         "Creates project generated · recipe summary · run one-shot-run",
-        "Sending 2 rows of sample set baseline to 1 recipe (2 requests)",
-        "Sending 1 unfinished row of run-1",
-        "jobs 0002",
-        "Run so far completed 1 · failed_request 1",
+        "Rows 2 rows of sample set baseline to 1 recipe (2 requests)",
+        "1 row would be sent to the model. Nothing new has been sent.",
+        "Rows 1 unfinished row jobs 0002",
+        "Run so far ✓ completed 1 ✗ failed_request 1",
     ):
         assert fact in output, fact
 
@@ -288,15 +278,13 @@ def test_resume_forecast_shows_billing_risk_failure_reasons_and_disclosure(
     tmp_path: Path, monkeypatch
 ) -> None:
     from genmaster.app.runs import ResumeRunPlan
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_plan
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=120, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=120, color_system=None, theme=colours.BASIC),
     )
     render_plan(
         ResumeRunPlan(
@@ -337,15 +325,13 @@ def test_resolution_capture_keeps_categories_and_attempts_at_width(
         RunResolutionView,
     )
     from genmaster.app.runs import JobAttemptView
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_result
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=width, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=width, color_system=None, theme=colours.BASIC),
     )
     render_result(
         RunResolutionView(
@@ -453,14 +439,12 @@ _GEMINI_2_5_404 = (
 
 
 def _capture(monkeypatch) -> StringIO:
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=100, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=100, color_system=None, theme=colours.BASIC),
     )
     return stream
 
@@ -503,7 +487,7 @@ def test_job_inspection_renders_remedy_for_known_provider_error(monkeypatch) -> 
     assert "Unsupported thinking level" in output
     assert "Why it matters" in output
     assert "provider" in output
-    assert "Next steps" in output
+    assert "→ Next" in output
 
 
 def test_job_inspection_without_known_error_renders_no_remedy(monkeypatch) -> None:
@@ -660,7 +644,6 @@ def test_run_summary_renders_provider_report_totals_and_coverage(monkeypatch) ->
     render_result(summary, title="Status")
 
     output = stream.getvalue()
-    assert "Provider report" in output
     assert "Attempts reported" in output
     assert "1/2" in output
     assert "Input tokens" in output
@@ -764,8 +747,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
         WrapperRunPlan,
     )
     from genmaster.app.samples import SampleRecipePlan, SampleRunPlan
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME
+    from genmaster.cli import colours, page
     from genmaster.cli.views import render_plan, render_result
     from genmaster.project.models import (
         RecipeConfig,
@@ -777,9 +759,8 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=120, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=120, color_system=None, theme=colours.BASIC),
     )
     generation = RecipeGenerationConfig(
         api_key_env="GEMINI_API_KEY",
@@ -798,7 +779,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
             ),
             ["system.txt"],
         ),
-        title="GenMaster · Recipe",
+        title="Recipe",
     )
     render_plan(
         ProductionRunPlan(
@@ -824,7 +805,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
             ],
             schema_mode="schema-in-request",
         ),
-        title="GenMaster · Run Preview",
+        title="Run Preview",
     )
     render_plan(
         SampleRunPlan(
@@ -853,7 +834,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
             sample_set_message="Using baseline.",
             recipe_message="Using summary.",
         ),
-        title="GenMaster · Sample Preview",
+        title="Sample Preview",
     )
 
     render_plan(
@@ -874,7 +855,7 @@ def test_recipe_and_plan_views_show_the_provider_options_column(
             provider_options_field="request_options",
             schema_mode="schema-in-request",
         ),
-        title="GenMaster · One-shot Preview",
+        title="One-shot Preview",
     )
 
     output = stream.getvalue()
@@ -902,10 +883,9 @@ def test_sample_run_result_names_its_comparison_workbook(monkeypatch) -> None:
     )
 
     output = stream.getvalue()
-    assert "Comparison" in output
-    assert "/compare/1/comparison.xlsx" in output
+    assert "▣ Files\n  /compare/1/comparison.xlsx\n" in output
     flat = " ".join(output.split())
-    assert "v1 Rows completed 8 Run v1-sample" in flat
+    assert "Recipe v1 Rows ✓ completed 8 Name v1-sample" in flat
     assert "/runs/v1/run.log" not in output
 
 
@@ -924,7 +904,7 @@ def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatc
     render_result(
         runs.ExportResult(
             "demo", "run-1", Path("/runs/run-1/exports/x.xlsx"), False, {"completed": 12},
-            "complete", "export",
+            "complete", "export", 12, 0, {}, {"completed": 12}, "genmaster_status",
         ),
         title="Export Result",
     )
@@ -932,10 +912,11 @@ def test_resume_and_export_results_leave_out_rows_with_nothing_to_say(monkeypatc
     output = stream.getvalue()
     assert "No targets" not in output
     assert "Batch action" not in output
-    export_part = output.split("Export Result", 1)[1]
+    export_part = output.split("12 rows written, 12 of them", 1)[1]
     assert "Next action" not in export_part
     assert "# Jobs" not in export_part
-    assert " ".join(export_part.split()).count("Rows completed 12") == 1
+    assert " ".join(export_part.split()).count("Rows 12 rows written: 12 with a response") == 1
+    assert "Status column" not in export_part
 
 
 def test_run_result_leads_with_counts_and_names_the_next_command(monkeypatch) -> None:
@@ -952,7 +933,35 @@ def test_run_result_leads_with_counts_and_names_the_next_command(monkeypatch) ->
     )
 
     output = " ".join(stream.getvalue().split())
-    assert "Rows completed 4 · pending 8" in output
+    assert "4 rows have a response and 8 have not been sent." in output
+    assert "Rows ✓ completed 4 ○ pending 8" in output
     assert "State incomplete" in output
     assert "genmaster run resume review v1-production-1 --dry-run" in output
     assert "# Jobs" not in output
+
+
+@pytest.mark.parametrize(
+    ("rows", "state", "told", "tone"),
+    [
+        ({"completed": 2}, "submission_failed", "All 2 rows have a response.", "success"),
+        ({"completed": 1, "failed_request": 1}, "expired",
+         "1 row has a response and 1 failed.", "warning"),
+        ({"completed": 1, "pending": 1}, "failed",
+         "1 row has a response and 1 is waiting.", "success"),
+        ({"pending": 2}, "submission_failed", "No batch was accepted.", "error"),
+        ({"pending": 1, "failed_request": 1}, "submitted",
+         "The rows are with Google as one batch, and no response is saved yet. "
+         "1 row failed and 1 is waiting.", "plain"),
+        ({"failed_validation": 1}, "complete",
+         "1 row failed and has a chosen response.", "success"),
+        ({"pending": 3}, "incomplete", "All 3 rows have not been sent.", "plain"),
+        ({"skipped": 2}, "complete", "All 2 rows were skipped.", "plain"),
+        ({"sending": 1, "completed": 1}, "running",
+         "Another command is sending this run. 1 row has a response and 1 is being sent.", "plain"),
+        ({}, "complete", "There are no rows.", "plain"),
+    ],
+)
+def test_the_sentence_about_a_runs_rows_is_true(rows, state, told, tone) -> None:
+    from genmaster.cli.views import _rows_said
+
+    assert _rows_said(rows, state) == (told, tone)

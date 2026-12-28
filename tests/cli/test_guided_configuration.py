@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from rich.console import Console
@@ -208,6 +209,7 @@ def test_recipe_generation_api_format_choices_include_openai(monkeypatch) -> Non
                        "api_key_env": "GEMINI_API_KEY"}
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_collect_recipe_request_offers_openai_api_format(tmp_path, monkeypatch) -> None:
     from genmaster.app import recipes
     from genmaster.cli.guided import recipe as guided_recipe
@@ -311,8 +313,8 @@ def test_api_key_cancellation_does_not_mutate(tmp_path, monkeypatch) -> None:
     )
     monkeypatch.setattr(configure.projects, "load_api_key_status", lambda *args: status)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *args, **kwargs: "store")
-    monkeypatch.setattr(configure.interaction, "input_secret", lambda *args: "secret")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *args, **kwargs: False)
+    monkeypatch.setattr(configure.interaction, "input_secret", lambda *args, **kwargs: "secret")
+    monkeypatch.setattr(configure.interaction, "approve", lambda *args, **kwargs: False)
     monkeypatch.setattr(
         configure.projects,
         "store_project_api_key",
@@ -350,12 +352,13 @@ def test_recipe_configure_creates_missing_recipe(tmp_path, monkeypatch) -> None:
         ),
     )
     created: list[recipes.CreateRecipeRequest] = []
+    saved = SimpleNamespace(recipe_name="summary", project_name="demo")
     monkeypatch.setattr(guided_recipe.recipes, "load_recipe_form_context", load)
     monkeypatch.setattr(guided_recipe, "collect_recipe_request", lambda *args, **kwargs: request)
     monkeypatch.setattr(
         guided_recipe.recipes,
         "create_recipe",
-        lambda value: created.append(value) or object(),
+        lambda value: created.append(value) or saved,
     )
     monkeypatch.setattr(guided_recipe, "render_result", lambda *args, **kwargs: None)
 
@@ -407,7 +410,7 @@ def test_recipe_configure_updates_existing_recipe(tmp_path, monkeypatch) -> None
     monkeypatch.setattr(
         guided_recipe.recipes,
         "update_recipe",
-        lambda value: updated.append(value) or object(),
+        lambda value: updated.append(value) or view,
     )
 
     guided_recipe.configure_recipe(context, "demo", "summary")
@@ -417,19 +420,15 @@ def test_recipe_configure_updates_existing_recipe(tmp_path, monkeypatch) -> None
 
 @pytest.mark.parametrize("width", [80, 120])
 def test_configuration_review_capture_keeps_facts_at_width(monkeypatch, width: int) -> None:
-    from genmaster.cli import present
-    from genmaster.cli.present import CLI_THEME, HumanScreen, KvGroup
+    from genmaster.cli import colours, page
+    from genmaster.cli.views import render_changes
 
     stream = StringIO()
     monkeypatch.setattr(
-        present,
-        "_CONSOLE",
-        Console(file=stream, width=width, color_system=None, theme=CLI_THEME),
+        page, "_console",
+        Console(file=stream, width=width, color_system=None, theme=colours.BASIC),
     )
-    HumanScreen("GenMaster · Recipe Configure").review(
-        [KvGroup("Changes", [("Model", "new-model")])],
-        {"Model": ("old-model", "new-model")},
-    ).render()
+    render_changes({"Model": ("old-model", "new-model")}, kind="Model")
 
     output = stream.getvalue()
     assert "old-model → new-model" in output
@@ -520,6 +519,7 @@ def _options_workspace(tmp_path: Path, *, provider_options_field: str | None = N
     return workspace
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_guided_create_offers_the_options_column_with_a_none_choice(
     tmp_path, monkeypatch
 ) -> None:
@@ -576,7 +576,7 @@ def test_guided_edit_selects_and_clears_the_options_column(tmp_path, monkeypatch
 
     workspace = _options_workspace(tmp_path)
     answers = {
-        "Section": "prompt",
+        "Which part do you want to change?": "prompt",
         "Extra settings column": "request_options",
     }
     defaults: list[object] = []
@@ -616,7 +616,7 @@ def test_guided_edit_cancellation_keeps_the_options_column(tmp_path, monkeypatch
     from genmaster.project.service import load_recipe_config
 
     workspace = _options_workspace(tmp_path, provider_options_field="request_options")
-    answers = {"Section": "prompt", "Extra settings column": ""}
+    answers = {"Which part do you want to change?": "prompt", "Extra settings column": ""}
     monkeypatch.setattr(
         guided_recipe.interaction, "select_one", lambda message, *a, **k: answers[message]
     )
@@ -716,9 +716,9 @@ def test_project_defaults_updates_sample_set_and_recipe_column(tmp_path, monkeyp
         configure, "_fields", lambda values: {"default_sample_set", "recipe_field"}
     )
     answers = {
-        "Default sample set action": "change",
+        "Default sample set: keep, change or clear it?": "change",
         "Default sample set": "smoke",
-        "Recipe column action": "change",
+        "Recipe column: keep, change or clear it?": "change",
         "Recipe column": "request_options",
     }
     monkeypatch.setattr(
@@ -754,7 +754,10 @@ def test_project_export_parses_csv_list_fields(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(
         configure, "_fields", lambda values: {"generated_columns", "column_order"}
     )
-    answers = {"Generated columns": "summary, score ,", "Column order": "score, summary"}
+    answers = {
+        "Which generated columns, with commas between them?": "summary, score ,",
+        "In which order, with commas between them?": "score, summary",
+    }
     monkeypatch.setattr(
         configure.interaction, "input_text", lambda message, *a, **k: answers[message]
     )
@@ -774,7 +777,9 @@ def test_project_export_display_name_accepts_an_unlisted_column(tmp_path, monkey
     monkeypatch.setattr(
         configure.interaction, "select_one", lambda *a, **k: "__other__"
     )
-    answers = {"Column": "score", "Display name": "Score"}
+    answers = {
+        "What is the column called?": "score", "What should the export call it?": "Score"
+    }
     monkeypatch.setattr(
         configure.interaction, "input_text", lambda message, *a, **k: answers[message]
     )
@@ -811,7 +816,7 @@ def test_api_key_blank_input_stores_nothing(tmp_path, monkeypatch) -> None:
     )
     monkeypatch.setattr(configure.projects, "load_api_key_status", lambda *args: status)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *a, **k: "store")
-    monkeypatch.setattr(configure.interaction, "input_secret", lambda *args: "   ")
+    monkeypatch.setattr(configure.interaction, "input_secret", lambda *args, **kwargs: "   ")
     monkeypatch.setattr(configure, "render_result", lambda *a, **k: None)
     monkeypatch.setattr(
         configure.projects,
@@ -837,7 +842,7 @@ def test_api_key_remove_confirmed_calls_removal(tmp_path, monkeypatch) -> None:
     )
     monkeypatch.setattr(configure.projects, "load_api_key_status", lambda *args: status)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *a, **k: "remove")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *a, **k: True)
+    monkeypatch.setattr(configure.interaction, "approve", lambda *a, **k: True)
     monkeypatch.setattr(configure, "render_result", lambda *a, **k: None)
     removed: list[tuple[object, ...]] = []
     monkeypatch.setattr(
@@ -881,7 +886,7 @@ def test_recipe_optional_open_control_paths(monkeypatch) -> None:
     monkeypatch.setattr(guided_recipe.interaction, "select_one", lambda *a, **k: "clear")
     assert guided_recipe._optional_open_control("Thinking level", "low", ("low",)) is None
 
-    answers = {"Thinking level action": "change", "Thinking level": "high"}
+    answers = {"Thinking level: keep, change or clear it?": "change", "Thinking level": "high"}
     monkeypatch.setattr(
         guided_recipe.interaction, "select_one", lambda message, *a, **k: answers[message]
     )
@@ -917,6 +922,7 @@ def test_recipe_open_control_value_omission_suggestion_and_custom(monkeypatch) -
     )
 
 
+@pytest.mark.usefixtures("any_file_will_do")
 def test_recipe_optional_schema_path_keep_change_and_clear(monkeypatch, tmp_path) -> None:
     from genmaster.cli.guided import recipe as guided_recipe
 
@@ -1157,8 +1163,8 @@ def test_api_key_store_confirmed_saves_the_key(tmp_path, monkeypatch) -> None:
     )
     monkeypatch.setattr(configure.projects, "load_api_key_status", lambda *args: status)
     monkeypatch.setattr(configure.interaction, "select_one", lambda *a, **k: "store")
-    monkeypatch.setattr(configure.interaction, "input_secret", lambda *args: "real-key-value")
-    monkeypatch.setattr(configure.interaction, "confirm", lambda *a, **k: True)
+    monkeypatch.setattr(configure.interaction, "input_secret", lambda *a, **k: "real-key-value")
+    monkeypatch.setattr(configure.interaction, "approve", lambda *a, **k: True)
     monkeypatch.setattr(configure, "render_result", lambda *a, **k: None)
     stored: list[tuple[object, ...]] = []
     monkeypatch.setattr(

@@ -18,11 +18,15 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Install for one agent on
 
 ## `--allow-partial`
 
-In [`run export`](../commands/run.md#genmaster-run-export): Export while rows are pending or failed, leaving them out. Without it, a terminal asks and a script is refused.
+In [`run export`](../commands/run.md#genmaster-run-export): Export while rows are pending or failed; the file says so on each of them. Without it, a terminal asks and a script is refused.
+
+## `--answered-only`
+
+In [`run export`](../commands/run.md#genmaster-run-export): Write only the rows that have a response, and no genmaster_status column.
 
 ## `--answers`
 
-In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row. It prints your data.
+In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row that was sent. It prints your data.
 
 ## `--api-format`
 
@@ -36,9 +40,9 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change requ
 
 Form: `--api-key-env ENV_VAR`.
 
-In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. **Required.**
+In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer.
 
-In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaffirm the API-key variable; a recipe always names one, so there is no clear. Format changes require an explicit value.
+In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaffirm the API-key variable. Format changes require an explicit value. An empty one clears it, for a base URL on this computer.
 
 ## `--attachment-field`
 
@@ -162,9 +166,9 @@ In [`project update`](../commands/project.md#genmaster-project-update): Level of
 
 Form: `--data PATH`.
 
-In [`project create`](../commands/project.md#genmaster-project-create): Existing CSV file or directory source; choose exactly one source mode.
+In [`project create`](../commands/project.md#genmaster-project-create): Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one source mode.
 
-In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): CSV source to run; normal project/run artifacts are still created. **Required.**
+In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created. **Required.**
 
 ## `--default-recipe`
 
@@ -472,6 +476,12 @@ Form: `--seed N`.
 
 In [`sample-set create`](../commands/sample.md#genmaster-sample-set-create): Seed row selection for reproducible samples.
 
+## `--sheet`
+
+Form: `--sheet NAME`.
+
+In [`project create`](../commands/project.md#genmaster-project-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused.
+
 ## `--show-completion`
 
 In [`genmaster`](../commands/workspace.md#global-options): Show completion for the current shell, to copy it or customize the installation.
@@ -487,6 +497,8 @@ In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../
 Form: `--source-column COLUMN`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export source column; replaces the saved source-column list.
+
+In [`run inspect`](../commands/run.md#genmaster-run-inspect): Repeatable source column to show, with `--answers` or `--job`. Without it, every column is shown. A response or an error can still quote the others.
 
 In [`run export`](../commands/run.md#genmaster-run-export): Repeatable source column to include.
 

@@ -1,5 +1,5 @@
 # AGENTS.md — how to work in this repo
-<!-- installed by harness-init · 2026-12-24 · harness-init re-run = audit, repairs proposed -->
+<!-- harness rules 6.3 · kept up to date by harness-setup -->
 
 GenMaster is a Python CLI with a built-in skill for coding agents. It applies one set of LLM
 instructions to every row of a CSV, for people who write scripts and people who work through an agent.
@@ -20,7 +20,7 @@ Everything needed to continue is on GitHub. After cloning:
 ```bash
 git config user.email 15172074+rcverse@users.noreply.github.com   # the owner's commits; set per clone
 uv sync
-npx skills add git@github.com:rcverse/rcverse-custom-skills.git -g --skill harness-init harness-spec harness-plan harness-build
+npx skills add git@github.com:rcverse/rcverse-custom-skills.git -g --skill harness-setup harness-spec harness-plan harness-build
 ```
 
 - Check `git config user.email` before the first commit. Commits are public, and a global personal
@@ -111,9 +111,13 @@ unless the owner says otherwise.
 ## Safety floors
 
 - **Irreversibles** (`docs/dev/irreversibles.md`): stop, say what would happen in plain words, and get
-  the go-ahead, except where the entry itself says a brief the owner approved covers it. A direct ask for the
-  action is the intent; the go-ahead comes after the consequences are said. Where the runtime supports
-  it, an installed guard enforces this.
+  the go-ahead, except where the entry itself says a brief the owner approved covers it. Asked to take the
+  action now, say the consequences first; the go-ahead comes after them. Cleared for later, as in "push it once
+  the checks pass" before a night away, you have the go-ahead for the actions named: log it as `ruled` where a
+  delta is open, take each when the work reaches it, and report it. It never stands in for accepting a delta's
+  work they have not seen. No permission prompt backs this list up; the owner relies on you to keep it.
+- **Delete with `trash`**, files and folders alike, your own scratch included, so that a mistake can be taken
+  back. `rm` is for a machine that has no `trash`.
 - **At any stop, end the turn on the question.** Only the owner's answer in a later message decides
   it.
 - **A blocked tool call or a denied permission** is the safeguard working. Leave that action undone, with
@@ -153,7 +157,7 @@ when a skill says the path on the left, use the one on the right.
 | `docs/context.md` | `docs/reference/glossary.md`, written for users, in its own table format. Read it once per session, before the first harness decision or dispatch, and use its terms |
 | `docs/deferrals.md` | `docs/dev/specs/`, for decisions parked on purpose and faults the owner let wait: the file that owns the topic, else `deferred-work.md`. Each entry carries the moment it comes due. An idea parked in passing ("someday") is clarified with the owner in one line first |
 | `docs/decisions/` | `docs/dev/decisions/`; its `README.md` holds the test and the entry shape |
-| `docs/irreversibles.md` | `docs/dev/irreversibles.md`; the guard in `.claude/settings.json` is generated from it |
+| `docs/irreversibles.md` | `docs/dev/irreversibles.md`; it also says what the guard in `.claude/settings.json` refuses |
 | `docs/archive/` | `docs/dev/archive/`: one note per finished delta, its full record at the tag `archive/D-NNN` |
 | `deltas/` | the same: work in flight, each with its own log |
 | `.harness/` | the same: `observations.md` is committed; drafts in `staging/` are gitignored |
@@ -161,7 +165,7 @@ when a skill says the path on the left, use the one on the right.
 ## Keeping this file true
 
 Slot sections change in place, a line entering only after a lived episode and announced when made.
-Other sections change only through `harness-init`'s audit; note an improvement as one line in
+Other sections change only through `harness-setup`; note an improvement as one line in
 `.harness/observations.md`. Wrongness in the truth files is fixed when noticed; a conflict between the
 files and reality goes to the owner.
 
@@ -172,7 +176,7 @@ before this one stops.
 
 - A delta gets a branch, `D-NNN` or `D-NNN-M#`, with a commit per verified task. Truth files merge with
   the code at close, so `main` never holds code its own docs contradict. Push after each commit, as
-  `git push origin D-NNN`: the guard asks about other forms.
+  `git push origin D-NNN`.
 - Open the delta's pull request before acceptance, so CI has passed when the owner decides. Once they
   accept and give the go-ahead to push to `main`, merge it with a merge commit, which keeps each
   task's commit, and pull.
@@ -201,9 +205,10 @@ before this one stops.
 - run: `env -u GEMINI_API_KEY -u OPENAI_API_KEY uv run genmaster --workspace PATH …`
 - Drive it, as an agent: `.claude/skills/mock-e2e/SKILL.md` walks the CLI against a local stand-in
   (`tests/e2e/fake_provider.py`), with a dummy key and a disposable workspace, at no cost.
-- The trusted check — the one the owner believes: the four commands on the first line, all passing. CI
-  runs them too, with the tests on each supported Python version. The live Gemini test stays gated
-  behind `GENMASTER_LIVE_GEMINI=1` and a real key.
+- The trusted check — the one the owner believes: the four commands on the first line, all passing.
+  `uv run python scripts/check.py` runs them at once, in about 80 seconds on ten cores; with test paths
+  after it, those tests, lint and types. CI runs the four too, with the tests on each supported Python
+  version. The live Gemini test stays gated behind `GENMASTER_LIVE_GEMINI=1` and a real key.
 
 Size a task's check to what its commit changes; a delta's close runs the trusted check whole.
 
@@ -220,11 +225,15 @@ Report exactly what ran and what stayed gated.
 
 - The shell may export real provider keys. Run `genmaster` outside pytest with
   `env -u GEMINI_API_KEY -u OPENAI_API_KEY`; the test suite removes them itself.
-- On a case-insensitive disk, the checkout folder `GenMaster` is taken for a `genmaster` workspace. Pass
-  `--workspace PATH` when running from inside the checkout.
+- Pass `--workspace PATH` when running from inside the checkout. Without it, GenMaster makes a `genmaster`
+  folder there.
 - `TERM=dumb` fails `tests/cli/test_progress.py`. Run the suite with the terminal's own `TERM`.
 - Tests that press Ctrl-C misbehave when the suite runs under a shell `&`. Run it in the foreground.
-- Piping a check through `tail` hides its exit status. Save the output to a file, then read it.
+- A command that ends in `tail`, after a pipe or a `;`, reports the exit status of `tail`. Save a check's
+  output to a file and end on the check. Before you say that GitHub's checks passed, read each one with
+  `gh pr checks NUMBER`.
+- Join lint and types to every commit with `&&`, a commit of records included: `uv run ruff check && uv run
+  pyright && git commit …`. Three commits went out with a lint or type error, each checked beside the commit or not at all.
 - zsh does not split `$VAR` into words, and BSD `env` needs each `-u` before the assignments.
 - An older uv writes `uv.lock` in an older format. After a change to it, check that its `revision` did not
   go down.
@@ -314,7 +323,8 @@ uv run python scripts/cli_reference.py                   # after a change to a c
   page's Markdown at its own path and `llms.txt` at the root of the site.
 - Each fact has one owning page. Other pages link to it.
 - Use Markdown that GitHub also renders. Mark commands to type as `bash` and recorded output as
-  `console`. Record output from GenMaster against a local stand-in, never write it by hand.
+  `console`. Record output from GenMaster against a local stand-in, never write it by hand:
+  `uv run python scripts/doc_screens.py NAME` shows the recorded screens, and a test checks each quoted line.
 
 ## Core Model
 
@@ -359,7 +369,9 @@ Package map: `cli -> app -> project/runs/providers`.
 
 ## Attachments
 
-- One CSV source kind. Every row assembles freely: fields or none, attachments or none.
+- One source kind: a table. `table_input.py` turns a user's `.xlsx`, semicolon or tab file into the
+  project's comma CSV when the project is made, and every later step reads that copy with
+  `csv_input.py`. Every row assembles freely: fields or none, attachments or none.
   Attachments are on when a recipe names one or more columns of file paths
   (`attachment_path_fields`, a list); a blank cell in any attachment column means
   "no attachment for that column on this row", not an error. A row left with neither, from a
@@ -403,14 +415,16 @@ Structured output is per recipe/run and requires schema compatibility plus runti
 ## CLI Changes
 
 The command surface is a settled product contract. A new command or flag needs a clear product
-reason, tests through the real CLI path, and an update to the pages that describe it. Before declaring a CLI/config change
-done, check that the config surface, runtime usage, persistence artifacts, and documentation agree.
+reason, tests through the real CLI path, and an update to the pages that describe it. A screen
+follows `DESIGN.md`, "The terminal", by using `cli/page.py`, and a new command joins
+`tests/e2e/test_screens.py`. Before declaring a CLI/config change done, check that the config
+surface, runtime usage, persistence artifacts, and documentation agree.
 
 ## Error Messages
 
 - An error either names a specific next step, or it shows the message and stops. No generic
   "try again" filler.
-- Remedies live in `cli/present.py::_infer_error_context()`: a substring trigger maps a message to
+- Remedies live in `cli/present.py::infer_error_context()`: a substring trigger maps a message to
   a category, why it matters, and next steps. A trigger must be specific enough not to fire on a
   neighbouring error family that shares a word.
 - Any command named in a remedy must be real. Verify with `uv run genmaster <command> --help`.

@@ -28,7 +28,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
+import socket
 import socketserver
 import sys
 import threading
@@ -160,6 +162,8 @@ def _first_user_snippet(text: str) -> str:
 def _synthesize(schema: dict[str, Any], seed: str) -> Any:
     """Build a value conforming to the requested schema, so structured output parses."""
 
+    if "enum" in schema:
+        return schema["enum"][0]
     kind = schema.get("type", "string")
     if kind == "object":
         properties: dict[str, Any] = schema.get("properties", {})
@@ -184,6 +188,23 @@ def reset() -> None:
         RECORD_PATH = None
         _RELEASE.set()
         _RELEASE = threading.Event()
+
+
+def free_port() -> int:
+    """A port for a server that starts later, in another process.
+
+    The system hands out ports from 32768 or 49152 up, so one below them is not given to a parallel
+    test in the meantime.
+    """
+
+    while True:
+        port = random.randrange(20_000, 32_000)
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        return port
 
 
 def serve(port: int = 8765) -> ThreadingHTTPServer:

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
-from shutil import copy2, rmtree
+from shutil import rmtree
 from typing import cast
 
 from genmaster.app.errors import (
@@ -15,10 +16,11 @@ from genmaster.app.errors import (
     PROJECT_ALREADY_EXISTS,
     PROJECT_NOT_FOUND,
     RECIPE_NOT_FOUND,
+    SHEET_REQUIRED,
     AppError,
 )
 from genmaster.app.skills import SkillDifference, installed_differences
-from genmaster.csv_input import load_source_rows, read_csv_headers
+from genmaster.csv_input import read_csv_headers
 from genmaster.file_input import (
     ATTACHMENT_COLUMN,
     FOLDER_SOURCE_FIELDS,
@@ -37,14 +39,22 @@ from genmaster.project.service import (
     list_recipes,
     load_project_config,
     load_recipe_config,
+    load_recipe_schema,
     scaffold_project,
     update_project_settings,
 )
-from genmaster.providers.keys import configured_api_key_env, describe_api_key_source
+from genmaster.providers.keys import (
+    configured_api_key_env,
+    describe_api_key_source,
+    needs_api_key,
+)
 from genmaster.runs.batch import load_batch_manifest
 from genmaster.runs.locking import run_liveness
 from genmaster.runs.models import RunManifest, batch_can_be_given_up, batch_owns_jobs
 from genmaster.runs.storage import RunPaths, read_run_record
+from genmaster.schema import answer_columns
+from genmaster.suggest import command
+from genmaster.table_input import SheetChoiceError, SourceTable, TableContent, read_table
 
 
 class _Unset(Enum):
@@ -64,6 +74,10 @@ class CreateProjectRequest:
     columns: list[str] | None = None
     empty_source: bool = False
     recursive: bool = False
+    # Which sheet of an .xlsx file; needed only when several hold data.
+    sheet: str | None = None
+    # The table at data_path when it was read before, as a preview does.
+    content: TableContent | None = None
 
 
 @dataclass(frozen=True)
@@ -105,13 +119,16 @@ class ProjectResult:
     source_file: Path | None = None
     scanned_file_count: int | None = None
     hidden_file_count: int | None = None
+    # What was found in the user's file; None when the source is not a table.
+    table: SourceTable | None = None
 
 
 @dataclass(frozen=True)
 class ApiKeyStatus:
     """Credential availability without the credential value."""
 
-    variable: str
+    # None when the recipe names none, which only an address on this computer allows.
+    variable: str | None
     is_set: bool
     source: str | None
     suffix: str | None
@@ -162,15 +179,87 @@ def resolve_workspace(start: Path, override: Path | None) -> Path:
         if candidate.name == "genmaster" and (candidate / "projects").is_dir():
             return candidate
         child = candidate / "genmaster"
-        if child.is_dir():
+        if child.is_dir() and _name_on_disk(child) == "genmaster":
             return child
     return current / "genmaster"
+
+
+def _name_on_disk(folder: Path) -> str:
+    """This existing folder's own name; a Mac's disk also finds it under other letter cases."""
+
+    try:
+        names = os.listdir(folder.parent)
+    except OSError:
+        return folder.name
+    if folder.name in names:
+        return folder.name
+    return next((name for name in names if name.lower() == folder.name.lower()), folder.name)
+
+
+def refuse_lookalike_workspace(workspace_root: Path) -> None:
+    """Refuse to start a workspace inside another folder whose name differs only in case."""
+
+    if not workspace_root.is_dir() or (workspace_root / "projects").is_dir():
+        return
+    if (name := _name_on_disk(workspace_root)) != workspace_root.name:
+        raise AppError(
+            INVALID_REQUEST,
+            f"A folder named {name} is already here, and this disk does not tell that name from "
+            f"{workspace_root.name}. Name another place with --workspace PATH.",
+        )
+
+
+def split_display_names(values: Iterable[str], columns: Iterable[str]) -> dict[str, str]:
+    """Read COLUMN=NAME values; a column's own name can hold an equals sign."""
+
+    known = sorted(columns, key=len, reverse=True)
+    result: dict[str, str] = {}
+    for value in values:
+        column = next((name for name in known if value.startswith(f"{name}=")), None)
+        if column is None:
+            column, _, name = value.partition("=")
+        else:
+            name = value[len(column) + 1 :]
+        if not column.strip() or not name.strip():
+            raise AppError(INVALID_REQUEST, "--display-name must use COLUMN=NAME.")
+        result[column.strip()] = name.strip()
+    return result
+
+
+def read_display_names(
+    workspace_root: Path, project_name: str, values: Iterable[str]
+) -> dict[str, str]:
+    """Read COLUMN=NAME values against the project's columns and its recipes' responses."""
+
+    project_root = _existing_workspace_project_root(workspace_root, project_name)
+    try:
+        columns = read_csv_headers(ProjectPaths.for_root(project_root).source_csv)
+        for recipe in list_recipes(project_root):
+            config = load_recipe_config(project_root, recipe)
+            columns += answer_columns(load_recipe_schema(project_root, config))
+    except (OSError, ValueError) as exc:
+        raise AppError(INVALID_REQUEST, str(exc)) from exc
+    return split_display_names(values, columns)
+
+
+def open_table(path: Path, sheet: str | None) -> TableContent:
+    """Read a user's table, with the open question about its sheet as an error of its own."""
+
+    try:
+        return read_table(path, sheet=sheet)
+    except SheetChoiceError as exc:
+        raise AppError(
+            SHEET_REQUIRED,
+            str(exc),
+            details={"path": str(path), "sheets": exc.sheets, "hidden_sheets": exc.hidden},
+        ) from exc
 
 
 def create_project(request: CreateProjectRequest) -> ProjectResult:
     """Create one project source without creating a recipe."""
 
     project_name = _normalize_name(request.project_name)
+    refuse_lookalike_workspace(request.workspace_root)
     project_root = _project_root(request.workspace_root, project_name)
     if (project_root / "project.yaml").exists():
         raise AppError(
@@ -191,9 +280,15 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
     ):
         raise AppError(INVALID_REQUEST, "--recursive is valid only with a directory source.")
 
+    if request.sheet is not None and (
+        request.data_path is None or request.data_path.expanduser().is_dir()
+    ):
+        raise AppError(INVALID_REQUEST, "--sheet is valid only when --data names an .xlsx file.")
+
     scanned_file_count: int | None = None
     hidden_file_count: int | None = None
-    copy_source: Path | None = None
+    comma_csv: bytes | None = None
+    table: SourceTable | None = None
     if request.data_path is not None:
         source = request.data_path.expanduser()
         if source.is_dir():
@@ -201,14 +296,14 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
             fieldnames = FOLDER_SOURCE_FIELDS
             scanned_file_count = len(rows)
             hidden_file_count = count_hidden_files(source, recursive=request.recursive)
-        elif source.is_file() and source.suffix.lower() == ".csv":
-            fieldnames = read_csv_headers(source)
-            rows = load_source_rows(source)
-            copy_source = source
+        elif source.is_file():
+            content = request.content or open_table(source, request.sheet)
+            table, fieldnames, rows = content.found, content.headers, content.rows
+            comma_csv = content.comma_csv
         else:
             raise AppError(
                 INVALID_REQUEST,
-                f"Project data must be an existing CSV file or directory: {source}.",
+                f"There is no file or folder at {source}.",
                 details={"path": str(source)},
             )
     else:
@@ -244,16 +339,11 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
                 project_name=project_name,
                 fieldnames=fieldnames,
                 rows=rows,
+                source_csv=comma_csv,
             )
         )
-        if copy_source is not None:
-            copy2(copy_source, ProjectPaths.for_root(project_root).source_csv)
     except ValueError as exc:
         raise AppError(INVALID_REQUEST, str(exc)) from exc
-    except Exception:
-        if project_root.exists():
-            rmtree(project_root)
-        raise
 
     return ProjectResult(
         project_name=project_name,
@@ -261,6 +351,7 @@ def create_project(request: CreateProjectRequest) -> ProjectResult:
         source_file=ProjectPaths.for_root(project_root).source_csv,
         scanned_file_count=scanned_file_count,
         hidden_file_count=hidden_file_count,
+        table=table,
     )
 
 
@@ -351,8 +442,9 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 INVALID_REQUEST,
                 f"Nothing was deleted: run {name} is still working, and its responses would be "
-                f"lost. If it is sending, stop it with genmaster run stop {project} {name}, or "
-                "press Ctrl-C where a sample run was started. Then repeat this command.",
+                f"lost. If it is sending, stop it with "
+                f"`{command('run', 'stop', project, name)}`. Then "
+                "repeat this command.",
                 details={"project": project, "run": name},
             )
         try:
@@ -366,8 +458,8 @@ def _refuse_work_in_progress(project_root: Path) -> None:
             raise AppError(
                 ACTIVE_OR_UNCERTAIN_BATCH,
                 f"Nothing was deleted: the provider may still hold the batch of run {name}, "
-                "and its responses would be lost. Collect it first with genmaster run "
-                f"batch-collect {project} {name}, then repeat this command.",
+                "and its responses would be lost. Collect it first with "
+                f"`{command('run', 'batch-collect', project, name)}`, then repeat this command.",
                 details={"project": project, "run": name, "batch_state": batch.state},
             )
 
@@ -396,7 +488,7 @@ def remove_project(workspace_root: Path, project: str) -> ProjectResult:
 def is_credential_configured(
     generation: RecipeGenerationConfig, *, env_path: Path | None
 ) -> bool:
-    """Whether the recipe's provider credential is present, without building a client."""
+    """Whether the recipe has the key it needs, or needs none, without building a client."""
 
     return credential_source(generation, env_path=env_path) is not None
 
@@ -404,10 +496,15 @@ def is_credential_configured(
 def credential_source(
     generation: RecipeGenerationConfig, *, env_path: Path | None
 ) -> str | None:
-    """Where the recipe's key would come from: "project", "environment", or None."""
+    """Where the recipe's key would come from: "project", "environment", or None.
+
+    "not_needed" is a recipe that names no key, for an address on this computer.
+    """
 
     source, _suffix = describe_api_key_source(generation, env_path=env_path)
-    return _KEY_SOURCES[source] if source is not None else None
+    if source is None:
+        return None if needs_api_key(generation) else "not_needed"
+    return _KEY_SOURCES[source]
 
 
 _KEY_SOURCES = {"project .env": "project", "process environment": "environment"}

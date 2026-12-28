@@ -234,7 +234,7 @@ def _job_view(inspection: app_runs.JobInspectionView) -> ResolutionJobView:
         category=category,
         latest_attempt=inspection.latest_attempt,
         selected_attempt=inspection.selected_attempt,
-        last_error=_clean_error(inspection.last_error),
+        last_error=inspection.last_error,
         skip_reason=inspection.last_error if inspection.status == "skipped" else None,
         retryable=inspection.retryable,
         exportable=inspection.exportable,
@@ -281,9 +281,3 @@ def _job_actions(
     if category == "alternate_selections":
         return ["keep", "inspect", "resume", "accept"]
     return []
-
-
-def _clean_error(error: str | None) -> str | None:
-    if error is None:
-        return None
-    return error.split(": ", 1)[-1]

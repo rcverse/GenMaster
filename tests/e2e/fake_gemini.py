@@ -78,6 +78,8 @@ def _first_user_snippet(text: str) -> str:
 def _synthesize(schema: dict[str, Any], seed: str) -> Any:
     """Build a value conforming to the requested schema, so structured output parses."""
 
+    if "enum" in schema:
+        return schema["enum"][0]
     kind = schema.get("type", "string")
     if kind == "object":
         properties: dict[str, Any] = schema.get("properties", {})
@@ -95,6 +97,8 @@ def _synthesize(schema: dict[str, Any], seed: str) -> Any:
 SCRIPT: dict[str, dict[str, Any]] = {}
 # Upload behaviours keyed by a marker appearing in the upload's file name.
 UPLOAD_SCRIPT: dict[str, dict[str, Any]] = {}
+# Where an upload is told to send its bytes, when that is not here.
+UPLOAD_ADDRESS: str | None = None
 # Batch states popped one per batches.get; each new batch gets a fresh copy.
 BATCH_STATES: list[str] = [
     "JOB_STATE_PENDING",
@@ -112,6 +116,8 @@ BATCH_LIST_HIDDEN_POLLS = 0
 # Every request, in arrival order: method, path, headers, parsed JSON body
 # (or None), and the raw body bytes. Also appended to RECORD_PATH if set.
 CALLS: list[dict[str, Any]] = []
+# The headers of each request in CALLS.
+HEADERS: list[dict[str, str]] = []
 RECORD_PATH: Path | None = None
 _LOCK = threading.Lock()
 _RELEASE = threading.Event()
@@ -295,7 +301,8 @@ class Handler(BaseHTTPRequestHandler):
                 "display_name": display_name,
             }
         port = cast("ThreadingHTTPServer", self.server).server_address[1]
-        upload_url = f"http://127.0.0.1:{port}/upload/v1beta/files?upload_id={session_id}"
+        address = UPLOAD_ADDRESS or f"http://127.0.0.1:{port}"
+        upload_url = f"{address}/upload/v1beta/files?upload_id={session_id}"
         self._send_json(200, {}, extra={"X-Goog-Upload-URL": upload_url})
 
     def _handle_upload_bytes(self, raw: bytes) -> None:
@@ -429,6 +436,7 @@ class Handler(BaseHTTPRequestHandler):
         }
         with _LOCK:
             CALLS.append(entry)
+            HEADERS.append(dict(self.headers))
             if RECORD_PATH is not None:
                 with RECORD_PATH.open("a", encoding="utf-8") as handle:
                     record = {key: value for key, value in entry.items() if key != "body"}
@@ -610,6 +618,7 @@ def reset() -> None:
         BATCH_STATES[:] = _default_batch_states
         RESULT_LINE_OVERRIDES.clear()
         CALLS.clear()
+        HEADERS.clear()
         RECORD_PATH = None
         _files.clear()
         _upload_sessions.clear()

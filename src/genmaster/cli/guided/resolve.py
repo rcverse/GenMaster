@@ -7,15 +7,17 @@ from pathlib import Path
 import typer
 
 from genmaster.app import resolution, runs
-from genmaster.cli import interaction
+from genmaster.cli import interaction, page
 from genmaster.cli.context import InvocationContext
-from genmaster.cli.present import HumanScreen, KvGroup, NextStep
+from genmaster.cli.page import NextStep, Page
+from genmaster.cli.present import described
 from genmaster.cli.progress import (
     ExecutionCancelled,
     ProgressDisplayContext,
     RunProgressRenderer,
 )
 from genmaster.cli.views import render_plan, render_result
+from genmaster.suggest import command
 
 _CATEGORY_ACTION_LABELS = {"export": "Export", "export_partial": "Export", "exit": "Exit"}
 _JOB_ACTION_LABELS = {
@@ -29,7 +31,8 @@ _JOB_ACTION_LABELS = {
 
 
 def resolve_run(context: InvocationContext, project: str, run_selector: str | None) -> None:
-    HumanScreen("GenMaster · Run Resolve").note(f"Project: {project}").render()
+    page.answers_beside(len("Batch owns jobs"))
+    Page("Run resolve", f"Settle the rows of a run of project {project}, before an export.").show()
     run = run_selector or _select_run(context, project)
     if run is None:
         return
@@ -38,29 +41,17 @@ def resolve_run(context: InvocationContext, project: str, run_selector: str | No
         while True:
             view = resolution.show_resolution(context.workspace_root, project, run)
             current_view = view
-            render_result(view, title="Resolution", screen=HumanScreen.inline())
+            render_result(view, title="Resolution")
             if view.provider_owned:
-                HumanScreen.inline().warning(
-                    "The provider batch still owns this run.",
-                    next_steps=[
-                        NextStep(
-                            "Advance the batch with an explicit operator choice:",
-                            command,
-                        )
-                        for command in view.next_steps
-                    ],
-                ).render()
+                Page("Run resolve", "The provider batch still owns this run.", "warning").next(
+                    described(view.next_steps)
+                ).show()
                 return
             if view.next_action == "wait":
-                HumanScreen.inline().warning(
-                    "Another command is still sending this run.",
-                    next_steps=[
-                        NextStep(
-                            "Watch it until it finishes:",
-                            f"genmaster run status {project} {view.run_name} --watch",
-                        )
-                    ],
-                ).render()
+                watch = command("run", "status", project, view.run_name, "--watch")
+                Page("Run resolve", "Another command is still sending this run.", "warning").next(
+                    [NextStep("Watch it until it finishes", watch)]
+                ).show()
                 return
             action = _select_category_action(view)
             if action == "exit":
@@ -79,26 +70,19 @@ def resolve_run(context: InvocationContext, project: str, run_selector: str | No
             if current_view is not None
             else str(runs.default_run_log_path(Path("runs") / resolved_run))
         )
-        HumanScreen.inline().warning(
-            "Resolution cancelled. Completed changes remain saved.",
-            groups=[
-                KvGroup(
-                    "Run",
-                    [("Run", resolved_run), ("Log", log_path)],
-                    "▶",
-                )
-            ],
-        ).render()
+        Page(
+            "Run resolve", "Resolution cancelled. Completed changes remain saved.", "warning"
+        ).facts("Run", [("Name", resolved_run)]).facts("Files", [("Log", Path(log_path))]).show()
         raise
 
 
 def _select_run(context: InvocationContext, project: str) -> str | None:
     choices = resolution.list_resolution_runs(context.workspace_root, project)
     if not choices:
-        HumanScreen.inline().note("No production runs found.").render()
+        page.say("No production runs found.")
         return None
     return interaction.select_one(
-        "Run",
+        "Which run?",
         [
             interaction.ChoiceItem(
                 choice.run_name,
@@ -108,6 +92,7 @@ def _select_run(context: InvocationContext, project: str) -> str | None:
             for choice in choices
         ],
         searchable=True,
+        fact="Run",
     )
 
 
@@ -130,7 +115,9 @@ def _select_category_action(view: resolution.RunResolutionView) -> str:
         ),
         view.actions[0],
     )
-    return interaction.select_one("Action", choices, default=default)
+    return interaction.select_one(
+        "What do you want to do?", choices, default=default, fact="Action"
+    )
 
 
 def _resolve_job(
@@ -140,16 +127,17 @@ def _resolve_job(
 ) -> None:
     category = next(item for item in view.categories if item.category_id == category_id)
     job_id = interaction.select_one(
-        category.label,
+        f"{category.label}: which job?",
         [interaction.ChoiceItem(job, job) for job in category.job_ids],
         searchable=True,
+        fact="Job",
     )
     job = resolution.show_resolution_job(
         context.workspace_root, view.project_name, view.run_name, job_id
     )
-    render_result(job, title="Job", screen=HumanScreen.inline())
+    render_result(job, title="Job")
     action = interaction.select_one(
-        "Job action",
+        f"What should happen to job {job.job_id}?",
         [
             interaction.ChoiceItem(
                 item,
@@ -160,6 +148,7 @@ def _resolve_job(
             for item in job.actions
         ],
         default="leave" if "leave" in job.actions else "keep",
+        fact="Action",
     )
     if action in {"inspect", "keep", "leave"}:
         return
@@ -187,11 +176,11 @@ def _resume(
             rerun_resolved=rerun_resolved,
         )
     )
-    render_plan(plan, title="Resume forecast", screen=HumanScreen.inline())
+    render_plan(plan, title="Resume forecast")
     count = len(plan.target_job_ids)
     if not count:
         render_result(
-            runs.execute_resume(plan), title="No resume targets", screen=HumanScreen.inline()
+            runs.execute_resume(plan), title="No resume targets"
         )
         return
     noun = "job" if count == 1 else "jobs"
@@ -201,7 +190,7 @@ def _resume(
         if rerun_resolved
         else _resume_consent_prompt(plan, noun=noun)
     )
-    if not interaction.confirm(prompt, default=False):
+    if not interaction.approve(prompt):
         return
     progress = RunProgressRenderer(
         ProgressDisplayContext(
@@ -215,7 +204,7 @@ def _resume(
     )
     with progress:
         result = runs.execute_resume(runs.approve_interactively(plan), progress)
-    render_result(result, title="Resume result", screen=HumanScreen.inline())
+    render_result(result, title="Resume result")
 
 
 def _resume_consent_prompt(plan: runs.ResumeRunPlan, *, noun: str) -> str:
@@ -241,18 +230,20 @@ def _accept(
 ) -> None:
     attempts = [attempt for attempt in job.attempts if attempt.selectable]
     attempt_id = interaction.select_one(
-        "Attempt",
+        "Which attempt?",
         [
             interaction.ChoiceItem(
                 attempt.attempt_id, attempt.attempt_id, attempt.outcome or "unknown"
             )
             for attempt in attempts
         ],
+        fact="Attempt",
     )
     attempt = next(item for item in attempts if item.attempt_id == attempt_id)
     reason = (
         interaction.input_text(
-            "Reason", validate=lambda value: None if value.strip() else "Reason is required."
+            "Why do you accept it?", fact="Reason",
+            validate=lambda value: None if value.strip() else "Reason is required.",
         )
         if attempt.outcome == "failed_validation"
         else None
@@ -269,7 +260,7 @@ def _accept(
             reason,
         )
     )
-    render_result(result, title="Accepted output", screen=HumanScreen.inline())
+    render_result(result, title="Accepted output")
 
 
 def _skip(
@@ -278,7 +269,8 @@ def _skip(
     job: resolution.ResolutionJobView,
 ) -> None:
     reason = interaction.input_text(
-        "Reason", validate=lambda value: None if value.strip() else "Reason is required."
+        "Why do you skip it?", fact="Reason",
+        validate=lambda value: None if value.strip() else "Reason is required.",
     )
     if not interaction.confirm(f"Skip job {job.job_id}?", default=False):
         return
@@ -291,7 +283,7 @@ def _skip(
             reason,
         )
     )
-    render_result(result, title="Skipped job", screen=HumanScreen.inline())
+    render_result(result, title="Skipped job")
 
 
 def _export(
@@ -301,7 +293,8 @@ def _export(
     allow_partial: bool,
 ) -> bool:
     if not interaction.confirm(
-        f"Export {view.export_ready_jobs} of {view.required_jobs} required jobs?",
+        f"Export every row? {view.export_ready_jobs} of "
+        f"{view.required_jobs + view.skipped_jobs} have a response.",
         default=False,
     ):
         return False
@@ -313,5 +306,5 @@ def _export(
             allow_partial=allow_partial,
         )
     )
-    render_result(result, title="Export result", screen=HumanScreen.inline())
+    render_result(result, title="Export result")
     return True

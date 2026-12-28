@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-from genmaster.errors import GenerationConfigError
+from genmaster.errors import GenerationConfigError, OtherAddressError
 from genmaster.project.models import RecipeGenerationConfig
 from genmaster.providers.models import PreparedRequest, ProviderRequest
 from genmaster.types import ApiFormat
@@ -166,6 +166,20 @@ def validate_endpoint_rules(generation: RecipeGenerationConfig, contract: Format
         )
 
 
+def on_this_computer(base_url: str | None) -> bool:
+    """Whether requests to this address stay on a literal loopback host."""
+
+    try:
+        hostname = urlsplit(base_url or "").hostname
+    except ValueError:
+        return False
+    return hostname is not None and _is_loopback_literal(hostname)
+
+
+# For an SDK that looks in the shell for a key when it is given none.
+NO_KEY = "no-key"
+
+
 def _is_loopback_literal(hostname: str) -> bool:
     if hostname.lower() == "localhost":
         return True
@@ -176,6 +190,40 @@ def _is_loopback_literal(hostname: str) -> bool:
     if address.version == 4:
         return address in ipaddress.ip_network("127.0.0.0/8")
     return address == ipaddress.IPv6Address("::1")
+
+
+def stay_at(base_url: str, *, family: str | None = None) -> Callable[[Any], None]:
+    """An HTTP client hook that refuses a request to any address but the recipe's.
+
+    The user approved one address. A service can answer with a redirect, or with a link to
+    upload to, and the SDKs would follow it with the row and sometimes the key. ``family`` is
+    a host suffix whose HTTPS hosts all belong to the same service.
+    """
+
+    def check(request: Any) -> None:
+        target = request.url
+        # Read by the client's own class, so that both follow one rule for names and ports.
+        home = type(target)(base_url)
+        if _origin(target) == _origin(home):
+            return
+        if family and _origin(target)[::2] == ("https", None) and target.host.endswith(family):
+            return
+        raise OtherAddressError(
+            f"The service at {_shown(home)} tried to pass this request on to {_shown(target)}. "
+            "GenMaster sends only to the address in the recipe, so nothing went there. If the "
+            "service has moved, change the recipe's base URL."
+        )
+
+    return check
+
+
+def _origin(url: Any) -> tuple[str, str, int | None]:
+    """The scheme, the host, and the port when it is not the scheme's usual one."""
+    return url.scheme, url.host, url.port
+
+
+def _shown(url: Any) -> str:
+    return f"{url.scheme}://{url.netloc.decode()}"
 
 
 def loopback_proxy_mounts(base_url: str) -> dict[str, None] | None:

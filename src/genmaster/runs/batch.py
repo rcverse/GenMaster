@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from genmaster.errors import (
+    ExecutionFingerprintMismatchError,
     ProviderAmbiguousError,
     ProviderPermanentError,
     ProviderResponseError,
@@ -60,12 +63,19 @@ from genmaster.runs.state import (
     load_job_manifests,
     recover_incomplete_attempts,
 )
-from genmaster.runs.storage import RunPaths, RunStorage, read_run_record, write_run_record
+from genmaster.runs.storage import (
+    RunPaths,
+    RunStorage,
+    read_run_record,
+    refuse_another_run,
+    write_run_record,
+)
 from genmaster.schema import (
     load_and_validate_schema,
     load_json_schema,
     validate_schema_compatibility,
 )
+from genmaster.suggest import command, fill_commands
 
 
 @dataclass(frozen=True)
@@ -85,20 +95,27 @@ def load_batch_manifest(paths: RunPaths) -> BatchManifest | None:
 def submit_batch_run(
     run_root: Path,
     connector: BatchProviderConnector,
+    *,
+    held_back: Collection[str] = (),
+    approval: dict[str, Any] | None = None,
 ) -> BatchSubmissionResult:
     """Prepare and submit one durable provider batch.
 
     The run mutation lock covers the entire operation.  In particular, the intent
     manifest is written before the connector can upload an attachment or JSONL file.
+    With the approval that the run was made for, a run made for another one is refused.
     """
 
     with run_mutation_lock(run_root):
-        return _submit_batch_run(run_root, connector)
+        refuse_another_run(run_root, approval)
+        return _submit_batch_run(run_root, connector, held_back=held_back)
 
 
 def _submit_batch_run(
     run_root: Path,
     connector: BatchProviderConnector,
+    *,
+    held_back: Collection[str] = (),
 ) -> BatchSubmissionResult:
     paths = RunPaths.for_root(run_root)
     persisted_manifest = load_batch_manifest(paths)
@@ -137,6 +154,7 @@ def _submit_batch_run(
         run_root,
         connector,
         previous_manifest=persisted_manifest,
+        held_back=held_back,
     )
 
 
@@ -156,14 +174,16 @@ MISSING_ABANDON_ATTESTATION = (
 CANNOT_ABANDON_MESSAGE = (
     "--abandon-batch requires a batch that failed to collect, that the provider no longer has, "
     "or whose uncertain submission matched none (zero-match submission_unknown). "
-    "Run genmaster run batch-collect first."
+    "Collect it first with `genmaster run batch-collect PROJECT RUN`."
 )
 
 
-def abandonment_attestation(manifest: BatchManifest) -> str:
+def abandonment_attestation(manifest: BatchManifest, *, project: str) -> str:
     """The statement a user agrees to when giving up this batch; refuses a batch in any doubt."""
     if not batch_can_be_given_up(manifest):
-        raise ValueError(CANNOT_ABANDON_MESSAGE)
+        raise ValueError(
+            fill_commands(CANNOT_ABANDON_MESSAGE, {"PROJECT": project, "RUN": manifest.run_name})
+        )
     if manifest.state == "submission_unknown":
         return SUBMISSION_ABANDON_ATTESTATION
     if manifest.state == "submitted":
@@ -191,7 +211,7 @@ def _abandon_batch_run(
     if manifest is None or manifest.state != expected_state:
         raise ValueError("Batch state changed after planning; preview resume again.")
     _validate_persisted_batch_binding(run_root, connector, manifest)
-    attestation = abandonment_attestation(manifest)
+    attestation = abandonment_attestation(manifest, project=run_root.parents[1].name)
     # Ask the provider once more: a batch that has turned up must be collected instead.
     if manifest.state == "submission_unknown":
         if tuple(connector.list_batches_by_display_name(manifest.display_name)):
@@ -221,6 +241,17 @@ def _provider_has_batch(connector: BatchProviderConnector, manifest: BatchManife
     return True
 
 
+def check_recipe_before_collecting(run_root: Path) -> None:
+    """Refuse an edited recipe. Its address and key belong to the check, so it comes before both."""
+    try:
+        validate_run_fingerprint(run_root)
+    except ExecutionFingerprintMismatchError as error:
+        raise ExecutionFingerprintMismatchError(
+            f"{error} Nothing was sent, and the batch is as it was. Put the files under the run's "
+            "frozen folder back as they were, then collect again."
+        ) from error
+
+
 def reconcile_batch_run(
     run_root: Path,
     connector: BatchProviderConnector,
@@ -241,6 +272,8 @@ def _reconcile_batch_run(
         return None
     if manifest.state in {"preparing", "prepared"}:
         return manifest
+    check_recipe_before_collecting(run_root)
+    _validate_persisted_batch_binding(run_root, connector, manifest)
     if manifest.state == "collection_failed":
         # Reuse durable results and mappings before fetching the already-paid batch.
         if paths.batch_results_file.exists():
@@ -274,7 +307,6 @@ def _reconcile_batch_run(
         return manifest
 
     if manifest.state in {"submitting", "submission_unknown"}:
-        _validate_persisted_batch_binding(run_root, connector, manifest)
         recovered = _reconcile_uncertain_submission(paths, connector, manifest)
         manifest = recovered.manifest
         if manifest.state != "submitted":
@@ -391,17 +423,6 @@ def _reconcile_submitted_batch(
             manifest,
             f"Unsupported provider batch state {status.state!r}.",
             connector,
-        )
-
-    try:
-        _validate_persisted_batch_binding(run_root, connector, manifest)
-    except (OSError, TypeError, ValueError) as error:
-        return _persist_collection_failure(
-            paths,
-            manifest,
-            error,
-            connector,
-            cleanup_inputs=True,
         )
 
     try:
@@ -863,6 +884,7 @@ def _prepare_and_submit_batch(
     connector: BatchProviderConnector,
     *,
     previous_manifest: BatchManifest | None,
+    held_back: Collection[str],
 ) -> BatchSubmissionResult:
     paths = RunPaths.for_root(run_root)
     recover_incomplete_attempts(paths)
@@ -874,10 +896,10 @@ def _prepare_and_submit_batch(
     # binding validation (_validate_persisted_batch_binding) and _submit_prepared_batch keep
     # their accepted-input semantics for recovery and collection. Both guards run before
     # freezing, upload preparation or any provider client work.
-    sync_remedy = (
-        f"genmaster run start {paths.root.parents[1].name} --recipe {config.recipe.name} "
-        "--dry-run"
+    line = command(
+        "run", "start", paths.root.parents[1].name, "--recipe", config.recipe.name, "--dry-run"
     )
+    sync_remedy = f"`{line}`"
     ensure_batch_extras_supported(
         config.generation.extra_body, remedy_command=sync_remedy
     )
@@ -901,7 +923,7 @@ def _prepare_and_submit_batch(
     run_manifest.execution_mode = "batch"
     write_run_record(paths.root, run_manifest.model_dump(mode="json"))
 
-    request_context = load_run_request_context(paths, config)
+    request_context = load_run_request_context(paths, config, held_back=held_back)
     schema = None
     if config.schema_config.structured_output and config.schema_config.schema_file:
         schema = load_and_validate_schema(paths.schema_dir / config.schema_config.schema_file)

@@ -4,7 +4,8 @@ This is GenMaster's onboarding. Choose the path from what the user has brought:
 
 | Situation | Setup path | Handoff |
 |---|---|---|
-| A task is waiting | 3 steps: Install · Skill · Folder | Agree the task; its provider, key and pilot belong to that task |
+| A task is waiting and the user is new | `first-task.md`, which uses Install GenMaster below | The Send card for the first five rows |
+| A task is waiting and needs the fuller way | 3 steps: Install · Skill · Folder | Agree the task; its provider, key and pilot belong to that task |
 | Setup without a task | 6 steps: Install · Skill · Folder · Provider · Key · First test | A receipt and an invitation to bring a table |
 
 Use `conversation.md` for the numbered setup progress line. Count against the selected
@@ -126,7 +127,8 @@ accepts it. A provider feature alone does not make that route available in GenMa
 
 The recipe names the credential's environment variable explicitly: `--api-key-env` is
 required at authoring and nothing assumes a per-format default, so a key meant for one
-service is never sent to another. Agree the variable name with the user — guided flows
+service is never sent to another. Only a recipe whose `--base-url` is on the user's own computer may
+leave it out; GenMaster then sends no key, and there is no Your key step. Agree the variable name with the user — guided flows
 suggest the format's conventional name — and never read its value. Model names are sent as written; GenMaster does not verify
 remote availability. Check the relevant official documentation before creating the trial;
 the separately approved first test exercises the selected route.
@@ -165,7 +167,7 @@ There are two routes, and the user chooses:
 When both exist, the project's key wins. Never ask for the key in the chat. Check with a
 preview, never by opening `.env`: every `--dry-run` reports `credential_configured` for each
 recipe, and `credential_source` says whether the key came from the project's `.env` or the
-environment. A preview reports that a key is present, not that it works; the first test shows
+environment. `not_needed` means the recipe names no key, for an address on this computer. A preview reports that a key is present, not that it works; the first test shows
 that. `false` means no approval can make a run execute; fix the key first.
 
 Reply words: `Key entered` (you run a preview to check it is found, which spends nothing;

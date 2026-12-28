@@ -14,25 +14,24 @@ fail four of them.
 ## Find out what failed
 
 `genmaster run list review` names your runs and shows their state. Rows counted as `pending` were
-never sent, unless they are in a [Gemini batch](batch.md): those stay pending until its responses
-are saved, and Google may charge for them. If many are pending, the run may have stopped after [ten
+never sent, unless they are or were in a [Gemini batch](batch.md): those stay pending until its responses
+are saved, also when it ended without any, and Google may charge for them. If many are pending, the run may have stopped after [ten
 failures in a row](run.md#when-ten-rows-fail-in-a-row).
 
 ```console
 $ genmaster run inspect review screening
+❯ GenMaster.  ▶ Run inspection
+
+⚠ 8 rows have a response and 4 failed.
 [...]
-# Jobs
-  completed          8
-  failed_request     2
-  failed_validation  2
+▶ Jobs needing attention
+• 0003: failed_request · Provider request failed during chat completion. API format:
+  openai-chat. Model: stub-model. Base URL: http://127.0.0.1:8830/v1. Job: 0003. Provider
+  message: Error code: 429 - Rate limit reached
 [...]
-⚠ Jobs needing attention
-  • 0003: failed_request · Provider request failed during response creation. API format:
-openai-responses. Model: stub-model. Base URL: http://127.0.0.1:8830/v1. Job: 0003. Provider
-message: Error code: 429 - Rate limit reached
+• 0007: failed_validation · Structured output failed schema validation: 'probably' is not
+  one of ['include', 'exclude', 'maybe'] (path: decision)
 [...]
-  • 0007: failed_validation · Structured output failed schema validation: 'probably' is not
-one of ['include', 'exclude', 'maybe'] (path: decision)
 ```
 
 `failed_request` means there is no usable response. `failed_validation` means a response arrived but
@@ -49,6 +48,9 @@ its check:
 ```bash
 genmaster run inspect review screening --answers --job 0007
 ```
+
+The second command prints your row, and with `--output jsonl` so does the first. To show only some of your
+columns, name each with `--source-column`. An error or a response can still quote the others.
 
 ## Choose what to do
 
@@ -75,16 +77,21 @@ Preview first. It sends nothing.
 
 ```console
 $ genmaster run resume review screening --dry-run
-◆ GenMaster · Resume Preview
+❯ GenMaster.  ▶ Resume preview
 
-▶ Resume
-  Sending          4 unfinished rows of screen-production-20261223-180133
+  4 rows would be sent to 127.0.0.1:8830. Nothing new has been sent.
+
+▤ Data
+  Rows             4 unfinished rows
                    jobs 0003, 0005, 0007, 0010
-  Possibly billed  3 of 4 rows may already have cost money
-  Failure reasons  Invalid response: 2, Other: 1, Rate limited: 1
-  Billing note     A declined-by-convention response has unverified billing; it is not proof
-                   the request was free.
-  Run so far       completed 8 · failed_request 2 · failed_validation 2
+[...]
+▶ Run
+  Name             screen-production-20261223-180133
+  Possibly billed  2 of 4 rows may already have cost money
+  Failure reasons  Invalid response: 2, Rate limited: 1, Rejected: 1
+  Billing note     A declined-by-convention response has unverified billing; it is not
+                   proof the request was free.
+  Run so far       ✓ completed 8   ✗ failed_request 2   ✗ failed_validation 2
 [...]
 ```
 
@@ -134,8 +141,8 @@ genmaster run skip review screening 0007 \
   --reason "Response outside the three choices; screen by hand"
 ```
 
-A skip happens at once, with no confirmation, and needs a reason. A skipped row is left out of the
-export, so note which rows you must handle by hand.
+A skip happens at once, with no confirmation, and needs a reason. In the export the row stays, with
+the status `skipped` and no response, so you can find the rows you must handle by hand.
 
 If the row already has a response you can accept, `run accept` brings it back and costs nothing. The
 skip prints that command. Otherwise you have to send the row again with `--job 0007
@@ -169,7 +176,7 @@ genmaster run resume review screening --job 0004 --rerun-resolved --dry-run
 
 > [!IMPORTANT]
 > Without `--job`, `--rerun-resolved` selects every completed, accepted and skipped row, even
-> with `--scope pending`. Read the `Sending` line before you apply.
+> with `--scope pending`. Read the `Rows` line before you apply.
 
 A successful new attempt becomes the chosen response. If it fails, the earlier response stays chosen
 and is still exported. `run status` and the export list such rows under `Earlier responses`.

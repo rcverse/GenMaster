@@ -355,7 +355,7 @@ class OpenAICompatibleConnector:
         self,
         *,
         generation: RecipeGenerationConfig,
-        api_key: str,
+        api_key: str | None,
         client: Any | None = None,
     ) -> None:
         self.generation = generation
@@ -405,7 +405,7 @@ class OpenAICompatibleConnector:
                         for part in request.file_parts
                     ),
                 ),
-                secrets=(self.api_key,),
+                secrets=(self.api_key or "",),
             )
             retryable_reply = provider_retryable_response(error)
             if retryable_reply is not None:

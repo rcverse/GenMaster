@@ -71,10 +71,10 @@ prints. Log lines go to stderr and are not shown.
 ```console
 $ ./screen.sh
 {"run_state":"complete","job_counts":{"completed":3}}
-id,title,response_text
-P1,Tides,summary::role
-P2,Moss,summary::role
-P3,Lichen,summary::role
+id,title,response_text,genmaster_status
+P1,Tides,summary::role,completed
+P2,Moss,summary::role,completed
+P3,Lichen,summary::role,completed
 ```
 
 `summary::role` is the stand-in's scripted response. When the stand-in rejects one row, the
@@ -169,7 +169,7 @@ genmaster run apply --id ID --dry-run
 ```
 
 This rechecks the preview and sends nothing. If it was applied, the output says `already applied;
-applying it again sends nothing` and names the run. With `--output jsonl`, read `applied` in the
+applying it again sends nothing`, says how many rows were approved, and names the run. With `--output jsonl`, read `applied` in the
 `plan` record: it is `true` or `false`.
 
 To get the recorded result of an applied preview, run `run apply --id ID` without `--yes`. From a

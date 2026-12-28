@@ -55,7 +55,10 @@ def test_the_waiting_time_is_never_sent(operator: Operator) -> None:
     assert operator.recipe("demo", "title", extra=["--timeout-seconds", "345"]).exit_code == 0
     operator.run("demo")
 
-    assert "345" not in json.dumps([fake_provider.CALLS, fake_provider.HEADERS])
+    assert len(fake_provider.CALLS) == 1
+    # The host header holds the stand-in's port, which can contain any digits.
+    headers = [{**sent, "host": ""} for sent in fake_provider.HEADERS]
+    assert "345" not in json.dumps([fake_provider.CALLS, headers])
 
 
 def test_the_preview_names_the_waiting_time_only_when_it_was_changed(operator: Operator) -> None:

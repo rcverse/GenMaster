@@ -109,14 +109,17 @@ def test_one_shot_cleans_only_before_publication_and_keeps_consumption(
 
         monkeypatch.setattr(runs, name, interrupted)
     else:
-        original = runs.run_service.create_run
+        # The rename that puts the finished project in its place publishes its run.
+        rename = runs.os.rename
 
-        def interrupted(*a, **k):
+        def interrupted_rename(source, target):
+            if Path(target) != plan.project_root:
+                return rename(source, target)
             if window == "published":
-                original(*a, **k)
+                rename(source, target)
             raise KeyboardInterrupt
 
-        monkeypatch.setattr(runs.run_service, "create_run", interrupted)
+        monkeypatch.setattr(runs.os, "rename", interrupted_rename)
     with pytest.raises(KeyboardInterrupt):
         runs.execute_one_shot(plan)
     assert plan.project_root.exists() is (window == "published")
@@ -153,8 +156,8 @@ def test_one_shot_does_not_touch_preexisting_unpublished_directory(prepared):
     plan.project_root.mkdir(parents=True)
     owned = plan.project_root / "user.txt"
     owned.write_text("keep")
-    with pytest.raises(runs.AppError):
-        runs.execute_one_shot(plan)
+    made = runs.execute_one_shot(plan)
+    assert made.project_name == f"{plan.project_name}-2"
     assert owned.read_text() == "keep"
     assert list(plan.project_root.iterdir()) == [owned]
 

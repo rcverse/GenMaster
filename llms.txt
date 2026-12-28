@@ -1,7 +1,7 @@
 # GenMaster
 
 > GenMaster is a Python CLI with a built-in skill for coding agents. It runs an
-> independent LLM task on each CSV item through Gemini, OpenAI Responses or
+> independent LLM task on each row of an Excel or CSV file through Gemini, OpenAI Responses or
 > Chat Completions, including compatible endpoints. Preview requests, compare recipes,
 > continue unfinished runs and inspect per-item evidence. Install from PyPI as `genmaster`.
 
@@ -34,7 +34,7 @@ Every page below is Markdown at the listed path in the repository. The user page
 
 ### The job, step by step
 
-- [1. Bring your data](docs/how-to/data.md): CSV files, folders and attached files.
+- [1. Bring your data](docs/how-to/data.md): Excel and CSV files, folders and attached files.
 - [2. Write a recipe](docs/how-to/recipe.md): the prompt, the columns to send and what the model receives.
 - [3. Connect a model](docs/how-to/provider.md): API formats, keys, endpoints and provider settings.
 - [4. Try a few rows](docs/how-to/try.md): preview, approve and read the first responses.
@@ -43,6 +43,7 @@ Every page below is Markdown at the listed path in the repository. The user page
 
 ### When you need more
 
+- [Use a model on your own computer](docs/how-to/local-models.md): Ollama without a key, what a small model suits and what can still leave the computer.
 - [Get structured output](docs/how-to/structured-answers.md): responses checked against a JSON Schema.
 - [Compare recipes](docs/how-to/compare.md): try several recipes on the same sample.
 - [Deal with failed rows](docs/how-to/failures.md): send failed rows again, skip them or choose another response.
