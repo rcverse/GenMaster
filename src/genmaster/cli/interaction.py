@@ -19,6 +19,7 @@ from InquirerPy.base.simple import BaseSimplePrompt
 from InquirerPy.prompts.input import InputPrompt
 from InquirerPy.utils import InquirerPyStyle, get_style
 from prompt_toolkit.formatted_text import FormattedText
+from prompt_toolkit.input.typeahead import clear_typeahead
 from prompt_toolkit.output.color_depth import ColorDepth
 from prompt_toolkit.validation import ValidationError, Validator
 from rich.cells import cell_len, set_cell_size
@@ -249,10 +250,24 @@ def select_schema_file(message: str, *, fact: str | None = None) -> Path:
     )
 
 
-def confirm(message: str, *, default: bool = False, fact: str | None = None) -> bool:
-    """Ask for a yes or a no, on one line."""
-    options = _question("confirm", message)
-    agreed = bool(_execute_prompt(_made("confirm", options, default=default)))
+def confirm(
+    message: str,
+    *,
+    default: bool = False,
+    fact: str | None = None,
+    pays_or_deletes: bool = False,
+) -> bool:
+    """Ask for a yes or a no, on one line.
+
+    When the yes pays or deletes, a key pressed before the question is not an answer to it.
+    """
+    prompt = _made("confirm", _question("confirm", message), default=default)
+    if pays_or_deletes:
+        colours.settle()
+        # The prompt before this one may have read them already, and kept them for the next.
+        clear_typeahead(cast(Any, prompt)._session.app.input)
+        colours.drop_early_keys()
+    agreed = bool(_execute_prompt(prompt))
     _answered(message, fact, "Yes" if agreed else "No")
     return agreed
 

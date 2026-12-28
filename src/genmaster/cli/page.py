@@ -746,7 +746,8 @@ def folded(message: str, room: int) -> str:
 def confirm(question: str) -> bool:
     """Ask for a yes in a section of its own. Enter alone means no.
 
-    It ends a page that says what the yes is for, so show that part first.
+    It ends a page that says what the yes is for, so show that part first. A key pressed before
+    the question is not an answer to it.
     """
     global _after_facts
     assert _titled, "a question before its page"
@@ -755,6 +756,7 @@ def confirm(question: str) -> bool:
     _after_facts = False
     with console().capture() as asked:
         put(lines)
+    colours.drop_early_keys()
     while True:
         given = typer.prompt(
             f"{asked.get().rstrip(chr(10))} (y/N)", default="", show_default=False,

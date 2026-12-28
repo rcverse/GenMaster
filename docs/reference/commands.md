@@ -3,7 +3,7 @@
 Every command, in the order of the job. Each links to its full entry, with its options and an
 example. For an option you have seen somewhere, look in [All options](options.md).
 
-A command that sends data asks first. `--dry-run` shows what would be sent and sends nothing.
+A command that sends data asks first, and a key pressed before the question does not answer it. `--dry-run` shows what would be sent and sends nothing.
 
 <!-- commands -->
 

@@ -151,6 +151,12 @@ def settle() -> None:
         _exchange(b"", _LATE_SECONDS)
 
 
+def drop_early_keys() -> None:
+    """Drop the keys that wait in the terminal, before a question they were not meant for."""
+    if os.isatty(_STDIN):
+        termios.tcflush(_STDIN, termios.TCIFLUSH)
+
+
 def without_answer(typed: str) -> str:
     """A line the user typed, without a reply of the terminal's that came even later."""
     return _ANSWER.sub(b"", typed.encode(errors="surrogateescape")).decode(errors="replace")
