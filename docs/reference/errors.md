@@ -185,7 +185,7 @@ message.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Run assets changed after freeze.` | A file under `frozen/` was edited. | Restore the file from a backup. Otherwise start a new run. |
+| `Run assets changed after freeze.` | A file under `frozen/` was edited. | Restore the file from a backup. Otherwise start a new run. `run batch-collect` sends nothing until then, and the batch stays with Google. |
 | `Malformed record in` | A record file is damaged before its last line. | Keep a copy of the run folder. There is no repair command. |
 | `Invalid event sequence` | A record file is damaged before its last line. | Keep a copy of the run folder. There is no repair command. |
 | `Missing published run.json` | The run folder is incomplete. | Keep it. Check what was sent before starting again. |
