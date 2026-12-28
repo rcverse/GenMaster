@@ -1,34 +1,29 @@
 # Release follow-ups
 
 Status: open items from the releases so far: 0.1.0 and 0.2.0 on 2026-12-14, 0.3.0 on 2026-12-24,
-0.4.0 on 2026-12-25, 0.5.0 on 2026-12-26 and 0.6.0 on 2026-12-27. Each item needs its own approval. Releases go
+0.4.0 on 2026-12-25, 0.5.0 on 2026-12-26, 0.6.0 on 2026-12-27 and 0.7.0 on 2026-12-28. Each item needs its own approval. Releases go
 through the `/release` project skill and `.github/workflows/release.yml`, which publishes through PyPI trusted
-publishing. 0.6.0 was installed from PyPI into a fresh Python 3.12 environment: it printed `0.6.0`, its
-skill reported `genmaster-version: "0.6.0"`, and both files' SHA-256 matched the GitHub Release assets and
-the files checked before the owner approved. It applied previews that 0.5.0 had saved, for all four commands
-that send, against a local stand-in. Earlier plans and verification records are in git history
-(`git log --diff-filter=D --name-only -- docs/`).
+publishing. 0.7.0 was installed from PyPI into a fresh Python 3.12 environment: it printed `0.7.0`, its
+skill reported `genmaster-version: "0.7.0"`, and both files' SHA-256 matched the GitHub Release assets and
+the files checked before the owner approved. It applied previews that 0.6.0 had saved, for all four commands
+that send, and collected a batch that 0.6.0 had submitted, against local stand-ins. Earlier plans and verification records are
+in git history (`git log --diff-filter=D --name-only -- docs/`).
 
-## Before the next release
+## Due since 0.7.0
 
-- **Settle the draft security advisory** in the repository's private advisories on GitHub. D-008 has the repairs; its records come
-  into the repository after the release. The owner decides then whether the advisory is published.
-- **Release now that D-007 is merged.** The website shows the setup of D-006 and the screens of D-007, and 0.6.0 has neither.
-- **Say in the notes** that every screen has a new layout, so a script that reads the screens meant for people sees other text, while
-  `--output jsonl` and the exit statuses are the same. Say too that `genmaster setup` asks other questions than in 0.6.0 and ends at a saved preview, that a
-  recipe for an address on this computer needs no key, and that no shell key goes to such an address unless the recipe
-  names it. Say too that the payment question of `run resolve` and the question about a project's key take `y` and Enter.
+- **Settle the draft security advisory** in the repository's private advisories on GitHub. 0.7.0 has the repairs. The owner
+  decides whether it is published, with the text in `advisory-text.md` in the folder at the tag `archive/D-008`, or closed.
 
 ## Due since 0.6.0
 
 - **Try a file that Excel itself saved.** The Excel files tried so far came from openpyxl, and one from LibreOffice.
-- **Check that old previews still apply.** `demonstrate.py` in the folder at the tag `archive/D-005` runs previews of
-  the last release against a new one: `git show archive/D-005:deltas/D-005-every-row-any-table/demonstrate.py`. It
-  was used for 0.6.0; put it, or its like, in the repository when it is next needed.
+- **Check that old previews still apply.** `old_previews.py.txt` in the folder at the tag `archive/D-008` runs previews and a batch of
+  the last release against a new one: `git show archive/D-008:deltas/D-008-approved-sends/old_previews.py.txt`. It was used for
+  0.7.0, and one like it for 0.6.0; put it in the repository when it is next needed.
 
 ## Due since 0.5.0
 
-- **Newer libraries.** Google Gen AI, OpenAI, Typer, Zensical and Ruff have newer versions. 0.5.0 and 0.6.0 left
+- **Newer libraries.** Google Gen AI, OpenAI, Typer, Zensical and Ruff have newer versions. 0.5.0, 0.6.0 and 0.7.0 left
   them out: they get a change of their own, with a check against a real provider. Read
   [the maintenance concerns](../maintenance-concerns.md) first.
 
@@ -36,7 +31,7 @@ that send, against a local stand-in. Earlier plans and verification records are 
 
 - **Record the terminal clips again.** `demo/README.md` publishes clips only from a released version, and
   0.6.0 has the present previews and exports. `demo/tapes/` waits for its questions but has not been run
-  with them. The screens and setup's questions changed again after 0.6.0, so record them from the release that has those.
+  with them. 0.7.0 has the present screens and setup, so they can be recorded from it now.
   `docs/guide.md` says that the present clips show 0.2.0.
 - **No comparison workbook has been opened in Excel itself** since sheet names were made to follow Excel's
   rules. They were read back with openpyxl. Open one made from a recipe called `review?draft` and one from
@@ -46,7 +41,8 @@ that send, against a local stand-in. Earlier plans and verification records are 
 
 ## Found during the 0.3.0 work
 
-- **No live provider call.** Everything new from 0.3.0 to 0.6.0 was checked against local stand-ins. A changed
+- **Hardly any live provider call.** Everything new from 0.3.0 to 0.7.0 was checked against local stand-ins, except one row with a
+  small file sent to Gemini on 2026-12-28. A changed
   waiting time, a batch that Google refuses and a batch that Google no longer has were not tried live.
 - **The default model is a generation old.** On 2026-12-24 Google's model page listed
   `gemini-3.8-flash` as stable and called it the previous generation. Choosing another default is a
