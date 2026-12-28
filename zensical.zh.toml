@@ -3,15 +3,15 @@
 [project]
 site_name = "GenMaster 文档"
 site_url = "https://rcverse.github.io/GenMaster/zh/docs/"
-site_description = "学习 GenMaster、按步骤完成批量大模型任务，以及查阅核心概念与术语。"
+site_description = "学习 GenMaster、按步骤完成批量 LLM 任务，查阅核心概念与术语。"
 docs_dir = "docs-zh"
 site_dir = "site/public/zh/docs"
 strict = true
 nav = [
   { "入门" = [
     { "概览" = "index.md" },
-    { "第一次运行" = "tutorial.md" },
-    { "给编程助手的入口指南" = "for-agents.md" },
+    { "第一次使用" = "tutorial.md" },
+    { "给 Coding Agent 的入口指南" = "for-agents.md" },
   ] },
   { "原理" = [
     { "GenMaster 的工作原理" = "concepts.md" },
