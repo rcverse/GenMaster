@@ -4,7 +4,7 @@ A run is one execution of a recipe over the rows of a project. These commands st
 and export runs. For the job in order, see [Try a few rows](../how-to/try.md) and [Run the
 rest](../how-to/run.md).
 
-Where a command takes `RUN`, give the run's name or its label. A label shared by two runs is
+Where a command takes `<run>`, give the run's name or its label. A label shared by two runs is
 refused.
 
 A command exits with status 0 when it did what you asked, and with 1 when it was refused or could
@@ -22,34 +22,34 @@ Starts a new run: sends some or all of a project's rows through a recipe.
 | Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | A run folder. With `--dry-run`, only a saved preview. | Yes. |
 
 ```text
-genmaster run start PROJECT [OPTIONS]
+genmaster run start <project> [OPTIONS]
 ```
 
 ```bash
-genmaster run start review --recipe v2 --limit 4 --dry-run
+genmaster run start <project> --recipe <recipe> --limit 4 --dry-run
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project whose source and recipe to run. |
+| `<project>` | Project whose source and recipe to run. |
 
 | Option | What it does |
 | --- | --- |
-| `--recipe NAME` | Recipe to run. Without it, the project's default recipe, or the newest if no default is set. |
-| `--limit N` | Bound this invocation to at most N jobs; not with `--batch`. |
+| `--recipe <name>` | Recipe to run. Without it, the project's default recipe, or the newest if no default is set. |
+| `--limit <n>` | Bound this invocation to at most N jobs; not with `--batch`. |
 | `--batch` | Use Gemini's asynchronous batch API for every row; collect results with run batch-collect. Exits 1 if the batch is refused or may not have arrived. |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
-| `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
+| `--show-row <row>` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
 
 <!-- /cli -->
 
-**Result.** A run named `RECIPE-production-DATE-TIME`, with the time in UTC. A run started in the
+**Result.** A run named `<recipe>-production-<date>-<time>`, with the time in UTC. A run started in the
 same second as another of its recipe gets `-2` at the end of its name. The run copies the rows and
 the recipe, so later edits do not change it.
 
 Without `--recipe`, it uses the project's default recipe, or the most recently created one.
-`--limit N` sends the first N rows and keeps the rest pending in the same run.
+`--limit <n>` sends the first `<n>` rows and keeps the rest pending in the same run.
 
 > [!IMPORTANT]
 > `--yes` without a saved preview has no protection against running twice. Preview with `--dry-run`
@@ -73,18 +73,18 @@ genmaster run apply [OPTIONS]
 ```
 
 ```bash
-genmaster run apply --id ID --yes
+genmaster run apply --id <plan-id> --yes
 ```
 
 | Option | What it does |
 | --- | --- |
-| `--id ID` | Saved preview ID in this workspace. **Required.** |
+| `--id <id>` | Saved preview ID in this workspace. **Required.** |
 | `--yes` | Approve the saved intent and data transfer. |
 | `--dry-run` | Check a saved preview again, or see what it already did. Sends and saves nothing. |
 
 <!-- /cli -->
 
-**Result.** The run, or the resumed rows, that the preview described. `ID` is what the preview
+**Result.** The run, or the resumed rows, that the preview described. `<plan-id>` is what the preview
 printed after `--id`. It can come from `run start`, `run one-shot`, `run resume` or `sample run`.
 Use the same workspace.
 
@@ -111,23 +111,23 @@ Reads a run: which rows need attention, every attempt of one row, or the respons
 | No. | No. | Nothing. | Yes. |
 
 ```text
-genmaster run inspect PROJECT RUN [OPTIONS]
+genmaster run inspect <project> <run> [OPTIONS]
 ```
 
 ```bash
-genmaster run inspect review screening --answers
+genmaster run inspect <project> <run> --answers
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
 
 | Option | What it does |
 | --- | --- |
-| `--job JOB` | Inspect one job id instead of the whole run. |
+| `--job <job>` | Inspect one job id instead of the whole run. |
 | `--answers` | Show responses beside their rows instead: the first 20, or one in full with `--job`. JSONL has every row that was sent. It prints your data. |
-| `--source-column COLUMN` | Repeatable source column to show, with `--answers` or `--job`. Without it, every column is shown. A response or an error can still quote the others. |
+| `--source-column <column>` | Repeatable source column to show, with `--answers` or `--job`. Without it, every column is shown. A response or an error can still quote the others. |
 
 <!-- /cli -->
 
@@ -158,17 +158,17 @@ Shows one run's state, without contacting your provider.
 | No. | No. | Nothing. | Yes. |
 
 ```text
-genmaster run status PROJECT RUN [OPTIONS]
+genmaster run status <project> <run> [OPTIONS]
 ```
 
 ```bash
-genmaster run status review screening
+genmaster run status <project> <run>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
 
 | Option | What it does |
 | --- | --- |
@@ -195,16 +195,16 @@ Lists every run of a project except its sample runs.
 | No. | No. | Nothing. | Yes. |
 
 ```text
-genmaster run list PROJECT
+genmaster run list <project>
 ```
 
 ```bash
-genmaster run list review
+genmaster run list <project>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project whose production runs to list. |
+| `<project>` | Project whose production runs to list. |
 
 <!-- /cli -->
 
@@ -223,18 +223,18 @@ Gives a run a short name that you can use in other commands.
 | No. | No. | The label, into the run. | Yes. |
 
 ```text
-genmaster run label PROJECT RUN LABEL
+genmaster run label <project> <run> <label>
 ```
 
 ```bash
-genmaster run label review RUN screening
+genmaster run label <project> <run> <label>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name to label. |
-| `LABEL` | Human-readable label; duplicates are allowed. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name to label. |
+| `<label>` | Human-readable label; duplicates are allowed. |
 
 <!-- /cli -->
 
@@ -253,35 +253,35 @@ Sends more of an existing run, with the recipe that was copied into that run.
 | Yes, the rows it selects, after approval. With `--dry-run`, no. | Yes. | New attempts, into the same run. With `--dry-run`, only a saved preview. | Yes. |
 
 ```text
-genmaster run resume PROJECT RUN [OPTIONS]
+genmaster run resume <project> <run> [OPTIONS]
 ```
 
 ```bash
-genmaster run resume review screening --scope pending --dry-run
+genmaster run resume <project> <run> --scope pending --dry-run
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
 
 | What to run | What it does |
 | --- | --- |
-| `--scope SCOPE` | Select unresolved work: unfinished or pending. Resolved jobs require `--rerun-resolved`. One of `unfinished`, `pending`. Default: `unfinished`. |
-| `--limit N` | Bound this invocation to at most N jobs. |
-| `--job JOB` | Repeatable job id; narrows the selection to these jobs. `--scope` still applies. |
+| `--scope <scope>` | Select unresolved work: unfinished or pending. Resolved jobs require `--rerun-resolved`. One of `unfinished`, `pending`. Default: `unfinished`. |
+| `--limit <n>` | Bound this invocation to at most N jobs. |
+| `--job <job>` | Repeatable job id; narrows the selection to these jobs. `--scope` still applies. |
 | `--rerun-resolved` | Also replay completed, accepted, or skipped jobs, whatever the scope; can bill again. Execution still requires `--yes`. |
 | `--abandon-batch` | Give up a Gemini batch that GenMaster cannot confirm, find or collect, so that its rows can be sent and paid for again. The preview shows the statement you agree to, and sending needs `--yes`. If the submission was never confirmed, first check in Google's console that no batch has the name the preview shows. |
 
 | Pace and retries | What it does |
 | --- | --- |
-| `--timeout-seconds N` | How long this resume waits for each response, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe. |
+| `--timeout-seconds <n>` | How long this resume waits for each response, in seconds; omit to wait as long as the run's recipe says. The run keeps its recipe. |
 
 | Preview and permission | What it does |
 | --- | --- |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local resume preview without writing attempts or spending. |
-| `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
+| `--show-row <row>` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
 
 <!-- /cli -->
 
@@ -294,7 +294,7 @@ selects.
 > completed, accepted and skipped rows.
 
 A run made under older rules for model settings refuses to send. The message begins
-`Run 'NAME' was frozen under parameter contract` and gives the version. You can still inspect and
+`Run '<name>' was frozen under parameter contract` and gives the version. You can still inspect and
 export it. To send rows, start a new run from the recipe.
 
 See also: [Run the rest](../how-to/run.md), [Deal with failed rows](../how-to/failures.md).
@@ -310,17 +310,17 @@ Stops a run that another terminal, or the background, is sending. It works like 
 | No. | No. | A short-lived request to stop. The terminal that is sending saves the responses. | Yes. |
 
 ```text
-genmaster run stop PROJECT RUN
+genmaster run stop <project> <run>
 ```
 
 ```bash
-genmaster run stop review screening
+genmaster run stop <project> <run>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
 
 <!-- /cli -->
 
@@ -341,21 +341,21 @@ Guides you through a run's pending and failed rows, one question at a time.
 | Only if you choose to send a row again, after approval. | Only if you choose to send a row again. | Your choices, any new attempts and, if you ask, an export. | No. It asks questions at a terminal. |
 
 ```text
-genmaster run resolve PROJECT [RUN]
+genmaster run resolve <project> [<run>]
 ```
 
 ```bash
-genmaster run resolve review screening
+genmaster run resolve <project> <run>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run to resolve. |
-| `RUN` | Optional run name or unique label; omit to choose from production runs. Optional. |
+| `<project>` | Project containing the run to resolve. |
+| `<run>` | Optional run name or unique label; omit to choose from production runs. Optional. |
 
 <!-- /cli -->
 
-**Result.** The rows you settled. It needs a person at a terminal. Without `RUN` it asks you to
+**Result.** The rows you settled. It needs a person at a terminal. Without `<run>` it asks you to
 choose one. While another command is sending the run, it says so and changes nothing.
 
 See also: [Deal with failed rows](../how-to/failures.md).
@@ -371,23 +371,23 @@ Makes one attempt the chosen response for a row.
 | No. | No. | Your choice and reason, into the run. | Yes. |
 
 ```text
-genmaster run accept PROJECT RUN JOB ATTEMPT [OPTIONS]
+genmaster run accept <project> <run> <job> <attempt> [OPTIONS]
 ```
 
 ```bash
-genmaster run accept review screening 0004 attempt_001 --reason "First response matches"
+genmaster run accept <project> <run> <job> <attempt> --reason "<why>"
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
-| `JOB` | Job id whose attempt to select. |
-| `ATTEMPT` | Immutable attempt id to select. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
+| `<job>` | Job id whose attempt to select. |
+| `<attempt>` | Immutable attempt id to select. |
 
 | Option | What it does |
 | --- | --- |
-| `--reason TEXT` | Operator reason recorded with the selection. **Required.** |
+| `--reason <text>` | Operator reason recorded with the selection. **Required.** |
 
 <!-- /cli -->
 
@@ -408,22 +408,22 @@ Leaves a row out of the run. The export keeps the row, without a response.
 | No. | No. | Your choice and reason, into the run. | Yes. |
 
 ```text
-genmaster run skip PROJECT RUN JOB [OPTIONS]
+genmaster run skip <project> <run> <job> [OPTIONS]
 ```
 
 ```bash
-genmaster run skip review screening JOB --reason "Duplicate paper"
+genmaster run skip <project> <run> <job> --reason "<why>"
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
-| `JOB` | Job id to skip. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
+| `<job>` | Job id to skip. |
 
 | Option | What it does |
 | --- | --- |
-| `--reason TEXT` | Operator reason recorded for the skipped job. **Required.** |
+| `--reason <text>` | Operator reason recorded for the skipped job. **Required.** |
 
 <!-- /cli -->
 
@@ -444,27 +444,27 @@ Writes the responses beside your source columns into a new file.
 | No. | No. | A new file in the run's `exports/` folder. With `--save-override`, also the column choices, into the run. | Yes. |
 
 ```text
-genmaster run export PROJECT RUN [OPTIONS]
+genmaster run export <project> <run> [OPTIONS]
 ```
 
 ```bash
-genmaster run export review screening
+genmaster run export <project> <run>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
 
 | Export | What it does |
 | --- | --- |
-| `--format FORMAT` | Export artifact format; selection and readiness rules are the same for all formats. Text that begins like a formula is safe to open in xlsx, and csv leaves it to the spreadsheet. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`. |
+| `--format <format>` | Export artifact format; selection and readiness rules are the same for all formats. Text that begins like a formula is safe to open in xlsx, and csv leaves it to the spreadsheet. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`. |
 | `--allow-partial` | Export while rows are pending or failed; the file says so on each of them. Without it, a terminal asks and a script is refused. |
 | `--answered-only` | Write only the rows that have a response, and no genmaster_status column. |
-| `--source-column COLUMN` | Repeatable source column to include. |
-| `--generated-column COLUMN` | Repeatable generated column to include. |
-| `--column-order COLUMN` | Repeatable output column order. |
-| `--display-name COLUMN=NAME` | Repeatable output header rename in COLUMN=NAME form. |
+| `--source-column <column>` | Repeatable source column to include. |
+| `--generated-column <column>` | Repeatable generated column to include. |
+| `--column-order <column>` | Repeatable output column order. |
+| `--display-name <column=name>` | Repeatable output header rename in COLUMN=NAME form. |
 | `--save-override` | Save these selections for later exports of this run only. |
 
 <!-- /cli -->
@@ -490,65 +490,65 @@ genmaster run one-shot [OPTIONS]
 ```
 
 ```bash
-genmaster run one-shot --data abstracts.csv --recipe-name screen --prompt-mode default \
-  --prompt-instructions screen-v2.txt --field title --field abstract \
+genmaster run one-shot --data <file.csv> --recipe-name <recipe> --prompt-mode default \
+  --prompt-instructions <prompt.txt> --field <column> \
   --api-key-env GEMINI_API_KEY --limit 2 --dry-run
 ```
 
 | What to run | What it does |
 | --- | --- |
-| `--recipe-name NAME` | Name for the generated recipe. **Required.** |
-| `--limit N` | Send the first N source rows; freeze all rows and leave the rest pending. Not with `--batch`. |
+| `--recipe-name <name>` | Name for the generated recipe. **Required.** |
+| `--limit <n>` | Send the first N source rows; freeze all rows and leave the rest pending. Not with `--batch`. |
 | `--batch` | Use Gemini's asynchronous batch API; requires no media resolution. Collect with run batch-collect. Exits 1 if the batch is refused or may not have arrived. |
 
 | Prompt | What it does |
 | --- | --- |
-| `--prompt-mode MODE` | How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.** |
-| `--prompt-instructions FILE` | Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders. |
-| `--prompt-user FILE` | Optional literal suffix in default; required complete user prompt in customized. |
+| `--prompt-mode <mode>` | How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.** |
+| `--prompt-instructions <file>` | Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders. |
+| `--prompt-user <file>` | Optional literal suffix in default; required complete user prompt in customized. |
 
 | Data | What it does |
 | --- | --- |
-| `--data FILE` | Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created. **Required.** |
-| `--sheet NAME` | Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused. |
-| `--field COLUMN` | Repeatable CSV column to send with each row; omit to send none. |
-| `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
-| `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
+| `--data <file>` | Excel (.xlsx) or CSV file to run; normal project/run artifacts are still created. **Required.** |
+| `--sheet <name>` | Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused. |
+| `--field <column>` | Repeatable CSV column to send with each row; omit to send none. |
+| `--attachment-field <column>` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
+| `--provider-options-field <column>` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
 
 | Response | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`. |
-| `--schema PATH` | JSON schema file for structured output. |
-| `--schema-mode MODE` | Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
+| `--schema <path>` | JSON schema file for structured output. |
+| `--schema-mode <mode>` | Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
 | `--strict-schema` / `--no-strict-schema` | Request strict schema enforcement; only relevant to structured output. Default: `--no-strict-schema`. |
 
 | Provider | What it does |
 | --- | --- |
-| `--api-format FORMAT` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
-| `--model MODEL` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
-| `--base-url URL` | Custom provider base URL where supported, including Gemini proxies. |
-| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer. |
-| `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
-| `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
-| `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
-| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. |
-| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. |
+| `--api-format <format>` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
+| `--model <model>` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
+| `--base-url <url>` | Custom provider base URL where supported, including Gemini proxies. |
+| `--api-key-env <env-var>` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer. |
+| `--max-output-tokens <n>` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
+| `--thinking-level <level>` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
+| `--media-resolution <level>` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
+| `--extra-body <json>` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. |
+| `--extra-body-file <path>` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. |
 
 | Pace and retries | What it does |
 | --- | --- |
-| `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
-| `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
-| `--timeout-seconds N` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
+| `--concurrency <n>` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
+| `--retry-count <n>` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
+| `--timeout-seconds <n>` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
 
 | Preview and permission | What it does |
 | --- | --- |
 | `--yes` | Grant permission to execute provider requests; required headlessly. |
 | `--dry-run` | Save a local preview without writing run artifacts or spending. |
-| `--show-row ROW` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
+| `--show-row <row>` | Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview. |
 
 <!-- /cli -->
 
-**Result.** A new project named `project-DATE-TIME`, a recipe and a run. The preview creates
+**Result.** A new project named `project-<date>-<time>`, a recipe and a run. The preview creates
 none of them.
 
 `--recipe-name` here differs from `--recipe` on `run start`. `--recipe` selects a recipe that
@@ -568,22 +568,22 @@ Asks Google for the results of a Gemini batch run, and saves them in the run.
 | No rows. It asks Google for the results and to delete the uploaded input files. | No, the batch was paid for when it was sent. | The responses and the state of the batch, into the run. | Yes. |
 
 ```text
-genmaster run batch-collect PROJECT RUN [OPTIONS]
+genmaster run batch-collect <project> <run> [OPTIONS]
 ```
 
 ```bash
-genmaster run batch-collect review RUN --wait
+genmaster run batch-collect <project> <run> --wait
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project containing the run. |
-| `RUN` | Run name or unique label. |
+| `<project>` | Project containing the run. |
+| `<run>` | Run name or unique label. |
 
 | Option | What it does |
 | --- | --- |
 | `--wait` | Poll until the batch is collected, ends or needs your attention. Exits 0 only when it was collected. |
-| `--timeout-minutes MINUTES` | Bound `--wait` polling to this many minutes; timeout retains provider ownership. Omit for unbounded waiting. An in-flight SDK call uses its transport timeout. |
+| `--timeout-minutes <minutes>` | Bound `--wait` polling to this many minutes; timeout retains provider ownership. Omit for unbounded waiting. An in-flight SDK call uses its transport timeout. |
 
 <!-- /cli -->
 

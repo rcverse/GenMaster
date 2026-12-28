@@ -18,28 +18,28 @@ Creates a project with its own copy of your data.
 | No. | No. | A project folder and, if missing, the workspace `.gitignore`. | Yes. |
 
 ```text
-genmaster project create NAME [OPTIONS]
+genmaster project create <name> [OPTIONS]
 ```
 
 ```bash
-genmaster project create review --data abstracts.csv
+genmaster project create <project> --data <file.csv>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `NAME` | Project name to create. |
+| `<name>` | Project name to create. |
 
 | Option | What it does |
 | --- | --- |
-| `--data PATH` | Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one source mode. |
-| `--column COLUMN` | Repeatable named source column. GenMaster adds id first and attachment last, so `--column` id or `--column` attachment is refused; choose exactly one source mode. |
+| `--data <path>` | Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one source mode. |
+| `--column <column>` | Repeatable named source column. GenMaster adds id first and attachment last, so `--column` id or `--column` attachment is refused; choose exactly one source mode. |
 | `--empty-source` | Create an empty source with only the generated id and attachment columns; choose one source mode. |
 | `--recursive` | Include nested files; valid only when `--data` names a directory. |
-| `--sheet NAME` | Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused. |
+| `--sheet <name>` | Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused. |
 
 <!-- /cli -->
 
-**Result.** A folder `projects/NAME/` in the workspace, holding `project.yaml` and
+**Result.** A folder `projects/<name>/` in the workspace, holding `project.yaml` and
 `inputs/source.csv`. It says how many rows and columns it found, and by which separator or in which sheet.
 The command makes no recipe, and asks a question only when an `.xlsx` file has data in several sheets.
 
@@ -89,16 +89,16 @@ Shows one project's settings, recipes and sample sets.
 | No. | No. | Nothing. | Yes. |
 
 ```text
-genmaster project show PROJECT
+genmaster project show <project>
 ```
 
 ```bash
-genmaster project show review
+genmaster project show <project>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project name to inspect. |
+| `<project>` | Project name to inspect. |
 
 <!-- /cli -->
 
@@ -120,42 +120,42 @@ Changes a project's defaults, export settings or logging settings.
 | No. | No. | The project's `project.yaml`. | Yes. |
 
 ```text
-genmaster project update PROJECT [OPTIONS]
+genmaster project update <project> [OPTIONS]
 ```
 
 ```bash
-genmaster project update review --default-recipe v2
+genmaster project update <project> --default-recipe <recipe>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project name to update. |
+| `<project>` | Project name to update. |
 
 | Defaults | What it does |
 | --- | --- |
-| `--default-recipe RECIPE` | Recipe used when a run omits `--recipe`. |
+| `--default-recipe <recipe>` | Recipe used when a run omits `--recipe`. |
 | `--clear-default-recipe` | Clear the default recipe. A recipe column needs one, so clear that too. |
-| `--default-sample-set SAMPLE_SET` | Sample set used when sample run omits `--sample-set`. |
+| `--default-sample-set <sample-set>` | Sample set used when sample run omits `--sample-set`. |
 | `--clear-default-sample-set` | Clear the default sample set. |
-| `--recipe-field COLUMN` | Source column whose nonblank value selects a row's recipe. |
+| `--recipe-field <column>` | Source column whose nonblank value selects a row's recipe. |
 | `--clear-recipe-field` | Clear the recipe column, so every row uses one recipe. |
 
 | Export | What it does |
 | --- | --- |
-| `--source-column COLUMN` | Repeatable export source column; replaces the saved source-column list. |
+| `--source-column <column>` | Repeatable export source column; replaces the saved source-column list. |
 | `--clear-source-columns` | Clear the saved source columns, so exports have them all. |
-| `--generated-column COLUMN` | Repeatable export generated column; replaces the saved generated-column list. |
+| `--generated-column <column>` | Repeatable export generated column; replaces the saved generated-column list. |
 | `--clear-generated-columns` | Clear the saved generated columns, so exports have them all. |
-| `--column-order COLUMN` | Repeatable export column order; replaces the saved order. Columns it does not name follow the ones it does. |
+| `--column-order <column>` | Repeatable export column order; replaces the saved order. Columns it does not name follow the ones it does. |
 | `--clear-column-order` | Clear the saved column order. |
-| `--display-name COLUMN=NAME` | Repeatable export header rename in COLUMN=NAME form; adds to the saved names. |
+| `--display-name <column=name>` | Repeatable export header rename in COLUMN=NAME form; adds to the saved names. |
 | `--clear-display-names` | Clear every saved export header rename. |
 
 | Logs | What it does |
 | --- | --- |
-| `--console-level LEVEL` | Level of log lines printed to stderr: DEBUG, INFO, WARNING, or ERROR. A human run's progress display leaves them to the run log. |
-| `--file-level LEVEL` | Run-file log level: DEBUG, INFO, WARNING, or ERROR. |
-| `--file-path PATH` | Relative run log path inside the run workspace. |
+| `--console-level <level>` | Level of log lines printed to stderr: DEBUG, INFO, WARNING, or ERROR. A human run's progress display leaves them to the run log. |
+| `--file-level <level>` | Run-file log level: DEBUG, INFO, WARNING, or ERROR. |
+| `--file-path <path>` | Relative run log path inside the run workspace. |
 
 <!-- /cli -->
 
@@ -185,16 +185,16 @@ Deletes a project's runs and comparisons, and every response in them.
 | No. | No. | Deletes the `runs/` and `compare/` folders, with every response in them. | Yes. |
 
 ```text
-genmaster project reset PROJECT [OPTIONS]
+genmaster project reset <project> [OPTIONS]
 ```
 
 ```bash
-genmaster project reset review
+genmaster project reset <project>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project whose run and comparison artifacts to delete. |
+| `<project>` | Project whose run and comparison artifacts to delete. |
 
 | Option | What it does |
 | --- | --- |
@@ -230,16 +230,16 @@ Deletes a whole project, with its data, recipes, key and responses.
 | No. | No. | Deletes the project folder, with its data, recipes, key and responses. | Yes. |
 
 ```text
-genmaster project remove PROJECT [OPTIONS]
+genmaster project remove <project> [OPTIONS]
 ```
 
 ```bash
-genmaster project remove review
+genmaster project remove <project>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project and all its artifacts to remove. |
+| `<project>` | Project and all its artifacts to remove. |
 
 | Option | What it does |
 | --- | --- |
@@ -274,20 +274,20 @@ Changes one group of project settings, or the stored API key, by asking question
 | No. | No. | The project's `project.yaml`, or its `.env` for the API key. | No. It asks questions at a terminal. |
 
 ```text
-genmaster project configure PROJECT [OPTIONS]
+genmaster project configure <project> [OPTIONS]
 ```
 
 ```bash
-genmaster project configure review
+genmaster project configure <project>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project to configure. |
+| `<project>` | Project to configure. |
 
 | Option | What it does |
 | --- | --- |
-| `--section SECTION` | Open defaults, export, logging, or api-key directly. |
+| `--section <section>` | Open defaults, export, logging, or api-key directly. |
 
 <!-- /cli -->
 

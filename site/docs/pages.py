@@ -4,7 +4,7 @@ Everything here starts from plain Markdown that GitHub also shows well:
 
 - a ```bash or ```console block becomes a terminal window: each command after a `$` that cannot be
   selected, with one button that copies the commands alone, and the recorded output beneath;
-- a ```text block that holds only the form of a command, `genmaster run start PROJECT [OPTIONS]`,
+- a ```text block that holds only the form of a command, `genmaster run start <project> [OPTIONS]`,
   loses its copy button and its box, because it is not a command to run;
 - a table row that begins with a code word, such as an option or a status, gets an address, and in
   the reference an entry of its own in the search;
@@ -25,10 +25,12 @@ BLOCK = re.compile(
     r"<pre>(.*?)</pre></div>", re.DOTALL)
 WORDS = re.compile(r"""(\s+|"[^"]*"|'[^']*'|[^\s"']+)""")
 GROUPS = {"project", "recipe", "sample", "sample-set", "run"}
-FORM = re.compile(r"genmaster( [a-z-]+)*( \[?[A-Z][A-Z ]*\]?)*\n?")
-# Words in a command that the reader replaces with their own.
-PUT_YOUR_OWN = {"ID", "RUN", "PROJECT", "RECIPE", "JOB", "ATTEMPT", "N", "MODEL", "PATH",
-                "NAME", "FORMAT", "COLUMN"}
+FORM = re.compile(
+    r"genmaster(?: [a-z-]+)*(?: \[GLOBAL OPTIONS\])?"
+    r"(?: \[?<[^>\s]+>\]?)*(?: \[OPTIONS\])?\n?"
+)
+# Angle-bracket placeholders that the reader replaces with their own value.
+PLACEHOLDER = re.compile(r"<[^>\s]+>")
 # A name short enough to stay on one line, in a sentence and as the first cell of a table row.
 SHORT = re.compile(r"<code>([^\s<]{1,28}|[^<]{1,20})</code>|(?<=<td>)<code>([^<]{1,34})</code>")
 OPTION = re.compile(r"(?<![\w-])(--[a-z][a-z-]*)")
@@ -83,6 +85,18 @@ def _slug(text: str) -> str:
     return re.sub(r"[^\w-]+", "-", text.lower().replace("--", "-")).strip("-")
 
 
+def _mark_placeholders(text: str) -> str:
+    """Escape text and wrap any `<placeholder>` tokens in `<span class="own">`."""
+    out: list[str] = []
+    at = 0
+    for match in PLACEHOLDER.finditer(text):
+        out.append(html.escape(text[at:match.start()]))
+        out.append(f'<span class="own">{html.escape(match[0])}</span>')
+        at = match.end()
+    out.append(html.escape(text[at:]))
+    return "".join(out)
+
+
 def _command(line: str, first: bool) -> str:
     """One typed line with its parts marked: command, options, quoted text, the reader's words."""
     out, position, named = [], 0, not first
@@ -93,11 +107,24 @@ def _command(line: str, first: bool) -> str:
             if first and position == 1:
                 kind = "cmd"
             elif word.startswith("--"):
+                if "=" in word and PLACEHOLDER.search(word):
+                    flag, _, value = word.partition("=")
+                    out.append(
+                        f'<span class="flag">{html.escape(flag)}=</span>'
+                        f"{_mark_placeholders(value)}"
+                    )
+                    continue
                 kind = "flag"
             elif word[0] in "\"'":
+                if PLACEHOLDER.search(word):
+                    out.append(f'<span class="str">{_mark_placeholders(word)}</span>')
+                    continue
                 kind = "str"
-            elif word in PUT_YOUR_OWN:
+            elif PLACEHOLDER.fullmatch(word):
                 kind = "own"
+            elif PLACEHOLDER.search(word):
+                out.append(_mark_placeholders(word))
+                continue
             elif not named and line.startswith("genmaster"):
                 kind, named = "sub", word not in GROUPS
         word = html.escape(word)
@@ -136,8 +163,12 @@ def _window(match: re.Match[str], labels: dict[str, str]) -> str:
     if language == "text":
         if not FORM.fullmatch(text):
             return match[0]
-        words = [f"<b>{html.escape(w)}</b>" if re.match(r"[a-z]", w) else html.escape(w)
-                 for w in re.split(r"(\s+)", text.strip())]
+        words = [
+            f"<b>{html.escape(w)}</b>"
+            if re.fullmatch(r"[a-z][a-z-]*", w)
+            else _mark_placeholders(w)
+            for w in re.split(r"(\s+)", text.strip())
+        ]
         return f'<pre class="usage">{"".join(words)}</pre>'
     typed, printed = _split(language, text)
     out = ['<div class="term">']

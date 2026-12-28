@@ -137,15 +137,20 @@ def _choices(option: Any) -> list[str]:
     return metavar.strip("{}").split("|") if metavar.startswith("{") else []
 
 
+def _placeholder(name: str) -> str:
+    """Format a user-supplied variable name as a clear `<placeholder>` token."""
+    return f"<{name.strip('<>').lower().replace('_', '-')}>"
+
+
 def _option(option: Any) -> str:
     """How the option is typed. A choice's values are listed in its description."""
     if option.is_flag:
         return " / ".join(f"`{name}`" for name in [*option.opts, *option.secondary_opts])
     if _choices(option) or not option.metavar:
-        value = "PATH" if option.name == "workspace" else option.name.split("_")[-1]
+        value = "path" if option.name == "workspace" else option.name.split("_")[-1]
     else:
         value = option.metavar.strip("<>")
-    return f"`{option.opts[0]} {value.upper()}`"
+    return f"`{option.opts[0]} {_placeholder(value)}`"
 
 
 def _prose(text: str | None) -> str:
@@ -234,9 +239,12 @@ def block(
     arguments = [p for p in command.params if p.param_type_name == "argument"]
     options, cmd_facts = _options(command), _facts(path, loaded)
     if path == "genmaster":
-        usage = f"{path} [GLOBAL OPTIONS] COMMAND"
+        usage = f"{path} [GLOBAL OPTIONS] <command>"
     else:
-        named = [a.name.upper() if a.required else f"[{a.name.upper()}]" for a in arguments]
+        named = [
+            _placeholder(a.name) if a.required else f"[{_placeholder(a.name)}]"
+            for a in arguments
+        ]
         usage = " ".join([path, *named, *(["[OPTIONS]"] if options else [])])
     lines = [
         f"| {ui['sends']} | {ui['cost']} | {ui['writes']} | {ui['script']} |",
@@ -250,7 +258,7 @@ def block(
         arg_help = loaded.get("argument_help", {})
         arg_rows = [
             (
-                f"`{a.name.upper()}`",
+                f"`{_placeholder(a.name)}`",
                 _prose(arg_help.get(f"{path}:{a.name}", a.help))
                 + ("" if a.required else ui["optional"]),
             )

@@ -5,7 +5,7 @@ its default and the command that changes it.
 
 ## project.yaml
 
-It is at `genmaster/projects/PROJECT/project.yaml`. A new project's file:
+It is at `genmaster/projects/<project>/project.yaml`. A new project's file:
 
 ```yaml
 project:
@@ -40,7 +40,7 @@ clear a value, give `update` the option in the last column.
 | `export.source_columns` | your columns to export; empty means all | `[]` | `--source-column` | `--clear-source-columns` |
 | `export.generated_columns` | response columns to export; empty means all | `[]` | `--generated-column` | `--clear-generated-columns` |
 | `export.column_order` | columns to put first; the others follow, yours and then the response's | `[]` | `--column-order` | `--clear-column-order` |
-| `export.display_names` | new headings, as `COLUMN=NAME` | `{}` | `--display-name` | `--clear-display-names` |
+| `export.display_names` | new headings, as `<column>=<name>` | `{}` | `--display-name` | `--clear-display-names` |
 | `logging.console_level` | `DEBUG`, `INFO`, `WARNING` or `ERROR` | `INFO` | `--console-level` | set another value |
 | `logging.file_level` | level written to the run's log | `DEBUG` | `--file-level` | set another value |
 | `logging.file_path` | log file, relative to the run folder | `run.log` | `--file-path` | set another value |
@@ -50,7 +50,7 @@ The list options replace the whole saved value, so repeat every entry you want t
 
 ## recipe.yaml
 
-It is at `genmaster/projects/PROJECT/recipes/NAME/recipe.yaml`, beside copies of the prompt and
+It is at `genmaster/projects/<project>/recipes/<name>/recipe.yaml`, beside copies of the prompt and
 schema files. This is the recipe of [Your first run](../tutorial.md):
 
 ```yaml
@@ -91,7 +91,7 @@ options belong to `update`.
 
 | Key | Meaning | Default | Option | To clear |
 |---|---|---|---|---|
-| `recipe.name` | recipe name | | the `NAME` argument | |
+| `recipe.name` | recipe name | | the `<name>` argument | |
 | `recipe.created_at` | when it was created | | none | |
 | `input.selected_fields` | columns sent as text | `[]` | `--field` | `--clear-fields` |
 | `input.attachment_path_fields` | columns of file paths | `[]` | `--attachment-field` | `--clear-attachment-fields` |

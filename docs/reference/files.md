@@ -49,24 +49,24 @@ A project may also have `.env`, and a Gemini batch run has a `batch/` folder.
 | File | What it holds | Edit it? | If you change or delete it |
 | --- | --- | --- | --- |
 | `.gitignore` | Rules that keep keys, data, runs and previews out of Git. Written once, never replaced. | Yes | Removing a rule can commit your key or data. |
-| `plans/ID.jsonl` | One saved preview, and whether it was applied. | No | A deleted preview cannot be applied or looked up by its ID. |
+| `plans/<plan-id>.jsonl` | One saved preview, and whether it was applied. | No | A deleted preview cannot be applied or looked up by its ID. |
 | `project.yaml` | The project's [settings](settings.md#projectyaml). | Yes | Unknown keys are dropped at the next update. After a syntax error, commands on that project are refused, and `project list` shows the problem beside its name. |
-| `.env` | Keys, one `NAME=value` per line. | Yes | A removed key has to be set again. |
+| `.env` | Keys, one `<name>=<value>` per line. | Yes | A removed key has to be set again. |
 | `inputs/source.csv` | The project's copy of your data. | With care | Read the notes under this table. |
 | `sample_set.yaml` | The seed, the chosen row positions and a fingerprint of the data. | No | The set chooses other rows or cannot be read. |
 | `subset.csv` | A copy of the chosen rows, for you to read. | No | Sample runs take rows from `source.csv`, so an edit here changes nothing. |
-| `recipe.yaml` | One recipe's [settings](settings.md#recipeyaml), in `recipes/NAME/`. | Yes | Later runs use the change. An unknown key is refused. |
-| `recipes/NAME/` | The recipe's prompt files and schema, beside `recipe.yaml`. | Yes | Later runs use the change. |
+| `recipe.yaml` | One recipe's [settings](settings.md#recipeyaml), in `recipes/<name>/`. | Yes | Later runs use the change. An unknown key is refused. |
+| `recipes/<name>/` | The recipe's prompt files and schema, beside `recipe.yaml`. | Yes | Later runs use the change. |
 | `run.json` | The run's name, type, recipe, data fingerprint and first approval. | No | The run can no longer be read. |
 | `jobs.jsonl` | One line for each row the run froze, with every column. | No | The run can no longer be read or resumed. |
 | `events.jsonl` | Every request, response and decision. | No | Responses are lost, or the run is refused. |
-| `events.jsonl.torn-DATE-TIME` | A kept copy of a [damaged last line](#damaged-or-incomplete-last-lines). | No need | Only the copy is lost. |
+| `events.jsonl.torn-<date>-<time>` | A kept copy of a [damaged last line](#damaged-or-incomplete-last-lines). | No need | Only the copy is lost. |
 | `frozen/` | The recipe, prompts and schema the run used. | No | `status`, `inspect`, `export` and `resume` refuse the run. |
 | `run.log` | A readable log, in local time. `logging.file_path` can rename it. | No need | Only the log is lost. |
 | `batch_input.jsonl` | The requests of a [Gemini batch](../how-to/batch.md), in `batch/`, with your row data. | No | A batch that is not yet submitted may not be able to continue. |
 | `batch_results.jsonl` | The result file downloaded from Google, in `batch/`. | No | You lose the copy of what Google returned. |
-| `exports/` | The files made by [export](../how-to/export.md), named `RUN-export-DATE-TIME`. | Yes | Nothing else depends on them. Export again. |
-| `comparison.xlsx` | A [comparison](../how-to/compare.md) workbook, in `compare/DATE-TIME/`. | Yes | Nothing else depends on it. |
+| `exports/` | The files made by [export](../how-to/export.md), named `<run>-export-<date>-<time>`. | Yes | Nothing else depends on them. Export again. |
+| `comparison.xlsx` | A [comparison](../how-to/compare.md) workbook, in `compare/<date>-<time>/`. | Yes | Nothing else depends on it. |
 | `compare_manifest.json` | The record of one comparison, beside its workbook. | No need | Only the record is lost. |
 | `.genmaster.lock` | Stops two commands writing at once. | No | Read the note under this table. |
 | `.genmaster.stop` | A request from `run stop`. It exists while the stop is waiting. | No | The stop request is lost. |
@@ -141,8 +141,8 @@ want to know how many requests were made. A Gemini batch has no `dispatched` lin
 
 ### Evidence for `possibly_billed`
 
-`possibly_billed` says that the provider may have charged for an attempt. `run inspect PROJECT RUN
---job ID` shows it for each attempt of one row:
+`possibly_billed` says that the provider may have charged for an attempt. `run inspect <project> <run>
+--job <job>` shows it for each attempt of one row:
 
 ```bash
 genmaster run inspect review screening --job 0005
@@ -183,7 +183,7 @@ when the request was prepared, not by their contents.
 ## Read a request and a response
 
 Run these with [`jq`](https://jqlang.org) from the run folder. The path of the run folder is in
-`data.summary.run_path` when you run `genmaster --output jsonl run status PROJECT RUN`, and is
+`data.summary.run_path` when you run `genmaster --output jsonl run status <project> <run>`, and is
 printed at the end of each run.
 
 In a run made by `run start` or `run one-shot`, job `0012` is the twelfth row of the project's
@@ -232,7 +232,7 @@ A row with several attempts prints once for each. Add `.attempt_id` to tell them
 A crash or a full disk can leave the last line of `events.jsonl` half written. GenMaster treats
 a line as recorded only once it is complete on disk. Reading commands ignore a broken last line
 and report `evidence_warning` in their JSONL output. The next command that changes the run cuts
-the line, keeps its bytes as `events.jsonl.torn-DATE-TIME` and records `tail_truncated`. You do
+the line, keeps its bytes as `events.jsonl.torn-<date>-<time>` and records `tail_truncated`. You do
 not need to do anything.
 
 Damage anywhere else in `events.jsonl`, or in `jobs.jsonl`, stops reading, spending and

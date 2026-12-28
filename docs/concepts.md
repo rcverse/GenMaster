@@ -81,11 +81,11 @@ which service, with which columns and settings, and prints a plan ID. The second
 ID.
 
 ```bash
-genmaster run start review --recipe v2 --dry-run
+genmaster run start <project> --recipe <recipe> --dry-run
 ```
 
 ```bash
-genmaster run apply --id ID --yes
+genmaster run apply --id <plan-id> --yes
 ```
 
 The two steps matter because the run cannot differ from the preview. If the data, the

@@ -95,7 +95,7 @@
 .md-typeset .printed { padding: .75rem .85rem .85rem; overflow-x: auto; white-space: pre; font-size: .625rem; scrollbar-width: thin; scrollbar-color: var(--night-line) transparent; } .typed + .printed { border-top: 1px solid var(--night-line); }
 
 /* The form of a command: words to keep in bold, words to replace in capitals */
-.md-typeset .usage { margin: .9rem 0; padding: .55rem 0; border: solid var(--edge); border-width: 1px 0; font: 450 .78rem/1.5 var(--mono); color: var(--quiet); white-space: pre-wrap; } .usage b { color: var(--ink); font-weight: 700; }
+.md-typeset .usage { margin: .9rem 0; padding: .55rem 0; border: solid var(--edge); border-width: 1px 0; font: 450 .78rem/1.5 var(--mono); color: var(--quiet); white-space: pre-wrap; } .usage b { color: var(--ink); font-weight: 700; } .usage .own { color: var(--ink); border-bottom: 1px dashed var(--quiet); } [data-md-color-scheme="slate"] .usage .own { color: var(--sky); border-bottom-color: var(--sky); }
 
 /* A file, a prompt or a request: paper with a rule, and its name on top */
 .md-typeset .highlight { margin: 1.1rem 0 1.4rem; border: 1px solid var(--edge); background: var(--paper); } .md-typeset .highlight pre { margin: 0; }

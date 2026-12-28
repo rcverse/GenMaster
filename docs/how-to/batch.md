@@ -153,11 +153,11 @@ Find the state that `batch-collect` or `run status` shows:
 preview a resume:
 
 ```bash
-genmaster run resume review RUN --dry-run
+genmaster run resume <project> <run> --dry-run
 ```
 
 ```bash
-genmaster run apply --id ID --yes
+genmaster run apply --id <plan-id> --yes
 ```
 
 Google generated nothing for them, so they count as not sent. The data was already uploaded by then, and
@@ -234,11 +234,11 @@ remove`](../commands/project.md#genmaster-project-reset). In these three cases t
 and cost nothing.
 
 ```bash
-genmaster run resume review RUN --abandon-batch --dry-run
+genmaster run resume <project> <run> --abandon-batch --dry-run
 ```
 
 ```bash
-genmaster run apply --id ID --yes
+genmaster run apply --id <plan-id> --yes
 ```
 
 The preview shows the batch's name and the statement you are agreeing to. Applying it always needs

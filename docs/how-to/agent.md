@@ -70,7 +70,7 @@ you want it.
   workspace path and project name the agent gives you:
 
   ```bash
-  genmaster --workspace PATH project configure PROJECT --section api-key
+  genmaster --workspace <path> project configure <project> --section api-key
   ```
 
   [Connect a model](provider.md) covers the other way, an environment variable.
@@ -99,7 +99,7 @@ on the old conversation.
 You can also take over in the terminal at any point:
 
 ```bash
-genmaster --workspace PATH run list PROJECT
+genmaster --workspace <path> run list <project>
 ```
 
 [All commands](../reference/commands.md) says what each of the others does. `run status` shows how
@@ -110,7 +110,7 @@ terminal, so tell the agent when you come back.
 
 > [!IMPORTANT]
 > If a send fails in a way you cannot explain, or its output is lost, do not run it again. Look at
-> `run list` first. `genmaster run apply --id ID --dry-run` shows what a preview has already made.
+> `run list` first. `genmaster run apply --id <plan-id> --dry-run` shows what a preview has already made.
 > It never sends anything.
 
 ## What protects you

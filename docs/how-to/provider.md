@@ -13,7 +13,7 @@ Unless you say otherwise, a recipe uses Google Gemini with a default model. To u
 model, change the recipe:
 
 ```bash
-genmaster recipe update review v2 --model MODEL
+genmaster recipe update <project> <recipe> --model <model>
 ```
 
 For another provider, see [Choose an API format](#choose-an-api-format). For a model that runs on your own
@@ -76,7 +76,7 @@ naming `OPENAI_API_KEY` sends that company your OpenAI key.
    ```bash
    genmaster recipe create review other --prompt-mode default \
      --prompt-instructions screen-v2.txt --field title --field abstract \
-     --api-format openai-chat --model MODEL \
+     --api-format openai-chat --model <model> \
      --base-url https://api.example.com/v1 --api-key-env EXAMPLE_API_KEY
    ```
 
@@ -191,13 +191,13 @@ Check the `To`, `Key`, `Sends` and `Request` lines. Then apply the preview with 
 three rows are sent and may be charged. Read the responses:
 
 ```bash
-genmaster run inspect review RUN --answers
+genmaster run inspect <project> <run> --answers
 ```
 
 Then look at one request in detail:
 
 ```bash
-genmaster run inspect review RUN --job 0001
+genmaster run inspect <project> <run> --job 0001
 ```
 
 It shows the last error, if any, in the provider's words. Where the provider

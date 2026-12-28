@@ -12,7 +12,7 @@ In [`run resume`](../commands/run.md#genmaster-run-resume): Give up a Gemini bat
 
 ## `--agent`
 
-Form: `--agent AGENT`.
+Form: `--agent <agent>`.
 
 In [`skill`](../commands/workspace.md#genmaster-skill): Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. With `--remove`, the one agent to remove it for. One of `claude`, `agents`.
 
@@ -30,7 +30,7 @@ In [`run inspect`](../commands/run.md#genmaster-run-inspect): Show responses bes
 
 ## `--api-format`
 
-Form: `--api-format FORMAT`.
+Form: `--api-format <format>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`.
 
@@ -38,7 +38,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change requ
 
 ## `--api-key-env`
 
-Form: `--api-key-env ENV_VAR`.
+Form: `--api-key-env <env-var>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer.
 
@@ -46,7 +46,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set or reaf
 
 ## `--attachment-field`
 
-Form: `--attachment-field COLUMN`.
+Form: `--attachment-field <column>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable CSV column containing an attachment path; blank cells mean no attachment.
 
@@ -54,7 +54,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace att
 
 ## `--base-url`
 
-Form: `--base-url URL`.
+Form: `--base-url <url>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Custom provider base URL where supported, including Gemini proxies.
 
@@ -136,13 +136,13 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Clear the r
 
 ## `--column`
 
-Form: `--column COLUMN`.
+Form: `--column <column>`.
 
 In [`project create`](../commands/project.md#genmaster-project-create): Repeatable named source column. GenMaster adds id first and attachment last, so `--column` id or `--column` attachment is refused; choose exactly one source mode.
 
 ## `--column-order`
 
-Form: `--column-order COLUMN`.
+Form: `--column-order <column>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export column order; replaces the saved order. Columns it does not name follow the ones it does.
 
@@ -150,7 +150,7 @@ In [`run export`](../commands/run.md#genmaster-run-export): Repeatable output co
 
 ## `--concurrency`
 
-Form: `--concurrency N`.
+Form: `--concurrency <n>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Maximum simultaneous requests; must be >= 1. Default: `5`.
 
@@ -158,13 +158,13 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set simulta
 
 ## `--console-level`
 
-Form: `--console-level LEVEL`.
+Form: `--console-level <level>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Level of log lines printed to stderr: DEBUG, INFO, WARNING, or ERROR. A human run's progress display leaves them to the run log.
 
 ## `--data`
 
-Form: `--data PATH`.
+Form: `--data <path>`.
 
 In [`project create`](../commands/project.md#genmaster-project-create): Excel (.xlsx) or CSV file, or a directory, to use as the source; choose exactly one source mode.
 
@@ -172,19 +172,19 @@ In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Excel (.xlsx) or
 
 ## `--default-recipe`
 
-Form: `--default-recipe RECIPE`.
+Form: `--default-recipe <recipe>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Recipe used when a run omits `--recipe`.
 
 ## `--default-sample-set`
 
-Form: `--default-sample-set SAMPLE_SET`.
+Form: `--default-sample-set <sample-set>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Sample set used when sample run omits `--sample-set`.
 
 ## `--display-name`
 
-Form: `--display-name COLUMN=NAME`.
+Form: `--display-name <column=name>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export header rename in COLUMN=NAME form; adds to the saved names.
 
@@ -206,7 +206,7 @@ In [`project create`](../commands/project.md#genmaster-project-create): Create a
 
 ## `--extra-body`
 
-Form: `--extra-body JSON`.
+Form: `--extra-body <json>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse.
 
@@ -214,7 +214,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Repeatable 
 
 ## `--extra-body-file`
 
-Form: `--extra-body-file PATH`.
+Form: `--extra-body-file <path>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys.
 
@@ -222,7 +222,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Repeatable 
 
 ## `--field`
 
-Form: `--field COLUMN`.
+Form: `--field <column>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Repeatable CSV column to send with each row; omit to send none.
 
@@ -230,13 +230,13 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the
 
 ## `--file-level`
 
-Form: `--file-level LEVEL`.
+Form: `--file-level <level>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Run-file log level: DEBUG, INFO, WARNING, or ERROR.
 
 ## `--file-path`
 
-Form: `--file-path PATH`.
+Form: `--file-path <path>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Relative run log path inside the run workspace.
 
@@ -248,13 +248,13 @@ In [`project reset`](../commands/project.md#genmaster-project-reset), [`project 
 
 ## `--format`
 
-Form: `--format FORMAT`.
+Form: `--format <format>`.
 
 In [`run export`](../commands/run.md#genmaster-run-export): Export artifact format; selection and readiness rules are the same for all formats. Text that begins like a formula is safe to open in xlsx, and csv leaves it to the spreadsheet. One of `xlsx`, `csv`, `jsonl`. Default: `xlsx`.
 
 ## `--generated-column`
 
-Form: `--generated-column COLUMN`.
+Form: `--generated-column <column>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export generated column; replaces the saved generated-column list.
 
@@ -262,7 +262,7 @@ In [`run export`](../commands/run.md#genmaster-run-export): Repeatable generated
 
 ## `--id`
 
-Form: `--id ID`.
+Form: `--id <id>`.
 
 In [`run apply`](../commands/run.md#genmaster-run-apply): Saved preview ID in this workspace. **Required.**
 
@@ -272,7 +272,7 @@ In [`genmaster`](../commands/workspace.md#global-options): Install completion fo
 
 ## `--job`
 
-Form: `--job JOB`.
+Form: `--job <job>`.
 
 In [`run inspect`](../commands/run.md#genmaster-run-inspect): Inspect one job id instead of the whole run.
 
@@ -282,7 +282,7 @@ To send only failed rows again, repeat it for each one. See [Deal with failed ro
 
 ## `--limit`
 
-Form: `--limit N`.
+Form: `--limit <n>`.
 
 In [`run start`](../commands/run.md#genmaster-run-start): Bound this invocation to at most N jobs; not with `--batch`.
 
@@ -292,7 +292,7 @@ In [`run resume`](../commands/run.md#genmaster-run-resume): Bound this invocatio
 
 ## `--max-output-tokens`
 
-Form: `--max-output-tokens N`.
+Form: `--max-output-tokens <n>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`recipe update`](../commands/recipe.md#genmaster-recipe-update), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1.
 
@@ -300,7 +300,7 @@ The setting in `recipe.yaml` is `generation.max_output_tokens`. See [Settings by
 
 ## `--media-resolution`
 
-Form: `--media-resolution LEVEL`.
+Form: `--media-resolution <level>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default.
 
@@ -308,7 +308,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set the Gem
 
 ## `--model`
 
-Form: `--model MODEL`.
+Form: `--model <model>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise.
 
@@ -320,13 +320,13 @@ In [`genmaster`](../commands/workspace.md#global-options): Disable prompts witho
 
 ## `--output`
 
-Form: `--output OUTPUT`.
+Form: `--output <output>`.
 
 In [`genmaster`](../commands/workspace.md#global-options): Output format: human or jsonl. One of `human`, `jsonl`. Default: `human`.
 
 ## `--percent`
 
-Form: `--percent PERCENT`.
+Form: `--percent <percent>`.
 
 In [`sample-set create`](../commands/sample.md#genmaster-sample-set-create): Select PERCENT of rows (0 < PERCENT <= 100); mutually exclusive with `--rows`.
 
@@ -336,7 +336,7 @@ In [`skill`](../commands/workspace.md#genmaster-skill): Print the skill with abs
 
 ## `--prompt-instructions`
 
-Form: `--prompt-instructions FILE`.
+Form: `--prompt-instructions <file>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders.
 
@@ -344,7 +344,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the
 
 ## `--prompt-mode`
 
-Form: `--prompt-mode MODE`.
+Form: `--prompt-mode <mode>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.**
 
@@ -352,7 +352,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change prom
 
 ## `--prompt-user`
 
-Form: `--prompt-user FILE`.
+Form: `--prompt-user <file>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Optional literal suffix in default; required complete user prompt in customized.
 
@@ -360,7 +360,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the
 
 ## `--provider-options-field`
 
-Form: `--provider-options-field COLUMN`.
+Form: `--provider-options-field <column>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it.
 
@@ -368,7 +368,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Set the CSV
 
 ## `--reason`
 
-Form: `--reason TEXT`.
+Form: `--reason <text>`.
 
 In [`run accept`](../commands/run.md#genmaster-run-accept): Operator reason recorded with the selection. **Required.**
 
@@ -376,7 +376,7 @@ In [`run skip`](../commands/run.md#genmaster-run-skip): Operator reason recorded
 
 ## `--recipe`
 
-Form: `--recipe NAME`.
+Form: `--recipe <name>`.
 
 In [`sample run`](../commands/sample.md#genmaster-sample-run): Recipe to run; repeat it to compare several. Without it, the project's default recipe, or the newest if no default is set.
 
@@ -384,13 +384,13 @@ In [`run start`](../commands/run.md#genmaster-run-start): Recipe to run. Without
 
 ## `--recipe-field`
 
-Form: `--recipe-field COLUMN`.
+Form: `--recipe-field <column>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Source column whose nonblank value selects a row's recipe.
 
 ## `--recipe-name`
 
-Form: `--recipe-name NAME`.
+Form: `--recipe-name <name>`.
 
 In [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Name for the generated recipe. **Required.**
 
@@ -410,7 +410,7 @@ Every row it adds is sent and may be charged for again.
 
 ## `--retry-count`
 
-Form: `--retry-count N`.
+Form: `--retry-count <n>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`.
 
@@ -420,19 +420,19 @@ It does not repeat a timeout, or a response that is wrong or fails your schema. 
 
 ## `--rows`
 
-Form: `--rows N`.
+Form: `--rows <n>`.
 
 In [`sample-set create`](../commands/sample.md#genmaster-sample-set-create): Select exactly N rows; mutually exclusive with `--percent`.
 
 ## `--run`
 
-Form: `--run NAME`.
+Form: `--run <name>`.
 
 In [`sample compare`](../commands/sample.md#genmaster-sample-compare): Repeatable sample-run name; provide the runs to compare. **Required.**
 
 ## `--sample-set`
 
-Form: `--sample-set NAME`.
+Form: `--sample-set <name>`.
 
 In [`sample run`](../commands/sample.md#genmaster-sample-run): Sample set to use. Without it, the project's default, or its only sample set.
 
@@ -442,7 +442,7 @@ In [`run export`](../commands/run.md#genmaster-run-export): Save these selection
 
 ## `--schema`
 
-Form: `--schema PATH`.
+Form: `--schema <path>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): JSON schema file for structured output.
 
@@ -450,7 +450,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Replace the
 
 ## `--schema-mode`
 
-Form: `--schema-mode MODE`.
+Form: `--schema-mode <mode>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`.
 
@@ -458,7 +458,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Change sche
 
 ## `--scope`
 
-Form: `--scope SCOPE`.
+Form: `--scope <scope>`.
 
 In [`run resume`](../commands/run.md#genmaster-run-resume): Select unresolved work: unfinished or pending. Resolved jobs require `--rerun-resolved`. One of `unfinished`, `pending`. Default: `unfinished`.
 
@@ -466,19 +466,19 @@ No scope selects failed rows only. Name them with `--job`. See [What a resume se
 
 ## `--section`
 
-Form: `--section SECTION`.
+Form: `--section <section>`.
 
 In [`project configure`](../commands/project.md#genmaster-project-configure): Open defaults, export, logging, or api-key directly.
 
 ## `--seed`
 
-Form: `--seed N`.
+Form: `--seed <n>`.
 
 In [`sample-set create`](../commands/sample.md#genmaster-sample-set-create): Seed row selection for reproducible samples.
 
 ## `--sheet`
 
-Form: `--sheet NAME`.
+Form: `--sheet <name>`.
 
 In [`project create`](../commands/project.md#genmaster-project-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Which sheet of an .xlsx file to use. Needed when several hold data; a terminal asks and a script is refused.
 
@@ -488,13 +488,13 @@ In [`genmaster`](../commands/workspace.md#global-options): Show completion for t
 
 ## `--show-row`
 
-Form: `--show-row ROW`.
+Form: `--show-row <row>`.
 
 In [`sample run`](../commands/sample.md#genmaster-sample-run), [`run start`](../commands/run.md#genmaster-run-start), [`run one-shot`](../commands/run.md#genmaster-run-one-shot), [`run resume`](../commands/run.md#genmaster-run-resume): Also show the finished request for one row, by its number: all the text, the files and the schema. It prints your data and is never saved in the preview.
 
 ## `--source-column`
 
-Form: `--source-column COLUMN`.
+Form: `--source-column <column>`.
 
 In [`project update`](../commands/project.md#genmaster-project-update): Repeatable export source column; replaces the saved source-column list.
 
@@ -520,7 +520,7 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Enable or d
 
 ## `--thinking-level`
 
-Form: `--thinking-level LEVEL`.
+Form: `--thinking-level <level>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission.
 
@@ -528,13 +528,13 @@ In [`recipe update`](../commands/recipe.md#genmaster-recipe-update): Sets reason
 
 ## `--timeout-minutes`
 
-Form: `--timeout-minutes MINUTES`.
+Form: `--timeout-minutes <minutes>`.
 
 In [`run batch-collect`](../commands/run.md#genmaster-run-batch-collect): Bound `--wait` polling to this many minutes; timeout retains provider ownership. Omit for unbounded waiting. An in-flight SDK call uses its transport timeout.
 
 ## `--timeout-seconds`
 
-Form: `--timeout-seconds N`.
+Form: `--timeout-seconds <n>`.
 
 In [`recipe create`](../commands/recipe.md#genmaster-recipe-create), [`run one-shot`](../commands/run.md#genmaster-run-one-shot): How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`.
 
@@ -556,7 +556,7 @@ In [`run status`](../commands/run.md#genmaster-run-status): Redraw local status 
 
 ## `--workspace`
 
-Form: `--workspace PATH`.
+Form: `--workspace <path>`.
 
 In [`genmaster`](../commands/workspace.md#global-options): GenMaster workspace directory. It contains the projects directory.
 

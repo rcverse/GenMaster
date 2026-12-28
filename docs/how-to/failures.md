@@ -106,7 +106,7 @@ genmaster run resume review screening --job 0003 --job 0005 --job 0007 --job 001
 Then apply the ID the preview prints:
 
 ```bash
-genmaster run apply --id ID --yes
+genmaster run apply --id <plan-id> --yes
 ```
 
 > [!IMPORTANT]
