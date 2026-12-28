@@ -158,6 +158,76 @@ def _split(language: str, text: str) -> tuple[list[tuple[str, str]], list[str]]:
     return typed, printed
 
 
+TERM_HEAD_MARKS = ("▤ ", "◉ ", "⇄ ", "▶ ", "▣ ", "→ ", "⚙ ")
+TERM_STATUS_MARKS = {
+    "✓ ": "t-ok",
+    "⚠ ": "t-warn",
+    "✗ ": "t-fail",
+}
+TERM_ALL_MARKS = ("❯ GenMaster.", *TERM_HEAD_MARKS, *TERM_STATUS_MARKS)
+TERM_INLINE_STATUS = re.compile(r"([✓✗○⊘] [^\s]+(?: \d+)?)")
+TERM_FACT_LINE = re.compile(r"^(  )([A-Za-z][A-Za-z0-9_ ·/()-]*?)( {2,})(.+)$")
+TERM_TITLE_LINE = re.compile(r"^(❯)( )(GenMaster)(\.)(.*)$")
+
+
+def _inline_status(text: str) -> str:
+    """Colourise inline status tokens inside a fact value while preserving every character."""
+    out: list[str] = []
+    at = 0
+    for match in TERM_INLINE_STATUS.finditer(text):
+        out.append(html.escape(text[at:match.start()]))
+        token = match[1]
+        if token.startswith("✓ "):
+            cls = "t-ok"
+        elif token.startswith("✗ "):
+            cls = "t-fail"
+        else:
+            cls = "t-label"
+        out.append(f'<span class="{cls}">{html.escape(token)}</span>')
+        at = match.end()
+    out.append(html.escape(text[at:]))
+    return "".join(out)
+
+
+def _printed(lines: list[str], is_genmaster: bool) -> str:
+    """Render `.printed` console output using GenMaster's dark terminal palette."""
+    raw_lines = "\n".join(lines).strip("\n").split("\n")
+    if not is_genmaster:
+        return html.escape("\n".join(raw_lines))
+    rendered: list[str] = []
+    for line in raw_lines:
+        if title := TERM_TITLE_LINE.match(line):
+            chevron, space, word, dot, rest = title.groups()
+            rendered.append(
+                '<span class="t-bar">'
+                f'<span class="t-daidai">{html.escape(chevron)}</span>'
+                f"{html.escape(space + word)}"
+                f'<span class="t-daidai">{html.escape(dot)}</span>'
+                f"{html.escape(rest)}</span>"
+            )
+        elif line.strip() == "[...]":
+            rendered.append(f'<span class="t-ellipsis">{html.escape(line)}</span>')
+        elif line.startswith(TERM_HEAD_MARKS):
+            rendered.append(f'<span class="t-head">{html.escape(line)}</span>')
+        elif status_cls := next(
+            (cls for mark, cls in TERM_STATUS_MARKS.items() if line.startswith(mark)),
+            "",
+        ):
+            rendered.append(f'<span class="{status_cls}">{html.escape(line)}</span>')
+        elif line.startswith("    genmaster"):
+            lead = "    "
+            rendered.append(f'{lead}<span class="t-cmd">{html.escape(line[4:])}</span>')
+        elif fact := TERM_FACT_LINE.match(line):
+            indent, label, gap, value = fact.groups()
+            rendered.append(
+                f'{indent}<span class="t-label">{html.escape(label + gap)}</span>'
+                f"{_inline_status(value)}"
+            )
+        else:
+            rendered.append(_inline_status(line) if TERM_INLINE_STATUS.search(line) else html.escape(line))
+    return "\n".join(rendered)
+
+
 def _window(match: re.Match[str], labels: dict[str, str]) -> str:
     language, text = match[1], _text(match[2])
     if language == "text":
@@ -181,7 +251,10 @@ def _window(match: re.Match[str], labels: dict[str, str]) -> str:
         out.append(f'<div class="typed"><pre>{lines}</pre><button type="button" class="copy" '
                    f'data-copy="{html.escape(copied)}">{html.escape(labels["copy"])}</button></div>')
     if any(line.strip() for line in printed):
-        shown = html.escape("\n".join(printed).strip("\n"))
+        is_genmaster = any(
+            kind == "first" and line.startswith("genmaster") for kind, line in typed
+        ) or any(line.startswith(TERM_ALL_MARKS) for line in printed)
+        shown = _printed(printed, is_genmaster)
         aria = html.escape(labels["output_aria"])
         out.append(f'<pre class="printed" tabindex="0" role="region" aria-label="{aria}">'
                    f"{shown}</pre>")

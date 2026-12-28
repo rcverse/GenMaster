@@ -101,3 +101,79 @@ def test_cli_reference_emits_angle_bracket_placeholders() -> None:
         example = facts["example"]
         bare = re.findall(bare_pat, example)
         assert not bare, f"bare placeholder {bare} left in {name}: {example}"
+
+
+def _strip_html(markup: str) -> str:
+    import html as html_mod
+
+    return html_mod.unescape(re.sub(r"<[^>]+>", "", markup))
+
+
+def test_pages_colourises_genmaster_terminal_output_without_drift() -> None:
+    pages = _load("site_pages_t2", ROOT / "site/docs/pages.py")
+    labels = pages.LOCALE_LABELS["en"]
+
+    raw_output = "\n".join([
+        "❯ GenMaster.  ▶ Run result",
+        "",
+        "⚠ 2 rows have a response, 2 failed, and 8 have not been sent.",
+        "✓ 2 rows completed cleanly.",
+        "✗ 2 rows failed.",
+        "",
+        "▶ Run",
+        "  Rows        ✓ completed 2   ✗ failed_request 2   ○ pending 8   ⊘ skipped 1",
+        "  State       needs_resolution",
+        "[...]",
+        "",
+        "→ Next",
+        "  Review the failed rows",
+        "    genmaster run resolve review screening",
+    ])
+    block_html = (
+        '<div class="language-console"><pre>'
+        "$ genmaster run start review\n"
+        f"{raw_output}\n"
+        "</pre></div>"
+    )
+    rendered = pages._window(pages.BLOCK.search(block_html), labels)
+    m = re.search(r'<pre class="printed"[^>]*>(.*?)</pre>', rendered, re.DOTALL)
+    assert m, "missing .printed block"
+    printed_html = m[1]
+
+    assert '<span class="t-bar">' in printed_html
+    assert '<span class="t-daidai">❯</span>' in printed_html
+    assert 'GenMaster<span class="t-daidai">.</span>' in printed_html
+    assert '<span class="t-warn">⚠ 2 rows have a response' in printed_html
+    assert '<span class="t-ok">✓ 2 rows completed cleanly.</span>' in printed_html
+    assert '<span class="t-fail">✗ 2 rows failed.</span>' in printed_html
+    assert '<span class="t-head">▶ Run</span>' in printed_html
+    assert '<span class="t-head">→ Next</span>' in printed_html
+    assert '<span class="t-label">Rows        </span>' in printed_html
+    assert '<span class="t-ok">✓ completed 2</span>' in printed_html
+    assert '<span class="t-fail">✗ failed_request 2</span>' in printed_html
+    assert '<span class="t-label">○ pending 8</span>' in printed_html
+    assert '<span class="t-label">⊘ skipped 1</span>' in printed_html
+    assert '<span class="t-ellipsis">[...]</span>' in printed_html
+    assert '<span class="t-cmd">genmaster run resolve review screening</span>' in printed_html
+
+    # Zero character drift when tags are stripped
+    assert _strip_html(printed_html) == raw_output
+
+
+def test_pages_leaves_non_genmaster_console_output_plain() -> None:
+    pages = _load("site_pages_t2_plain", ROOT / "site/docs/pages.py")
+    labels = pages.LOCALE_LABELS["en"]
+
+    raw_output = "id,attachment\n0001,~/scans/papers/a.pdf\n0002,~/scans/papers/b.txt"
+    block_html = (
+        '<div class="language-console"><pre>'
+        "$ cat genmaster/projects/scans/inputs/source.csv\n"
+        f"{raw_output}\n"
+        "</pre></div>"
+    )
+    rendered = pages._window(pages.BLOCK.search(block_html), labels)
+    m = re.search(r'<pre class="printed"[^>]*>(.*?)</pre>', rendered, re.DOTALL)
+    assert m
+    assert "<span " not in m[1]
+    assert _strip_html(m[1]) == raw_output
+

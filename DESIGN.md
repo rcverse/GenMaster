@@ -282,7 +282,7 @@ The documentation uses the same ink, fonts and materials, set smaller and quiete
 - The home page's 56px bar and side margin stay. The menu is on the left, the page's own contents on the right.
 
 ### Materials
-- **Terminal window:** everything to type. The command is on a Night Bar strip after a `$` that cannot be selected, with the solid Copy button joined to it. What GenMaster printed is beneath, in dim text on Night. Teal is the program, white the command, Sand the options, and Sky with a dashed line the words the reader replaces.
+- **Terminal window:** everything to type. The command is on a Night Bar strip after a `$` that cannot be selected, with the solid Copy button joined to it. Teal is the program, white the command, Sand the options, and Sky with a dashed line the words the reader replaces. What GenMaster printed is beneath on Night, coloured with the dark terminal palette from [The terminal](#the-terminal): Sky title bar and section headings, Daidai chevron and full stop, Teal commands, Leaf success, Sand warnings, Failure Red errors, light-grey labels and warm values. Non-GenMaster output stays plain.
 - **File:** a prompt, YAML or JSON, on Paper with an Edge rule and its name on top. A named text file is in serif italic, as a prompt is on the home page.
 - **Form of a command:** two Edge rules with no ground and no Copy button, because it is not something to paste.
 - **Table:** Archivo, with a 2px ink line under the head. On a phone each row becomes a short list, with the column's name before each value.
