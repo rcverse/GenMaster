@@ -3,20 +3,51 @@
 [project]
 site_name = "GenMaster 文档"
 site_url = "https://rcverse.github.io/GenMaster/zh/docs/"
-site_description = "学习 GenMaster、按步骤完成批量 LLM 任务，查阅核心概念与术语。"
+site_description = "学习 GenMaster、按步骤完成批量 LLM 任务，查阅每条命令、配置项、文件与状态。"
 docs_dir = "docs-zh"
 site_dir = "site/public/zh/docs"
 strict = true
 nav = [
   { "入门" = [
     { "概览" = "index.md" },
+    { "安装" = "install.md" },
     { "第一次使用" = "tutorial.md" },
-    { "给 Coding Agent 的入口指南" = "for-agents.md" },
+    { "配合 Coding Agent 使用" = "how-to/agent.md" },
+  ] },
+  { "按步骤完成任务" = [
+    { "1. 准备数据" = "how-to/data.md" },
+    { "2. 配置任务方案" = "how-to/recipe.md" },
+    { "3. 接入模型" = "how-to/provider.md" },
+    { "4. 先小批测试" = "how-to/try.md" },
+    { "5. 完成其余数据" = "how-to/run.md" },
+    { "6. 导出结果" = "how-to/export.md" },
+  ] },
+  { "进阶用法" = [
+    { "使用本地模型" = "how-to/local-models.md" },
+    { "获取结构化输出" = "how-to/structured-answers.md" },
+    { "对比方案" = "how-to/compare.md" },
+    { "处理失败行" = "how-to/failures.md" },
+    { "按行切换方案" = "how-to/per-row.md" },
+    { "使用 Gemini Batch" = "how-to/batch.md" },
+    { "在脚本中调用" = "how-to/scripts.md" },
   ] },
   { "原理" = [
     { "GenMaster 的工作原理" = "concepts.md" },
+    { "数据、费用与限制" = "data-and-cost.md" },
   ] },
   { "参考" = [
+    { "全部命令" = "reference/commands.md" },
+    { "全部选项" = "reference/options.md" },
+    { "genmaster setup、workspace、skill" = "commands/workspace.md" },
+    { "genmaster project" = "commands/project.md" },
+    { "genmaster recipe" = "commands/recipe.md" },
+    { "genmaster sample" = "commands/sample.md" },
+    { "genmaster run" = "commands/run.md" },
+    { "配置项" = "reference/settings.md" },
+    { "状态与重试" = "reference/statuses.md" },
+    { "文件与执行记录" = "reference/files.md" },
+    { "输出与退出状态" = "reference/output.md" },
+    { "报错与排查" = "reference/errors.md" },
     { "术语表" = "reference/glossary.md" },
   ] },
 ]

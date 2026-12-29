@@ -3,13 +3,13 @@
 拿你自己的 CSV 或 Excel（`.xlsx`）文件，几分钟就能先拿到几行结果，再按六个步骤完成整批任务并导出工作簿。提示词只需要写一次：先提交一小部分测试，检查返回结果，满意后再完成其余行。
 
 > [!IMPORTANT]
-> 连接托管模型时，GenMaster 会把选中的行发给服务商，并按服务商定价计费。初始化、创建项目和预览都是免费的，不会发出请求。[本地模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/local-models/)不需要 API Key，也不会产生费用。
+> 连接托管模型时，GenMaster 会把选中的行发给服务商，并按服务商定价计费。初始化、创建项目和预览都是免费的，不会发出请求。[本地模型](how-to/local-models.md)不需要 API Key，也不会产生费用。
 
 本页里的终端输出块是真实录制结果，来自一份包含 12 行数据的示例项目，连接的是按预设脚本回复的本地测试服务。你实际看到的名称、ID、数量和回复会有所不同。
 
 ## 从你自己的文件开始
 
-开始前确认已[安装 GenMaster（英文）](https://rcverse.github.io/GenMaster/docs/install/)，并准备好 Gemini API Key、OpenAI 兼容接口的 API Key，或[本地模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/local-models/)。把 CSV 或 Excel 文件放进一个新文件夹，在终端里切换到这个目录。确保当前目录和上级目录里没有现成的 `genmaster` 文件夹，否则 GenMaster 会复用它。
+开始前确认已[安装 GenMaster](install.md)，并准备好 Gemini API Key、OpenAI 兼容接口的 API Key，或[本地模型](how-to/local-models.md)。把 CSV 或 Excel 文件放进一个新文件夹，在终端里切换到这个目录。确保当前目录和上级目录里没有现成的 `genmaster` 文件夹，否则 GenMaster 会复用它。
 
 表格第一行需要是不重复的列名，最好保留一列 ID，方便之后把结果关联回其他数据。
 
@@ -33,7 +33,7 @@ EOF
 
 ## 或者交给 Coding Agent
 
-如果[配合 Coding Agent 使用（英文）](https://rcverse.github.io/GenMaster/docs/how-to/agent/)，可以让它替你执行本页的终端命令。直接这样说就行：
+如果[配合 Coding Agent 使用](how-to/agent.md)，可以让它替你执行本页的终端命令。直接这样说就行：
 
 > 帮我用 `<prompt.txt>`（如果有的话再带上 `<schema.json>`）处理 `<file.csv>`，导出时保留 ID 列。咱们先测试前几行，确认效果后再决定要不要继续。
 
@@ -81,7 +81,7 @@ $ genmaster setup
     genmaster run resume abstracts default-production-20261227-063549 --dry-run
 ```
 
-对照原数据检查这 5 条结果（方法见下文[检查返回结果](#检查返回结果)）。上面两条命令和 [`run export`（英文）](https://rcverse.github.io/GenMaster/docs/how-to/export/)就能带你完成其余步骤。
+对照原数据检查这 5 条结果（方法见下文[检查返回结果](#检查返回结果)）。上面两条命令和 [`run export`](how-to/export.md)就能带你完成其余步骤。
 
 如果想用一条命令建好项目、任务方案并生成预览，可以用 `run one-shot`（它从环境变量读取 API Key）：
 
@@ -122,7 +122,7 @@ genmaster recipe create <project> <recipe> --prompt-mode default \
 
 ## 3. 接入模型
 
-如果使用本地模型，在第 2 步按[本地模型设置（英文）](https://rcverse.github.io/GenMaster/docs/how-to/local-models/#set-up-genmaster-for-it)填写并跳过本步。
+如果使用本地模型，在第 2 步按[本地模型设置](how-to/local-models.md#set-up-genmaster-for-it)填写并跳过本步。
 
 方案里写明了模型，以及存放 API Key 的环境变量名 `--api-key-env`。如果 shell 里已经导出 `GEMINI_API_KEY`，直接下一步；否则用下面命令把它存进项目。操作时选择 `Store key`，隐藏输入 Key，然后**对 `Apply API key change?` 回答 yes**（直接按 Enter 等于否，不会保存）。不要把 API Key 写进命令或粘贴到聊天记录里。
 
@@ -229,7 +229,7 @@ $ genmaster run inspect review screening --answers
 
 在这个示例里，第 4 行最值得注意：这项试验符合成人、对照、认知指标的标准，标准里并没有限制统计学显著性。如果模型因为 p 值把它排除了，就说明提示词需要补充这方面的说明。
 
-Schema 只能校验回复格式符合要求，无法判断结论对不对，这一步需要你来确认。如果发现回复有误，在方案副本里修改提示词，再用同样的几行测试。详见[回复不对时怎么办（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/#if-the-responses-are-wrong)。
+Schema 只能校验回复格式符合要求，无法判断结论对不对，这一步需要你来确认。如果发现回复有误，在方案副本里修改提示词，再用同样的几行测试。详见[回复不对时怎么办](how-to/try.md#if-the-responses-are-wrong)。
 
 ## 5. 完成其余数据
 
@@ -294,4 +294,4 @@ genmaster run export <project> <run>
 
 打开文件再抽查几条前面没看过的行。格式合法的回复仍可能和你的判断标准不一致，在正式采用整批结果前做抽查是关键一步。
 
-以上就是完整的六个步骤。关于整理表格、Excel 文件或文件夹输入的更多细节，见[准备数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/data/)。
+以上就是完整的六个步骤。关于整理表格、Excel 文件或文件夹输入的更多细节，见[准备数据](how-to/data.md)。

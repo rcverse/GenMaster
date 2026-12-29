@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections import Counter
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
@@ -150,3 +151,90 @@ def test_bilingual_site_and_docs_build_cleanly() -> None:
                 "https://rcverse.github.io/GenMaster/"
             )
             assert (public / resolved).is_file(), f"broken font URL {raw} in {css_rel}"
+
+
+def test_docs_zh_matches_docs_page_parity() -> None:
+    en_pages = {
+        p.relative_to(ROOT / "docs")
+        for p in (ROOT / "docs").rglob("*.md")
+        if "dev" not in p.parts
+    }
+    zh_pages = {p.relative_to(ROOT / "docs-zh") for p in (ROOT / "docs-zh").rglob("*.md")}
+    assert en_pages == zh_pages, (
+        f"missing={sorted(en_pages - zh_pages)}, extra={sorted(zh_pages - en_pages)}"
+    )
+
+
+def test_cli_reference_zh_complete_and_in_sync() -> None:
+    reference = _load_module("cli_reference_zh_parity", ROOT / "scripts/cli_reference.py")
+    zh_facts = reference.load_facts("zh")
+    expected_cmds = set(reference.commands().keys())
+    listed = [f"genmaster {name}" for step in zh_facts["steps"] for name in step["commands"]]
+    assert Counter([*listed, "genmaster"]) == Counter(expected_cmds)
+    known_short = {name.removeprefix("genmaster ") for name in expected_cmds}
+    assert set(zh_facts["commands"]) == known_short
+    assert Counter(reference.documented(lang="zh")) == Counter(expected_cmds)
+    stale = [
+        page.name
+        for page in reference.pages(lang="zh")
+        if reference.render(page.read_text(encoding="utf-8"), lang="zh", facts=zh_facts)
+        != page.read_text(encoding="utf-8")
+    ]
+    assert not stale, f"stale Chinese CLI reference pages: {stale}"
+
+
+def test_no_leftover_english_placeholder_links_in_zh() -> None:
+    targets = [
+        *sorted((ROOT / "docs-zh").rglob("*.md")),
+        ROOT / "site/locale_zh.json",
+        ROOT / "scripts/cli_reference.zh.toml",
+        ROOT / "README.zh-CN.md",
+    ]
+    hits = [
+        f"{p.relative_to(ROOT)}:{i}"
+        for p in targets
+        for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if "（英文）" in line
+    ]
+    assert not hits, f"leftover （英文） links: {hits}"
+
+
+def test_zh_index_pages_preserve_linked_english_anchors() -> None:
+    reference_anchors = {
+        "agent-skill",
+        "batch-advancement-and-waiting",
+        "exit-status",
+        "generation-parameter-contract",
+        "job-status-and-dispatch-ownership",
+        "operating-runs",
+        "per-row-recipes",
+        "resume-selection-and-creation-identity",
+        "run-evidence",
+        "saved-previews-and-plan-application",
+    }
+    guide_anchors = {"quick-start", "the-job-step-by-step", "settings-and-your-provider"}
+    for page_name, expected in (
+        ("cli-reference.md", reference_anchors),
+        ("guide.md", guide_anchors),
+    ):
+        text = (ROOT / "docs-zh" / page_name).read_text(encoding="utf-8")
+        found = set(re.findall(r"\{#([a-z0-9-]+)\}", text))
+        missing = expected - found
+        assert not missing, f"missing anchors in docs-zh/{page_name}: {sorted(missing)}"
+
+
+def test_zh_step_nav_matches_steps_group_label() -> None:
+    pages_mod = _load_module("site_docs_pages", ROOT / "site/docs/pages.py")
+    zh_cfg = tomllib.loads((ROOT / "zensical.zh.toml").read_text(encoding="utf-8"))["project"]
+    label = pages_mod.LOCALE_LABELS["zh"]["steps_group"]
+    groups = {k: v for entry in zh_cfg["nav"] for k, v in entry.items()}
+    assert label in groups, f"missing nav group {label!r} in zensical.zh.toml"
+    step_files = [next(iter(item.values())) for item in groups[label]]
+    assert step_files == [
+        "how-to/data.md",
+        "how-to/recipe.md",
+        "how-to/provider.md",
+        "how-to/try.md",
+        "how-to/run.md",
+        "how-to/export.md",
+    ]

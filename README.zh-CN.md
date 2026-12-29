@@ -17,14 +17,14 @@ GenMaster 是一个用于批量处理 LLM 任务的 Python 命令行工具：不
 [中文首页](https://rcverse.github.io/GenMaster/zh/) |
 [中文文档](https://rcverse.github.io/GenMaster/zh/docs/) |
 [第一次使用](https://rcverse.github.io/GenMaster/zh/docs/tutorial/) |
-[全部命令（英文）](https://rcverse.github.io/GenMaster/docs/reference/commands/) |
+[全部命令](https://rcverse.github.io/GenMaster/zh/docs/reference/commands/) |
 [交给 Coding Agent](#通过-coding-agent)
 
 它适合几百上千条互不相关的记录、每条问同一个问题的任务：比如初筛文献、给问卷开放题编码、给工单分类，或者从一批 PDF 里提取字段。
 
 ## 安装
 
-GenMaster 需要 Python 3.12 及以上版本，支持 macOS、Linux，以及 Windows 下的 WSL。自备 Gemini、OpenAI 或兼容接口的 API Key 即可；也可以用[本地模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/local-models/)，不需要 API Key。
+GenMaster 需要 Python 3.12 及以上版本，支持 macOS、Linux，以及 Windows 下的 WSL。自备 Gemini、OpenAI 或兼容接口的 API Key 即可；也可以用[本地模型](https://rcverse.github.io/GenMaster/zh/docs/how-to/local-models/)，不需要 API Key。
 
 ### 在终端里使用
 
@@ -121,11 +121,11 @@ genmaster run export review v2-production-20261223-175940
 
 ## 工作机制
 
-**任务方案就是保存下来的配置。** 它以普通文件存放在项目里，包含提示词、要发送的列、模型和参数。想换一种写法或模型时，新建第二份方案，在同一个测试集上[做对照实验（英文）](https://rcverse.github.io/GenMaster/docs/how-to/compare/)，并排导出对比表。
+**任务方案就是保存下来的配置。** 它以普通文件存放在项目里，包含提示词、要发送的列、模型和参数。想换一种写法或模型时，新建第二份方案，在同一个测试集上[做对照实验](https://rcverse.github.io/GenMaster/zh/docs/how-to/compare/)，并排导出对比表。
 
 **先预览，确认后再扣费。** `--dry-run` 会列出要发送的行数、字段、目标服务和参数，并打印一个 Plan ID。提交这个 Plan ID 才会真正发送。如果中间改动了 CSV、提示词或配置，GenMaster 会直接拒绝；附件文件是例外，因为它们在实际发送时才读取。同一个 Plan ID 提交两次也不会重复发送。
 
-**中断后也能断点续跑。** 请求按设定的并发数发出。按下 Ctrl-C 或断电后，已完成的子任务会保留下来，之后可以断点续跑其余行。GenMaster 只会在可安全重试的情况下自动重试：请求确实没有离开本机、服务商返回 `429`，或返回带重试间隔的 `503`。遇到超时或连接中断，不会自己重试，以免造成重复花销；这类子任务会标成 `possibly_billed`（可能已计费），你可以用 `run resume --dry-run` 查看计数、用 `run inspect --job <job>` 查看调用记录，再决定是否重新提交。详见[处理失败行（英文）](https://rcverse.github.io/GenMaster/docs/how-to/failures/)。
+**中断后也能断点续跑。** 请求按设定的并发数发出。按下 Ctrl-C 或断电后，已完成的子任务会保留下来，之后可以断点续跑其余行。GenMaster 只会在可安全重试的情况下自动重试：请求确实没有离开本机、服务商返回 `429`，或返回带重试间隔的 `503`。遇到超时或连接中断，不会自己重试，以免造成重复花销；这类子任务会标成 `possibly_billed`（可能已计费），你可以用 `run resume --dry-run` 查看计数、用 `run inspect --job <job>` 查看调用记录，再决定是否重新提交。详见[处理失败行](https://rcverse.github.io/GenMaster/zh/docs/how-to/failures/)。
 
 **一切都在本地硬盘里。** 每次执行都会锁定快照，保存当时的方案和 CSV 数据行，并把每次请求、返回结果和人工决定追加写进 `events.jsonl`。没有数据库、账号或中转服务器。
 
@@ -148,14 +148,14 @@ genmaster run export review v2-production-20261223-175940
 - 不支持多轮对话、工具调用、图片或音频生成，也不支持自动切换服务商。
 - 工作区里的原始数据和返回结果是明文存储的，请注意保管目录权限。
 
-具体发送哪些数据、哪些情况会计费、哪些情况会自动重试，见[数据、费用与限制（英文）](https://rcverse.github.io/GenMaster/docs/data-and-cost/)。
+具体发送哪些数据、哪些情况会计费、哪些情况会自动重试，见[数据、费用与限制](https://rcverse.github.io/GenMaster/zh/docs/data-and-cost/)。
 
 ## 文档导航
 
-- 从[安装（英文）](https://rcverse.github.io/GenMaster/docs/install/)和[第一次使用](https://rcverse.github.io/GenMaster/zh/docs/tutorial/)开始。
-- 六步流程（英文）：[准备数据](https://rcverse.github.io/GenMaster/docs/how-to/data/)、[配置方案](https://rcverse.github.io/GenMaster/docs/how-to/recipe/)、[接入模型](https://rcverse.github.io/GenMaster/docs/how-to/provider/)、[小批测试](https://rcverse.github.io/GenMaster/docs/how-to/try/)、[完成其余数据](https://rcverse.github.io/GenMaster/docs/how-to/run/)、[导出结果](https://rcverse.github.io/GenMaster/docs/how-to/export/)。
+- 从[安装](https://rcverse.github.io/GenMaster/zh/docs/install/)和[第一次使用](https://rcverse.github.io/GenMaster/zh/docs/tutorial/)开始。
+- 六步流程：[准备数据](https://rcverse.github.io/GenMaster/zh/docs/how-to/data/)、[配置方案](https://rcverse.github.io/GenMaster/zh/docs/how-to/recipe/)、[接入模型](https://rcverse.github.io/GenMaster/zh/docs/how-to/provider/)、[小批测试](https://rcverse.github.io/GenMaster/zh/docs/how-to/try/)、[完成其余数据](https://rcverse.github.io/GenMaster/zh/docs/how-to/run/)、[导出结果](https://rcverse.github.io/GenMaster/zh/docs/how-to/export/)。
 - 理解[工作原理](https://rcverse.github.io/GenMaster/zh/docs/concepts/)，查阅[术语表](https://rcverse.github.io/GenMaster/zh/docs/reference/glossary/)。
-- 速查手册（英文）：[全部命令](https://rcverse.github.io/GenMaster/docs/reference/commands/)、[全部选项](https://rcverse.github.io/GenMaster/docs/reference/options/)、[配置项](https://rcverse.github.io/GenMaster/docs/reference/settings/)、[状态与重试](https://rcverse.github.io/GenMaster/docs/reference/statuses/)、[文件结构](https://rcverse.github.io/GenMaster/docs/reference/files/)、[报错与排查](https://rcverse.github.io/GenMaster/docs/reference/errors/)。
+- 速查手册：[全部命令](https://rcverse.github.io/GenMaster/zh/docs/reference/commands/)、[全部选项](https://rcverse.github.io/GenMaster/zh/docs/reference/options/)、[配置项](https://rcverse.github.io/GenMaster/zh/docs/reference/settings/)、[状态与重试](https://rcverse.github.io/GenMaster/zh/docs/reference/statuses/)、[文件结构](https://rcverse.github.io/GenMaster/zh/docs/reference/files/)、[报错与排查](https://rcverse.github.io/GenMaster/zh/docs/reference/errors/)。
 
 ## 本地开发
 

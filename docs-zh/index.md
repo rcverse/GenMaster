@@ -2,23 +2,20 @@
 
 无论是文献初筛、问卷开放题编码、工单分类还是文档信息提取，GenMaster 都能帮你用 LLM 逐行处理整批数据，再把返回结果放回原数据旁边。
 
-> [!NOTE]
-> 入门、工作原理和术语表已提供简体中文；标有「（英文）」的操作指南与参考手册正在翻译中，目前指向英文文档站。
-
-## 六步完成一批任务
+## 六步完成一批任务 {#the-job-in-six-steps}
 
 每批任务都按同样六个步骤推进，每步对应一条主命令，产出一个明确结果。
 
 | 步骤 | 主命令 | 这一步会得到 |
 | --- | --- | --- |
-| [1. 准备数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/data/) | [`project create`](https://rcverse.github.io/GenMaster/docs/commands/project/#genmaster-project-create)（英文） | 项目目录，以及导入的数据副本。 |
-| [2. 配置任务方案（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/) | [`recipe create`](https://rcverse.github.io/GenMaster/docs/commands/recipe/#genmaster-recipe-create)（英文） | 任务方案：提示词、要发送的列、模型和参数。 |
-| [3. 接入模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/provider/) | [`project configure`](https://rcverse.github.io/GenMaster/docs/commands/project/#genmaster-project-configure)（英文） | 方案可用的 API Key。 |
-| [4. 先小批测试（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/) | [`run start --dry-run`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-start)，再 [`run apply`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-apply)（英文） | 一份包含少量结果的执行记录，方便先抽查质量。 |
-| [5. 完成其余数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/run/) | [`run resume --dry-run`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-resume)，再 [`run apply`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-apply)（英文） | 断点续跑后的同一次执行记录，全部完成。 |
-| [6. 导出结果（英文）](https://rcverse.github.io/GenMaster/docs/how-to/export/) | [`run export`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-export)（英文） | 带着模型回复的新表格。 |
+| [1. 准备数据](how-to/data.md) | [`project create`](commands/project.md#genmaster-project-create) | 项目目录，以及导入的数据副本。 |
+| [2. 配置任务方案](how-to/recipe.md) | [`recipe create`](commands/recipe.md#genmaster-recipe-create) | 任务方案：提示词、要发送的列、模型和参数。 |
+| [3. 接入模型](how-to/provider.md) | [`project configure`](commands/project.md#genmaster-project-configure) | 方案可用的 API Key。 |
+| [4. 先小批测试](how-to/try.md) | [`run start --dry-run`](commands/run.md#genmaster-run-start)，再 [`run apply`](commands/run.md#genmaster-run-apply) | 一份包含少量结果的执行记录，方便先抽查质量。 |
+| [5. 完成其余数据](how-to/run.md) | [`run resume --dry-run`](commands/run.md#genmaster-run-resume)，再 [`run apply`](commands/run.md#genmaster-run-apply) | 断点续跑后的同一次执行记录，全部完成。 |
+| [6. 导出结果](how-to/export.md) | [`run export`](commands/run.md#genmaster-run-export) | 带着模型回复的新表格。 |
 
-每条命令前加上 `genmaster` 即可。[`genmaster setup`](https://rcverse.github.io/GenMaster/docs/commands/workspace/#genmaster-setup)（英文）会通过交互式引导帮你完成第 1 到第 3 步，并预览第 4 步。`--dry-run` 生成预览，`run apply` 确认执行。
+每条命令前加上 `genmaster` 即可。[`genmaster setup`](commands/workspace.md#genmaster-setup) 会通过交互式引导帮你完成第 1 到第 3 步，并预览第 4 步。`--dry-run` 生成预览，`run apply` 确认执行。
 
 **未经你确认，什么都不会发出。** 在发送任何数据前，预览会列出将要发送的行、字段和目标服务商。预览不发请求，不产生费用。
 
@@ -26,21 +23,21 @@
 
 ## 从这里开始
 
-- 先[安装 GenMaster（英文）](https://rcverse.github.io/GenMaster/docs/install/)，再用你自己的 CSV 或 Excel 文件（或内联的 3 行示例）跟着[第一次使用](tutorial.md)走一遍：小批测试、抽查结果、完成其余行并导出。
-- 如果你想用自然语言交代任务、让 Coding Agent 敲命令，见[配合 Coding Agent 使用（英文）](https://rcverse.github.io/GenMaster/docs/how-to/agent/)。六个步骤、本地文件和你的确认权完全一致。
-- 了解项目、任务方案和执行记录如何组织，见[GenMaster 的工作原理](concepts.md)；了解发送范围、计费边界和限制，见[数据、费用与限制（英文）](https://rcverse.github.io/GenMaster/docs/data-and-cost/)。
+- 先[安装 GenMaster](install.md)，再用你自己的 CSV 或 Excel 文件（或内联的 3 行示例）跟着[第一次使用](tutorial.md)走一遍：小批测试、抽查结果、完成其余行并导出。
+- 如果你想用自然语言交代任务、让 Coding Agent 敲命令，见[配合 Coding Agent 使用](how-to/agent.md)。六个步骤、本地文件和你的确认权完全一致。
+- 了解项目、任务方案和执行记录如何组织，见[GenMaster 的工作原理](concepts.md)；了解发送范围、计费边界和限制，见[数据、费用与限制](data-and-cost.md)。
 
 ## 速查手册
 
 | 你想查 | 去这里 |
 | --- | --- |
-| 某条命令 | [全部命令（英文）](https://rcverse.github.io/GenMaster/docs/reference/commands/) |
-| 某个选项，例如 `--limit` | [全部选项（英文）](https://rcverse.github.io/GenMaster/docs/reference/options/) |
-| `recipe.yaml` 或 `project.yaml` 配置项 | [配置项说明（英文）](https://rcverse.github.io/GenMaster/docs/reference/settings/) |
-| 某种状态，例如 `failed_validation` | [状态与重试（英文）](https://rcverse.github.io/GenMaster/docs/reference/statuses/) |
-| 一条报错信息 | [报错与排查（英文）](https://rcverse.github.io/GenMaster/docs/reference/errors/) |
-| `genmaster` 目录里的文件 | [文件与执行记录（英文）](https://rcverse.github.io/GenMaster/docs/reference/files/) |
-| 退出状态码或 JSON 字段 | [输出与退出状态（英文）](https://rcverse.github.io/GenMaster/docs/reference/output/) |
+| 某条命令 | [全部命令](reference/commands.md) |
+| 某个选项，例如 `--limit` | [全部选项](reference/options.md) |
+| `recipe.yaml` 或 `project.yaml` 配置项 | [配置项说明](reference/settings.md) |
+| 某种状态，例如 `failed_validation` | [状态与重试](reference/statuses.md) |
+| 一条报错信息 | [报错与排查](reference/errors.md) |
+| `genmaster` 目录里的文件 | [文件与执行记录](reference/files.md) |
+| 退出状态码或 JSON 字段 | [输出与退出状态](reference/output.md) |
 | 不熟悉的术语 | [术语表](reference/glossary.md) |
 
 也可以直接在右上角搜索框输入这些词。

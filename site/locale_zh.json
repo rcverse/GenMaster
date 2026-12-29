@@ -358,8 +358,8 @@
   "key_section": {
     "heading": "兼容主流模型 API，也支持本地模型",
     "intro_html": "GenMaster 支持 <mark>Gemini API</mark>、<mark>所有兼容 OpenAI Responses 或 Chat Completions 的服务</mark>，以及 <mark>Ollama 等本地模型</mark>。无需注册 GenMaster 账号，请求从本机直连你的模型服务，费用直接和对应服务商结算。",
-    "more_link": "哪些设置取决于服务商和模型（英文）",
-    "more_href": "../docs/how-to/provider/#settings-and-your-provider"
+    "more_link": "哪些设置取决于服务商和模型",
+    "more_href": "docs/how-to/provider/#settings-and-your-provider"
   },
   "close_section": {
     "heading_html": "现在就试试<br>GenMaster",

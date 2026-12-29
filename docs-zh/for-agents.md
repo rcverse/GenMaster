@@ -31,9 +31,9 @@ GenMaster 把同一套指令独立应用到表格的每一行，每行单独发�
 
 对第一次使用 GenMaster、且手头已有表格的用户，Skill 提供了一条快捷路径：安装后逐一确认 6 个问题，最后停在前 5 行的预览上，由用户决定是否提交。任务需要更细设计时，则引导用户走完三个编号步骤：安装 GenMaster、决定是否保存可选的 Skill、选定工作区目录，然后进入任务承接。单独做初始化配置时，还会加上接入服务商、录入 API Key 和 3 行测试，最后给出配置回执。
 
-安装 Skill 会写入用户主目录，初始化时应先执行 `genmaster skill --dry-run`，征得同意后再执行 `genmaster skill --yes`。对应契约见 [agent skill（英文）](https://rcverse.github.io/GenMaster/docs/cli-reference/#agent-skill)。
+安装 Skill 会写入用户主目录，初始化时应先执行 `genmaster skill --dry-run`，征得同意后再执行 `genmaster skill --yes`。对应契约见 [agent skill](cli-reference.md#agent-skill)。
 
-Skill 依赖以下 CLI 契约（英文）：[saved previews](https://rcverse.github.io/GenMaster/docs/cli-reference/#saved-previews-and-plan-application)、[operating runs](https://rcverse.github.io/GenMaster/docs/cli-reference/#operating-runs)、[run evidence](https://rcverse.github.io/GenMaster/docs/cli-reference/#run-evidence) 和 [exit status](https://rcverse.github.io/GenMaster/docs/cli-reference/#exit-status)。
+Skill 依赖以下 CLI 契约：[saved previews](cli-reference.md#saved-previews-and-plan-application)、[operating runs](cli-reference.md#operating-runs)、[run evidence](cli-reference.md#run-evidence) 和 [exit status](cli-reference.md#exit-status)。
 
 ## 修改 GenMaster 本身
 
