@@ -56,7 +56,7 @@ When the state is `complete`, [export the responses](export.md).
 
 ## Send a few at a time
 
-Add `--limit N` to send the next `N` waiting rows. The others stay pending in the same run.
+Add `--limit <n>` to send the next `<n>` waiting rows. The others stay pending in the same run.
 
 ```bash
 genmaster run resume review screening --scope pending --limit 4 --dry-run
@@ -154,7 +154,7 @@ any failed row has no chosen response, and `incomplete` if rows are only pending
 happened to one interrupted row, and whether it may have cost money, inspect it by its job ID:
 
 ```bash
-genmaster run inspect review RUN --job JOB
+genmaster run inspect <project> <run> --job <job>
 ```
 
 The preview you applied before the crash is used up, so its ID sends nothing more. Make a new preview.
@@ -196,7 +196,7 @@ $ genmaster run resume review v2-production-20261223-183446 --dry-run
 Apply the ID from the preview you want:
 
 ```bash
-genmaster run apply --id ID --yes
+genmaster run apply --id <plan-id> --yes
 ```
 
 A sample run cannot be continued, so preview a new one. For a Gemini batch, see

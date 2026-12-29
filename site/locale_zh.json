@@ -1,0 +1,397 @@
+{
+  "meta": {
+    "lang": "zh-CN",
+    "title": "GenMaster：批量 LLM 任务，几行命令就能搞定",
+    "description": "把提示词、模型和结构化输出存成一份任务方案，用 GenMaster 批量处理表格里的每一行，或文件夹里的每个文件。",
+    "canonical": "https://rcverse.github.io/GenMaster/zh/",
+    "og_title": "批量 LLM 任务，几行命令就能搞定",
+    "og_description": "把提示词、模型和结构化输出存成一份任务方案，用 GenMaster 批量处理表格里的每一行，或文件夹里的每个文件。",
+    "og_image_alt": "GenMaster：批量 LLM 任务，几行命令就能搞定"
+  },
+  "nav": {
+    "skip": "跳到工作原理",
+    "nav_aria": "本页目录",
+    "agent_full": "配合 Agent",
+    "agent_short": "Agent",
+    "recipe": "任务方案",
+    "build": "按需扩展",
+    "compare_full": "对比提示词",
+    "compare_short": "对比",
+    "record_full": "报错与记录",
+    "record_short": "记录",
+    "docs": "文档",
+    "github": "GitHub",
+    "lang_switch": "English",
+    "lang_switch_aria": "Switch to English",
+    "hop_prev": "上一屏",
+    "hop_next": "下一屏"
+  },
+  "controls": {
+    "pause": "暂停",
+    "play": "播放",
+    "replay": "重播"
+  },
+  "hero": {
+    "h1_lines": [
+      "批量 LLM 任务",
+      "几行命令",
+      "就能搞定"
+    ],
+    "stand_html": "无论是文献初筛、问卷编码还是工单分类，任何需要批量使用 LLM 的任务，<b class=\"g\">GenMaster</b> 都能帮你简单搞定。它是一个用于批量处理 LLM 任务的 Python 命令行工具，不论是表格的每一行数据，还是文件夹里的每个文件，都通过统一的<mark>任务方案</mark>来控制。内置的<mark>预览、测试、结构化输出</mark>等功能为你提供所需的自由度。",
+    "start_heading": "开始使用 GenMaster",
+    "way_agent_heading": "交给 Coding Agent",
+    "way_agent_desc": "把这段话发给你的 Coding Agent，让它替你完成安装和配置。",
+    "way_agent_prompt": "请阅读 https://github.com/<wbr>rcverse/<wbr>GenMaster/<wbr>blob/<wbr>main/<wbr>docs-zh/<wbr>for-agents.md\n并帮我安装和配置 GenMaster。",
+    "way_agent_copy_aria": "复制发给 Coding Agent 的提示",
+    "way_cli_heading": "在终端里使用",
+    "way_cli_desc": "习惯自己敲命令？交互式引导会一步步帮你配好数据、提示词和模型，看过预览后再先试几行。",
+    "way_cli_copy_aria": "复制安装和初始化命令",
+    "copy": "复制",
+    "tabs_aria": "使用 GenMaster 的两种方式",
+    "tab_agent": "配合 Agent",
+    "tab_cli": "在终端里使用",
+    "agent_bar": "你的 Coding Agent",
+    "agent_log_aria": "与 Coding Agent 的对话示例",
+    "cli_bar": "终端",
+    "cli_log_aria": "终端操作示例",
+    "demo_end": "演示结束",
+    "send_btn": "发送",
+    "send_hint": "点一下，看演示",
+    "acts_aria": "演示步骤",
+    "agent_acts": [
+      "先征得同意再读数据",
+      "确认任务方案",
+      "先小批测试 4 篇论文",
+      "检查这 4 篇结果",
+      "完成其余部分并导出"
+    ],
+    "cli_acts": [
+      "选定你的表格",
+      "配置任务方案",
+      "先预览再提交前 5 行",
+      "检查返回结果",
+      "完成其余部分并导出"
+    ],
+    "demo_note": "本页统一以「咖啡因与认知表现」文献综述的 12 篇论文初筛作为演示（示例数据为虚构，命令与输出均来自 GenMaster 实录）。"
+  },
+  "chat": {
+    "running": "执行中",
+    "more_lines": "…… 其余 {n} 行",
+    "act0_user": "/genmaster 帮我筛一下 abstracts.csv 里哪些论文符合咖啡因综述要求，只要带对照组的成人研究。",
+    "act0_skill_got": "已加载",
+    "act0_topic": "先确认读取范围",
+    "act0_body": "我看到 abstracts.csv 一共 12 篇论文。可以先读前 5 篇吗？打开的内容会发给我的模型服务商。",
+    "act1_user_read": "可以，读前 5 篇",
+    "act1_read_got": "已读取 5 篇论文",
+    "act1_write_got": "已写入 2 个文件",
+    "act1_topic_recipe": "确认任务方案",
+    "act1_recipe_intro": "我会把每篇论文的标题和摘要发给模型，使用这份提示词：",
+    "act1_recipe_outro_1": "建议开启结构化输出，这样每篇都会稳定返回 decision 和 reason。",
+    "act1_recipe_outro_2": "这样合适吗？你打算用哪家服务商和哪个模型？",
+    "act1_user_model": "合适，用 Gemini 的 gemini-helium",
+    "act1_topic_key": "配置 API Key",
+    "act1_key_body": "请在你自己的终端里执行下面命令录入 API Key，这样密钥不会出现在对话里。",
+    "act1_user_key_done": "Key 已录入",
+    "act2_topic": "先提交 4 篇论文",
+    "act2_dl": {
+      "papers_dt": "篇目",
+      "papers_dd": "第 1 到 4 篇（共 12 篇）",
+      "columns_dt": "发送的列",
+      "columns_dd": "title, abstract",
+      "to_dt": "发往",
+      "to_dd": "Gemini 的 {model}",
+      "cost_dt": "费用",
+      "cost_dd": "按你的服务商定价计费，GenMaster 不做预估"
+    },
+    "act2_ask": "先把这 4 篇发出去看看效果，可以吗？",
+    "act3_user": "可以，发吧",
+    "act3_topic": "检查返回结果",
+    "act3_intro": "4 篇结果已返回，全部通过 Schema 校验。",
+    "act3_table_paper": "论文",
+    "act3_ask": "这些判断符合你的标准吗，还是先调整一下？",
+    "act4_user_rest": "符合，把剩下的也提交吧",
+    "act4_topic_rest": "提交其余 8 篇论文",
+    "act4_rest_body": "沿用同一份方案，只发第 5 到 12 篇，前面 4 篇不会重发。现在继续吗？",
+    "act4_user_go": "继续",
+    "act4_topic_done": "结果已就绪",
+    "act4_done_body": "12 篇论文全部完成：{include} 篇 include、{exclude} 篇 exclude、{maybe} 篇 maybe。Excel 文件已把结果排在原始数据旁边。"
+  },
+  "cli_notes": {
+    "step0": "回答 6 个问题，先选你的表格",
+    "step1": "接着填提示词、返回格式和 API Key",
+    "step2": "setup 会生成预览，用下面命令确认执行",
+    "step3": "对照原始数据检查返回结果",
+    "step4_resume": "断点续跑其余 7 行，前 5 行不会重发",
+    "step4_export": "导出为 Excel 文件"
+  },
+  "agent_section": {
+    "heading": "专为 Coding Agent 设计",
+    "intro_html": "附带的 Skill 让你的 Agent 规范地完成你所需的任务，并且在<mark>发送任何数据前先征得你同意</mark>。",
+    "why_heading": "为什么不直接问 Agent？",
+    "why_intro_html": "数据只有十来条，直接让 Agent 处理就行。但到了几百上千条，它要么硬塞进一个超长对话里，要么得临时给你写脚本。用 GenMaster，每一行都用<mark>同一份提示词独立发请求</mark>，发之前先看预览，不会漏行；中途停下来，已完成的也不用重发。",
+    "helps": [
+      {
+        "title": "协助检查原始表格",
+        "desc": "描述你的数据结构，或让它查看原文件。Agent 会指出缺少什么，并协助整理。"
+      },
+      {
+        "title": "一起起草任务方案",
+        "desc": "从你要的输出格式倒推配置，先把提示词和参数列给你确认，再保存。"
+      },
+      {
+        "title": "先小批测试再全量提交",
+        "desc": "先把少量结果排在原数据旁边给你看，满意后再决定是否继续。"
+      },
+      {
+        "title": "识别数据里的注入指令",
+        "desc": "如果数据里夹着写给 AI 的指令，它会提醒你，并继续按你的任务处理。"
+      },
+      {
+        "title": "为你解释失败原因",
+        "desc": "说明哪里出了错，以及重新提交某一行会不会造成重复计费。"
+      },
+      {
+        "title": "记下已确认的约定",
+        "desc": "你的决定会写入 GENMASTER.md，下次开新会话也能接着做。"
+      }
+    ]
+  },
+  "recipe_section": {
+    "heading_html": "一份任务方案，<br>省下临时脚本。",
+    "intro_html": "在 GenMaster 里，每项任务都从一份任务方案（简称方案）开始。它是你<mark>保存下来的任务配置</mark>：提示词、要发送的列、模型和执行参数，全以普通文件存在项目里。",
+    "make_heading": "两种创建方式",
+    "make_tabs_aria": "创建任务方案的两种方式",
+    "make_tab_agent": "配合 Agent",
+    "make_tab_cli": "在终端里使用",
+    "make_saved_heading": "每份方案都保存在本地项目里",
+    "blank_empty": "还没有方案",
+    "agree": {
+      "user_1": "/genmaster 帮我配一份筛选这批论文的方案",
+      "topic": "确认任务方案",
+      "p1_before_data": "每篇论文我会把",
+      "data_text": "标题和摘要",
+      "p1_between": "发给 Gemini 的 ",
+      "p1_after_model": "，使用这份提示词：",
+      "p2_before_run": "我建议",
+      "run_text": "并发 5、最多自动重试 3 次",
+      "p2_after_run": "。这样可以吗？",
+      "user_2": "可以，保存吧"
+    },
+    "first_notes": {
+      "selected_fields": "要发送的列",
+      "system_prompt_file": "上面这份提示词",
+      "model": "也可换成其他模型",
+      "concurrency": "并发与重试（可自定义）"
+    },
+    "rest_heading": "其余工作交给 GenMaster，不用再写脚本",
+    "stages": [
+      {
+        "title": "逐行拼装提示词",
+        "desc": "把每行选中的列依次填入提示词"
+      },
+      {
+        "title": "按并发上限发送",
+        "desc": "控制同时发送的请求数量"
+      },
+      {
+        "title": "遇忙自动重试",
+        "desc": "服务商繁忙时拉长间隔重试，次数可自定义"
+      },
+      {
+        "title": "校验结构化输出",
+        "desc": "按 Schema 检查，不合格式的单独标出"
+      },
+      {
+        "title": "完整本地记录",
+        "desc": "中断后可以断点续跑"
+      },
+      {
+        "title": "导出结果文件",
+        "desc": "结果紧挨着你的原始列"
+      }
+    ]
+  },
+  "build_section": {
+    "heading": "按需扩展任务方案",
+    "intro": "从最简单的方案起步，需要什么再往上加。往下滑动，看看怎么用 GenMaster 的方案功能满足「咖啡因与认知表现」综述筛选论文的需求。",
+    "steps": [
+      {
+        "tab": "先发一个简单问题",
+        "desc_html": "最简方案只需要配好<mark>提示词、要发送的列以及模型与 API</mark>，并发数和重试次数等都可以先用默认值。GenMaster 会逐行发送请求，模型返回的纯文本会在导出时自动新增一列。"
+      },
+      {
+        "tab": "附带文件",
+        "desc_html": "表格里的文字不够看时（比如只有摘要），加<mark>一列文件路径</mark>，模型就能同时读取原文件。在方案里指定这一列，每个文件会随所在行一起发送。只要模型支持，PDF、图片、音频都能传；某行没有附件也不影响。"
+      },
+      {
+        "tab": "结构化输出",
+        "desc_html": "纯文本好读，但不好排序或统计。加上一份 <mark>Schema</mark>（定义输出字段和格式的标准 JSON Schema 规则文件），指定你要的字段（例如结论和理由），导出时每个字段各自成列。未通过 Schema 校验的回复会标为失败，之后可以单独重新提交。不同模型服务对 JSON Schema 语法的支持范围略有差异，具体以服务商文档为准。"
+      },
+      {
+        "tab": "更多控制项",
+        "desc_html": "默认情况下，GenMaster 会替你组织请求。你也可以<mark>自己写完整提示词模板</mark>，决定标题和摘要放在哪儿；或者<mark>向服务商传递附加参数</mark>，比如更高的思考深度或优先通道。"
+      },
+      {
+        "tab": "混用多份方案",
+        "desc_html": "不是每一行都要用同一套处理方式。保存<mark>第二份方案</mark>，在表里加一列指定哪一行用哪份。这里第 8 篇走读全文的方案，留空的行用默认方案，依然是一次执行、一份导出。"
+      }
+    ],
+    "sheets_heading": "你的表格",
+    "folder_aria": "方案文件",
+    "request_tab_aria": "第 8 篇论文",
+    "request_tab_req": "发给第 8 篇的请求",
+    "request_tab_ans": "返回结果",
+    "request_aria": "发给第 8 篇的请求内容",
+    "request_to": "POST 到 Gemini API",
+    "waiting_model": "等待模型回复",
+    "yaml_notes": [
+      {
+        "selected_fields": "要发送的列"
+      },
+      {
+        "attachment_path_fields": "附件路径列"
+      },
+      {
+        "schema": "指定 Schema 校验"
+      },
+      {
+        "prompt_file": "自定义模板",
+        "extra_body": "附加参数"
+      }
+    ],
+    "mixed_notes": {
+      "default_recipe": "留空时使用",
+      "recipe_field": "指定方案的列"
+    },
+    "mixed_desc_default": "只发送标题和摘要。",
+    "mixed_desc_full": "同时附带全文 PDF，并调高思考深度。",
+    "request_notes": {
+      "prompt_same": "你的提示词，每行一致",
+      "paper8_cols": "第 8 篇，取自这两列",
+      "prompt_filled": "你的提示词，已填入第&nbsp;8&nbsp;篇内容",
+      "full_paper_uploaded": "已代为上传全文 PDF",
+      "full_paper_mixed": "因为该行填了 full-paper-screener",
+      "schema_allowed": "你的 Schema：只允许这些格式",
+      "extra_passed": "按你写的原样透传"
+    },
+    "came_back_notes": {
+      "answer_note": "模型返回的内容",
+      "export_note": "把全部结果写入表格"
+    },
+    "back_notes": [
+      "导出时追加的回复列",
+      "附上全文 PDF 后，第 8 篇得出了明确结论",
+      "每个字段各自一列",
+      "同样的列，来自你的模板",
+      "一份导出，两份方案"
+    ]
+  },
+  "compare_section": {
+    "heading": "在相同数据上对比提示词",
+    "intro_html": "提示词往往需要打磨？没问题。GenMaster 可以帮你把不同版本的提示词存成不同方案，在同一个测试集上做对照实验，<mark>并排对比哪些结果变了</mark>。",
+    "recipe_badge": "方案",
+    "same_settings": "相同参数",
+    "paper8_note": "仅看摘要还不够判断，结论仍不确定",
+    "figcaption": "第二版提示词把筛选标准写得更明确后，12 篇中有 7 篇的结论发生了变化（加粗标出）。"
+  },
+  "record_section": {
+    "heading": "又报错了？\n看看记录，断点续跑就好",
+    "intro": "服务商繁忙、输出未通过 Schema 校验、连接中断……甚至手动停止，都没有关系。GenMaster 允许你查看每一次出错的具体原因，按错误类型安全重试，并且提供可靠的断点续跑，不用担心重复花销。",
+    "track_first_pass": "首次执行",
+    "track_resumed": "断点续跑",
+    "track_only_four": "只提交未完成的 4 篇",
+    "say_status": {
+      "done": "已返回",
+      "again": "已重试",
+      "bad": "Schema 校验未通过",
+      "gone": "无响应",
+      "left": "未发送",
+      "kept": "保留"
+    },
+    "track_notes": {
+      "at4": "服务商繁忙，等待后自动重试",
+      "at6": "Schema 校验未通过，已保留但未采用",
+      "at9": "连接中断（可能已计费），先询问",
+      "at11": "在此处手动停止"
+    },
+    "choose_paper": "点选上方任意一篇，查看它的调用记录。",
+    "paper_bar_prefix": "第 {n} 篇",
+    "history": {
+      "first_try": "第 1 次调用",
+      "second_try": "第 2 次调用（断点续跑）",
+      "busy_wait": "服务商繁忙 <code>{code}</code>，等待 {seconds} 秒",
+      "sent_again": "已重试",
+      "sent": "已发送",
+      "tokens": "输入 {input} tokens，输出 {output} tokens",
+      "ok_schema": "通过 Schema 校验，计入最终结果",
+      "bad_validation": "Schema 校验未通过（缺少必填字段 “decision”），标为失败",
+      "bad_dropped": "连接中断，可能已计费。等待你检查调用记录后再决定是否重新提交"
+    },
+    "run_record": {
+      "bar_title": "整次执行记录",
+      "recipe_dt": "任务方案",
+      "recipe_dd": "{name}，锁定快照副本：<code>frozen/{name}/</code>",
+      "events_dt": "全部事件",
+      "events_dd": "<code>events.jsonl</code>，记录每次请求、返回和报错",
+      "data_dt": "你的数据",
+      "data_dd": "共 {n} 篇论文 {fingerprint}",
+      "approved_dt": "你的确认",
+      "approved_first": "首次执行确认于 {time} {fingerprint}",
+      "approved_resume": "断点续跑确认于 {time} {fingerprint}",
+      "fingerprint_cue": "只要有改动，指纹就会变"
+    },
+    "points": [
+      {
+        "dt": "可安全重试的错误自动处理",
+        "dd_html": "服务商繁忙时，GenMaster 会<mark>按你设定的次数自动重试</mark>，每次将间隔翻倍。遇到超时或连接中断，未经你确认不会擅自重发，以免重复计费。"
+      },
+      {
+        "dt": "每次执行独立锁定快照",
+        "dd_html": "方案、模型和参数原样冻结，并记录<mark>数据文件和每次确认的指纹</mark>。明天修改方案，这份记录也不受影响。"
+      },
+      {
+        "dt": "失败的子任务也不会丢失",
+        "dd_html": "失败的回复和报错都会保留。断点续跑时，<mark>只会发送还没完成的子任务</mark>。"
+      }
+    ]
+  },
+  "key_section": {
+    "heading": "兼容主流模型 API，也支持本地模型",
+    "intro_html": "GenMaster 支持 <mark>Gemini API</mark>、<mark>所有兼容 OpenAI Responses 或 Chat Completions 的服务</mark>，以及 <mark>Ollama 等本地模型</mark>。无需注册 GenMaster 账号，请求从本机直连你的模型服务，费用直接和对应服务商结算。",
+    "more_link": "哪些设置取决于服务商和模型",
+    "more_href": "docs/how-to/provider/#settings-and-your-provider"
+  },
+  "close_section": {
+    "heading_html": "现在就试试<br>GenMaster",
+    "sub": "使用 uv 安装，或直接交给你的 Agent。",
+    "cli_desc": "交互式引导会带你配好任务并生成预览，本身不会发出任何请求。",
+    "no_uv_html": "没有 uv？可以用 <code>pipx install genmaster</code>，或者先<a href=\"https://docs.astral.sh/uv/getting-started/installation/\">安装 uv</a>。",
+    "limit_note": "模型每次只看一条数据，所以 GenMaster 无法跨行比较、去重，或归纳整张表的共同主题。",
+    "reqs_note": "需要 Python 3.12 及以上版本（macOS、Linux 或 Windows WSL），以及 Gemini 或 OpenAI 兼容服务商的 API Key（或本地模型）。GenMaster 基于 MIT 许可证开源。"
+  },
+  "footer": {
+    "back_to_top_aria": "GenMaster，回到顶部",
+    "made_with_html": "Made with love… and tokens 💸 by <a href=\"https://github.com/rcverse\">rcverse</a>",
+    "read_heading": "文档",
+    "read_docs": "使用文档",
+    "read_agents": "给 Coding Agent",
+    "read_releases": "更新日志",
+    "project_heading": "项目",
+    "project_source": "GitHub 源码",
+    "project_pypi": "PyPI 安装包",
+    "project_issues": "反馈问题",
+    "project_license": "MIT 许可证",
+    "made_up": "本页的论文、返回结果和模型名均为示例虚构；命令和输出均由 GenMaster 连接本地测试服务实际录制，展示时做了精简。"
+  },
+  "js": {
+    "pause": "暂停",
+    "play": "播放",
+    "running_progress": "执行中，已完成 {done} / {total} 篇",
+    "shuttle_prompt": "你的提示词",
+    "shuttle_schema": "schema.json",
+    "sending": "发送中…",
+    "copy": "复制",
+    "copied": "已复制",
+    "selected": "已选中"
+  }
+}

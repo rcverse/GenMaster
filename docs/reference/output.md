@@ -42,7 +42,7 @@ Output is human readable by default, and is meant for a person. A script should 
 `--output jsonl`, before the command. It implies `--no-input` and grants no permission.
 
 ```bash
-genmaster --output jsonl run status PROJECT RUN
+genmaster --output jsonl run status <project> <run>
 ```
 
 Human screens may change between versions. They use colours that suit a dark or a light background, which GenMaster asks the
@@ -306,7 +306,7 @@ still be billed.
 
 ## Export files
 
-`run export` writes `RUN-export-DATE-TIME.EXT` in the run's `exports` folder, with the time
+`run export` writes `<run>-export-<date>-<time>.<ext>` in the run's `exports` folder, with the time
 in UTC. It never overwrites a file, and only your user account can read it. It has one row
 for each row of the run, in the order of your data. It holds the chosen columns of your data and
 of the response, then `genmaster_status`. It has no ID or error column of its own. With

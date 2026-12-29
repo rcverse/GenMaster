@@ -30,8 +30,9 @@ your own disk.
 
 ## Start here
 
-- [Install GenMaster](install.md), then follow [Your first run](tutorial.md): twelve abstracts, a
-  trial on four, the responses checked, the rest run and exported.
+- [Install GenMaster](install.md), then follow [Your first run](tutorial.md) with your own CSV
+  or Excel file (or a tiny inline snippet): try a few rows, read the responses, run the rest and
+  export.
 - [Work with a coding agent](how-to/agent.md) if you would rather describe the task and let an
   agent type the commands. The steps, the files and your approval stay the same.
 - [How GenMaster works](concepts.md) explains projects, recipes and runs.
@@ -64,8 +65,8 @@ Every page is also plain Markdown at the same address, such as `how-to/run.md` f
 
 ## About the examples
 
-Most pages use one example: deciding which of twelve invented abstracts belong in a review of
-caffeine and cognitive performance. The commands and their output are real. They were recorded
-against a local server that gives scripted responses, which is why some output shows the address
-`127.0.0.1`. The responses say nothing about how accurate or fast a model is. Paths in the output
-are shortened to `~/caffeine-review`.
+Commands that you copy and fill in use `<angle-bracket>` placeholders such as `<project>`, `<recipe>`
+and `<plan-id>` for your own values. Recorded terminal output blocks show real output captured from
+a 12-row sample review of caffeine and cognitive performance against a local server that gives
+scripted responses, which is why some output shows the address `127.0.0.1`. The responses say nothing
+about how accurate or fast a model is. Paths in the output are shortened to `~/caffeine-review`.

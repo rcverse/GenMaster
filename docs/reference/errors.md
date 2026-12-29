@@ -1,13 +1,13 @@
 # Errors and fixes
 
 Find the message you got, by the stage where you met it, with its cause and what to do. Search
-the page for a few words of the message. `NAME`, `PROJECT`, `RUN` and similar stand for your
+the page for a few words of the message. `<name>`, `<project>`, `<run>` and similar stand for your
 own values. Messages that say all there is to say are not listed.
 
 > [!IMPORTANT]
 > After an unclear failure in a command that sends data, do not run it again straight away.
-> Run `genmaster run list PROJECT` first, and look at what was sent. To see what
-> a saved preview did, run `genmaster run apply --id ID` without `--yes`. If it asks
+> Run `genmaster run list <project>` first, and look at what was sent. To see what
+> a saved preview did, run `genmaster run apply --id <plan-id>` without `--yes`. If it asks
 > `Apply this saved plan and send its data?`, answer no. That preview was never applied.
 
 A command that fails exits 1, and so does sending a Gemini batch that was not accepted. A wrong
@@ -25,29 +25,29 @@ still exits 0, and the message is in
 | `This guided command requires input.` | `--no-input` or `--output jsonl` on a guided command. | Run it in a terminal without them. |
 | `This prompt needs an interactive terminal.` | Input is not a terminal. | Use a terminal, or the command's options. |
 | `Storing a key needs the user's own terminal` | The key prompt cannot run here. | Run the command it prints yourself, or set the variable. See [Connect a model](../how-to/provider.md). |
-| `Project 'NAME' does not exist in workspace PATH.` | Wrong name or wrong workspace. | `genmaster workspace`, then `genmaster project list`. |
+| `Project '<name>' does not exist in workspace <path>.` | Wrong name or wrong workspace. | `genmaster workspace`, then `genmaster project list`. |
 | `has duplicate headers` | Two columns share a name. | Rename one. |
-| `Failed to read CSV file PATH: invalid UTF-8 encoding.` | The file is not UTF-8. | Save it as UTF-8. |
-| `a quotation mark opens in row N and is never closed` | The rows after it would become one cell. | Close it, or write it twice if it is part of the text. |
+| `Failed to read CSV file <path>: invalid UTF-8 encoding.` | The file is not UTF-8. | Save it as UTF-8. |
+| `a quotation mark opens in row <n> and is never closed` | The rows after it would become one cell. | Close it, or write it twice if it is part of the text. |
 | `has text after a closing quotation mark` | The cell is only partly quoted. | Quote the whole cell, and write a quotation mark inside it twice. |
-| `GenMaster cannot read NAME.` | The file is not `.xlsx`, `.csv` or `.tsv`. | Save it as `.xlsx` or CSV. |
-| `There is no file or folder at PATH.` | A wrong name, or another folder. | Check the path. |
+| `GenMaster cannot read <name>.` | The file is not `.xlsx`, `.csv` or `.tsv`. | Save it as `.xlsx` or CSV. |
+| `There is no file or folder at <path>.` | A wrong name, or another folder. | Check the path. |
 | `has data in several sheets` | GenMaster does not choose between them. | Add `--sheet` with one of the names. |
-| `has no data in a sheet named 'NAME'` | A wrong name, or an empty sheet. | Use a name from the list in the message. |
+| `has no data in a sheet named '<name>'` | A wrong name, or an empty sheet. | Use a name from the list in the message. |
 | `has values in column X but no heading for it` | Row 1 of the sheet is empty there. | Give the column a heading, or clear it. |
 | `has nothing in row 1` | The table starts lower down. | Move the headings to row 1. |
 | `has a formula in cell X and no saved result for it` | The program that made the file did not calculate it. | Open the file in your spreadsheet program and save it. |
 | `is formatted as a date, and its number is not one Excel can show as a date` | A number too large or below zero. | Correct the cell or its format. |
-| `could not open NAME as an Excel file` | A password, a damaged file, or another kind of file with this ending. | Take off the password, or save it again as `.xlsx`. |
-| `Source CSV PATH row N is missing a value` | A row has too few cells. | Fix the row. |
+| `could not open <name> as an Excel file` | A password, a damaged file, or another kind of file with this ending. | Take off the password, or save it again as `.xlsx`. |
+| `Source CSV <path> row <n> is missing a value` | A row has too few cells. | Fix the row. |
 | `has extra values` | A row has too many cells. The message starts with `Source CSV`. | Fix the row. |
-| `Source CSV PATH has no rows yet.` | The project was made without rows. | Add rows to its `inputs/source.csv`. |
-| `is not valid YAML at line N` | A hand edit broke the syntax of the file named in the message. | Fix that line. |
+| `Source CSV <path> has no rows yet.` | The project was made without rows. | Add rows to its `inputs/source.csv`. |
+| `is not valid YAML at line <n>` | A hand edit broke the syntax of the file named in the message. | Fix that line. |
 | `has a setting GenMaster cannot use` | A hand edit gave a setting a value it cannot take. | Correct the setting the message names. |
 | `Unexpected error: [Errno 20] Not a directory` | `--workspace` points inside a file. | Give a folder. |
 | `Installing would replace a skill that differs from this version` | The installed skill is another version or was changed. | See [`genmaster skill`](../commands/workspace.md#genmaster-skill) before adding `--force`. |
 | `Could not install the skill at` | GenMaster cannot write to that folder. | Give it a folder it can write, or let the agent read the skill with `genmaster skill --print`. |
-| `A folder named NAME is already here, and this disk does not tell that name from` | On most Macs, `GenMaster` and `genmaster` are one folder. | Name another place with `--workspace PATH`. |
+| `A folder named <name> is already here, and this disk does not tell that name from` | On most Macs, `GenMaster` and `genmaster` are one folder. | Name another place with `--workspace <path>`. |
 | `Too many levels of symbolic links` when an agent opens the skill | GenMaster 0.2.0 saved it where one skills folder links to the other. | Run `genmaster skill --yes` again. |
 
 ## Recipes
@@ -63,7 +63,7 @@ still exits 0, and the message is in
 | `api_format 'openai' was renamed to 'openai-responses'.` | An old name in a recipe. | Change it in `recipe.yaml`, or choose `openai-chat` if your endpoint needs that. |
 | `is refused for api_format` | The API format has no such setting. | Clear the setting, or change format. |
 | `Changing API format requires an explicit choice` | Saved key variable or endpoint may belong to the old format. | Give `--api-key-env`, and `--base-url` or `--clear-base-url`, with the change. |
-| `generation.api_key_env is required` | The recipe names no key variable, and its address is not on this computer. | Add `--api-key-env NAME`. |
+| `generation.api_key_env is required` | The recipe names no key variable, and its address is not on this computer. | Add `--api-key-env <name>`. |
 | `Custom base_url must be an absolute HTTPS URL` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
 | `must use HTTPS` | Plain HTTP is allowed only for this computer. | Use the HTTPS address. |
 | `extra_body keys colliding with parameters` | An extra setting repeats something GenMaster sets itself. | Remove that key. |
@@ -71,8 +71,8 @@ still exits 0, and the message is in
 A change of format needs the key variable even if you keep the same one:
 
 ```bash
-genmaster recipe update PROJECT RECIPE --api-format FORMAT --model MODEL \
-  --api-key-env NAME
+genmaster recipe update <project> <recipe> --api-format <format> --model <model> \
+  --api-key-env <env-var>
 ```
 
 For settings, extra ones included, see [Connect a model](../how-to/provider.md) and
@@ -86,18 +86,18 @@ Nothing has been sent when you see these.
 | Message | Cause | What to do |
 | --- | --- | --- |
 | `No recipes exist yet.` | The project has no recipe. | Make one with `genmaster recipe create` or `genmaster recipe configure`. |
-| `Recipe 'NAME' does not exist.` | Wrong name. | `genmaster recipe list PROJECT` |
-| `Cannot start a run: VAR is not set` | No key for this recipe. | Set the variable, or `genmaster project configure PROJECT --section api-key`. |
-| `Cannot resume jobs: VAR is not set` | No key for this recipe. | Set the variable, or `genmaster project configure PROJECT --section api-key`. |
-| `Multiple sample sets exist; choose one explicitly.` | No default sample set. | Add `--sample-set NAME`. |
-| `Sample set 'NAME' no longer matches the project's data` | The data changed after the set was made. | Create a new sample set. |
+| `Recipe '<name>' does not exist.` | Wrong name. | `genmaster recipe list <project>` |
+| `Cannot start a run: <env-var> is not set` | No key for this recipe. | Set the variable, or `genmaster project configure <project> --section api-key`. |
+| `Cannot resume jobs: <env-var> is not set` | No key for this recipe. | Set the variable, or `genmaster project configure <project> --section api-key`. |
+| `Multiple sample sets exist; choose one explicitly.` | No default sample set. | Add `--sample-set <name>`. |
+| `Sample set '<name>' no longer matches the project's data` | The data changed after the set was made. | Create a new sample set. |
 | `Batch runs do not support --limit` | A batch sends every row. | Drop `--limit`, or run without `--batch`. |
 | `Batch runs require the gemini API format` | The recipe that the rows use, which the message names, has another format. | Run without `--batch`. |
 | `Batch runs cannot carry media_resolution` | The recipe that the rows use sets it, and Gemini batch has no such setting. | Clear it, or run without `--batch`. |
 | `A batch runs one recipe` | The recipe column picks several. | Run without `--batch`. |
 | `Batch runs cannot carry generation.extra_body` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
 | `extra settings per row` | Gemini batch takes no extra settings. | Remove them, or run without `--batch`. |
-| `Saved plan 'ID' is missing` | Wrong ID or wrong workspace. | Preview again, or give the right `--workspace`. |
+| `Saved plan '<plan-id>' is missing` | Wrong ID or wrong workspace. | Preview again, or give the right `--workspace`. |
 | `Invalid plan ID` | The ID is not 16 characters from 0-9 and a-f. | Copy the ID that the preview printed after `--id`. |
 | `Previewed intent changed; preview again with --dry-run before spending.` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
 | `intent changed` | Data, prompt, settings or run state changed since the preview. | Make a new preview and read it. |
@@ -107,7 +107,7 @@ Nothing has been sent when you see these.
 | `changed while this preview was being made` | Another program or person saved the data or a recipe at that moment. | Preview again. |
 | `Saved preview uses` a retired format name, shape or arguments | The preview is from an older version. | Preview again. |
 | `Applied plan has missing run artifacts` | The preview was applied and its run folder has since gone. | Find out what happened to the run before you send again. |
-| `Plan 'ID' never sent anything.` | GenMaster 0.2.0 started two runs in the same second and kept only one. | Preview again. |
+| `Plan '<plan-id>' never sent anything.` | GenMaster 0.2.0 started two runs in the same second and kept only one. | Preview again. |
 
 ## While rows are being sent
 
@@ -135,7 +135,7 @@ do next, and [Statuses and retries](statuses.md) what is retried and what may be
 | `This row has nothing to send` | The recipe sends only files, and the row has none. | Skip the row, or add its file to the data of a new project. |
 | `Attachment path must be absolute` | A relative path in a cell. | A run keeps its cells. Fix the CSV in a new project, or skip the row. |
 | `named in this row does not exist in the project` | The recipe column names an unknown recipe. | Fix the CSV and start a new run, or skip the row. |
-| `Extra settings column 'NAME' must hold a JSON object` | A bad cell. Nothing was sent for it. | Fix the CSV and start a new run, or skip the row. |
+| `Extra settings column '<name>' must hold a JSON object` | A bad cell. Nothing was sent for it. | Fix the CSV and start a new run, or skip the row. |
 | `Structured output is not valid JSON.` | The response arrived but did not fit. It is billed. | Resume, skip, or change the recipe and start a new run. |
 | `failed schema validation` | The response arrived but did not fit. It is billed. | Resume, skip, or change the recipe and start a new run. |
 | `Kill switch fired  yes` | Ten rows failed in a row, so no more were started. | Read the latest error with `run inspect --job` before sending more. |
@@ -149,12 +149,12 @@ message.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Local mutation lock is already in use` | Another command is working on the run. | Wait, or `genmaster run stop PROJECT RUN`. Never delete the lock file. |
-| `The run lock is held by` | Another command is working on the run. | Wait, or `genmaster run stop PROJECT RUN`. Never delete the lock file. |
+| `Local mutation lock is already in use` | Another command is working on the run. | Wait, or `genmaster run stop <project> <run>`. Never delete the lock file. |
+| `The run lock is held by` | Another command is working on the run. | Wait, or `genmaster run stop <project> <run>`. Never delete the lock file. |
 | `did not acknowledge the stop request` | The running process did not answer in time. | Press Ctrl-C in its terminal. |
-| `Run 'NAME' does not exist in project` | Wrong name or label. | `genmaster run list PROJECT` |
-| `No production runs exist yet.` | The project has no run. Sample runs do not count. | Preview one with `genmaster run start PROJECT --dry-run`. |
-| `Run label 'NAME' matches multiple production runs` | The command needs one run. | Give the full run name. |
+| `Run '<name>' does not exist in project` | Wrong name or label. | `genmaster run list <project>` |
+| `No production runs exist yet.` | The project has no run. Sample runs do not count. | Preview one with `genmaster run start <project> --dry-run`. |
+| `Run label '<name>' matches multiple production runs` | The command needs one run. | Give the full run name. |
 | `Multiple production runs exist` | The command needs one run. | Give the full run name. |
 | `was never sent, so it has no response to show` | `run inspect --answers --job` names a row that has not gone. | Name a row that was sent. `run status` counts the others. |
 | `This run's data has no column named` | `--source-column` on `run inspect` names a column the run does not have. | Use one of the names the message lists. |
@@ -178,7 +178,7 @@ message.
 | `JSONL export requires distinct output names` | Two columns would get one key. | Change `--display-name`. |
 | `Compare requires at least two sample runs.` | Fewer than two `--run` options. | Name two sample runs of one sample set. |
 | `must use the same` | The runs come from different sample sets or data. | Name two sample runs of one sample set. |
-| `has an active or uncertain batch` | Google may still hold the rows. | `genmaster run batch-collect PROJECT RUN` |
+| `has an active or uncertain batch` | Google may still hold the rows. | `genmaster run batch-collect <project> <run>` |
 | `--abandon-batch requires a batch that failed to collect` | The batch is in a state that cannot be given up. | Collect first. See [Use Gemini batch](../how-to/batch.md). |
 
 ## A damaged run

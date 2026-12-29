@@ -13,8 +13,9 @@ assert _spec and _spec.loader
 reference = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(reference)
 
-PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+PAGES = [ROOT / "README.md", ROOT / "README.zh-CN.md", *sorted((ROOT / "docs").glob("*.md"))]
 PAGES += [p for p in sorted((ROOT / "docs").glob("*/*.md")) if p.parent.name != "dev"]
+PAGES += sorted((ROOT / "docs-zh").rglob("*.md"))
 FENCE = re.compile(r"^```(?:bash|console)\n(.*?)^```", re.MULTILINE | re.DOTALL)
 COMMANDS = reference.commands()
 

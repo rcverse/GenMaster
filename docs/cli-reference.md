@@ -31,7 +31,7 @@ terminal. Every other command takes its values as options, so a script or an age
 
 ### Saved previews and plan application
 
-`--dry-run` saves a preview, and `run apply --id ID` runs it once. See [Try a few
+`--dry-run` saves a preview, and `run apply --id <plan-id>` runs it once. See [Try a few
 rows](how-to/try.md), [`run apply`](commands/run.md#genmaster-run-apply) and [Files and run
 records](reference/files.md).
 

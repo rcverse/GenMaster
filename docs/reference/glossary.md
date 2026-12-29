@@ -6,7 +6,7 @@ The words these pages use, with one meaning each. The step numbers are those of 
 | Word | Meaning |
 |---|---|
 | API format | The kind of request GenMaster sends: `gemini`, `openai-responses` or `openai-chat`. A recipe setting, chosen in step 2. See [Connect a model](../how-to/provider.md). |
-| Apply | To carry out a saved preview, with [`run apply --id ID`](../commands/run.md#genmaster-run-apply). Steps 4 and 5. |
+| Apply | To carry out a saved preview, with [`run apply --id <plan-id>`](../commands/run.md#genmaster-run-apply). Steps 4 and 5. |
 | Approve | To decide that a preview may be sent and paid for. A person does this, before steps 4 and 5 send anything. |
 | Attachment | A file named in a row and sent with it, such as a PDF or an image. Set up in step 1, [Bring your data](../how-to/data.md). |
 | Attempt | One try at a job, with its request, response and checks. It is never changed afterwards. Sending a row again in step 5 adds one. |

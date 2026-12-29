@@ -107,7 +107,7 @@ the cells.
 Nothing is sent for that row, and the other rows run. To get the reason, run:
 
 ```bash
-genmaster run inspect PROJECT RUN --job JOB
+genmaster run inspect <project> <run> --job <job>
 ```
 
 For a bad cell of extra settings it reads:

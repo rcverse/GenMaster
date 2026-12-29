@@ -122,8 +122,8 @@ A run keeps the address and the model it started with, so a corrected recipe nee
 preview again:
 
 ```bash
-genmaster recipe update PROJECT RECIPE --base-url http://localhost:11434/v1 --model MODEL
-genmaster run start PROJECT --recipe RECIPE --limit 5 --dry-run
+genmaster recipe update <project> <recipe> --base-url http://localhost:11434/v1 --model <model>
+genmaster run start <project> --recipe <recipe> --limit 5 --dry-run
 ```
 
 When the recipe was right, [Deal with failed rows](failures.md) shows how to send the rows again.

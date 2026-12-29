@@ -1,0 +1,120 @@
+# The Simplified Chinese documentation website: docs-zh/ in this repository, published at /GenMaster/zh/docs/.
+# Build and preview both languages with `uv run --group docs python site/docs/build.py --serve`.
+[project]
+site_name = "GenMaster 文档"
+site_url = "https://rcverse.github.io/GenMaster/zh/docs/"
+site_description = "学习 GenMaster、按步骤完成批量 LLM 任务，查阅每条命令、配置项、文件与状态。"
+docs_dir = "docs-zh"
+site_dir = "site/public/zh/docs"
+strict = true
+nav = [
+  { "入门" = [
+    { "概览" = "index.md" },
+    { "安装" = "install.md" },
+    { "第一次使用" = "tutorial.md" },
+    { "配合 Coding Agent 使用" = "how-to/agent.md" },
+  ] },
+  { "按步骤完成任务" = [
+    { "1. 准备数据" = "how-to/data.md" },
+    { "2. 配置任务方案" = "how-to/recipe.md" },
+    { "3. 接入模型" = "how-to/provider.md" },
+    { "4. 先小批测试" = "how-to/try.md" },
+    { "5. 完成其余数据" = "how-to/run.md" },
+    { "6. 导出结果" = "how-to/export.md" },
+  ] },
+  { "进阶用法" = [
+    { "使用本地模型" = "how-to/local-models.md" },
+    { "获取结构化输出" = "how-to/structured-answers.md" },
+    { "对比方案" = "how-to/compare.md" },
+    { "处理失败行" = "how-to/failures.md" },
+    { "按行切换方案" = "how-to/per-row.md" },
+    { "使用 Gemini Batch" = "how-to/batch.md" },
+    { "在脚本中调用" = "how-to/scripts.md" },
+  ] },
+  { "原理" = [
+    { "GenMaster 的工作原理" = "concepts.md" },
+    { "数据、费用与限制" = "data-and-cost.md" },
+  ] },
+  { "参考" = [
+    { "全部命令" = "reference/commands.md" },
+    { "全部选项" = "reference/options.md" },
+    { "genmaster setup、workspace、skill" = "commands/workspace.md" },
+    { "genmaster project" = "commands/project.md" },
+    { "genmaster recipe" = "commands/recipe.md" },
+    { "genmaster sample" = "commands/sample.md" },
+    { "genmaster run" = "commands/run.md" },
+    { "配置项" = "reference/settings.md" },
+    { "状态与重试" = "reference/statuses.md" },
+    { "文件与执行记录" = "reference/files.md" },
+    { "输出与退出状态" = "reference/output.md" },
+    { "报错与排查" = "reference/errors.md" },
+    { "术语表" = "reference/glossary.md" },
+  ] },
+]
+
+[project.extra]
+repository = "https://github.com/rcverse/GenMaster"
+homepage = "https://rcverse.github.io/GenMaster/zh/docs/"
+
+[[project.extra.alternate]]
+name = "English"
+link = "/GenMaster/docs/"
+lang = "en"
+
+[[project.extra.alternate]]
+name = "简体中文"
+link = "/GenMaster/zh/docs/"
+lang = "zh-Hans"
+
+[project.theme]
+language = "zh"
+custom_dir = "site/docs/theme"
+font = false
+favicon = "../../favicon.svg"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "跟随系统浅色或深色模式（切换为浅色）"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "浅色模式（切换为深色）"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "深色模式（跟随系统）"
+
+# Ordinary Markdown only, so every page also reads well on GitHub.
+[project.markdown_extensions]
+tables = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+toc.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.superfences = {}
+
+# GitHub's own callouts: > [!NOTE], > [!WARNING] and so on.
+[project.plugins.gh-admonitions]
+enabled = true

@@ -117,7 +117,7 @@ for example from a file that only you can read. See [Keys in CI](#keys-in-ci).
 Global options go before the command, so `genmaster run list papers --output jsonl` is a usage
 error. A script uses these:
 
-- [`--workspace PATH`](../reference/options.md#-workspace) names the workspace, so the result does
+- [`--workspace <path>`](../reference/options.md#-workspace) names the workspace, so the result does
   not depend on the current folder.
 - [`--output jsonl`](../reference/options.md#-output) prints one JSON record per line. It also
   never prompts.
@@ -165,14 +165,14 @@ Use a saved preview rather than `--yes` on `run start`.
 A script that lost its output, or was killed, checks the preview before it does anything else:
 
 ```bash
-genmaster run apply --id ID --dry-run
+genmaster run apply --id <plan-id> --dry-run
 ```
 
 This rechecks the preview and sends nothing. If it was applied, the output says `already applied;
 applying it again sends nothing`, says how many rows were approved, and names the run. With `--output jsonl`, read `applied` in the
 `plan` record: it is `true` or `false`.
 
-To get the recorded result of an applied preview, run `run apply --id ID` without `--yes`. From a
+To get the recorded result of an applied preview, run `run apply --id <plan-id>` without `--yes`. From a
 script, a preview that was never applied then fails with `Permission required.` and sends nothing.
 Neither form sends rows that are still waiting. For those, preview `run resume`.
 

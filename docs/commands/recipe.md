@@ -4,7 +4,7 @@ A recipe is the saved setup for a run: the prompt, the columns to send, the mode
 it. These commands create, read, change and copy recipes. For the job in order, see [Write a
 recipe](../how-to/recipe.md).
 
-Each recipe is a folder, `projects/PROJECT/recipes/NAME/`, holding `recipe.yaml` and copies of its
+Each recipe is a folder, `projects/<project>/recipes/<name>/`, holding `recipe.yaml` and copies of its
 prompt and schema files. No command on this page sends anything to a provider or reads your API
 key.
 
@@ -22,57 +22,57 @@ Saves a new recipe in a project: its prompt, columns, model and settings.
 | No. | No. | A recipe folder, with copies of your prompt and schema files. | Yes. |
 
 ```text
-genmaster recipe create PROJECT NAME [OPTIONS]
+genmaster recipe create <project> <name> [OPTIONS]
 ```
 
 ```bash
-genmaster recipe create review v2 --prompt-mode default \
-  --prompt-instructions screen-v2.txt --field title --field abstract \
-  --structured-output --schema schema.json --api-format gemini \
-  --model gemini-3.1-flash-lite --api-key-env GEMINI_API_KEY --concurrency 2
+genmaster recipe create <project> <recipe> --prompt-mode default \
+  --prompt-instructions <prompt.txt> --field <column> \
+  --structured-output --schema <schema.json> --api-format gemini \
+  --model <model> --api-key-env GEMINI_API_KEY --concurrency 2
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project that owns the recipe. |
-| `NAME` | New recipe name. |
+| `<project>` | Project that owns the recipe. |
+| `<name>` | New recipe name. |
 
 | Prompt | What it does |
 | --- | --- |
-| `--prompt-mode MODE` | How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.** |
-| `--prompt-instructions FILE` | Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders. |
-| `--prompt-user FILE` | Optional literal suffix in default; required complete user prompt in customized. |
+| `--prompt-mode <mode>` | How each request is built: default sends the prompt, then the row's columns and an optional suffix; customized sends a user prompt with {column} placeholders, and optionally a system prompt. One of `default`, `customized`. **Required.** |
+| `--prompt-instructions <file>` | Prompt file. Required in default, where it is sent as written. In customized, the optional system prompt, with {column} placeholders. |
+| `--prompt-user <file>` | Optional literal suffix in default; required complete user prompt in customized. |
 
 | Data | What it does |
 | --- | --- |
-| `--field COLUMN` | Repeatable CSV column to send with each row; omit to send none. |
-| `--attachment-field COLUMN` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
-| `--provider-options-field COLUMN` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
+| `--field <column>` | Repeatable CSV column to send with each row; omit to send none. |
+| `--attachment-field <column>` | Repeatable CSV column containing an attachment path; blank cells mean no attachment. |
+| `--provider-options-field <column>` | CSV column whose cells hold a JSON object of extra settings for that row; supported on normal runs of all three formats. Gemini batch refuses it. |
 
 | Response | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Validate responses against `--schema`; schema is required when enabled. Default: `--no-structured-output`. |
-| `--schema PATH` | JSON schema file for structured output. |
-| `--schema-mode MODE` | Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
+| `--schema <path>` | JSON schema file for structured output. |
+| `--schema-mode <mode>` | Send the schema in the provider request or append it to the prompt; schema-in-prompt requires structured output. One of `schema-in-request`, `schema-in-prompt`. Default: `schema-in-request`. |
 | `--strict-schema` / `--no-strict-schema` | Request strict schema enforcement; only relevant to structured output. Default: `--no-strict-schema`. |
 
 | Provider | What it does |
 | --- | --- |
-| `--api-format FORMAT` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
-| `--model MODEL` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
-| `--base-url URL` | Custom provider base URL where supported, including Gemini proxies. |
-| `--api-key-env ENV_VAR` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer. |
-| `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
-| `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
-| `--media-resolution LEVEL` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
-| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. |
-| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. |
+| `--api-format <format>` | Request format GenMaster sends: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. A provider whose documentation says to use the OpenAI SDK with its own base URL accepts one of the OpenAI formats; check which, and which fields it supports. One of `gemini`, `openai-responses`, `openai-chat`. Default: `gemini`. |
+| `--model <model>` | Model name sent to the provider. Defaults to gemini-3.8-flash for gemini; required otherwise. |
+| `--base-url <url>` | Custom provider base URL where supported, including Gemini proxies. |
+| `--api-key-env <env-var>` | Name of the environment variable that holds your API key, such as GEMINI_API_KEY. Give the name, never the key itself. Required, except when `--base-url` is on this computer. |
+| `--max-output-tokens <n>` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
+| `--thinking-level <level>` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model. Omit to use the model default; the literal 'none' is sent as a value, not treated as omission. |
+| `--media-resolution <level>` | Resolution for Gemini image, video and PDF attachments (e.g. low, medium, high, ultra_high). Omit to use the model default. |
+| `--extra-body <json>` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. |
+| `--extra-body-file <path>` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. |
 
 | Pace and retries | What it does |
 | --- | --- |
-| `--concurrency N` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
-| `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
-| `--timeout-seconds N` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
+| `--concurrency <n>` | Maximum simultaneous requests; must be >= 1. Default: `5`. |
+| `--retry-count <n>` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. Default: `3`. |
+| `--timeout-seconds <n>` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. Default: `120`. |
 
 <!-- /cli -->
 
@@ -98,16 +98,16 @@ Lists a project's recipes.
 | No. | No. | Nothing. | Yes. |
 
 ```text
-genmaster recipe list PROJECT
+genmaster recipe list <project>
 ```
 
 ```bash
-genmaster recipe list review
+genmaster recipe list <project>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project whose recipes to list. |
+| `<project>` | Project whose recipes to list. |
 
 <!-- /cli -->
 
@@ -126,17 +126,17 @@ Shows one recipe's settings and file names.
 | No. | No. | Nothing. | Yes. |
 
 ```text
-genmaster recipe show PROJECT NAME
+genmaster recipe show <project> <name>
 ```
 
 ```bash
-genmaster recipe show review v2
+genmaster recipe show <project> <recipe>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project that owns the recipe. |
-| `NAME` | Recipe name to inspect. |
+| `<project>` | Project that owns the recipe. |
+| `<name>` | Recipe name to inspect. |
 
 <!-- /cli -->
 
@@ -157,64 +157,64 @@ Changes the settings or files of a saved recipe.
 | No. | No. | The recipe folder. Existing runs keep their copy. | Yes. |
 
 ```text
-genmaster recipe update PROJECT NAME [OPTIONS]
+genmaster recipe update <project> <name> [OPTIONS]
 ```
 
 ```bash
-genmaster recipe update review v2 --concurrency 2
+genmaster recipe update <project> <recipe> --concurrency 2
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project that owns the recipe. |
-| `NAME` | Recipe name to update. |
+| `<project>` | Project that owns the recipe. |
+| `<name>` | Recipe name to update. |
 
 | Prompt | What it does |
 | --- | --- |
-| `--prompt-mode MODE` | Change prompt assembly mode; omitted values stay unchanged. One of `default`, `customized`. |
-| `--prompt-instructions FILE` | Replace the prompt, or the customized system prompt; omission preserves it. |
-| `--prompt-user FILE` | Replace the default suffix or customized user prompt; omission preserves it. |
+| `--prompt-mode <mode>` | Change prompt assembly mode; omitted values stay unchanged. One of `default`, `customized`. |
+| `--prompt-instructions <file>` | Replace the prompt, or the customized system prompt; omission preserves it. |
+| `--prompt-user <file>` | Replace the default suffix or customized user prompt; omission preserves it. |
 | `--clear-prompt-instructions` | Remove the optional customized system prompt; default mode requires its prompt. |
 | `--clear-prompt-user` | Remove the optional default user suffix. |
 
 | Data | What it does |
 | --- | --- |
-| `--field COLUMN` | Replace the columns to send, repeatable; use `--clear-fields` to clear them. |
+| `--field <column>` | Replace the columns to send, repeatable; use `--clear-fields` to clear them. |
 | `--clear-fields` | Clear the columns to send; not with `--field`. |
-| `--attachment-field COLUMN` | Replace attachment-path columns, repeatable; use `--clear-attachment-fields` to clear them. |
+| `--attachment-field <column>` | Replace attachment-path columns, repeatable; use `--clear-attachment-fields` to clear them. |
 | `--clear-attachment-fields` | Clear attachment columns; cannot be combined with `--attachment-field`. |
-| `--provider-options-field COLUMN` | Set the CSV column holding extra settings for each row; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it. |
+| `--provider-options-field <column>` | Set the CSV column holding extra settings for each row; supported on normal runs of all three formats, refused by Gemini batch. Use `--clear-provider-options-field` to remove it. |
 | `--clear-provider-options-field` | Clear the extra settings column; cannot be combined with `--provider-options-field`. |
 
 | Response | What it does |
 | --- | --- |
 | `--structured-output` / `--no-structured-output` | Enable or disable structured output; `--schema` supplies its schema. |
-| `--schema PATH` | Replace the structured-output JSON schema. |
-| `--schema-mode MODE` | Change schema delivery mode; omission preserves the saved value. One of `schema-in-request`, `schema-in-prompt`. |
+| `--schema <path>` | Replace the structured-output JSON schema. |
+| `--schema-mode <mode>` | Change schema delivery mode; omission preserves the saved value. One of `schema-in-request`, `schema-in-prompt`. |
 | `--clear-schema` | Clear the saved schema; cannot be combined with `--schema`. |
 | `--strict-schema` / `--no-strict-schema` | Enable or disable strict structured-schema requests. |
 
 | Provider | What it does |
 | --- | --- |
-| `--api-format FORMAT` | Change request format: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. Choose a model and any saved routing overrides explicitly. One of `gemini`, `openai-responses`, `openai-chat`. |
-| `--model MODEL` | Change the model; required when changing API format. |
-| `--base-url URL` | Set or reaffirm a custom provider base URL; choose or clear it on format changes. |
+| `--api-format <format>` | Change request format: gemini (Google Gemini API), openai-responses (OpenAI Responses format), or openai-chat (OpenAI Chat Completions format). Both OpenAI formats work at OpenAI or any endpoint that documents the selected format. Choose a model and any saved routing overrides explicitly. One of `gemini`, `openai-responses`, `openai-chat`. |
+| `--model <model>` | Change the model; required when changing API format. |
+| `--base-url <url>` | Set or reaffirm a custom provider base URL; choose or clear it on format changes. |
 | `--clear-base-url` | Clear the saved provider base URL. |
-| `--api-key-env ENV_VAR` | Set or reaffirm the API-key variable. Format changes require an explicit value. An empty one clears it, for a base URL on this computer. |
-| `--max-output-tokens N` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
+| `--api-key-env <env-var>` | Set or reaffirm the API-key variable. Format changes require an explicit value. An empty one clears it, for a base URL on this computer. |
+| `--max-output-tokens <n>` | Sets max_tokens (openai-chat) or max_output_tokens (openai-responses, gemini). For another spelling, leave the curated setting unset and use generation.extra_body. Must be >= 1. |
 | `--clear-max-output-tokens` | Clear the maximum-output-token limit. |
-| `--thinking-level LEVEL` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model; the literal 'none' is sent as a value. |
+| `--thinking-level <level>` | Sets reasoning_effort (openai-chat), reasoning.effort (openai-responses) or thinking_level (gemini). Accepted values, and whether the field is used, depend on your provider and model; the literal 'none' is sent as a value. |
 | `--clear-thinking-level` | Clear the reasoning level. |
-| `--media-resolution LEVEL` | Set the Gemini image, video and PDF attachment resolution (e.g. low, medium, high, ultra_high). |
+| `--media-resolution <level>` | Set the Gemini image, video and PDF attachment resolution (e.g. low, medium, high, ultra_high). |
 | `--clear-media-resolution` | Clear the media resolution. |
-| `--extra-body JSON` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. Replaces the saved extra settings; {} clears them; omission preserves them. |
-| `--extra-body-file PATH` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Replaces the saved extra settings; {} clears them. |
+| `--extra-body <json>` | Repeatable JSON object of extra settings for your provider, passed on as written; duplicate top-level keys refuse. Replaces the saved extra settings; {} clears them; omission preserves them. |
+| `--extra-body-file <path>` | Repeatable JSON-object file imported at authoring; combines with `--extra-body` without duplicate top-level keys. Replaces the saved extra settings; {} clears them. |
 
 | Pace and retries | What it does |
 | --- | --- |
-| `--concurrency N` | Set simultaneous-request limit; must be >= 1. |
-| `--retry-count N` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. |
-| `--timeout-seconds N` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. |
+| `--concurrency <n>` | Set simultaneous-request limit; must be >= 1. |
+| `--retry-count <n>` | Additional automatic calls when transport proves nothing was sent, after 429, or after 503 with usable Retry-After; one shared budget across eligible causes. Must be >= 0. |
+| `--timeout-seconds <n>` | How long GenMaster waits for each response, in seconds, from 1 to 86400. A slow service tier can need 900 or more. Never sent to the provider, and not used by Gemini batch. |
 
 <!-- /cli -->
 
@@ -250,18 +250,18 @@ Copies a recipe's settings and files under a new name.
 | No. | No. | A new recipe folder. | Yes. |
 
 ```text
-genmaster recipe duplicate PROJECT SOURCE TARGET
+genmaster recipe duplicate <project> <source> <target>
 ```
 
 ```bash
-genmaster recipe duplicate review v2 v3
+genmaster recipe duplicate <project> <source-recipe> <new-recipe>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project that owns the recipes. |
-| `SOURCE` | Existing recipe name to copy. |
-| `TARGET` | New recipe name. |
+| `<project>` | Project that owns the recipes. |
+| `<source>` | Existing recipe name to copy. |
+| `<target>` | New recipe name. |
 
 <!-- /cli -->
 
@@ -283,17 +283,17 @@ Creates a recipe, or edits it if the name exists, by asking questions.
 | No. | No. | The recipe folder, once you confirm. | No. It asks questions at a terminal. |
 
 ```text
-genmaster recipe configure PROJECT NAME
+genmaster recipe configure <project> <name>
 ```
 
 ```bash
-genmaster recipe configure review v2
+genmaster recipe configure <project> <recipe>
 ```
 
 | Argument | What it is |
 | --- | --- |
-| `PROJECT` | Project that owns the recipe. |
-| `NAME` | Recipe name to create or edit. |
+| `<project>` | Project that owns the recipe. |
+| `<name>` | Recipe name to create or edit. |
 
 <!-- /cli -->
 

@@ -19,7 +19,7 @@ The options that set the workspace, the output format and prompting for any GenM
 | No. | No. | Nothing. `--install-completion` writes shell completion files. | Yes. |
 
 ```text
-genmaster [GLOBAL OPTIONS] COMMAND
+genmaster [GLOBAL OPTIONS] <command>
 ```
 
 ```bash
@@ -29,8 +29,8 @@ genmaster --version
 | Option | What it does |
 | --- | --- |
 | `--version` | Print the installed GenMaster version and exit. |
-| `--workspace PATH` | GenMaster workspace directory. It contains the projects directory. |
-| `--output OUTPUT` | Output format: human or jsonl. One of `human`, `jsonl`. Default: `human`. |
+| `--workspace <path>` | GenMaster workspace directory. It contains the projects directory. |
+| `--output <output>` | Output format: human or jsonl. One of `human`, `jsonl`. Default: `human`. |
 | `--no-input` | Disable prompts without granting spend or destructive permission. |
 | `--install-completion` | Install completion for the current shell. |
 | `--show-completion` | Show completion for the current shell, to copy it or customize the installation. |
@@ -153,7 +153,7 @@ genmaster skill
 
 | Option | What it does |
 | --- | --- |
-| `--agent AGENT` | Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. With `--remove`, the one agent to remove it for. One of `claude`, `agents`. |
+| `--agent <agent>` | Install for one agent only: claude (a real copy in ~/.claude/skills) or agents (~/.agents/skills). Omit for ~/.agents/skills plus a ~/.claude/skills symlink. With `--remove`, the one agent to remove it for. One of `claude`, `agents`. |
 | `--print` | Print the skill with absolute reference paths; installs nothing. |
 | `--remove` | Delete the installed skill: only a copy or link that GenMaster installed, after showing what would go. |
 | `--force` | Grant permission to replace or remove an installed skill that differs. |

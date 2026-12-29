@@ -9,9 +9,11 @@ on:
       - "site/**"
       - "demo/prompts/**"
       - "docs/**"
+      - "docs-zh/**"
       - "!docs/dev/**"
       - "llms.txt"
       - "zensical.toml"
+      - "zensical.zh.toml"
       - "uv.lock"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

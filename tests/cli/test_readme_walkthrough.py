@@ -48,15 +48,29 @@ def test_first_run_goes_from_credential_to_export(tmp_path, monkeypatch):
             return ProviderResponse(text='{"decision": "maybe", "reason": "Local answer"}')
 
     monkeypatch.setattr(runs, "build_provider_connector", lambda *args, **kwargs: Connector())
+    placeholders = {
+        "<file.csv>": "abstracts.csv",
+        "<project>": "review",
+        "<recipe>": "v2",
+        "<prompt.txt>": "screen-v2.txt",
+        "<schema.json>": "schema.json",
+        "<column>": "title",
+        "<model>": "gemini-3.1-flash-lite",
+        "<label>": "screening",
+    }
     plan_id = run_name = ""
     seen = []
     for line in _commands():
         args = shlex.split(line)[1:]
-        # The page shows the preview IDs and the run name of the recording.
+        # The page shows placeholders, preview IDs and the run name of the recording.
+        args = [placeholders.get(a, a) for a in args]
         if "--id" in args:
             assert plan_id
             args[args.index("--id") + 1] = plan_id
-        args = [re.sub(r"^v2-production-[\d-]+$", run_name, a) for a in args]
+        args = [
+            run_name if a == "<run>" else re.sub(r"^v2-production-[\d-]+$", run_name, a)
+            for a in args
+        ]
         credential_entry = "configure" in args
         output_args = [] if credential_entry else ["--output", "jsonl"]
         invoked = CliRunner().invoke(app, [*output_args, *args])
@@ -78,4 +92,5 @@ def test_first_run_goes_from_credential_to_export(tmp_path, monkeypatch):
     assert sorted(calls) == [f"{n:04}" for n in range(1, 13)]
     assert seen == [
         "run one-shot", "project create", "recipe create", "project configure", "run start",
-        "run apply", "run label", "run inspect", "run resume", "run apply", "run export"]
+        "run apply", "run label", "run inspect", "run resume", "run resume", "run apply",
+        "run export"]

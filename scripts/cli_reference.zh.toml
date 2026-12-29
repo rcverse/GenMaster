@@ -1,0 +1,526 @@
+# 简体中文命令参考元数据：供 `scripts/cli_reference.py --lang zh` 生成 `docs-zh/commands/` 与
+# `docs-zh/reference/` 的自动同步区块。
+
+[ui]
+sends = "发送数据"
+cost = "可能产生费用"
+writes = "写入内容"
+script = "适合脚本调用"
+script_yes = "是。"
+script_no = "否，需要在终端里交互回答问题。"
+argument = "参数"
+argument_meaning = "说明"
+option = "选项"
+option_meaning = "作用"
+optional = "（可选）"
+required = "**必填。**"
+one_of = "可选值：{choices}。"
+default = "默认值：`{value}`。"
+cmd_col = "命令"
+does_col = "用途"
+sends_col = "发送数据 / 可能计费"
+writes_col = "修改文件"
+in_script_col = "适合脚本"
+yes = "是"
+no = "否"
+nothing_prefix = "无"
+form = "写法：{form}。"
+in_commands = "用于 {where}：{text}"
+
+# 按六个步骤排列，与 `docs-zh/index.md` 对应。
+[[steps]]
+name = "初始化 GenMaster"
+about = "`genmaster setup` 通过交互式引导完成第 1 到第 3 步，并预览第 4 步。"
+commands = ["setup", "workspace", "skill"]
+
+[[steps]]
+name = "1. 准备数据"
+about = "项目里保存着导入的数据副本。详见[准备数据](../how-to/data.md)。"
+commands = ["project create", "project list", "project show", "project update", "project reset", "project remove"]
+
+[[steps]]
+name = "2. 配置任务方案"
+about = "任务方案保存了提示词、要发送的列、模型和参数。详见[配置任务方案](../how-to/recipe.md)。"
+commands = ["recipe create", "recipe list", "recipe show", "recipe update", "recipe duplicate", "recipe configure"]
+
+[[steps]]
+name = "3. 接入模型"
+about = "方案里写明了所选模型，此命令用来安全保存对应的 API Key。详见[接入模型](../how-to/provider.md)。"
+commands = ["project configure"]
+
+[[steps]]
+name = "4. 先小批测试"
+about = "先生成预览、确认后再发送，并检查返回结果。详见[先小批测试](../how-to/try.md)。"
+commands = ["run start", "run apply", "run inspect", "run label", "run status", "run list", "run one-shot"]
+
+[[steps]]
+name = "5. 完成其余数据"
+about = "断点续跑剩余行、安全停止执行，以及处理失败的子任务。详见[完成其余数据](../how-to/run.md)与[处理失败行](../how-to/failures.md)。"
+commands = ["run resume", "run stop", "run resolve", "run accept", "run skip", "run batch-collect"]
+
+[[steps]]
+name = "6. 导出结果"
+about = "把模型回复排在原始数据旁边。详见[导出结果](../how-to/export.md)。"
+commands = ["run export"]
+
+[[steps]]
+name = "在测试集上对比方案"
+about = "可选步骤，通常放在第 4 步和第 5 步之间。详见[对比方案](../how-to/compare.md)。"
+commands = ["sample-set create", "sample-set list", "sample-set show", "sample run", "sample compare"]
+
+[commands."run start"]
+does = "发起一次新执行：用指定方案处理部分或全部数据行。"
+sends = "是，经你确认后发送所选行；加上 `--dry-run` 时不发送。"
+cost = "是。"
+writes = "新建执行目录；加上 `--dry-run` 时只保存预览。"
+example = "genmaster run start <project> --recipe <recipe> --limit 4 --dry-run"
+
+[commands."run apply"]
+does = "按已保存的预览原样确认执行。"
+sends = "是，经你确认后发送预览里列出的行；加上 `--dry-run` 时不发送。"
+cost = "是。"
+writes = "写入执行记录或新的调用记录，并标记该预览已执行；加上 `--dry-run` 时无写入。"
+example = "genmaster run apply --id <plan-id> --yes"
+
+[commands."run one-shot"]
+does = "一条命令从单个表格建好项目、任务方案并发起执行。"
+sends = "是，经你确认后发送所选行；加上 `--dry-run` 时不发送。"
+cost = "是。"
+writes = "新建项目、方案和执行记录；加上 `--dry-run` 时只保存预览。"
+example = """genmaster run one-shot --data <file.csv> --recipe-name <recipe> --prompt-mode default \\
+  --prompt-instructions <prompt.txt> --field <column> \\
+  --api-key-env GEMINI_API_KEY --limit 2 --dry-run"""
+
+[commands."run list"]
+does = "列出项目里的执行记录，显示当前状态与下一步建议。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster run list <project>"
+
+[commands."run status"]
+does = "显示某次执行记录的状态，以及各状态下的子任务计数。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster run status <project> <run>"
+
+[commands."run batch-collect"]
+does = "获取 Gemini Batch 的批量结果并保存到本地。"
+sends = "不发送数据行，而是向 Google 请求批量结果并删除已上传的输入文件。"
+cost = "否，批量任务已在提交时计费。"
+writes = "将返回结果和 Batch 状态写入该次执行记录。"
+example = "genmaster run batch-collect <project> <run> --wait"
+
+[commands."run inspect"]
+does = "查看某次执行记录的返回结果，或查看单行数据的所有调用记录。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster run inspect <project> <run> --answers"
+
+[commands."run resume"]
+does = "在已有执行记录上断点续跑：提交待发送行、失败行或两者兼有。"
+sends = "是，经你确认后发送所选行；加上 `--dry-run` 时不发送。"
+cost = "是。"
+writes = "在原执行记录里追加新的调用记录；加上 `--dry-run` 时只保存预览。"
+example = "genmaster run resume <project> <run> --scope pending --dry-run"
+
+[commands."run accept"]
+does = "指定采纳某条调用记录作为该行的最终结果。"
+sends = "否。"
+cost = "否。"
+writes = "将你的选择和理由写入该次执行记录。"
+example = "genmaster run accept <project> <run> <job> <attempt> --reason \"<why>\""
+
+[commands."run skip"]
+does = "跳过某一行不再处理；导出时仍会保留该行，但不附带返回结果。"
+sends = "否。"
+cost = "否。"
+writes = "将你的选择和理由写入该次执行记录。"
+example = "genmaster run skip <project> <run> <job> --reason \"<why>\""
+
+[commands."run export"]
+does = "把返回结果排在原始列旁边，导出为 Excel 工作簿、CSV 或 JSONL。"
+sends = "否。"
+cost = "否。"
+writes = "在执行记录的 `exports/` 目录中生成新文件；加上 `--save-override` 时还会保存本次列选择。"
+example = "genmaster run export <project> <run>"
+
+[commands."run label"]
+does = "给一次执行记录起个短标签，方便其他命令引用。"
+sends = "否。"
+cost = "否。"
+writes = "将标签写入该次执行记录。"
+example = "genmaster run label <project> <run> <label>"
+
+[commands."run stop"]
+does = "停止另一个终端正在发送的执行，同时保留已收到的返回结果。"
+sends = "否。"
+cost = "否。"
+writes = "写入一个临时的停止信号文件，由正在发送的终端负责保存已返回的结果。"
+example = "genmaster run stop <project> <run>"
+
+[commands."run resolve"]
+does = "通过交互式提问，逐个处理待发送和失败的子任务。"
+sends = "仅在你选择重新提交某行并确认后发送。"
+cost = "仅在你选择重新提交某行时产生费用。"
+writes = "写入你的处理选择、新的调用记录，以及按需生成的导出文件。"
+person = true
+example = "genmaster run resolve <project> <run>"
+
+[commands."genmaster"]
+does = "为任意命令设置工作区、输出格式与交互提问开关。"
+sends = "否。"
+cost = "否。"
+writes = "无。加上 `--install-completion` 时会写入 shell 自动补全文件。"
+example = "genmaster --version"
+
+[commands."setup"]
+does = "通过交互式引导创建项目、首份任务方案，并预览前 5 行。"
+sends = "否。"
+cost = "否。"
+writes = "确认后写入项目、方案、项目 `.env` 中的 API Key 以及保存好的预览。"
+person = true
+example = "genmaster setup"
+
+[commands."skill"]
+does = "安装、打印或移除给 Coding Agent 使用的操作规程（Skill）。"
+sends = "否。"
+cost = "否。"
+writes = "将 Skill 写入 Agent 的 skills 目录；加上 `--remove` 时从该目录删除；加上 `--print` 或 `--dry-run` 时无写入。"
+example = "genmaster skill"
+
+[commands."workspace"]
+does = "显示在当前目录下执行命令时会使用的工作区。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster workspace"
+
+[commands."project create"]
+does = "创建项目，并保存一份独立的数据副本。"
+sends = "否。"
+cost = "否。"
+writes = "新建项目目录；若工作区缺少 `.gitignore`，同时创建该文件。"
+example = "genmaster project create <project> --data <file.csv>"
+
+[commands."project list"]
+does = "列出当前工作区中的所有项目。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster project list"
+
+[commands."project show"]
+does = "显示项目的配置、任务方案与测试集。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster project show <project>"
+
+[commands."project update"]
+does = "修改项目的默认设置、导出设置或日志配置。"
+sends = "否。"
+cost = "否。"
+writes = "修改项目的 `project.yaml`。"
+example = "genmaster project update <project> --default-recipe <recipe>"
+
+[commands."project reset"]
+does = "经你确认后，删除项目下的执行记录与对比记录。"
+sends = "否。"
+cost = "否。"
+writes = "删除 `runs/` 与 `compare/` 目录及其中保存的所有返回结果。"
+example = "genmaster project reset <project>"
+
+[commands."project remove"]
+does = "经你确认后，删除整个项目。"
+sends = "否。"
+cost = "否。"
+writes = "删除整个项目目录，包括数据副本、任务方案、API Key 与全部返回结果。"
+example = "genmaster project remove <project>"
+
+[commands."project configure"]
+does = "通过交互式提问修改一组项目配置。"
+sends = "否。"
+cost = "否。"
+writes = "修改项目的 `project.yaml`，或在配置 API Key 时写入项目 `.env`。"
+person = true
+example = "genmaster project configure <project>"
+
+[commands."recipe create"]
+does = "保存一份新任务方案，包括提示词、要发送的列、模型和参数。"
+sends = "否。"
+cost = "否。"
+writes = "新建任务方案目录，并复制提示词与 Schema 文件。"
+example = """genmaster recipe create <project> <recipe> --prompt-mode default \\
+  --prompt-instructions <prompt.txt> --field <column> \\
+  --structured-output --schema <schema.json> --api-format gemini \\
+  --model <model> --api-key-env GEMINI_API_KEY --concurrency 2"""
+
+[commands."recipe list"]
+does = "列出项目下的所有任务方案。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster recipe list <project>"
+
+[commands."recipe show"]
+does = "显示某份任务方案的配置与关联文件名。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster recipe show <project> <recipe>"
+
+[commands."recipe update"]
+does = "修改已保存任务方案的参数或关联文件。"
+sends = "否。"
+cost = "否。"
+writes = "修改任务方案目录；已有的执行记录会继续保留各自锁定快照的副本。"
+example = "genmaster recipe update <project> <recipe> --concurrency 2"
+
+[commands."recipe duplicate"]
+does = "以新名称复制一份任务方案。"
+sends = "否。"
+cost = "否。"
+writes = "新建任务方案目录。"
+example = "genmaster recipe duplicate <project> <source-recipe> <new-recipe>"
+
+[commands."recipe configure"]
+does = "通过交互式提问创建或修改一份任务方案。"
+sends = "否。"
+cost = "否。"
+writes = "确认后写入任务方案目录。"
+person = true
+example = "genmaster recipe configure <project> <recipe>"
+
+[commands."sample-set create"]
+does = "挑选一组固定数据行保存为测试集，用于测试不同方案。"
+sends = "否。"
+cost = "否。"
+writes = "新建测试集文件，记录选中的行号与随机种子。"
+example = "genmaster sample-set create <project> <sample-set> --rows 8"
+
+[commands."sample-set list"]
+does = "列出项目下的所有测试集。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster sample-set list <project>"
+
+[commands."sample-set show"]
+does = "显示测试集的行数与文件路径。"
+sends = "否。"
+cost = "否。"
+writes = "无。"
+example = "genmaster sample-set show <project> <sample-set>"
+
+[commands."sample run"]
+does = "在测试集上用一份或多份任务方案做对照实验。"
+sends = "是，经你确认后为每份方案发送测试集里的行；加上 `--dry-run` 时不发送。"
+cost = "是。"
+writes = "为每份方案新建一次执行记录，两份及以上时额外生成对比文件；加上 `--dry-run` 时只保存预览。"
+example = "genmaster sample run <project> --sample-set <sample-set> --recipe <recipe> --dry-run"
+
+[commands."sample compare"]
+does = "把已有的对照实验执行记录汇总成一份对比工作簿。"
+sends = "否。"
+cost = "否。"
+writes = "在 `compare/` 下新建目录，写入对比工作簿和参与对比的执行记录清单。"
+example = """genmaster sample compare <project> --run <sample-run-1> \\
+  --run <sample-run-2>"""
+
+[option_help]
+"--abandon-batch" = "放弃 GenMaster 无法确认、查询或收集结果的 Gemini Batch，使这些行可以重新发送并重新计费。预览会显示你要确认的声明，实际发送需配合 `--yes`。如果此前未能确认提交是否成功，请先到 Google 控制台核对是否存在预览中同名的 Batch。"
+"--agent" = "仅安装给单个 Agent：`claude`（在 `~/.claude/skills` 写入独立副本）或 `agents`（`~/.agents/skills`）。省略时同时写入 `~/.agents/skills` 并在 `~/.claude/skills` 建立符号链接。配合 `--remove` 时指定要从哪个 Agent 移除。"
+"--allow-partial" = "在仍有待发送或失败行时继续导出；导出文件会在对应行标明状态。不加此选项时，终端会提示确认，脚本模式则直接拒绝。"
+"--answered-only" = "只导出已有最终结果的行，且不输出 `genmaster_status` 列。"
+"--answers" = "改为把返回结果排在原始数据旁边显示：默认展示前 20 行，配合 `--job` 可看单行完整内容。JSONL 格式会输出所有已发送的行。注意这会打印你的数据。"
+"--api-format" = "指定或修改 GenMaster 发送请求的协议格式：`gemini`（Google Gemini API）、`openai-responses`（OpenAI Responses 格式）或 `openai-chat`（OpenAI Chat Completions 格式）。两种 OpenAI 格式均适用于 OpenAI 或任何声明兼容对应协议的接口地址；修改格式时需显式重新指定 `--model` 及已保存的接口路由配置。"
+"--api-key-env" = "存放 API Key 的环境变量名称，例如 `GEMINI_API_KEY`。请只填变量名，不要直接写密钥。除本机 `--base-url` 外均需提供；在 `recipe update` 中修改协议格式时必须显式传入，传空字符串可清除以改用本机接口地址。"
+"--attachment-field" = "可重复指定，填写包含附件路径的 CSV 列名，留空单元格表示无附件；在 `recipe update` 中会替换已有附件列，清空请用 `--clear-attachment-fields`。"
+"--base-url" = "在支持的协议下指定自定义服务商接口地址（包括 Gemini 代理地址）；在 `recipe update` 中可设置、保持或按新协议重新指定。"
+"--batch" = "使用 Gemini 异步 Batch API 提交所有行，之后用 `run batch-collect` 取回结果（在 `run one-shot` 中不能同时设置媒体清晰度）。若 Batch 被拒收或无法确认是否送达，命令以退出码 `1` 结束。"
+"--clear-attachment-fields" = "清空已保存的附件路径列；不能与 `--attachment-field` 同时使用。"
+"--clear-base-url" = "清除已保存的服务商接口地址。"
+"--clear-column-order" = "清除已保存的导出列顺序。"
+"--clear-default-recipe" = "清除默认任务方案。若项目配置了按行指定方案的列，必须同时清除它，因此需要先处理 `--clear-recipe-field`。"
+"--clear-default-sample-set" = "清除默认测试集。"
+"--clear-display-names" = "清除所有已保存的导出表头重命名。"
+"--clear-fields" = "清空要发送的数据列；不能与 `--field` 同时使用。"
+"--clear-generated-columns" = "清除已保存的生成列筛选，恢复导出全部生成列。"
+"--clear-max-output-tokens" = "清除最大输出 token 限制。"
+"--clear-media-resolution" = "清除媒体附件清晰度设置。"
+"--clear-prompt-instructions" = "移除可选的自定义系统提示词；`default` 模式下必须保留提示词。"
+"--clear-prompt-user" = "移除可选的 `default` 模式用户提示词后缀。"
+"--clear-provider-options-field" = "清除按行读取附加参数的列；不能与 `--provider-options-field` 同时使用。"
+"--clear-recipe-field" = "清除按行指定方案的列，使所有行统一使用同一份方案。"
+"--clear-schema" = "清除已保存的 Schema；不能与 `--schema` 同时使用。"
+"--clear-source-columns" = "清除已保存的原始列筛选，恢复导出全部原始列。"
+"--clear-thinking-level" = "清除思考深度设置。"
+"--column" = "可重复指定要建立的原始数据列名称。GenMaster 会自动在首列加入 `id`、末列加入 `attachment`，因此拒绝 `--column id` 和 `--column attachment`；数据来源模式只能选一种。"
+"--column-order" = "可重复指定导出列的排列顺序（在 `project update` 中会替换项目保存的默认顺序）。未列出的列会排在已指定列之后。"
+"--concurrency" = "最大并发请求数，必须大于等于 1。"
+"--console-level" = "打印到 stderr 的日志级别：`DEBUG`、`INFO`、`WARNING` 或 `ERROR`。交互式终端的进度界面会把这些日志留在执行日志文件里。"
+"--data" = "指定作为数据源的 Excel（`.xlsx`）或 CSV 文件（`project create` 也支持传入文件夹；数据源模式只能选一种）。`run one-shot` 仍会按常规流程创建项目和执行记录。"
+"--default-recipe" = "当执行命令省略 `--recipe` 时默认使用的任务方案。"
+"--default-sample-set" = "当 `sample run` 省略 `--sample-set` 时默认使用的测试集。"
+"--display-name" = "可重复指定导出表头重命名，格式为 `COLUMN=NAME`（在 `project update` 中会追加到已保存的重命名列表）。"
+"--dry-run" = "只预览不真正执行或发送：`skill` 显示将安装/移除哪些文件及差异；`run apply` 重新核对已保存预览或查看它已执行的记录；其余发送命令只保存本地预览，不写入执行记录也不产生费用。"
+"--empty-source" = "创建一个只有自动生成的 `id` 和 `attachment` 列的空数据源；数据源模式只能选一种。"
+"--extra-body" = "可重复传入 JSON 对象，向服务商原样透传附加参数；顶层键重复时拒绝。在 `recipe update` 中会替换原有附加参数，传 `{}` 可清空，省略则保留原值。"
+"--extra-body-file" = "可重复传入保存有 JSON 对象的本地文件，创建或更新时导入，并与 `--extra-body` 合并（不允许顶层键重复）。在 `recipe update` 中会替换原有附加参数，传 `{}` 可清空。"
+"--field" = "可重复指定每行要发送的 CSV 列名，省略则不发送任何列；在 `recipe update` 中会替换已有列表，清空请用 `--clear-fields`。"
+"--file-level" = "执行记录日志文件的级别：`DEBUG`、`INFO`、`WARNING` 或 `ERROR`。"
+"--file-path" = "执行日志在执行记录工作区内的相对路径。"
+"--force" = "在 `skill` 中允许覆盖或移除与内置版本不同的已安装 Skill；在 `project reset` 和 `project remove` 中授予破坏性操作权限，配合 `--no-input` 时必填。"
+"--format" = "导出文件格式；三种格式使用相同的行筛选与就绪校验规则。以公式符号开头的文本在 `xlsx` 中可安全打开，而 `csv` 会交由表格软件自行处理。"
+"--generated-column" = "可重复指定导出时包含的生成列（在 `project update` 中会替换已保存的生成列列表）。"
+"--id" = "当前工作区中已保存预览的 Plan ID。"
+"--install-completion" = "为当前 shell 安装命令自动补全。"
+"--job" = "在 `run inspect` 中指定查看单个子任务 ID；在 `run resume` 中可重复传入，将范围缩小到指定的子任务（仍受 `--scope` 约束）。"
+"--limit" = "限制本次最多处理 N 个子任务（在 `run start` 与 `run one-shot` 中不能与 `--batch` 同用；`run one-shot` 会锁定全部数据行快照，其余行保持待发送）。"
+"--max-output-tokens" = "在 `openai-chat` 中对应 `max_tokens`，在 `openai-responses` 和 `gemini` 中对应 `max_output_tokens`。若服务商使用其他字段名，请留空此项并改用 `generation.extra_body`。必须大于等于 1。"
+"--media-resolution" = "设置 Gemini 图片、视频与 PDF 附件的清晰度（例如 `low`、`medium`、`high`、`ultra_high`）；省略时使用模型默认值。"
+"--model" = "发给服务商的模型名称。在创建或 `run one-shot` 中，使用 `gemini` 格式时默认为 `gemini-3.8-flash`，其他格式下必填；在 `recipe update` 中修改协议格式时必须同时指定。"
+"--no-input" = "禁用交互式提问，但不会自动授予花钱发送或破坏性操作的权限。"
+"--output" = "命令输出格式：`human`（人类可读）或 `jsonl`。"
+"--percent" = "按百分比随机抽取行（`0 < PERCENT <= 100`）；与 `--rows` 互斥。"
+"--print" = "在终端打印包含绝对引用路径的 Skill 全文，不执行安装。"
+"--prompt-instructions" = "提示词文件路径。在 `default` 模式下必填且原样发送；在 `customized` 模式下为可选的系统提示词文件，支持 `{column}` 占位符。在 `recipe update` 中省略则保留原值。"
+"--prompt-mode" = "请求的组装方式：`default` 按“提示词 + 选中列 + 可选后缀”发送；`customized` 发送带 `{column}` 占位符的用户提示词及可选的系统提示词。在 `recipe update` 中省略则保持不变。"
+"--prompt-user" = "提示词文件路径。在 `default` 模式下作为可选的固定后缀附在末尾；在 `customized` 模式下为必填的完整用户提示词。在 `recipe update` 中省略则保留原值。"
+"--provider-options-field" = "指定 CSV 中存放每行附加参数（JSON 对象）的列名；三种协议的常规执行均支持，Gemini Batch 会拒绝。在 `recipe update` 中可用 `--clear-provider-options-field` 移除。"
+"--reason" = "记录本次人工采纳或跳过该子任务的理由。"
+"--recipe" = "要使用的任务方案（在 `sample run` 中可重复传入以对比多份方案）。省略时使用项目默认方案；若未设默认方案，则使用最新创建的方案。"
+"--recipe-field" = "指定原始数据中用于按行选择任务方案的列名，非空单元格的值即为该行使用的方案名。"
+"--recipe-name" = "自动生成的任务方案名称。"
+"--recursive" = "递归包含子目录中的文件；仅当 `--data` 指向文件夹时有效。"
+"--remove" = "删除已安装的 Skill：先展示待删除项，且仅删除由 GenMaster 安装的副本或符号链接。"
+"--rerun-resolved" = "无论 `--scope` 如何设置，都将已完成、已采纳或已跳过的子任务一并纳入重新提交；可能再次计费，实际执行仍需 `--yes`。"
+"--retry-count" = "当传输层确认请求未发出、收到 `429` 或收到带有效 `Retry-After` 的 `503` 时自动重试的额外次数；上述情形共用同一预算，必须大于等于 0。"
+"--rows" = "精确抽取 N 行；与 `--percent` 互斥。"
+"--run" = "可重复传入对照实验的执行记录名称，指定要对比的执行记录。"
+"--sample-set" = "要使用的测试集。省略时使用项目默认测试集，或项目中唯一的测试集。"
+"--save-override" = "将本次导出使用的列选择保存下来，仅对当前执行记录之后的导出生效。"
+"--schema" = "用于结构化输出的 JSON Schema 文件路径。"
+"--schema-mode" = "Schema 的传递方式：随服务商请求参数发送（`schema-in-request`），或附在提示词末尾（`schema-in-prompt`）。`schema-in-prompt` 需要先开启结构化输出。在 `recipe update` 中省略则保留原值。"
+"--scope" = "选择待处理的子任务范围：`unfinished`（待发送及尚未有最终结果的失败行）或 `pending`（仅待发送行）。已完成的子任务需使用 `--rerun-resolved`。"
+"--section" = "直接打开指定的配置分组：`defaults`、`export`、`logging` 或 `api-key`。"
+"--seed" = "指定抽样随机种子，确保测试集抽样结果可复现。"
+"--sheet" = "指定使用 `.xlsx` 文件中的哪个工作表。当多个工作表包含数据时必须指定；终端会提示选择，脚本模式则直接拒绝。"
+"--show-completion" = "打印当前 shell 的自动补全脚本，方便手动复制或自定义安装。"
+"--show-row" = "额外展示指定行号的完整请求内容，包括全部文本、附件和 Schema。这会打印你的数据，且不会写入保存的预览。"
+"--source-column" = "指定包含的原始数据列，可重复传入。在 `project update` 中替换默认导出列；在 `run export` 中筛选导出列；在 `run inspect` 中配合 `--answers` 或 `--job` 筛选展示列（省略时展示全部列，但模型回复或报错仍可能引用其他列）。"
+"--strict-schema" = "开启或关闭向服务商请求严格 Schema 约束；仅在开启结构化输出时有效。"
+"--structured-output" = "开启或关闭按 `--schema` 校验返回结果；开启时必须同时指定 `--schema`。"
+"--thinking-level" = "在 `openai-chat` 中对应 `reasoning_effort`，在 `openai-responses` 中对应 `reasoning.effort`，在 `gemini` 中对应 `thinking_level`。支持哪些取值以及是否生效取决于服务商和模型；省略则用模型默认设置，传入字面值 `none` 会作为参数值发送。"
+"--timeout-minutes" = "限制 `--wait` 轮询的最长分钟数；超时后批处理任务仍保留在服务商侧，省略则持续等待直到结束。正在进行中的 SDK 调用使用其自身的传输超时。"
+"--timeout-seconds" = "每次请求等待返回结果的秒数（在方案配置中范围为 1 到 86400，较慢的服务档位可能需要 900 以上；不会发给服务商，也不用于 Gemini Batch）。在 `run resume` 中仅覆盖本次断点续跑的等待时间，不修改原方案配置。"
+"--version" = "打印当前安装的 GenMaster 版本号并退出。"
+"--wait" = "持续轮询直到 Gemini Batch 收集完成、结束或需要人工处理。仅在成功收集结果时以退出码 `0` 结束。"
+"--watch" = "每秒刷新一次本地执行状态，直到按 Ctrl-C 退出；需要在交互式终端里使用。"
+"--workspace" = "指定 GenMaster 工作区目录，即存放 `projects` 子目录的文件夹。"
+"--yes" = "授予非交互模式下执行所需的确认权限：在 `skill` 中同意安装或移除；在 `run apply` 中确认执行已保存的预览并发送数据；在 `run start`、`run one-shot`、`run resume` 和 `sample run` 中同意向服务商发送请求并承担费用。"
+
+[argument_help]
+"genmaster project create:name" = "要创建的项目名称。"
+"genmaster project show:project" = "要查看的项目名称。"
+"genmaster project update:project" = "要修改的项目名称。"
+"genmaster project reset:project" = "要清空执行记录与对比记录的项目名称。"
+"genmaster project remove:project" = "要彻底删除的项目名称（连同其所有文件）。"
+"genmaster project configure:project" = "要配置的项目名称。"
+"genmaster recipe create:project" = "所属项目名称。"
+"genmaster recipe create:name" = "新任务方案名称。"
+"genmaster recipe list:project" = "要列出任务方案的项目名称。"
+"genmaster recipe show:project" = "所属项目名称。"
+"genmaster recipe show:name" = "要查看的任务方案名称。"
+"genmaster recipe update:project" = "所属项目名称。"
+"genmaster recipe update:name" = "要修改的任务方案名称。"
+"genmaster recipe duplicate:project" = "所属项目名称。"
+"genmaster recipe duplicate:source" = "要复制的原任务方案名称。"
+"genmaster recipe duplicate:target" = "复制后的新任务方案名称。"
+"genmaster recipe configure:project" = "所属项目名称。"
+"genmaster recipe configure:name" = "要创建或编辑的任务方案名称。"
+"genmaster sample-set create:project" = "要从中抽样的数据所属项目名称。"
+"genmaster sample-set create:name" = "新测试集名称。"
+"genmaster sample-set list:project" = "要列出测试集的项目名称。"
+"genmaster sample-set show:project" = "所属项目名称。"
+"genmaster sample-set show:name" = "要查看的测试集名称。"
+"genmaster sample run:project" = "要执行对照实验的项目名称。"
+"genmaster sample compare:project" = "包含这些对照实验执行记录的项目名称。"
+"genmaster run start:project" = "要执行的数据和方案所属项目名称。"
+"genmaster run list:project" = "要列出正式执行记录的项目名称。"
+"genmaster run status:project" = "包含该执行记录的项目名称。"
+"genmaster run status:run" = "执行记录名称或唯一标签。"
+"genmaster run batch-collect:project" = "包含该执行记录的项目名称。"
+"genmaster run batch-collect:run" = "执行记录名称或唯一标签。"
+"genmaster run inspect:project" = "包含该执行记录的项目名称。"
+"genmaster run inspect:run" = "执行记录名称或唯一标签。"
+"genmaster run resume:project" = "包含该执行记录的项目名称。"
+"genmaster run resume:run" = "执行记录名称或唯一标签。"
+"genmaster run accept:project" = "包含该执行记录的项目名称。"
+"genmaster run accept:run" = "执行记录名称或唯一标签。"
+"genmaster run accept:job" = "要指定调用记录的子任务 ID。"
+"genmaster run accept:attempt" = "要采纳的不可变调用记录 ID。"
+"genmaster run skip:project" = "包含该执行记录的项目名称。"
+"genmaster run skip:run" = "执行记录名称或唯一标签。"
+"genmaster run skip:job" = "要跳过的子任务 ID。"
+"genmaster run export:project" = "包含该执行记录的项目名称。"
+"genmaster run export:run" = "执行记录名称或唯一标签。"
+"genmaster run label:project" = "包含该执行记录的项目名称。"
+"genmaster run label:run" = "要添加标签的执行记录名称。"
+"genmaster run label:label" = "人类可读的标签名；允许重复。"
+"genmaster run stop:project" = "包含该执行记录的项目名称。"
+"genmaster run stop:run" = "执行记录名称或唯一标签。"
+"genmaster run resolve:project" = "包含待处理执行记录的项目名称。"
+"genmaster run resolve:run" = "执行记录名称或唯一标签；省略时从正式执行记录中选择。"
+
+[notes]
+"--scope" = "没有任何 `--scope` 取值会只选中失败行；要重新提交指定失败行，请用 `--job` 逐个指定。"
+"--job" = "只想重新发送失败的子任务时，为每个子任务重复传入一次 `--job`。"
+"--retry-count" = "只对确认安全重试的错误生效；不会自动重试超时、内容错误或未通过 Schema 校验的回复。"
+"--yes" = "在会发送数据的命令上，它表示你同意发送并承担费用。没有绑定保存好的预览时，重复执行两次会付两次费。"
+"--rerun-resolved" = "它额外纳入的每一行都会重新发送，可能再次产生费用。"
+"--max-output-tokens" = "对应 `recipe.yaml` 里的 `generation.max_output_tokens` 配置项。"
+
+# 选项超过 6 个的命令按以下分组和顺序展示。
+[[groups]]
+name = "执行范围"
+options = ["--recipe", "--recipe-name", "--sample-set", "--limit", "--job", "--scope", "--rerun-resolved", "--batch", "--abandon-batch"]
+
+[[groups]]
+name = "提示词"
+options = ["--prompt-mode", "--prompt-instructions", "--prompt-user", "--clear-prompt-instructions", "--clear-prompt-user"]
+
+[[groups]]
+name = "数据与附件"
+options = ["--data", "--sheet", "--field", "--attachment-field", "--provider-options-field", "--clear-fields", "--clear-attachment-fields", "--clear-provider-options-field"]
+
+[[groups]]
+name = "返回格式"
+options = ["--structured-output", "--schema", "--schema-mode", "--strict-schema", "--clear-schema"]
+
+[[groups]]
+name = "服务商与模型"
+options = ["--api-format", "--model", "--api-key-env", "--base-url", "--clear-base-url", "--max-output-tokens", "--clear-max-output-tokens", "--thinking-level", "--clear-thinking-level", "--media-resolution", "--clear-media-resolution", "--extra-body", "--extra-body-file"]
+
+[[groups]]
+name = "并发与重试"
+options = ["--concurrency", "--retry-count", "--timeout-seconds"]
+
+[[groups]]
+name = "项目默认项"
+options = ["--default-recipe", "--clear-default-recipe", "--default-sample-set", "--clear-default-sample-set", "--recipe-field", "--clear-recipe-field"]
+
+[[groups]]
+name = "导出设置"
+options = ["--format", "--allow-partial", "--answered-only", "--source-column", "--generated-column", "--column-order", "--display-name", "--save-override", "--clear-source-columns", "--clear-generated-columns", "--clear-column-order", "--clear-display-names"]
+
+[[groups]]
+name = "日志"
+options = ["--console-level", "--file-level", "--file-path"]
+
+[[groups]]
+name = "预览与确认"
+options = ["--dry-run", "--show-row", "--yes"]

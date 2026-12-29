@@ -137,7 +137,7 @@ properties become columns](#how-properties-become-columns).
 
 The row gets the status `failed_validation`. The raw response is kept in the run, the export does
 not include it, and GenMaster does not send the row again by itself. The provider may still charge
-for it. A response cut off by a length limit fails too. `genmaster run inspect PROJECT RUN` gives
+for it. A response cut off by a length limit fails too. `genmaster run inspect <project> <run>` gives
 the reason:
 
 ```console

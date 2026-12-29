@@ -7,7 +7,7 @@ failed rows](../how-to/failures.md).
 ## Job statuses
 
 A job is one row's work inside a run. `run status` counts the jobs by status. `run inspect`
-lists the ones that need attention, and `run inspect --job ID` shows one.
+lists the ones that need attention, and `run inspect --job <job>` shows one.
 
 | Status | Meaning |
 |---|---|
@@ -148,7 +148,7 @@ This table shows a synchronous request with the default retry limit of three.
 **Possibly billed** (`possibly_billed`) means the provider may have charged. "No" for a 4xx response
 follows the usual billing convention and does not prove the request was free. If any earlier try in
 the attempt was uncertain, the attempt stays possibly billed. A row of a Gemini batch that failed, expired
-or was cancelled has no attempt, and a resume preview counts it as possibly billed. `run inspect PROJECT RUN --job ID`
+or was cancelled has no attempt, and a resume preview counts it as possibly billed. `run inspect <project> <run> --job <job>`
 shows it for each attempt, and [Files and run records](files.md#evidence-for-possibly_billed) says
 what it is worked out from.
 
@@ -199,9 +199,9 @@ genmaster run resume review screening --job 0003 --job 0005 --dry-run
 
 | Option | Effect |
 |---|---|
-| `--job ID` | Narrows the choice to these jobs. The scope still applies. Repeatable. |
+| `--job <job>` | Narrows the choice to these jobs. The scope still applies. Repeatable. |
 | `--rerun-resolved` | Adds completed, accepted and skipped jobs, whatever the scope. |
-| `--limit N` | Takes the first N of the selected jobs. |
+| `--limit <n>` | Takes the first `<n>` of the selected jobs. |
 
 A resume sends nothing until you approve it.
 

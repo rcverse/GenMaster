@@ -3,6 +3,8 @@
   <img alt="GenMaster: batch LLM jobs without writing another script. A spreadsheet of study titles, with a decision and a reason added to each row." src="https://raw.githubusercontent.com/rcverse/GenMaster/v0.3.0/docs/assets/banner-light.png">
 </picture>
 
+**English** · [简体中文](README.zh-CN.md)
+
 # GenMaster
 
 A Python command-line tool that runs one LLM task over every row of an Excel or CSV file, or every file in a folder.
@@ -32,7 +34,7 @@ Gemini, OpenAI or a compatible service, or
 
 ```bash
 uv tool install genmaster    # or: pipx install genmaster
-genmaster setup              # six questions, then a preview of your first five rows
+genmaster setup              # guided setup, ending with a preview of a few rows
 ```
 
 Setup asks for your table, your prompt, the columns to send, what should come back, the model and the key. It sends
@@ -130,8 +132,9 @@ These are four of its twelve rows, without the abstracts and the status:
 | 11 | Thinking you had coffee | maybe | Nobody actually had caffeine. |
 
 The abstracts are invented. The output is real, recorded against a local server that gives scripted
-responses, so it says nothing about a model's accuracy. The
-[first run](https://rcverse.github.io/GenMaster/docs/tutorial/) in the documentation has the files and every step.
+responses, so it says nothing about a model's accuracy. Follow
+[Your first run](https://rcverse.github.io/GenMaster/docs/tutorial/) in the documentation with your
+own CSV or Excel file.
 
 ## How it works
 

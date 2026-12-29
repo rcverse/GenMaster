@@ -18,7 +18,7 @@ def test_docs_describe_saved_previews_and_their_single_use():
     assert "An ID works once" in command
     assert "`--yes` without a saved preview has no protection against running twice" in command
     files = _flat("docs/reference/files.md")
-    assert "`plans/ID.jsonl`" in files
+    assert "`plans/<plan-id>.jsonl`" in files
     assert "`previewed`" in files and "`applied`" in files
     assert "`plan_id`" in _flat("docs/reference/output.md")
 
