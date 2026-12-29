@@ -95,6 +95,7 @@ EN_LOCALE = {
             "Check those responses",
             "Run the rest and export",
         ],
+        "demo_note": "Running example on this page: screening 12 papers for a review of caffeine and cognition (made-up data, real GenMaster commands and output).",
     },
     "chat": {
         "running": "Running",
@@ -185,13 +186,13 @@ EN_LOCALE = {
             "selected_fields": "columns to send",
             "system_prompt_file": "your prompt, above",
             "model": "or any other model",
-            "concurrency": "how to run it",
+            "concurrency": "concurrency & retries (customisable)",
         },
         "rest_heading": "GenMaster does the rest, so you don’t script it again",
         "stages": [
-            {"title": "Fills in the prompt", "desc": "with each paper’s title and abstract"},
+            {"title": "Fills in the prompt", "desc": "with the chosen columns from each row"},
             {"title": "Sends requests in parallel", "desc": "up to the limit you set"},
-            {"title": "Backs off and retries", "desc": "waiting longer each time the provider is busy"},
+            {"title": "Backs off and retries", "desc": "waiting longer when the provider is busy, up to your retry limit"},
             {"title": "Checks structured output", "desc": "against your schema, and sets bad ones aside"},
             {"title": "Records everything", "desc": "so a stopped run can carry on"},
             {"title": "Exports the results", "desc": "to a new file, beside your own columns"},
@@ -201,9 +202,9 @@ EN_LOCALE = {
         "heading": "Add to your recipe as you need",
         "intro": "Start with a small recipe, and add to it when the task needs more. Here, you’re deciding which papers belong in a review of caffeine and thinking.",
         "steps": [
-            {"tab": "Ask a question", "desc_html": "A recipe can be as simple as <mark>a prompt and the columns to send</mark>. GenMaster sends your prompt with each paper’s title and abstract, one paper at a time. The model responds in plain text, and its responses become a new column when you export."},
-            {"tab": "Attach files", "desc_html": "When the abstract isn’t enough, add <mark>a column of file paths</mark>, and the model reads the files too. Name that column in the recipe, and each file is sent with its row. PDFs, images and recordings all work if your model can read them, and rows without a file are fine."},
-            {"tab": "Get structured output", "desc_html": "Plain text is easy to read but hard to sort or count. Add <mark>a schema</mark> that names the fields you want, such as a decision and a reason, and each becomes its own column when you export. A response that doesn’t fit is marked as failed, and you can send that paper again."},
+            {"tab": "Ask a question", "desc_html": "At minimum, a recipe needs <mark>your prompt, the columns to send, and a model/API</mark> — concurrency and retry count can stay on their defaults. GenMaster sends each row on its own, and the model’s plain-text responses become a new column when you export."},
+            {"tab": "Attach files", "desc_html": "When spreadsheet text isn’t enough (like an abstract alone), add <mark>a column of file paths</mark>, and the model reads the files too. Name that column in the recipe, and each file is sent with its row. PDFs, images and recordings all work if your model can read them, and rows without a file are fine."},
+            {"tab": "Get structured output", "desc_html": "Plain text is easy to read but hard to sort or count. Add <mark>a schema</mark> (standard JSON Schema) naming the fields you want, such as a decision and a reason, and each becomes its own column when you export. Responses that fail schema validation are marked as failed so you can send those rows again. Supported JSON Schema features vary by provider — check your provider’s docs."},
             {"tab": "Take more control", "desc_html": "By default, GenMaster lays out each request for you. You can also <mark>write the whole prompt yourself</mark> and choose where the title and abstract go, or <mark>pass further settings to your provider</mark>, such as a higher thinking level or priority service."},
             {"tab": "Mix recipes in one run", "desc_html": "Some rows need more than others. Save <mark>a second recipe</mark>, then add a column that says which one each row uses. Here, paper 8 uses one that reads the full paper, and blank rows use your default. It’s still one run and one export."},
         ],
@@ -239,7 +240,7 @@ EN_LOCALE = {
         },
         "back_notes": [
             "the response, added when you export",
-            "with the full paper, it can tell",
+            "with the PDF attached, paper 8 turns into Include",
             "one column for each field",
             "the same columns, from your own prompt",
             "one export, two recipes",
@@ -250,27 +251,27 @@ EN_LOCALE = {
         "intro_html": "Your first prompt is rarely the one you keep. Save each version as a recipe, run them on the same papers, and <mark>see which responses change</mark> before you run everything.",
         "recipe_badge": "recipe",
         "same_settings": "the same settings",
-        "paper8_note": "abstract only, so still a maybe",
-        "figcaption": "With the criteria spelled out, seven of the twelve decisions change. They’re in bold.",
+        "paper8_note": "abstract only — still uncertain",
+        "figcaption": "With stricter criteria in the second prompt, seven of the twelve decisions change (in bold).",
     },
     "record_section": {
         "heading": "Errors handled, every attempt recorded",
-        "intro": "Busy provider, missing field, dropped connection, or stopping halfway — none of it breaks the run. GenMaster records why each row failed, retries safe errors for you, and resumes the rest without paying twice.",
+        "intro": "Busy provider, schema mismatch, dropped connection, or stopping halfway — none of it breaks the run. GenMaster records why each row failed, retries safe errors for you, and resumes the rest without paying twice.",
         "track_first_pass": "First pass",
         "track_resumed": "Resumed",
         "track_only_four": "only the unfinished four were sent",
         "say_status": {
             "done": "received",
             "again": "sent again",
-            "bad": "field missing",
+            "bad": "schema mismatch",
             "gone": "no response",
             "left": "not sent",
             "kept": "kept",
         },
         "track_notes": {
             "at4": "the provider was busy, so it waited and tried again",
-            "at6": "“decision” is missing, so it’s kept but not used",
-            "at9": "no response, so it asks before resending",
+            "at6": "schema mismatch — kept, not used",
+            "at9": "dropped — may be billed, asks before resending",
             "at11": "you stopped the run here",
         },
         "choose_paper": "Choose any paper above to see its record.",
@@ -283,7 +284,7 @@ EN_LOCALE = {
             "sent": "Sent",
             "tokens": "{input} tokens in, {output} out",
             "ok_schema": "Fits your schema, so it’s in your results",
-            "bad_validation": "“decision” is missing, so it’s marked as failed",
+            "bad_validation": "Schema mismatch: required field “decision” is missing — marked as failed",
             "bad_dropped": "Connection dropped. You may have been charged, so it waits for your decision",
         },
         "run_record": {
@@ -300,20 +301,20 @@ EN_LOCALE = {
             "fingerprint_cue": "if anything changes, so does its fingerprint",
         },
         "points": [
-            {"dt": "Errors are handled for you", "dd_html": "When your provider is busy, GenMaster <mark>waits and tries again</mark>, doubling the wait each time. After a timeout or a dropped connection, it doesn’t send again until you approve."},
+            {"dt": "Errors are handled for you", "dd_html": "When your provider is busy, GenMaster <mark>waits and retries up to your configured retry count</mark>, doubling the wait each time. After a timeout or a dropped connection, it doesn’t send again until you approve."},
             {"dt": "Every run has its own record", "dd_html": "It keeps the prompt, model and settings, with <mark>fingerprints of your data file and of what you approved</mark>. Change the recipe tomorrow, and this record stays as it was."},
-            {"dt": "Nothing is lost, even when it fails", "dd_html": "Failed responses and errors are kept too. Resume a run, and <mark>only the unfinished papers</mark> are sent."},
+            {"dt": "Nothing is lost, even when it fails", "dd_html": "Failed responses and errors are kept too. Resume a run, and <mark>only the unfinished rows</mark> are sent."},
         ],
     },
     "key_section": {
-        "heading": "Use the API key you already have",
-        "intro_html": "GenMaster works with the <mark>Gemini API</mark> and <mark>any service that supports OpenAI’s Responses or Chat Completions API</mark>. There’s no GenMaster account. Requests go straight from your computer to your provider, and you pay them directly. <mark>A model on your own computer</mark>, such as one in Ollama, needs no key.",
+        "heading": "Works with major APIs and local models",
+        "intro_html": "GenMaster works with the <mark>Gemini API</mark>, <mark>any service compatible with OpenAI’s Responses or Chat Completions API</mark>, and <mark>local models</mark> such as Ollama. There is no GenMaster account: requests go straight from your computer to your model service, billed directly under your own provider key.",
         "more_link": "What depends on your provider and model",
         "more_href": "docs/how-to/provider/#settings-and-your-provider",
     },
     "close_section": {
         "heading_html": "Try GenMaster <br>now",
-        "sub": "Start with a few items, check the responses, then run the rest.",
+        "sub": "Install with uv, or hand it straight to your coding agent.",
         "cli_desc": "Guided setup walks you through the configuration and previews what will be sent. It sends nothing itself.",
         "no_uv_html": 'No uv? Use <code>pipx install genmaster</code>, or <a href="https://docs.astral.sh/uv/getting-started/installation/">install uv</a> first.',
         "limit_note": "The model sees one item at a time, so GenMaster can’t compare your items, spot duplicates or sum up themes across them.",
@@ -573,11 +574,28 @@ def yaml_block(i, notes, straight=False):
     return f'<code class="yaml">{out}</code>'
 
 
+def schema_block(i):
+    """schema.json at step i, formatted like yaml_block with keys and values highlighted."""
+    out = ""
+    for ln in SAVED[i]["schema.json"].strip().splitlines():
+        indent = len(ln) - len(ln.lstrip())
+        stripped = ln.strip()
+        match = re.match(r'^("[^"]+"):\s*(.+)$', stripped)
+        if match:
+            k_html = f'<span class="k">{escape(match.group(1), quote=False)}</span>'
+            v_html = f'<span class="v">{escape(match.group(2), quote=False)}</span>'
+            text = f"{k_html}: {v_html}"
+        else:
+            text = escape(stripped, quote=False)
+        out += f'<span class="l" style="--i:{indent}">{text}</span>'
+    return f'<code class="yaml schema-json">{out}</code>'
+
+
 def folder(i, notes, straight=False):
     """The recipe's folder at step i, with the prompt first."""
     name, text = ("prompt.txt", f'<span class="new-text">{PLACES}</span>') if i == 3 else ("system_prompt.txt", ASK)
     shape = "schema.json" if i != 2 else '<span class="new-text">schema.json</span>'
-    schema = f'<div class="top sub"><b>{shape}</b><span>decision, reason</span></div>' if i >= 2 else ""
+    schema = f'<div class="top sub"><b>{shape}</b><span>decision, reason</span></div>{schema_block(i)}' if i >= 2 else ""
     return (f'<div class="folder"><div class="top" data-part="prompt"><b>{name}</b><span>recipes/paper-screener/</span></div><p class="prompt-text" data-part="prompt" data-from="prompt">{text}</p>'
             f'<div class="top sub" data-part="name"><b>recipe.yaml</b></div>{yaml_block(i, notes, straight)}{schema}</div>')
 
@@ -955,6 +973,7 @@ def build_page(
         "HERO_CLI_LOG_ARIA": escape(hero["cli_log_aria"]),
         "CLI": cli,
         "HERO_CLI_ACTS": acts_html(hero["cli_acts"]),
+        "HERO_DEMO_NOTE": esc(hero["demo_note"]),
         "AGENT_HEADING": esc(loc["agent_section"]["heading"]),
         "AGENT_INTRO": loc["agent_section"]["intro_html"],
         "AGENT_WHY_HEADING": esc(loc["agent_section"]["why_heading"]),

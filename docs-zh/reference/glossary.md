@@ -20,7 +20,7 @@
 | --- | --- |
 | 任务方案（Recipe） | 保存下来的任务配置，包含提示词、要发送的列、所选模型和运行参数（简称 **方案**）。第 2 步用 [`recipe create`](https://rcverse.github.io/GenMaster/docs/commands/recipe/#genmaster-recipe-create)（英文）创建。 |
 | 提示词（Prompt） | 写给模型的指令，说明如何处理每一行数据，保存在方案里。第 2 步编写；在自定义模板模式下，分为用户提示词（user prompt）和可选的系统提示词（system prompt）两部分。 |
-| Schema（Schema） | 一份 JSON Schema 文件，约束结构化输出必须包含哪些字段和取值范围。属于方案的一部分，在第 2 步指定。 |
+| Schema（Schema） | 一份定义输出字段和格式的标准 JSON Schema 规则文件，约束结构化输出必须包含哪些字段和取值范围。属于方案的一部分，在第 2 步指定。 |
 | 结构化输出（Structured output） | 按 JSON 对象返回、并通过 Schema 校验的结果。详见[获取结构化输出](https://rcverse.github.io/GenMaster/docs/how-to/structured-answers/)（英文）。 |
 | 服务商（Provider） | 托管并运行模型的公司或服务。第 3 步接入。 |
 | 接口地址（Endpoint） | 请求发往的 URL。修改方案里的 base URL 即可切换。涉及第 2、3 步。 |
