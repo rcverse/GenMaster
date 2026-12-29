@@ -12,8 +12,8 @@
 | 步骤 | 主命令 | 这一步会得到 |
 | --- | --- | --- |
 | [1. 准备数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/data/) | [`project create`](https://rcverse.github.io/GenMaster/docs/commands/project/#genmaster-project-create)（英文） | 项目目录，以及导入的数据副本。 |
-| [2. 配置运行配方（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/) | [`recipe create`](https://rcverse.github.io/GenMaster/docs/commands/recipe/#genmaster-recipe-create)（英文） | 运行配方：提示词、要发送的列、模型和参数。 |
-| [3. 接入模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/provider/) | [`project configure`](https://rcverse.github.io/GenMaster/docs/commands/project/#genmaster-project-configure)（英文） | 配方可用的 API Key。 |
+| [2. 配置任务方案（英文）](https://rcverse.github.io/GenMaster/docs/how-to/recipe/) | [`recipe create`](https://rcverse.github.io/GenMaster/docs/commands/recipe/#genmaster-recipe-create)（英文） | 任务方案：提示词、要发送的列、模型和参数。 |
+| [3. 接入模型（英文）](https://rcverse.github.io/GenMaster/docs/how-to/provider/) | [`project configure`](https://rcverse.github.io/GenMaster/docs/commands/project/#genmaster-project-configure)（英文） | 方案可用的 API Key。 |
 | [4. 先小批测试（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/) | [`run start --dry-run`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-start)，再 [`run apply`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-apply)（英文） | 一份包含少量结果的执行记录，方便先抽查质量。 |
 | [5. 完成其余数据（英文）](https://rcverse.github.io/GenMaster/docs/how-to/run/) | [`run resume --dry-run`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-resume)，再 [`run apply`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-apply)（英文） | 断点续跑后的同一次执行记录，全部完成。 |
 | [6. 导出结果（英文）](https://rcverse.github.io/GenMaster/docs/how-to/export/) | [`run export`](https://rcverse.github.io/GenMaster/docs/commands/run/#genmaster-run-export)（英文） | 带着模型回复的新表格。 |
@@ -28,7 +28,7 @@
 
 - 先[安装 GenMaster（英文）](https://rcverse.github.io/GenMaster/docs/install/)，再用你自己的 CSV 或 Excel 文件（或内联的 3 行示例）跟着[第一次使用](tutorial.md)走一遍：小批测试、抽查结果、完成其余行并导出。
 - 如果你想用自然语言交代任务、让 Coding Agent 敲命令，见[配合 Coding Agent 使用（英文）](https://rcverse.github.io/GenMaster/docs/how-to/agent/)。六个步骤、本地文件和你的确认权完全一致。
-- 了解项目、运行配方和执行记录如何组织，见[GenMaster 的工作原理](concepts.md)；了解发送范围、计费边界和限制，见[数据、费用与限制（英文）](https://rcverse.github.io/GenMaster/docs/data-and-cost/)。
+- 了解项目、任务方案和执行记录如何组织，见[GenMaster 的工作原理](concepts.md)；了解发送范围、计费边界和限制，见[数据、费用与限制（英文）](https://rcverse.github.io/GenMaster/docs/data-and-cost/)。
 
 ## 速查手册
 

@@ -83,7 +83,7 @@ $ genmaster setup
 
 对照原数据检查这 5 条结果（方法见下文[检查返回结果](#检查返回结果)）。上面两条命令和 [`run export`（英文）](https://rcverse.github.io/GenMaster/docs/how-to/export/)就能带你完成其余步骤。
 
-如果想用一条命令建好项目、运行配方并生成预览，可以用 `run one-shot`（它从环境变量读取 API Key）：
+如果想用一条命令建好项目、任务方案并生成预览，可以用 `run one-shot`（它从环境变量读取 API Key）：
 
 ```bash
 genmaster run one-shot --data <file.csv> --recipe-name <recipe> --prompt-mode default \
@@ -95,7 +95,7 @@ genmaster run one-shot --data <file.csv> --recipe-name <recipe> --prompt-mode de
 
 ## 六个步骤
 
-下面用六条命令逐步完成同样的事。需要维护多份运行配方（简称 **配方**）、做对照实验，或只调整其中一个环节时，用这种方式最合适。
+下面用六条命令逐步完成同样的事。需要维护多份任务方案（简称 **方案**）、做对照实验，或只调整其中一个环节时，用这种方式最合适。
 
 ## 1. 准备数据
 
@@ -107,9 +107,9 @@ genmaster project create <project> --data <file.csv>
 
 GenMaster 会在当前目录创建 `genmaster` 文件夹，存放数据副本和后续所有记录。
 
-## 2. 配置运行配方
+## 2. 配置任务方案
 
-运行配方保存了提示词、要发送的列、模型和执行参数：
+任务方案保存了提示词、要发送的列、模型和执行参数：
 
 ```bash
 genmaster recipe create <project> <recipe> --prompt-mode default \
@@ -124,7 +124,7 @@ genmaster recipe create <project> <recipe> --prompt-mode default \
 
 如果使用本地模型，在第 2 步按[本地模型设置（英文）](https://rcverse.github.io/GenMaster/docs/how-to/local-models/#set-up-genmaster-for-it)填写并跳过本步。
 
-配方里写明了模型，以及存放 API Key 的环境变量名 `--api-key-env`。如果 shell 里已经导出 `GEMINI_API_KEY`，直接下一步；否则用下面命令把它存进项目。操作时选择 `Store key`，隐藏输入 Key，然后**对 `Apply API key change?` 回答 yes**（直接按 Enter 等于否，不会保存）。不要把 API Key 写进命令或粘贴到聊天记录里。
+方案里写明了模型，以及存放 API Key 的环境变量名 `--api-key-env`。如果 shell 里已经导出 `GEMINI_API_KEY`，直接下一步；否则用下面命令把它存进项目。操作时选择 `Store key`，隐藏输入 Key，然后**对 `Apply API key change?` 回答 yes**（直接按 Enter 等于否，不会保存）。不要把 API Key 写进命令或粘贴到聊天记录里。
 
 ```bash
 genmaster project configure <project> --section api-key
@@ -229,7 +229,7 @@ $ genmaster run inspect review screening --answers
 
 在这个示例里，第 4 行最值得注意：这项试验符合成人、对照、认知指标的标准，标准里并没有限制统计学显著性。如果模型因为 p 值把它排除了，就说明提示词需要补充这方面的说明。
 
-Schema 只能校验回复格式符合要求，无法判断结论对不对，这一步需要你来确认。如果发现回复有误，在配方副本里修改提示词，再用同样的几行测试。详见[回复不对时怎么办（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/#if-the-responses-are-wrong)。
+Schema 只能校验回复格式符合要求，无法判断结论对不对，这一步需要你来确认。如果发现回复有误，在方案副本里修改提示词，再用同样的几行测试。详见[回复不对时怎么办（英文）](https://rcverse.github.io/GenMaster/docs/how-to/try/#if-the-responses-are-wrong)。
 
 ## 5. 完成其余数据
 

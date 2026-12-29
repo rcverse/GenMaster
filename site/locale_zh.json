@@ -1,19 +1,19 @@
 {
   "meta": {
     "lang": "zh-CN",
-    "title": "GenMaster：批量 LLM 任务，不用再写脚本",
-    "description": "把提示词、模型和结构化输出存成一份运行配方，用 GenMaster 批量处理表格里的每一行，或文件夹里的每个文件。",
+    "title": "GenMaster：批量 LLM 任务，几行命令就能搞定",
+    "description": "把提示词、模型和结构化输出存成一份任务方案，用 GenMaster 批量处理表格里的每一行，或文件夹里的每个文件。",
     "canonical": "https://rcverse.github.io/GenMaster/zh/",
-    "og_title": "批量 LLM 任务，不用再写脚本",
-    "og_description": "把提示词、模型和结构化输出存成一份运行配方，用 GenMaster 批量处理表格里的每一行，或文件夹里的每个文件。",
-    "og_image_alt": "GenMaster：批量 LLM 任务，不用再写脚本"
+    "og_title": "批量 LLM 任务，几行命令就能搞定",
+    "og_description": "把提示词、模型和结构化输出存成一份任务方案，用 GenMaster 批量处理表格里的每一行，或文件夹里的每个文件。",
+    "og_image_alt": "GenMaster：批量 LLM 任务，几行命令就能搞定"
   },
   "nav": {
     "skip": "跳到工作原理",
     "nav_aria": "本页目录",
     "agent_full": "配合 Agent",
     "agent_short": "Agent",
-    "recipe": "运行配方",
+    "recipe": "任务方案",
     "build": "按需扩展",
     "compare_full": "对比提示词",
     "compare_short": "对比",
@@ -34,10 +34,10 @@
   "hero": {
     "h1_lines": [
       "批量 LLM 任务",
-      "不用再自己",
-      "写脚本。"
+      "几行命令",
+      "就能搞定"
     ],
-    "stand_html": "无论是文献初筛、问卷编码还是工单分类，任何需要批量调用 LLM 的任务，<b class=\"g\">GenMaster</b> 都能帮你轻松搞定。它是一个 Python 命令行工具：不论是表格里的每一行，还是文件夹里的每个文件，都用统一的<mark>运行配方</mark>来控制；内置<mark>预览、小批测试和结构化输出</mark>，发送前确认扣费，每一行都会带着结果或原因回来。",
+    "stand_html": "无论是文献初筛、问卷编码还是工单分类，任何需要批量使用 LLM 的任务，<b class=\"g\">GenMaster</b> 都能帮你简单搞定。它是一个用于批量处理 LLM 任务的 Python 命令行工具，不论是表格的每一行数据，还是文件夹里的每个文件，都通过统一的<mark>任务方案</mark>来控制。内置的<mark>预览、测试、结构化输出</mark>等功能为你提供所需的自由度。",
     "start_heading": "开始使用 GenMaster",
     "way_agent_heading": "交给 Coding Agent",
     "way_agent_desc": "把这段话发给你的 Coding Agent，让它替你完成安装和配置。",
@@ -60,14 +60,14 @@
     "acts_aria": "演示步骤",
     "agent_acts": [
       "先征得同意再读数据",
-      "确认运行配方",
+      "确认任务方案",
       "先小批测试 4 篇论文",
       "检查这 4 篇结果",
       "完成其余部分并导出"
     ],
     "cli_acts": [
       "选定你的表格",
-      "配置运行配方",
+      "配置任务方案",
       "先预览再提交前 5 行",
       "检查返回结果",
       "完成其余部分并导出"
@@ -83,7 +83,7 @@
     "act1_user_read": "可以，读前 5 篇",
     "act1_read_got": "已读取 5 篇论文",
     "act1_write_got": "已写入 2 个文件",
-    "act1_topic_recipe": "确认运行配方",
+    "act1_topic_recipe": "确认任务方案",
     "act1_recipe_intro": "我会把每篇论文的标题和摘要发给模型，使用这份提示词：",
     "act1_recipe_outro_1": "建议开启结构化输出，这样每篇都会稳定返回 decision 和 reason。",
     "act1_recipe_outro_2": "这样合适吗？你打算用哪家服务商和哪个模型？",
@@ -110,7 +110,7 @@
     "act3_ask": "这些判断符合你的标准吗，还是先调整一下？",
     "act4_user_rest": "符合，把剩下的也提交吧",
     "act4_topic_rest": "提交其余 8 篇论文",
-    "act4_rest_body": "沿用同一份配方，只发第 5 到 12 篇，前面 4 篇不会重发。现在继续吗？",
+    "act4_rest_body": "沿用同一份方案，只发第 5 到 12 篇，前面 4 篇不会重发。现在继续吗？",
     "act4_user_go": "继续",
     "act4_topic_done": "结果已就绪",
     "act4_done_body": "12 篇论文全部完成：{include} 篇 include、{exclude} 篇 exclude、{maybe} 篇 maybe。Excel 文件已把结果排在原始数据旁边。"
@@ -134,7 +134,7 @@
         "desc": "描述你的数据结构，或让它查看原文件。Agent 会指出缺少什么，并协助整理。"
       },
       {
-        "title": "一起起草运行配方",
+        "title": "一起起草任务方案",
         "desc": "从你要的输出格式倒推配置，先把提示词和参数列给你确认，再保存。"
       },
       {
@@ -146,7 +146,7 @@
         "desc": "如果数据里夹着写给 AI 的指令，它会提醒你，并继续按你的任务处理。"
       },
       {
-        "title": "讲清楚失败原因",
+        "title": "帮你解释失败原因",
         "desc": "说明哪里出了错，以及重新提交某一行会不会造成重复计费。"
       },
       {
@@ -156,17 +156,17 @@
     ]
   },
   "recipe_section": {
-    "heading_html": "用一份运行配方，<br>告别临时脚本。",
-    "intro_html": "在 GenMaster 里，每项任务都从一份运行配方（简称配方）开始。它是你<mark>保存下来的任务配置</mark>：提示词、要发送的列、模型和执行参数，全以普通文件存在项目里。",
+    "heading_html": "一份任务方案，<br>省下临时脚本。",
+    "intro_html": "在 GenMaster 里，每项任务都从一份任务方案（简称方案）开始。它是你<mark>保存下来的任务配置</mark>：提示词、要发送的列、模型和执行参数，全以普通文件存在项目里。",
     "make_heading": "两种创建方式",
-    "make_tabs_aria": "创建运行配方的两种方式",
+    "make_tabs_aria": "创建任务方案的两种方式",
     "make_tab_agent": "配合 Agent",
     "make_tab_cli": "在终端里使用",
-    "make_saved_heading": "每份配方都保存在本地项目里",
-    "blank_empty": "还没有配方",
+    "make_saved_heading": "每份方案都保存在本地项目里",
+    "blank_empty": "还没有方案",
     "agree": {
-      "user_1": "/genmaster 帮我配一份筛选这批论文的配方",
-      "topic": "确认运行配方",
+      "user_1": "/genmaster 帮我配一份筛选这批论文的方案",
+      "topic": "确认任务方案",
       "p1_before_data": "每篇论文我会把",
       "data_text": "标题和摘要",
       "p1_between": "发给 Gemini 的 ",
@@ -190,10 +190,10 @@
       },
       {
         "title": "按并发上限发送",
-        "desc": "控制同时在飞的请求数量"
+        "desc": "控制同时发送的请求数量"
       },
       {
-        "title": "退避自动重试",
+        "title": "遇忙自动重试",
         "desc": "服务商繁忙时，逐次拉长等待再试"
       },
       {
@@ -201,7 +201,7 @@
         "desc": "按 Schema 检查，不合格式的单独标出"
       },
       {
-        "title": "完整落盘记录",
+        "title": "完整本地记录",
         "desc": "中断后可以断点续跑"
       },
       {
@@ -211,16 +211,16 @@
     ]
   },
   "build_section": {
-    "heading": "按需扩展运行配方",
-    "intro": "从最简单的配方起步，需要什么再往上加。下面用「咖啡因与认知表现」综述筛论文作示例。",
+    "heading": "按需扩展任务方案",
+    "intro": "从最简单的方案起步，需要什么再往上加。往下滑动，看看怎么用 GenMaster 的方案功能满足「咖啡因与认知表现」综述筛选论文的需求。",
     "steps": [
       {
         "tab": "先发一个简单问题",
-        "desc_html": "最简配方只需要<mark>一份提示词和要发送的列</mark>。GenMaster 会逐篇把标题和摘要连同提示词发给模型；模型返回纯文本，导出时自动多出一列。"
+        "desc_html": "最简方案只需要<mark>一份提示词和要发送的列</mark>。GenMaster 会逐篇把标题和摘要连同提示词发给模型；模型返回纯文本，导出时自动多出一列。"
       },
       {
         "tab": "附带文件",
-        "desc_html": "只看摘要不够时，加<mark>一列文件路径</mark>，模型就能同时读取原文件。在配方里指定这一列，每个文件会随所在行一起发送。只要模型支持，PDF、图片、音频都能传；某行没有附件也不影响。"
+        "desc_html": "只看摘要不够时，加<mark>一列文件路径</mark>，模型就能同时读取原文件。在方案里指定这一列，每个文件会随所在行一起发送。只要模型支持，PDF、图片、音频都能传；某行没有附件也不影响。"
       },
       {
         "tab": "结构化输出",
@@ -231,12 +231,12 @@
         "desc_html": "默认情况下，GenMaster 会替你组织请求。你也可以<mark>自己写完整提示词模板</mark>，决定标题和摘要放在哪儿；或者<mark>向服务商传递附加参数</mark>，比如更高的思考深度或优先通道。"
       },
       {
-        "tab": "混用多份配方",
-        "desc_html": "不是每一行都要用同一套处理方式。保存<mark>第二份配方</mark>，在表里加一列指定哪一行用哪份。这里第 8 篇走读全文的配方，留空的行用默认配方，依然是一次执行、一份导出。"
+        "tab": "混用多份方案",
+        "desc_html": "不是每一行都要用同一套处理方式。保存<mark>第二份方案</mark>，在表里加一列指定哪一行用哪份。这里第 8 篇走读全文的方案，留空的行用默认方案，依然是一次执行、一份导出。"
       }
     ],
     "sheets_heading": "你的表格",
-    "folder_aria": "配方文件",
+    "folder_aria": "方案文件",
     "request_tab_aria": "第 8 篇论文",
     "request_tab_req": "发给第 8 篇的请求",
     "request_tab_ans": "返回结果",
@@ -260,7 +260,7 @@
     ],
     "mixed_notes": {
       "default_recipe": "留空时使用",
-      "recipe_field": "指定配方的列"
+      "recipe_field": "指定方案的列"
     },
     "mixed_desc_default": "只发送标题和摘要。",
     "mixed_desc_full": "同时附带全文 PDF，并调高思考深度。",
@@ -282,13 +282,13 @@
       "读过全文后就能判断",
       "每个字段各自一列",
       "同样的列，来自你的模板",
-      "一份导出，两份配方"
+      "一份导出，两份方案"
     ]
   },
   "compare_section": {
     "heading": "在相同数据上对比提示词",
-    "intro_html": "提示词往往需要打磨？没问题。GenMaster 可以帮你把不同版本的提示词存成不同配方，在同一个测试集上做对照实验，<mark>并排对比哪些结果变了</mark>。",
-    "recipe_badge": "配方",
+    "intro_html": "提示词往往需要打磨？没问题。GenMaster 可以帮你把不同版本的提示词存成不同方案，在同一个测试集上做对照实验，<mark>并排对比哪些结果变了</mark>。",
+    "recipe_badge": "方案",
     "same_settings": "相同参数",
     "paper8_note": "仅看摘要，仍是 maybe",
     "figcaption": "把标准写清楚后，12 篇中有 7 篇的结论发生了变化（加粗标出）。"
@@ -328,7 +328,7 @@
     },
     "run_record": {
       "bar_title": "整次执行记录",
-      "recipe_dt": "运行配方",
+      "recipe_dt": "任务方案",
       "recipe_dd": "{name}，锁定快照副本：<code>frozen/{name}/</code>",
       "events_dt": "全部事件",
       "events_dd": "<code>events.jsonl</code>，记录每次请求、返回和报错",
@@ -346,7 +346,7 @@
       },
       {
         "dt": "每次执行独立锁定快照",
-        "dd_html": "配方、模型和参数原样冻结，并记录<mark>数据文件和每次确认的指纹</mark>。明天修改配方，这份记录也不受影响。"
+        "dd_html": "方案、模型和参数原样冻结，并记录<mark>数据文件和每次确认的指纹</mark>。明天修改方案，这份记录也不受影响。"
       },
       {
         "dt": "失败的子任务也不会丢失",
@@ -355,14 +355,14 @@
     ]
   },
   "key_section": {
-    "heading": "用自己的 API Keys 开始",
-    "intro_html": "GenMaster 支持 <mark>Gemini API</mark> 和<mark>所有兼容 OpenAI Responses 或 Chat Completions 的服务</mark>。无需注册 GenMaster 账号，请求从本机直连服务商，费用直接和对方结算。<mark>本地模型</mark>（如 Ollama）不需要 API Key。",
+    "heading": "兼容主流模型 API，也支持本地模型",
+    "intro_html": "GenMaster 支持 <mark>Gemini API</mark>、<mark>所有兼容 OpenAI Responses 或 Chat Completions 的服务</mark>，以及 <mark>Ollama 等本地模型</mark>。无需注册 GenMaster 账号，请求从本机直连你的模型服务，费用直接和对应服务商结算。",
     "more_link": "哪些设置取决于服务商和模型（英文）",
     "more_href": "../docs/how-to/provider/#settings-and-your-provider"
   },
   "close_section": {
     "heading_html": "现在就试试<br>GenMaster",
-    "sub": "先提交几行测试，检查结果，再完成其余部分。",
+    "sub": "使用 uv 安装，或直接交给你的 Agent。",
     "cli_desc": "交互式引导会带你配好任务并生成预览，本身不会发出任何请求。",
     "no_uv_html": "没有 uv？可以用 <code>pipx install genmaster</code>，或者先<a href=\"https://docs.astral.sh/uv/getting-started/installation/\">安装 uv</a>。",
     "limit_note": "模型每次只看一条数据，所以 GenMaster 无法跨行比较、去重，或归纳整张表的共同主题。",

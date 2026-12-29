@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rcverse/GenMaster/v0.3.0/docs/assets/banner-dark.png">
-  <img alt="GenMaster：批量 LLM 任务，不用再写脚本。一张文献标题表，每行旁都添上了筛选结论和理由。" src="https://raw.githubusercontent.com/rcverse/GenMaster/v0.3.0/docs/assets/banner-light.png">
+  <img alt="GenMaster：批量 LLM 任务，几行命令就能搞定。一张文献标题表，每行旁都添上了筛选结论和理由。" src="https://raw.githubusercontent.com/rcverse/GenMaster/v0.3.0/docs/assets/banner-light.png">
 </picture>
 
 [English](README.md) · **简体中文**
 
 # GenMaster
 
-GenMaster 是一个用于批量处理 LLM 任务的 Python 命令行工具：不论是 Excel、CSV 表格的每一行，还是文件夹里的每个文件，都能通过统一的运行配方来控制。发送前先看预览，确认后再扣费，每一行最后都会带着返回结果或没有结果的原因回来。
+GenMaster 是一个用于批量处理 LLM 任务的 Python 命令行工具：不论是 Excel、CSV 表格的每一行，还是文件夹里的每个文件，都通过统一的任务方案来控制。内置预览、小批测试和结构化输出，发送前先看预览、确认后再扣费。
 
 [![PyPI version](https://img.shields.io/pypi/v/genmaster)](https://pypi.org/project/genmaster/)
 [![Python versions](https://img.shields.io/pypi/pyversions/genmaster)](https://pypi.org/project/genmaster/)
@@ -58,7 +58,7 @@ genmaster run one-shot --data <file.csv> --recipe-name <recipe> --prompt-mode de
 
 ## 分步示例
 
-`setup` 会自动建好项目和运行配方（简称 **配方**）。如果需要维护多份配方，也可以分步创建。下面以「咖啡因与认知表现」综述的 12 篇文献摘要为例，先建项目，再建配方：
+`setup` 会自动建好项目和任务方案（简称 **方案**）。如果需要维护多份方案，也可以分步创建。下面以「咖啡因与认知表现」综述的 12 篇文献摘要为例，先建项目，再建方案：
 
 ```bash
 genmaster project create review --data abstracts.csv
@@ -121,13 +121,13 @@ genmaster run export review v2-production-20261223-175940
 
 ## 工作机制
 
-**运行配方就是保存下来的配置。** 它以普通文件存放在项目里，包含提示词、要发送的列、模型和参数。想换一种写法或模型时，新建第二份配方，在同一个测试集上[做对照实验（英文）](https://rcverse.github.io/GenMaster/docs/how-to/compare/)，并排导出对比表。
+**任务方案就是保存下来的配置。** 它以普通文件存放在项目里，包含提示词、要发送的列、模型和参数。想换一种写法或模型时，新建第二份方案，在同一个测试集上[做对照实验（英文）](https://rcverse.github.io/GenMaster/docs/how-to/compare/)，并排导出对比表。
 
 **先预览，确认后再扣费。** `--dry-run` 会列出要发送的行数、字段、目标服务和参数，并打印一个 Plan ID。提交这个 Plan ID 才会真正发送。如果中间改动了 CSV、提示词或配置，GenMaster 会直接拒绝；附件文件是例外，因为它们在实际发送时才读取。同一个 Plan ID 提交两次也不会重复发送。
 
 **中断后也能断点续跑。** 请求按设定的并发数发出。按下 Ctrl-C 或断电后，已完成的子任务会保留下来，之后可以断点续跑其余行。GenMaster 只会在可安全重试的情况下自动重试：请求确实没有离开本机、服务商返回 `429`，或返回带重试间隔的 `503`。遇到超时或连接中断，不会自己重试，以免造成重复花销；这类子任务会标成 `possibly_billed`（可能已计费），你可以用 `run resume --dry-run` 查看计数、用 `run inspect --job <job>` 查看调用记录，再决定是否重新提交。详见[处理失败行（英文）](https://rcverse.github.io/GenMaster/docs/how-to/failures/)。
 
-**一切都在本地硬盘里。** 每次执行都会锁定快照，保存当时的配方和 CSV 数据行，并把每次请求、返回结果和人工决定追加写进 `events.jsonl`。没有数据库、账号或中转服务器。
+**一切都在本地硬盘里。** 每次执行都会锁定快照，保存当时的方案和 CSV 数据行，并把每次请求、返回结果和人工决定追加写进 `events.jsonl`。没有数据库、账号或中转服务器。
 
 ## 支持能力
 
@@ -153,7 +153,7 @@ genmaster run export review v2-production-20261223-175940
 ## 文档导航
 
 - 从[安装（英文）](https://rcverse.github.io/GenMaster/docs/install/)和[第一次使用](https://rcverse.github.io/GenMaster/zh/docs/tutorial/)开始。
-- 六步流程（英文）：[准备数据](https://rcverse.github.io/GenMaster/docs/how-to/data/)、[配置配方](https://rcverse.github.io/GenMaster/docs/how-to/recipe/)、[接入模型](https://rcverse.github.io/GenMaster/docs/how-to/provider/)、[小批测试](https://rcverse.github.io/GenMaster/docs/how-to/try/)、[完成其余数据](https://rcverse.github.io/GenMaster/docs/how-to/run/)、[导出结果](https://rcverse.github.io/GenMaster/docs/how-to/export/)。
+- 六步流程（英文）：[准备数据](https://rcverse.github.io/GenMaster/docs/how-to/data/)、[配置方案](https://rcverse.github.io/GenMaster/docs/how-to/recipe/)、[接入模型](https://rcverse.github.io/GenMaster/docs/how-to/provider/)、[小批测试](https://rcverse.github.io/GenMaster/docs/how-to/try/)、[完成其余数据](https://rcverse.github.io/GenMaster/docs/how-to/run/)、[导出结果](https://rcverse.github.io/GenMaster/docs/how-to/export/)。
 - 理解[工作原理](https://rcverse.github.io/GenMaster/zh/docs/concepts/)，查阅[术语表](https://rcverse.github.io/GenMaster/zh/docs/reference/glossary/)。
 - 速查手册（英文）：[全部命令](https://rcverse.github.io/GenMaster/docs/reference/commands/)、[全部选项](https://rcverse.github.io/GenMaster/docs/reference/options/)、[配置项](https://rcverse.github.io/GenMaster/docs/reference/settings/)、[状态与重试](https://rcverse.github.io/GenMaster/docs/reference/statuses/)、[文件结构](https://rcverse.github.io/GenMaster/docs/reference/files/)、[报错与排查](https://rcverse.github.io/GenMaster/docs/reference/errors/)。
 
